@@ -111,7 +111,7 @@ export default function OnlinePlayPage() {
         </div>
 
         <p className="t-cap">
-          Requires NEXT_PUBLIC_MQTT_* to be configured (see .env.example) — the same MQTT
+          Requires MQTT_* to be configured server-side (see .env.example) — the same MQTT
           broker used by the desktop app.
         </p>
 

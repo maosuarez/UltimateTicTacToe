@@ -32,14 +32,20 @@ class WsService {
   async connect(userId: string): Promise<void> {
     this.disconnect();
 
-    const host = process.env.NEXT_PUBLIC_MQTT_HOST;
-    const wsPort = process.env.NEXT_PUBLIC_MQTT_WS_PORT;
-    const wsPath = process.env.NEXT_PUBLIC_MQTT_WS_PATH;
-    const username = process.env.NEXT_PUBLIC_MQTT_USERNAME;
-    const password = process.env.NEXT_PUBLIC_MQTT_PASSWORD;
-    if (!host || !wsPort || !wsPath || !username || !password) {
-      throw new Error('NEXT_PUBLIC_MQTT_* environment variables are missing or invalid');
+    // Fetched at runtime instead of read from a NEXT_PUBLIC_ build-time env var,
+    // so the broker credential isn't baked into the static JS bundle — see
+    // src/app/api/mqtt-config/route.ts for the rationale and its limits.
+    const configRes = await fetch('/api/mqtt-config');
+    if (!configRes.ok) {
+      throw new Error('Failed to load MQTT connection config from /api/mqtt-config');
     }
+    const { host, wsPort, wsPath, username, password } = (await configRes.json()) as {
+      host: string;
+      wsPort: string;
+      wsPath: string;
+      username: string;
+      password: string;
+    };
 
     this.myUserId = userId;
     const url = `wss://${host}:${wsPort}${wsPath}`;
