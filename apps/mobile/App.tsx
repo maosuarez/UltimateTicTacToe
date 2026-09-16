@@ -5,17 +5,44 @@
 // used by apps/desktop, scoped to the screens this app actually has.
 import { useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { SafeAreaView, StyleSheet } from 'react-native';
+import { SafeAreaView, StyleSheet, ActivityIndicator } from 'react-native';
 import { colors } from '@ultimate-tricki/ui';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { LocalPlayScreen } from './src/screens/LocalPlayScreen';
 import { OnlineScreen } from './src/screens/OnlineScreen';
 import { AccountScreen } from './src/screens/AccountScreen';
+import { LoginScreen } from './src/screens/LoginScreen';
+import { useAuthSession } from './src/hooks/useAuthSession';
 
 export type Screen = 'home' | 'local' | 'online' | 'account';
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>('home');
+  const { authChecked, session, isGuest, signIn, signUp, enterAsGuest } = useAuthSession();
+
+  if (!authChecked) {
+    return (
+      <SafeAreaView style={[styles.root, styles.centered]}>
+        <StatusBar style="light" />
+        <ActivityIndicator color={colors.blue} />
+      </SafeAreaView>
+    );
+  }
+
+  const isAuthenticated = !!session || isGuest;
+
+  if (!isAuthenticated) {
+    return (
+      <SafeAreaView style={styles.root}>
+        <StatusBar style="light" />
+        <LoginScreen
+          onSignIn={async (email, password) => { await signIn(email, password); }}
+          onSignUp={async (email, password, username) => { await signUp(email, password, username); }}
+          onGuest={(name) => enterAsGuest(name)}
+        />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.root}>
@@ -32,5 +59,9 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
     backgroundColor: colors.bg,
+  },
+  centered: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

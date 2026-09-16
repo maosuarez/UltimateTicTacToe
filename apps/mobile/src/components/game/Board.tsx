@@ -52,11 +52,10 @@ export const Board: FC<BoardProps> = ({ game, canInteract, onMove }) => {
 const styles = StyleSheet.create({
   container: {
     width: '100%',
-    maxWidth: 560,
     aspectRatio: 1,
     flexDirection: 'column',
     gap: 8,
-    padding: 10,
+    padding: 4,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,

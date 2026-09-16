@@ -70,7 +70,6 @@ const styles = StyleSheet.create({
     aspectRatio: 1,
     borderWidth: 1,
     borderRadius: radii.sm,
-    padding: '5%',
   },
   grid: {
     flex: 1,
