@@ -1,0 +1,25 @@
+// Minimal remote-match shape used by apps/web's Supabase persistence.
+// A trimmed mirror of apps/desktop/src/types/match.types.ts's RemoteMatch —
+// only the fields apps/web currently writes/reads (local PvP + online match history).
+
+export interface RemoteMatch {
+  id: string;
+  mode: 'local' | 'online';
+  playerXId: string | null;
+  playerOId: string | null;
+  playerXName: string;
+  playerOName: string;
+  result: 'x' | 'o' | 'draw';
+  totalMoves: number;
+  durationSeconds: number;
+  startedAt: string;
+  endedAt: string;
+  createdAt: string;
+}
+
+export interface MatchFilter {
+  mode?: RemoteMatch['mode'];
+  result?: RemoteMatch['result'];
+  limit?: number;
+  offset?: number;
+}

@@ -15,11 +15,11 @@
 
 ## 3. Web App (`apps/web`)
 
-- [ ] 3.1 Scaffold a Next.js app at `apps/web` with `@ultimate-tricki/game-core`, `@ultimate-tricki/types`, and `@ultimate-tricki/ui` as workspace dependencies; verify `pnpm --filter web dev` serves a placeholder page.
-- [ ] 3.2 Implement local PvP (hot-seat) game flow reusing `packages/game-core`; verify a full game can be played start-to-finish in the browser with correct win/draw detection.
-- [ ] 3.3 Wire Supabase auth/persistence into `apps/web` (browser-native storage + Supabase, per `web-distribution` spec update); verify a signed-in user's match history round-trips.
-- [ ] 3.4 Wire the existing WebSocket multiplayer transport into `apps/web`; verify two browser sessions can complete an online match together.
-- [ ] 3.5 Verify the game-mode-selection UI in `apps/web` renders no AI/difficulty option, and that `apps/web`'s build output contains no `@tauri-apps/*` reference (per `web-distribution` and `ai-engine` spec updates) — e.g. via a build artifact grep in CI.
+- [x] 3.1 Scaffold a Next.js app at `apps/web` with `@ultimate-tricki/game-core`, `@ultimate-tricki/types`, and `@ultimate-tricki/ui` as workspace dependencies; verify `pnpm --filter web dev` serves a placeholder page.
+- [x] 3.2 Implement local PvP (hot-seat) game flow reusing `packages/game-core`; verify a full game can be played start-to-finish in the browser with correct win/draw detection.
+- [ ] 3.3 Wire Supabase auth/persistence into `apps/web` (browser-native storage + Supabase, per `web-distribution` spec update); verify a signed-in user's match history round-trips. Code implemented (auth + matches), NOT verified end-to-end — no live Supabase project/credentials in this sandbox. See implementation report.
+- [ ] 3.4 Wire the existing WebSocket multiplayer transport into `apps/web`; verify two browser sessions can complete an online match together. Code implemented (same Azure Web PubSub protocol as desktop's `ws.service.ts`), NOT verified end-to-end — no live `NEXT_PUBLIC_WS_HOST` in this sandbox. See implementation report.
+- [x] 3.5 Verify the game-mode-selection UI in `apps/web` renders no AI/difficulty option, and that `apps/web`'s build output contains no `@tauri-apps/*` reference (per `web-distribution` and `ai-engine` spec updates) — e.g. via a build artifact grep in CI.
 - [ ] 3.6 Deploy `apps/web` to a new Vercel project; verify the deployed URL serves the app and completes a local PvP game end-to-end.
 
 ## 4. Mobile App (`apps/mobile`)
