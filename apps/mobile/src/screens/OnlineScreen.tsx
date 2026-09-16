@@ -21,9 +21,12 @@ export const OnlineScreen: FC<OnlineScreenProps> = ({ onNavigate }) => {
   const [joinCode, setJoinCode] = useState('');
   const [started, setStarted] = useState(false);
 
-  const { status, roomCode, mySide, players, phase } = useNetworkStore();
+  const { status, roomCode, mySide, players, phase, myName, isHost } = useNetworkStore();
   const { game, playerX, playerO, gameWinner, makeMove } = useGameStore();
-  const { createRoom, joinRoom, sendMove, cleanupRoom, reset } = useOnlineGame(() => setStarted(true));
+  const { createRoom, joinRoom, sendReady, sendStartGame, sendMove, cleanupRoom, reset } = useOnlineGame(() => setStarted(true));
+
+  const me = players.find((p) => p.name === myName);
+  const allReady = players.length >= 2 && players.every((p) => p.ready);
 
   const handleLeave = (): void => {
     cleanupRoom();
@@ -75,10 +78,20 @@ export const OnlineScreen: FC<OnlineScreenProps> = ({ onNavigate }) => {
         <Text style={styles.caption}>Share this code with your opponent so they can join.</Text>
         {players.map((p) => (
           <Text key={p.name} style={styles.body}>
-            {p.name} ({p.side ?? '?'}){p.isHost ? ' — host' : ''}
+            {p.name} ({p.side ?? '?'}){p.isHost ? ' — host' : ''} — {p.ready ? 'ready' : 'not ready'}
           </Text>
         ))}
         {players.length < 2 && <Text style={styles.caption}>Waiting for an opponent to join…</Text>}
+        {players.length >= 2 && (
+          <Pressable style={styles.btn} onPress={() => sendReady(!me?.ready)}>
+            <Text style={styles.btnText}>{me?.ready ? 'Cancel ready' : "I'm ready"}</Text>
+          </Pressable>
+        )}
+        {isHost && (
+          <Pressable style={[styles.btn, !allReady && { opacity: 0.5 }]} disabled={!allReady} onPress={sendStartGame}>
+            <Text style={styles.btnText}>Start game</Text>
+          </Pressable>
+        )}
         <Pressable style={styles.btnSecondary} onPress={handleLeave}>
           <Text style={styles.btnSecondaryText}>Cancel</Text>
         </Pressable>

@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "Ultimate Tic Tac Toe",
-    "slug": "ultimate-tricki-mobile",
+    "slug": "ultimatetictactoe",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -20,6 +20,12 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "7989252a-5981-4126-b6ac-a7c332216fd2"
+      }
+    },
+    "owner": "maosuarezs-team"
   }
 }

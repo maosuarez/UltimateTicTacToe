@@ -29,9 +29,23 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
   const setPendingRemoteMove = useNetworkStore((s) => s.setPendingRemoteMove);
   const startOnlineGame = useGameStore((s) => s.startOnlineGame);
 
+  // The transport filters out a client's own broadcast messages (no self-echo),
+  // so the host must apply 'game_started' locally too when it triggers the
+  // broadcast — otherwise the host's own screen never transitions.
+  const applyGameStarted = (): void => {
+    const { myName, players, mySide } = useNetworkStore.getState();
+    const opponent = players.find((p) => p.name !== myName);
+    const nameX = mySide === 'X' ? myName : (opponent?.name ?? 'Oponente');
+    const nameO = mySide === 'O' ? myName : (opponent?.name ?? 'Oponente');
+    playMatchFound();
+    setPhase('playing');
+    startOnlineGame(nameX, nameO);
+    navigate('game');
+  };
+
   useEffect(() => {
     const unsubMsg = wsService.onMessage((msg) => {
-      const { isHost, myName, players, mySide } = useNetworkStore.getState();
+      const { isHost, players } = useNetworkStore.getState();
 
       switch (msg.type) {
         case 'host_joined':
@@ -53,6 +67,7 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
             if (isPublic && updatedPlayers.length >= 2 && roomCode) {
               void supabaseService.rooms.updateStatus(roomCode, 'playing').catch(() => {});
               wsService.send({ type: 'game_started' });
+              applyGameStarted();
             }
           }
           break;
@@ -67,16 +82,9 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
           setPlayerReady(msg.name, msg.ready);
           break;
 
-        case 'game_started': {
-          const opponent = players.find(p => p.name !== myName);
-          const nameX = mySide === 'X' ? myName : (opponent?.name ?? 'Oponente');
-          const nameO = mySide === 'O' ? myName : (opponent?.name ?? 'Oponente');
-          playMatchFound();
-          setPhase('playing');
-          startOnlineGame(nameX, nameO);
-          navigate('game');
+        case 'game_started':
+          applyGameStarted();
           break;
-        }
 
         case 'move':
           setPendingRemoteMove({ sb: msg.sb, cell: msg.cell });
@@ -141,6 +149,7 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
 
   const sendStartGame = (): void => {
     wsService.send({ type: 'game_started' });
+    applyGameStarted();
   };
 
   const sendMove = (sb: number, cell: number): void => {

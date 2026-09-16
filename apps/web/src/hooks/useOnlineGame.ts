@@ -17,6 +17,8 @@ function nowTime(): string {
 export function useOnlineGame(onGameStart: () => void): {
   createRoom: (playerName: string, isPublic?: boolean, hostElo?: number) => string;
   joinRoom: (code: string, playerName: string) => void;
+  sendReady: (ready: boolean) => void;
+  sendStartGame: () => void;
   sendChat: (text: string) => void;
   sendMove: (sb: number, cell: number) => void;
   cleanupRoom: () => void;
@@ -30,9 +32,19 @@ export function useOnlineGame(onGameStart: () => void): {
   const startOnlineGame = useGameStore((s) => s.startOnlineGame);
   const applyRemoteMove = useGameStore((s) => s.applyRemoteMove);
 
+  const applyGameStarted = (): void => {
+    const { myName, players, mySide } = useNetworkStore.getState();
+    const opponent = players.find((p) => p.name !== myName);
+    const nameX = mySide === 'X' ? myName : opponent?.name ?? 'Opponent';
+    const nameO = mySide === 'O' ? myName : opponent?.name ?? 'Opponent';
+    setPhase('playing');
+    startOnlineGame(nameX, nameO);
+    onGameStart();
+  };
+
   useEffect(() => {
     const unsubMsg = wsService.onMessage((msg) => {
-      const { isHost, myName, players, mySide } = useNetworkStore.getState();
+      const { isHost, players } = useNetworkStore.getState();
 
       switch (msg.type) {
         case 'host_joined':
@@ -51,6 +63,7 @@ export function useOnlineGame(onGameStart: () => void): {
             if (isPublic && updatedPlayers.length >= 2 && roomCode) {
               void supabaseService.rooms.updateStatus(roomCode, 'playing').catch(() => {});
               wsService.send({ type: 'game_started' });
+              applyGameStarted();
             }
           }
           break;
@@ -65,15 +78,9 @@ export function useOnlineGame(onGameStart: () => void): {
           useNetworkStore.getState().setPlayerReady(msg.name, msg.ready);
           break;
 
-        case 'game_started': {
-          const opponent = players.find((p) => p.name !== myName);
-          const nameX = mySide === 'X' ? myName : opponent?.name ?? 'Opponent';
-          const nameO = mySide === 'O' ? myName : opponent?.name ?? 'Opponent';
-          setPhase('playing');
-          startOnlineGame(nameX, nameO);
-          onGameStart();
+        case 'game_started':
+          applyGameStarted();
           break;
-        }
 
         case 'move':
           applyRemoteMove(msg.sb, msg.cell);
@@ -141,6 +148,17 @@ export function useOnlineGame(onGameStart: () => void): {
     wsService.send({ type: 'move', sb, cell });
   };
 
+  const sendReady = (ready: boolean): void => {
+    const { myName } = useNetworkStore.getState();
+    useNetworkStore.getState().setPlayerReady(myName, ready);
+    wsService.send({ type: 'ready', name: myName, ready });
+  };
+
+  const sendStartGame = (): void => {
+    wsService.send({ type: 'game_started' });
+    applyGameStarted();
+  };
+
   const cleanupRoom = (): void => {
     const { roomCode, isHost } = useNetworkStore.getState();
     if (isHost && roomCode && isSupabaseConfigured()) {
@@ -155,5 +173,5 @@ export function useOnlineGame(onGameStart: () => void): {
     useNetworkStore.getState().reset();
   };
 
-  return { createRoom, joinRoom, sendChat, sendMove, cleanupRoom, reset };
+  return { createRoom, joinRoom, sendReady, sendStartGame, sendChat, sendMove, cleanupRoom, reset };
 }

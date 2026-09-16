@@ -13,9 +13,12 @@ export default function OnlinePlayPage() {
   const [joinCode, setJoinCode] = useState('');
   const [started, setStarted] = useState(false);
 
-  const { status, roomCode, mySide, players, phase } = useNetworkStore();
+  const { status, roomCode, mySide, players, phase, myName, isHost } = useNetworkStore();
   const { game, playerX, playerO, gameWinner, makeMove } = useGameStore();
-  const { createRoom, joinRoom, sendMove, cleanupRoom, reset } = useOnlineGame(() => setStarted(true));
+  const { createRoom, joinRoom, sendReady, sendStartGame, sendMove, cleanupRoom, reset } = useOnlineGame(() => setStarted(true));
+
+  const me = players.find((p) => p.name === myName);
+  const allReady = players.length >= 2 && players.every((p) => p.ready);
 
   const handleLeave = (): void => {
     cleanupRoom();
@@ -64,10 +67,22 @@ export default function OnlinePlayPage() {
         <p className="t-cap">Share this code with your opponent so they can join.</p>
         <ul className="t-body">
           {players.map((p) => (
-            <li key={p.name}>{p.name} ({p.side ?? '?'}){p.isHost ? ' — host' : ''}</li>
+            <li key={p.name}>
+              {p.name} ({p.side ?? '?'}){p.isHost ? ' — host' : ''} — {p.ready ? 'ready' : 'not ready'}
+            </li>
           ))}
         </ul>
         {players.length < 2 && <p className="t-cap">Waiting for an opponent to join…</p>}
+        {players.length >= 2 && (
+          <button className="btn" onClick={() => sendReady(!me?.ready)}>
+            {me?.ready ? 'Cancel ready' : "I'm ready"}
+          </button>
+        )}
+        {isHost && (
+          <button className="btn" disabled={!allReady} onClick={sendStartGame}>
+            Start game
+          </button>
+        )}
         <button className="btn secondary" onClick={handleLeave}>Cancel</button>
       </main>
     );
