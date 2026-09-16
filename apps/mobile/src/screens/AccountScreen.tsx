@@ -1,0 +1,172 @@
+// Account/auth screen. Ported from apps/web/src/app/account/page.tsx — same
+// sign-in/sign-up/sign-out flow and cloud match history list, backed by
+// useAuthSession + supabaseService (AsyncStorage-backed session storage).
+import { useEffect, useState, type FC } from 'react';
+import { View, Text, TextInput, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
+import { colors, radii } from '@ultimate-tricki/ui';
+import { useAuthSession } from '../hooks/useAuthSession';
+import { supabaseService } from '../services/supabase.service';
+import type { RemoteMatch } from '../types/match.types';
+import type { Screen } from '../types/navigation.types';
+
+interface AccountScreenProps {
+  onNavigate: (screen: Screen) => void;
+}
+
+export const AccountScreen: FC<AccountScreenProps> = ({ onNavigate }) => {
+  const { session, loading, error, configured, signIn, signUp, signOut } = useAuthSession();
+  const [mode, setMode] = useState<'signIn' | 'signUp'>('signIn');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [username, setUsername] = useState('');
+  const [matches, setMatches] = useState<RemoteMatch[]>([]);
+  const [matchesError, setMatchesError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!session) {
+      setMatches([]);
+      return;
+    }
+    void supabaseService.matches
+      .getUserMatches(session.userId, { limit: 20 })
+      .then(setMatches)
+      .catch((err) => setMatchesError(String((err as { message?: string })?.message ?? err)));
+  }, [session]);
+
+  if (!configured) {
+    return (
+      <View style={styles.page}>
+        <Text style={styles.h1}>Account</Text>
+        <Text style={styles.body}>
+          Supabase is not configured in this environment. Set EXPO_PUBLIC_SUPABASE_URL and
+          EXPO_PUBLIC_SUPABASE_ANON_KEY (see .env.example) to enable sign-in and match history.
+        </Text>
+        <Pressable onPress={() => onNavigate('home')}>
+          <Text style={styles.link}>&larr; Home</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  if (loading) {
+    return (
+      <View style={styles.page}>
+        <ActivityIndicator color={colors.blue} />
+      </View>
+    );
+  }
+
+  if (session) {
+    return (
+      <View style={styles.page}>
+        <Text style={styles.h1}>Account</Text>
+        <Text style={styles.body}>Signed in as {session.email}</Text>
+        <Pressable style={styles.btnSecondary} onPress={() => void signOut()}>
+          <Text style={styles.btnSecondaryText}>Sign out</Text>
+        </Pressable>
+
+        <View style={{ width: '100%', maxWidth: 480, gap: 8 }}>
+          <Text style={styles.h2}>Match history</Text>
+          {matchesError && <Text style={[styles.caption, { color: colors.red }]}>{matchesError}</Text>}
+          {matches.length === 0 && !matchesError && <Text style={styles.caption}>No saved matches yet.</Text>}
+          {matches.map((m) => (
+            <View key={m.id} style={styles.matchRow}>
+              <Text style={styles.body}>
+                {m.playerXName} vs {m.playerOName} — {m.result.toUpperCase()} ({m.mode}, {m.totalMoves} moves)
+              </Text>
+            </View>
+          ))}
+        </View>
+
+        <Pressable onPress={() => onNavigate('home')}>
+          <Text style={styles.link}>&larr; Home</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  const submit = async (): Promise<void> => {
+    if (mode === 'signIn') {
+      await signIn(email, password).catch(() => {});
+    } else {
+      await signUp(email, password, username).catch(() => {});
+    }
+  };
+
+  return (
+    <View style={styles.page}>
+      <Text style={styles.h1}>{mode === 'signIn' ? 'Sign in' : 'Create account'}</Text>
+      <View style={styles.form}>
+        {mode === 'signUp' && (
+          <TextInput
+            style={styles.input}
+            placeholder="Username"
+            placeholderTextColor={colors.text3}
+            value={username}
+            onChangeText={setUsername}
+          />
+        )}
+        <TextInput
+          style={styles.input}
+          placeholder="Email"
+          placeholderTextColor={colors.text3}
+          autoCapitalize="none"
+          keyboardType="email-address"
+          value={email}
+          onChangeText={setEmail}
+        />
+        <TextInput
+          style={styles.input}
+          placeholder="Password"
+          placeholderTextColor={colors.text3}
+          secureTextEntry
+          value={password}
+          onChangeText={setPassword}
+        />
+        <Pressable style={styles.btn} onPress={() => void submit()}>
+          <Text style={styles.btnText}>{mode === 'signIn' ? 'Sign in' : 'Sign up'}</Text>
+        </Pressable>
+        <Pressable style={styles.btnSecondary} onPress={() => setMode(mode === 'signIn' ? 'signUp' : 'signIn')}>
+          <Text style={styles.btnSecondaryText}>
+            {mode === 'signIn' ? 'Need an account? Sign up' : 'Have an account? Sign in'}
+          </Text>
+        </Pressable>
+        {error && <Text style={[styles.caption, { color: colors.red }]}>{error}</Text>}
+        <Pressable onPress={() => onNavigate('home')}>
+          <Text style={styles.link}>&larr; Home</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 },
+  form: { width: '100%', maxWidth: 320, gap: 12 },
+  h1: { color: colors.text, fontSize: 24, fontWeight: '700' },
+  h2: { color: colors.text, fontSize: 18, fontWeight: '600' },
+  body: { color: colors.text, fontSize: 14, textAlign: 'center' },
+  caption: { color: colors.text3, fontSize: 12, textAlign: 'center' },
+  input: {
+    backgroundColor: colors.surface2,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.sm,
+    color: colors.text,
+    padding: 10,
+  },
+  btn: { backgroundColor: colors.blue, borderRadius: radii.sm, paddingVertical: 12, paddingHorizontal: 20, alignItems: 'center' },
+  btnText: { color: '#fff', fontWeight: '600' },
+  btnSecondary: {
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.sm,
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    alignItems: 'center',
+  },
+  btnSecondaryText: { color: colors.text },
+  link: { color: colors.text2, textAlign: 'center' },
+  matchRow: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radii.sm, padding: 10 },
+});
