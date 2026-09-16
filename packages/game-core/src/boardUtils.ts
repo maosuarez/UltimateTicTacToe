@@ -19,7 +19,13 @@ export function checkWin(cells: CellValue[]): { winner: SubBoardWinner; line: nu
 
 export function checkMetaWin(winners: SubBoardWinner[]): { winner: SubBoardWinner; line: number[] | null } {
   const cells: CellValue[] = winners.map((w) => (w === 'X' || w === 'O' ? w : null));
-  return checkWin(cells);
+  const lineResult = checkWin(cells);
+  if (lineResult.winner === 'X' || lineResult.winner === 'O') return lineResult;
+  // A drawn sub-board is still a decided sub-board — checkWin's cells.every(Boolean)
+  // can't see that (a draw maps to a null cell), so the overall draw is checked here
+  // against `winners` directly instead.
+  if (winners.every((w) => w !== null)) return { winner: 'draw', line: null };
+  return { winner: null, line: null };
 }
 
 export function initGame(): GameState {

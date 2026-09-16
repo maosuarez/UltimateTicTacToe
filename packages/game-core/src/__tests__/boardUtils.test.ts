@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { CellValue, MoveHistory } from '@ultimate-tricki/types';
+import type { CellValue, MoveHistory, SubBoardWinner } from '@ultimate-tricki/types';
 import { buildSampleGame, checkMetaWin, checkWin, initGame, reconstructBoardState } from '../boardUtils';
 
 describe('checkWin', () => {
@@ -28,6 +28,26 @@ describe('checkMetaWin', () => {
   it('detects a macroboard win from sub-board winners', () => {
     const winners = ['X', 'draw', null, null, 'X', null, null, null, 'X'] as const;
     expect(checkMetaWin([...winners])).toEqual({ winner: 'X', line: [0, 4, 8] });
+  });
+
+  it('resolves an overall draw even when a sub-board itself was drawn (regression)', () => {
+    // Every sub-board is decided (mix of X, O, and one draw), but no 3 sub-boards
+    // of the same player line up — this must resolve to 'draw', not hang forever.
+    const winners: SubBoardWinner[] = [
+      'X', 'O', 'X',
+      'O', 'draw', 'O',
+      'O', 'X', 'X',
+    ];
+    expect(checkMetaWin(winners)).toEqual({ winner: 'draw', line: null });
+  });
+
+  it('does not report a draw while any sub-board is still undecided', () => {
+    const winners: SubBoardWinner[] = [
+      'X', 'O', 'X',
+      'O', null, 'O',
+      'O', 'X', 'X',
+    ];
+    expect(checkMetaWin(winners)).toEqual({ winner: null, line: null });
   });
 });
 
