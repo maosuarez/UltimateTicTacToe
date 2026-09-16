@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { buildSampleGame } from '@ultimate-tricki/game-core';
 import { Icon, Avatar } from '@/components/ui';
 import { MetaBoard } from '@/components/game/MetaBoard';
@@ -14,12 +14,13 @@ import { useReplays } from '@/hooks/useReplays';
 
 const SAMPLE_GAME = buildSampleGame();
 
+// Matches apps/desktop/src/App.tsx's NAV / NAV_SUB_BASE taxonomy exactly.
 const NAV_PRIMARY = [
   { href: '/', icon: 'home', label: 'Home' },
-  { href: '/play', icon: 'play', label: 'Local' },
-  { href: '/online', icon: 'globe', label: 'Online' },
-  { href: '/history', icon: 'history', label: 'History' },
-  { href: '/profile', icon: 'user', label: 'My Profile' },
+  { href: '/play', icon: 'play', label: 'Play' },
+  { href: '/create', icon: 'plus', label: 'Create Game' },
+  { href: '/join', icon: 'users', label: 'Join Game' },
+  { href: '/lobby', icon: 'chat', label: 'Current Lobby' },
 ] as const;
 
 const NAV_ACCOUNT = [
@@ -31,19 +32,25 @@ const NAV_ACCOUNT = [
 
 export function Sidebar(): React.ReactElement {
   const pathname = usePathname();
+  const router = useRouter();
   const [open, setOpen] = useState(true);
-  const { session, configured } = useAuthSession();
+  const [showSignOutDialog, setShowSignOutDialog] = useState(false);
+  const { session, isGuest, guestName, signOut } = useAuthSession();
   const { profile } = useCurrentUser();
   const { friends, loading: friendsLoading } = useFriends();
   const { unlocked, total, loading: achievementsLoading } = useAchievements();
   const { replays, loading: replaysLoading } = useReplays();
 
-  const displayName = session
-    ? profile?.displayName ?? session.email.split('@')[0]
-    : 'Guest';
-  const eloLine = session
-    ? profile ? `${profile.rating} · ELO` : '…'
-    : configured ? 'Not signed in' : 'Supabase not configured';
+  const displayName = isGuest
+    ? guestName ?? 'Guest'
+    : session
+      ? profile?.displayName ?? session.email.split('@')[0]
+      : 'Guest';
+  const eloLine = isGuest
+    ? 'Guest Mode'
+    : session
+      ? profile ? `${profile.rating} · ELO` : '…'
+      : 'Not signed in';
 
   const badgeFor = (href: string): string | number | undefined => {
     if (href === '/friends') {
@@ -62,6 +69,12 @@ export function Sidebar(): React.ReactElement {
     return undefined;
   };
 
+  const handleSignOut = async (): Promise<void> => {
+    await signOut();
+    setShowSignOutDialog(false);
+    router.push('/');
+  };
+
   return (
     <nav className={`nav-panel${open ? '' : ' is-collapsed'}`}>
       <div className="nav-head">
@@ -71,7 +84,7 @@ export function Sidebar(): React.ReactElement {
           title={open ? 'Collapse sidebar' : 'Expand sidebar'}
         >
           <span className="nav-toggle-board">
-            <MetaBoard game={SAMPLE_GAME} size={34} />
+            <MetaBoard game={SAMPLE_GAME} size={34} blueColor="var(--blue)" redColor="var(--red)" />
           </span>
           <span className="nav-toggle-icon">
             <Icon name={open ? 'panels-left' : 'panels-right'} size={18} />
@@ -165,11 +178,52 @@ export function Sidebar(): React.ReactElement {
           </div>
         )}
         {open && (
-          <Link href="/account" className="btn icon ghost" title={session ? 'Account' : 'Sign in'}>
-            <Icon name={session ? 'log-out' : 'user'} size={14} />
-          </Link>
+          <>
+            <Link href="/settings" className="btn icon ghost" title="Settings">
+              <Icon name="settings" size={14} />
+            </Link>
+            <button className="btn icon ghost" onClick={() => setShowSignOutDialog(true)} title="Sign out">
+              <Icon name="log-out" size={14} />
+            </button>
+          </>
         )}
       </div>
+
+      {showSignOutDialog && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 50,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            background: 'rgba(0,0,0,0.6)',
+            backdropFilter: 'blur(4px)',
+          }}
+          onClick={() => setShowSignOutDialog(false)}
+        >
+          <div
+            style={{
+              width: 320,
+              background: 'var(--surface)',
+              border: '1px solid var(--border)',
+              borderRadius: 16,
+              padding: 24,
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 8 }}>Sign out?</div>
+            <div className="t-cap" style={{ marginBottom: 18 }}>
+              You&apos;ll need to sign in again to access your account and match history.
+            </div>
+            <div className="row" style={{ gap: 10 }}>
+              <button className="btn ghost" style={{ flex: 1 }} onClick={() => setShowSignOutDialog(false)}>Cancel</button>
+              <button className="btn danger" style={{ flex: 1 }} onClick={() => void handleSignOut()}>Sign Out</button>
+            </div>
+          </div>
+        </div>
+      )}
     </nav>
   );
 }

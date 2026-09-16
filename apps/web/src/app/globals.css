@@ -29,12 +29,21 @@ a { color: inherit; }
 
 .page {
   min-height: 100%;
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
   padding: 48px 20px;
   gap: 24px;
 }
+
+.game-grid { display: grid; grid-template-columns: 260px 1fr 300px; }
+@media (max-width: 1340px) { .game-grid { grid-template-columns: 230px 1fr 270px; } }
+@media (max-width: 1100px) { .game-grid { grid-template-columns: 1fr 280px; } .game-grid > :nth-child(1) { display: none !important; } }
+@media (max-width: 860px) { .game-grid { grid-template-columns: 1fr; } .game-grid > :nth-child(3) { display: none !important; } }
 
 .mode-grid {
   display: grid;
@@ -74,9 +83,13 @@ a { color: inherit; }
   background: var(--surface-2);
   border: 1px solid var(--border);
   border-radius: var(--r-sm);
-  padding: 8px 10px;
+  padding: 9px 12px;
   color: var(--text);
   font-size: 13.5px;
+  font-family: inherit;
+  width: 100%;
+  outline: none;
+  transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease);
 }
 .input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-dim); outline: none; }
 .input.mono { font-family: var(--font-mono); letter-spacing: .08em; }
@@ -135,6 +148,7 @@ a { color: inherit; }
 @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
 
 .app { display: flex; height: 100vh; background: var(--bg); }
+.app.is-fullscreen { min-height: 100vh; display: grid; place-items: center; width: 100%; }
 .nav-panel { background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; align-items: stretch; overflow: hidden; width: 240px; flex-shrink: 0; transition: width var(--t-slow) var(--ease); }
 .nav-panel.is-collapsed { width: 56px; }
 .nav-toggle { width: 38px; height: 38px; border-radius: 11px; background: var(--card); border: 1px solid var(--border-hi); color: var(--text-2); display: grid; place-items: center; cursor: pointer; flex-shrink: 0; position: relative; overflow: hidden; transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
@@ -169,7 +183,12 @@ a { color: inherit; }
 .nav-avatar::after { content: ''; position: absolute; right: -1px; bottom: -1px; width: 10px; height: 10px; border-radius: 50%; background: var(--green); border: 2px solid var(--surface); }
 .nav-footer .nm { font-size: 13px; font-weight: 600; white-space: nowrap; }
 .nav-footer .el { font-size: 11px; color: var(--text-3); font-family: var(--font-mono); white-space: nowrap; }
-.main { flex: 1; overflow-y: auto; background: var(--bg); display: flex; flex-direction: column; min-width: 0; }
+/* display:block (not flex) so its single page child gets normal block sizing —
+   a flex item with `margin: 0 auto` and no explicit `width` shrinks to fit its
+   content instead of stretching up to `max-width`, which collapsed every
+   maxWidth+margin-auto centered page (Achievements, Friends, Replays, .page)
+   into a narrow off-center column. */
+.main { flex: 1; width: 100%; overflow-y: auto; background: var(--bg); display: block; min-width: 0; }
 @keyframes mosquito-fly {
   0%   { transform: translate(0, 0) rotate(0deg); }
   20%  { transform: translate(6px, -4px) rotate(8deg); }

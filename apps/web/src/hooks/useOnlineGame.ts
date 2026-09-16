@@ -15,7 +15,7 @@ function nowTime(): string {
 }
 
 export function useOnlineGame(onGameStart: () => void): {
-  createRoom: (playerName: string, isPublic?: boolean, hostElo?: number) => string;
+  createRoom: (playerName: string, isPublic?: boolean, hostElo?: number, timeControl?: string) => string;
   joinRoom: (code: string, playerName: string) => void;
   sendReady: (ready: boolean) => void;
   sendStartGame: () => void;
@@ -105,7 +105,7 @@ export function useOnlineGame(onGameStart: () => void): {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const createRoom = (playerName: string, isPublic = false, hostElo = 0): string => {
+  const createRoom = (playerName: string, isPublic = false, hostElo = 0, timeControl = 'blitz'): string => {
     // A dedicated connection id, not the display name, so the self-echo
     // filter in ws.service doesn't drop a real opponent's messages when
     // both players share a name (e.g. the "Player" default). Reused below
@@ -118,7 +118,7 @@ export function useOnlineGame(onGameStart: () => void): {
         wsService.joinGroup(code);
         wsService.send({ type: 'host_joined', name: playerName, playerId, side: 'X' });
         if (isPublic && isSupabaseConfigured()) {
-          await supabaseService.rooms.create({ code, hostName: playerName, hostElo, timeControl: 'blitz', isPublic: true });
+          await supabaseService.rooms.create({ code, hostName: playerName, hostElo, timeControl, isPublic: true });
         }
       } catch (err) {
         console.error('[WS] createRoom failed:', err);

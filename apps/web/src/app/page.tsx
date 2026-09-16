@@ -1,8 +1,7 @@
 'use client';
 
-// Ported from apps/desktop/src/pages/HomePage.tsx (ViewDashboard). Per the
-// ai-engine spec's desktop-only-AI decision, "Create Game"/"Join Room" collapse
-// into the existing /online room flow rather than separate routes.
+// Ported from apps/desktop/src/pages/HomePage.tsx (ViewDashboard). CTAs match
+// desktop's Home exactly: Play Now, Create Game, Join Room.
 import Link from 'next/link';
 import { buildSampleGame } from '@ultimate-tricki/game-core';
 import { Icon, Avatar, Stat } from '@/components/ui';
@@ -91,20 +90,18 @@ export default function HomePage(): React.ReactElement {
           <div className="muted" style={{ fontSize: 14, marginBottom: 18, maxWidth: 540 }}>{lastMatchText}</div>
           <div className="row" style={{ gap: 10 }}>
             <Link href="/play" className="btn primary lg" style={{ textDecoration: 'none' }}>
-              <Icon name="play" size={16} /> Local PvP
+              <Icon name="play" size={16} /> Play Now
             </Link>
-            <Link href="/online" className="btn lg" style={{ textDecoration: 'none' }}>
-              <Icon name="globe" size={16} /> Online Multiplayer
+            <Link href="/create" className="btn lg" style={{ textDecoration: 'none' }}>
+              <Icon name="plus" size={16} /> Create Game
             </Link>
-            {!signedIn && (
-              <Link href="/account" className="btn lg ghost" style={{ textDecoration: 'none' }}>
-                <Icon name="user" size={16} /> Sign in
-              </Link>
-            )}
+            <Link href="/join" className="btn lg ghost" style={{ textDecoration: 'none' }}>
+              <Icon name="users" size={16} /> Join Room
+            </Link>
           </div>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'center' }}>
-          <MetaBoard game={SAMPLE_GAME} size={150} />
+          <MetaBoard game={SAMPLE_GAME} size={150} blueColor="var(--blue)" redColor="var(--red)" />
           <div className="t-cap">Think. Place. Win.</div>
         </div>
       </div>

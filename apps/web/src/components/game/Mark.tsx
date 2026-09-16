@@ -26,7 +26,7 @@ export function XMark({ size = 48, animate = false, dim = false, color }: { size
     : {};
 
   return (
-    <div style={style}>
+    <div className="mark" style={style}>
       <svg viewBox="0 0 48 48" fill="none" stroke={strokeColor} strokeWidth={5} strokeLinecap="round">
         <line
           x1="12" y1="12" x2="36" y2="36"
@@ -56,7 +56,7 @@ export function OMark({ size = 48, animate = false, dim = false, color }: { size
     : {};
 
   return (
-    <div style={style}>
+    <div className="mark" style={style}>
       <svg viewBox="0 0 48 48" fill="none" stroke={strokeColor} strokeWidth={5} strokeLinecap="round">
         <circle cx="24" cy="24" r="17" style={animate ? circleStyle : undefined} />
       </svg>

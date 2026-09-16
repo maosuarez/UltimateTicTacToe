@@ -1,0 +1,87 @@
+// settingsStore.ts — persistent user settings (appearance, audio, gameplay,
+// accessibility, developer). Ported from apps/desktop/src/stores/settingsStore.ts
+// so the web /settings page (ViewSettings port) has full parity with desktop.
+
+import { create } from 'zustand';
+import { devtools, persist } from 'zustand/middleware';
+
+interface SettingsState {
+  // Appearance
+  theme: 'dark' | 'light' | 'system';
+  density: 'compact' | 'comfortable' | 'spacious';
+  colorX: string;
+  colorO: string;
+
+  // Audio
+  volumeMaster: number;
+  volumeSfx: number;
+  volumeMusic: number;
+  mutedAll: boolean;
+
+  // Gameplay
+  showCoordinates: boolean;
+  highlightLastMove: boolean;
+  confirmResign: boolean;
+
+  // Accessibility
+  reduceMotion: boolean;
+
+  // Developer
+  developerMode: boolean;
+
+  setTheme: (v: SettingsState['theme']) => void;
+  setDensity: (v: SettingsState['density']) => void;
+  setColorX: (v: string) => void;
+  setColorO: (v: string) => void;
+  setVolumeMaster: (v: number) => void;
+  setVolumeSfx: (v: number) => void;
+  setVolumeMusic: (v: number) => void;
+  setMutedAll: (v: boolean) => void;
+  setShowCoordinates: (v: boolean) => void;
+  setHighlightLastMove: (v: boolean) => void;
+  setConfirmResign: (v: boolean) => void;
+  setReduceMotion: (v: boolean) => void;
+  setDeveloperMode: (v: boolean) => void;
+}
+
+export const useSettingsStore = create<SettingsState>()(
+  devtools(
+    persist(
+      (set) => ({
+        theme: 'dark',
+        density: 'comfortable',
+        colorX: '#3B82F6',
+        colorO: '#EF4444',
+
+        volumeMaster: 70,
+        volumeSfx: 80,
+        volumeMusic: 35,
+        mutedAll: false,
+
+        showCoordinates: true,
+        highlightLastMove: true,
+        confirmResign: true,
+
+        reduceMotion: false,
+
+        developerMode: false,
+
+        setTheme: (theme) => set({ theme }),
+        setDensity: (density) => set({ density }),
+        setColorX: (colorX) => set({ colorX }),
+        setColorO: (colorO) => set({ colorO }),
+        setVolumeMaster: (volumeMaster) => set({ volumeMaster }),
+        setVolumeSfx: (volumeSfx) => set({ volumeSfx }),
+        setVolumeMusic: (volumeMusic) => set({ volumeMusic }),
+        setMutedAll: (mutedAll) => set({ mutedAll }),
+        setShowCoordinates: (showCoordinates) => set({ showCoordinates }),
+        setHighlightLastMove: (highlightLastMove) => set({ highlightLastMove }),
+        setConfirmResign: (confirmResign) => set({ confirmResign }),
+        setReduceMotion: (reduceMotion) => set({ reduceMotion }),
+        setDeveloperMode: (developerMode) => set({ developerMode }),
+      }),
+      { name: 'tricki-web-settings' }
+    ),
+    { name: 'SettingsStore' }
+  )
+);

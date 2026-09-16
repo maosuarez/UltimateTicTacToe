@@ -63,11 +63,15 @@ interface GameStore {
   isActive: boolean;
   mode: GameMode;
   startedAt: string | null;
+  timeX: number;
+  timeO: number;
+  initialTime: number;
 
-  startLocalGame: (nameX: string, nameO: string) => void;
-  startOnlineGame: (nameX: string, nameO: string) => void;
+  startLocalGame: (nameX: string, nameO: string, timeSecs?: number) => void;
+  startOnlineGame: (nameX: string, nameO: string, timeSecs?: number) => void;
   makeMove: (sb: number, cell: number) => void;
   applyRemoteMove: (sb: number, cell: number) => void;
+  tickTimer: () => void;
   resetGame: () => void;
 }
 
@@ -81,8 +85,11 @@ export const useGameStore = create<GameStore>()(
       isActive: false,
       mode: 'local',
       startedAt: null,
+      timeX: 300,
+      timeO: 300,
+      initialTime: 300,
 
-      startLocalGame: (nameX, nameO) =>
+      startLocalGame: (nameX, nameO, timeSecs) =>
         set({
           game: initGame(),
           playerX: nameX,
@@ -91,9 +98,12 @@ export const useGameStore = create<GameStore>()(
           isActive: true,
           mode: 'local',
           startedAt: new Date().toISOString(),
+          timeX: timeSecs ?? 300,
+          timeO: timeSecs ?? 300,
+          initialTime: timeSecs ?? 300,
         }),
 
-      startOnlineGame: (nameX, nameO) =>
+      startOnlineGame: (nameX, nameO, timeSecs) =>
         set({
           game: initGame(),
           playerX: nameX,
@@ -102,6 +112,9 @@ export const useGameStore = create<GameStore>()(
           isActive: true,
           mode: 'online',
           startedAt: new Date().toISOString(),
+          timeX: timeSecs ?? 300,
+          timeO: timeSecs ?? 300,
+          initialTime: timeSecs ?? 300,
         }),
 
       makeMove: (sb, cell) => {
@@ -119,8 +132,23 @@ export const useGameStore = create<GameStore>()(
         get().makeMove(sb, cell);
       },
 
+      tickTimer: () => {
+        const { game, initialTime, gameWinner } = get();
+        if (gameWinner !== null) return;
+        if (initialTime >= 9999) return;
+        if (game.turn === 'X') {
+          const newTime = Math.max(0, get().timeX - 1);
+          set({ timeX: newTime });
+          if (newTime === 0) set({ gameWinner: 'O', isActive: false });
+        } else {
+          const newTime = Math.max(0, get().timeO - 1);
+          set({ timeO: newTime });
+          if (newTime === 0) set({ gameWinner: 'X', isActive: false });
+        }
+      },
+
       resetGame: () =>
-        set({ game: initGame(), gameWinner: null, isActive: false, startedAt: null }),
+        set({ game: initGame(), gameWinner: null, isActive: false, startedAt: null, timeX: 300, timeO: 300, initialTime: 300 }),
     }),
     { name: 'WebGameStore' }
   )

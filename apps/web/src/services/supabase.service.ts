@@ -130,6 +130,33 @@ function rowToStats(row: Record<string, unknown>): UserStats {
   };
 }
 
+function defaultStats(userId: string): UserStats {
+  return {
+    userId,
+    totalMatches: 0,
+    wins: 0,
+    losses: 0,
+    draws: 0,
+    winStreak: 0,
+    bestWinStreak: 0,
+    totalMoves: 0,
+    averageMoveTimeMs: 0,
+    lastMatchAt: null,
+    updatedAt: new Date(0).toISOString(),
+  };
+}
+
+// The `user_stats` join comes back as an object for a to-one FK relationship,
+// but PostgREST can also return it as an array (or omit it entirely for a
+// player with no recorded matches yet) depending on relationship inference.
+function rowToStatsOrDefault(userId: string, raw: unknown): UserStats {
+  const row = Array.isArray(raw) ? raw[0] : raw;
+  if (row === null || row === undefined || typeof row !== 'object') {
+    return defaultStats(userId);
+  }
+  return rowToStats(row as Record<string, unknown>);
+}
+
 function rowToRemoteMatchMove(row: Record<string, unknown>): RemoteMatchMove {
   return {
     id: row.id as number,
@@ -182,8 +209,13 @@ export const supabaseService = {
       }
     },
 
-    async signIn(email: string, password: string): Promise<AuthSession> {
+    async signIn(email: string, password: string, rememberMe: boolean = true): Promise<AuthSession> {
       try {
+        if (rememberMe) {
+          localStorage.removeItem('tricki_no_remember');
+        } else {
+          localStorage.setItem('tricki_no_remember', '1');
+        }
         const { data, error } = await getClient().auth.signInWithPassword({ email, password });
         if (error) throwAs(error);
         if (!data.session) throwAs({ code: 'NO_SESSION', message: 'No session returned after sign-in' });
@@ -362,11 +394,14 @@ export const supabaseService = {
           .range(offset, offset + limit - 1);
         if (error) throwAs(error);
 
-        return (data as Record<string, unknown>[]).map((row, index) => ({
-          profile: rowToProfile(row),
-          stats: rowToStats(row.user_stats as Record<string, unknown>),
-          rank: offset + index + 1,
-        }));
+        return (data as Record<string, unknown>[]).map((row, index) => {
+          const profile = rowToProfile(row);
+          return {
+            profile,
+            stats: rowToStatsOrDefault(profile.id, row.user_stats),
+            rank: offset + index + 1,
+          };
+        });
       } catch (err) {
         throwAs(err);
       }
@@ -622,6 +657,68 @@ export const supabaseService = {
       } catch (err) {
         throwAs(err);
       }
+    },
+
+    async listWaiting(): Promise<RoomListing[]> {
+      try {
+        const { data, error } = await getClient()
+          .from('rooms')
+          .select('*')
+          .eq('status', 'waiting')
+          .order('created_at', { ascending: false });
+        if (error) throwAs(error);
+        return (data as Record<string, unknown>[]).map(rowToRoomListing);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    subscribeToWaiting(
+      onInsert: (r: RoomListing) => void,
+      onDelete: (code: string) => void,
+      onUpdate: (r: RoomListing) => void,
+    ): () => void {
+      const channel = getClient()
+        .channel('rooms-waiting')
+        .on(
+          'postgres_changes',
+          { event: 'INSERT', schema: 'public', table: 'rooms' },
+          (payload) => {
+            const row = payload.new as Record<string, unknown>;
+            if (row.status === 'waiting') {
+              onInsert(rowToRoomListing(row));
+            }
+          },
+        )
+        .on(
+          'postgres_changes',
+          { event: 'DELETE', schema: 'public', table: 'rooms' },
+          (payload) => {
+            const row = payload.old as Record<string, unknown>;
+            if (typeof row.code === 'string') {
+              onDelete(row.code);
+            }
+          },
+        )
+        .on(
+          'postgres_changes',
+          { event: 'UPDATE', schema: 'public', table: 'rooms' },
+          (payload) => {
+            const row = payload.new as Record<string, unknown>;
+            if (row.status !== 'waiting') {
+              if (typeof row.code === 'string') {
+                onDelete(row.code);
+              }
+            } else {
+              onUpdate(rowToRoomListing(row));
+            }
+          },
+        )
+        .subscribe();
+
+      return () => {
+        void getClient().removeChannel(channel);
+      };
     },
   },
 };

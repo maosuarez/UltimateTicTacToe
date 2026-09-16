@@ -8,8 +8,8 @@ import { Mark } from './Mark';
 interface MetaBoardProps {
   game: GameState;
   size?: number;
-  blueColor?: string;
-  redColor?: string;
+  blueColor: string;
+  redColor: string;
 }
 
 export const MetaBoard: FC<MetaBoardProps> = ({
