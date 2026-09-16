@@ -52,18 +52,27 @@ cd ultimate-tricki-app
 # 2. Install dependencies
 pnpm install
 
-# 3. Web Development Mode (Runs in browser at http://localhost:1420)
-pnpm dev
+# 3. Web (Next.js) — http://localhost:3000
+pnpm --filter @ultimate-tricki/web dev
 
-# 4. Desktop Development Mode (Runs with Tauri v2 native core)
+# 4. Desktop (Tauri v2 native core)
 pnpm tauri dev
 
-# 5. Build Standalone Web Distribution
+# 5. Mobile (Expo — opens Metro bundler with QR/emulator menu)
+pnpm --filter @ultimate-tricki/mobile start
+# o para cuando estas en WSL
+pnpm --filter @ultimate-tricki/mobile start --tunnel
+
+# 6. Build Standalone Web Distribution (desktop frontend as a static site)
 pnpm run build:web
 
-# 6. Build Native Desktop App
+# 7. Build Native Desktop App
 pnpm tauri build
 ```
+
+> **Linux/WSL2 note:** the `tauri` script already sets `LIBGL_ALWAYS_SOFTWARE=1` and
+> `WEBKIT_DISABLE_DMABUF_RENDERER=1` to work around a blank/white WebKitGTK window
+> caused by Mesa/Zink failing to find a GPU device under WSLg. No extra env vars needed.
 
 ---
 

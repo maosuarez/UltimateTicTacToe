@@ -13,11 +13,11 @@ export default function OnlinePlayPage() {
   const [joinCode, setJoinCode] = useState('');
   const [started, setStarted] = useState(false);
 
-  const { status, roomCode, mySide, players, phase, myName, isHost } = useNetworkStore();
+  const { status, roomCode, mySide, players, phase, myPlayerId, isHost } = useNetworkStore();
   const { game, playerX, playerO, gameWinner, makeMove } = useGameStore();
   const { createRoom, joinRoom, sendReady, sendStartGame, sendMove, cleanupRoom, reset } = useOnlineGame(() => setStarted(true));
 
-  const me = players.find((p) => p.name === myName);
+  const me = players.find((p) => p.playerId === myPlayerId);
   const allReady = players.length >= 2 && players.every((p) => p.ready);
 
   const handleLeave = (): void => {
@@ -67,7 +67,7 @@ export default function OnlinePlayPage() {
         <p className="t-cap">Share this code with your opponent so they can join.</p>
         <ul className="t-body">
           {players.map((p) => (
-            <li key={p.name}>
+            <li key={p.playerId}>
               {p.name} ({p.side ?? '?'}){p.isHost ? ' — host' : ''} — {p.ready ? 'ready' : 'not ready'}
             </li>
           ))}

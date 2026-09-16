@@ -27,6 +27,7 @@ interface NetworkStore {
   roomCode: string | null;
   mySide: Player | null;
   myName: string;
+  myPlayerId: string;
   isHost: boolean;
   isPublic: boolean;
   players: RoomPlayer[];
@@ -36,12 +37,12 @@ interface NetworkStore {
   setStatus: (status: ConnectionStatus) => void;
   setPlayers: (players: RoomPlayer[]) => void;
   addPlayer: (player: RoomPlayer) => void;
-  setPlayerReady: (name: string, ready: boolean) => void;
+  setPlayerReady: (playerId: string, ready: boolean) => void;
   setPhase: (phase: GamePhase) => void;
   addChatItem: (from: string, text: string, t: string, kind?: 'msg' | 'sys') => void;
 
-  createRoom: (playerName: string, isPublic?: boolean, hostElo?: number) => string;
-  joinRoom: (code: string, playerName: string) => void;
+  createRoom: (playerName: string, playerId: string, isPublic?: boolean, hostElo?: number) => string;
+  joinRoom: (code: string, playerName: string, playerId: string) => void;
   sendChat: (text: string) => void;
   reset: () => void;
 }
@@ -51,6 +52,7 @@ const INITIAL = {
   roomCode: null as string | null,
   mySide: null as Player | null,
   myName: '',
+  myPlayerId: '',
   isHost: false,
   isPublic: false,
   players: [] as RoomPlayer[],
@@ -66,21 +68,21 @@ export const useNetworkStore = create<NetworkStore>()(
       setStatus: (status) => set({ status }),
       setPlayers: (players) => set({ players }),
       addPlayer: (player) => set((s) => ({ players: [...s.players, player] })),
-      setPlayerReady: (name, ready) =>
-        set((s) => ({ players: s.players.map((p) => (p.name === name ? { ...p, ready } : p)) })),
+      setPlayerReady: (playerId, ready) =>
+        set((s) => ({ players: s.players.map((p) => (p.playerId === playerId ? { ...p, ready } : p)) })),
       setPhase: (phase) => set({ phase }),
       addChatItem: (from, text, t, kind = 'msg') =>
         set((s) => ({ chatItems: [...s.chatItems, { from, text, t, kind }] })),
 
-      createRoom: (playerName, isPublic = false, hostElo = 0) => {
+      createRoom: (playerName, playerId, isPublic = false, hostElo = 0) => {
         const code = generateCode();
-        const hostPlayer: RoomPlayer = { name: playerName, side: 'X', isHost: true, ready: false, elo: hostElo, ping: 0 };
-        set({ ...INITIAL, myName: playerName, mySide: 'X', isHost: true, isPublic, status: 'connecting', roomCode: code, players: [hostPlayer] });
+        const hostPlayer: RoomPlayer = { playerId, name: playerName, side: 'X', isHost: true, ready: false, elo: hostElo, ping: 0 };
+        set({ ...INITIAL, myName: playerName, myPlayerId: playerId, mySide: 'X', isHost: true, isPublic, status: 'connecting', roomCode: code, players: [hostPlayer] });
         return code;
       },
 
-      joinRoom: (code, playerName) => {
-        set({ ...INITIAL, myName: playerName, mySide: 'O', isHost: false, status: 'connecting', roomCode: code });
+      joinRoom: (code, playerName, playerId) => {
+        set({ ...INITIAL, myName: playerName, myPlayerId: playerId, mySide: 'O', isHost: false, status: 'connecting', roomCode: code });
       },
 
       sendChat: (text) => {

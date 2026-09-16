@@ -29,7 +29,7 @@ const RESULT_LABEL: Record<LocalResult, string> = {
 function toLocalResult(result: RemoteMatch['result'], userId: string, match: RemoteMatch): LocalResult {
   if (result === 'draw') return 'draw';
   const userIsX = match.playerXId === userId;
-  if (result === 'x') return userIsX ? 'win' : 'loss';
+  if (result === 'x_wins') return userIsX ? 'win' : 'loss';
   return userIsX ? 'loss' : 'win';
 }
 

@@ -16,7 +16,7 @@ const SAMPLE_GAME = buildSampleGame();
 function resolveResult(match: RemoteMatch, myId: string | undefined): 'win' | 'loss' | 'draw' {
   if (match.result === 'draw') return 'draw';
   const iAmX = match.playerXId === myId;
-  if (match.result === 'x') return iAmX ? 'win' : 'loss';
+  if (match.result === 'x_wins') return iAmX ? 'win' : 'loss';
   return iAmX ? 'loss' : 'win';
 }
 

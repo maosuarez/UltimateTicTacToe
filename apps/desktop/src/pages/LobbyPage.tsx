@@ -65,13 +65,13 @@ function SettingRow({ icon, label, value }: SettingRowProps): React.ReactElement
 }
 
 export function ViewLobby({ navigate, blueColor, redColor, onReady, onStartGame, onSendChat }: ViewLobbyProps): React.ReactElement {
-  const { roomCode, players, isHost, phase, chatItems, status, mySide, myName, isPublic, reset: resetNetwork } = useNetworkStore();
+  const { roomCode, players, isHost, phase, chatItems, status, mySide, myName, myPlayerId, isPublic, reset: resetNetwork } = useNetworkStore();
   const leaveLobby = useMatchStore((s) => s.leaveLobby);
   const [chatInput, setChatInput] = React.useState('');
   const [copied, setCopied] = React.useState(false);
   const chatRef = React.useRef<HTMLDivElement>(null);
 
-  const myPlayer = players.find(p => p.name === myName);
+  const myPlayer = players.find(p => p.playerId === myPlayerId);
   const isReady = myPlayer?.ready ?? false;
   const allReady = players.length >= 2 && players.every(p => p.ready);
 
@@ -306,10 +306,10 @@ export function ViewLobby({ navigate, blueColor, redColor, onReady, onStartGame,
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {players.map((p) => (
-              <div key={p.name} className="row" style={{
+              <div key={p.playerId} className="row" style={{
                 padding: '12px 14px', borderRadius: 10,
-                background: p.name === myName ? 'rgba(59,130,246,.05)' : 'var(--surface-2)',
-                border: p.name === myName ? '1px solid rgba(59,130,246,.25)' : '1px solid var(--border)',
+                background: p.playerId === myPlayerId ? 'rgba(59,130,246,.05)' : 'var(--surface-2)',
+                border: p.playerId === myPlayerId ? '1px solid rgba(59,130,246,.25)' : '1px solid var(--border)',
               }}>
                 <Avatar name={p.name} size={36} status="online"
                         gradient={p.side === 'X' ? 'linear-gradient(140deg,#3B82F6,#1D4ED8)' :
@@ -318,7 +318,7 @@ export function ViewLobby({ navigate, blueColor, redColor, onReady, onStartGame,
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <b style={{ fontSize: 14 }}>{p.name}</b>
-                    {p.name === myName && <span className="chip" style={{ fontSize: 9 }}>YOU</span>}
+                    {p.playerId === myPlayerId && <span className="chip" style={{ fontSize: 9 }}>YOU</span>}
                     {p.isHost && <span className="chip amber"><Icon name="crown" size={11}/> HOST</span>}
                   </div>
                   <div className="t-cap t-mono">{p.elo > 0 ? `ELO ${p.elo}` : '—'}</div>

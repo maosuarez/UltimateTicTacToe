@@ -33,8 +33,8 @@ export function useOnlineGame(onGameStart: () => void): {
   const applyRemoteMove = useGameStore((s) => s.applyRemoteMove);
 
   const applyGameStarted = (): void => {
-    const { myName, players, mySide } = useNetworkStore.getState();
-    const opponent = players.find((p) => p.name !== myName);
+    const { myName, myPlayerId, players, mySide } = useNetworkStore.getState();
+    const opponent = players.find((p) => p.playerId !== myPlayerId);
     const nameX = mySide === 'X' ? myName : opponent?.name ?? 'Opponent';
     const nameO = mySide === 'O' ? myName : opponent?.name ?? 'Opponent';
     setPhase('playing');
@@ -48,12 +48,12 @@ export function useOnlineGame(onGameStart: () => void): {
 
       switch (msg.type) {
         case 'host_joined':
-          addPlayer({ name: msg.name, side: msg.side, isHost: true, ready: false, elo: 0, ping: 0 });
+          addPlayer({ playerId: msg.playerId, name: msg.name, side: msg.side, isHost: true, ready: false, elo: 0, ping: 0 });
           addChatItem('system', `${msg.name} created the room`, nowTime(), 'sys');
           break;
 
         case 'player_joined': {
-          const joiner = { name: msg.name, side: 'O' as const, isHost: false, ready: false, elo: 0, ping: 0 };
+          const joiner = { playerId: msg.playerId, name: msg.name, side: 'O' as const, isHost: false, ready: false, elo: 0, ping: 0 };
           addPlayer(joiner);
           addChatItem('system', `${msg.name} joined`, nowTime(), 'sys');
           if (isHost) {
@@ -75,7 +75,7 @@ export function useOnlineGame(onGameStart: () => void): {
           break;
 
         case 'ready':
-          useNetworkStore.getState().setPlayerReady(msg.name, msg.ready);
+          useNetworkStore.getState().setPlayerReady(msg.playerId, msg.ready);
           break;
 
         case 'game_started':
@@ -106,12 +106,17 @@ export function useOnlineGame(onGameStart: () => void): {
   }, []);
 
   const createRoom = (playerName: string, isPublic = false, hostElo = 0): string => {
-    const code = useNetworkStore.getState().createRoom(playerName, isPublic, hostElo);
+    // A dedicated connection id, not the display name, so the self-echo
+    // filter in ws.service doesn't drop a real opponent's messages when
+    // both players share a name (e.g. the "Player" default). Reused below
+    // as the application-level playerId for room identity.
+    const playerId = crypto.randomUUID();
+    const code = useNetworkStore.getState().createRoom(playerName, playerId, isPublic, hostElo);
     void (async () => {
       try {
-        await wsService.connect(playerName);
+        await wsService.connect(playerId);
         wsService.joinGroup(code);
-        wsService.send({ type: 'host_joined', name: playerName, side: 'X' });
+        wsService.send({ type: 'host_joined', name: playerName, playerId, side: 'X' });
         if (isPublic && isSupabaseConfigured()) {
           await supabaseService.rooms.create({ code, hostName: playerName, hostElo, timeControl: 'blitz', isPublic: true });
         }
@@ -124,12 +129,13 @@ export function useOnlineGame(onGameStart: () => void): {
   };
 
   const joinRoom = (code: string, playerName: string): void => {
-    useNetworkStore.getState().joinRoom(code, playerName);
+    const playerId = crypto.randomUUID();
+    useNetworkStore.getState().joinRoom(code, playerName, playerId);
     void (async () => {
       try {
-        await wsService.connect(playerName);
+        await wsService.connect(playerId);
         wsService.joinGroup(code);
-        wsService.send({ type: 'player_joined', name: playerName });
+        wsService.send({ type: 'player_joined', name: playerName, playerId });
       } catch (err) {
         console.error('[WS] joinRoom failed:', err);
         useNetworkStore.getState().setStatus('error');
@@ -149,9 +155,9 @@ export function useOnlineGame(onGameStart: () => void): {
   };
 
   const sendReady = (ready: boolean): void => {
-    const { myName } = useNetworkStore.getState();
-    useNetworkStore.getState().setPlayerReady(myName, ready);
-    wsService.send({ type: 'ready', name: myName, ready });
+    const { myName, myPlayerId } = useNetworkStore.getState();
+    useNetworkStore.getState().setPlayerReady(myPlayerId, ready);
+    wsService.send({ type: 'ready', name: myName, playerId: myPlayerId, ready });
   };
 
   const sendStartGame = (): void => {

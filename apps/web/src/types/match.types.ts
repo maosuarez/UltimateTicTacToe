@@ -9,7 +9,7 @@ export interface RemoteMatch {
   playerOId: string | null;
   playerXName: string;
   playerOName: string;
-  result: 'x' | 'o' | 'draw';
+  result: 'x_wins' | 'o_wins' | 'draw' | 'abandoned';
   totalMoves: number;
   durationSeconds: number;
   startedAt: string;

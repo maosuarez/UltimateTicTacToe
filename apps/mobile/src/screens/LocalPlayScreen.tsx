@@ -65,7 +65,7 @@ export const LocalPlayScreen: FC<LocalPlayScreenProps> = ({ onNavigate }) => {
         playerOId: null,
         playerXName: playerX,
         playerOName: playerO,
-        result: gameWinner === 'draw' ? 'draw' : gameWinner === 'X' ? 'x' : 'o',
+        result: gameWinner === 'draw' ? 'draw' : gameWinner === 'X' ? 'x_wins' : 'o_wins',
         totalMoves: game.history.length,
         durationSeconds: 0,
         startedAt: useGameStore.getState().startedAt ?? new Date().toISOString(),

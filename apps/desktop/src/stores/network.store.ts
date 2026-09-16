@@ -25,6 +25,7 @@ interface NetworkStore {
   roomCode: string | null;
   mySide: Player | null;
   myName: string;
+  myPlayerId: string;
   isHost: boolean;
   isPublic: boolean;
   players: RoomPlayer[];
@@ -36,15 +37,15 @@ interface NetworkStore {
   setStatus: (status: ConnectionStatus) => void;
   setPlayers: (players: RoomPlayer[]) => void;
   addPlayer: (player: RoomPlayer) => void;
-  setPlayerReady: (name: string, ready: boolean) => void;
+  setPlayerReady: (playerId: string, ready: boolean) => void;
   setPhase: (phase: GamePhase) => void;
   addChatItem: (from: string, text: string, t: string, kind?: 'msg' | 'sys') => void;
   setPendingRemoteMove: (move: { sb: number; cell: number } | null) => void;
   setIsPublic: (isPublic: boolean) => void;
 
   // Outgoing actions
-  createRoom: (playerName: string, isPublic?: boolean, hostElo?: number, timeControl?: string) => string;
-  joinRoom: (code: string, playerName: string) => void;
+  createRoom: (playerName: string, playerId: string, isPublic?: boolean, hostElo?: number, timeControl?: string) => string;
+  joinRoom: (code: string, playerName: string, playerId: string) => void;
   sendReady: (ready: boolean) => void;
   sendStartGame: () => void;
   sendMove: (sb: number, cell: number) => void;
@@ -58,6 +59,7 @@ const INITIAL = {
   roomCode: null as string | null,
   mySide: null as Player | null,
   myName: '',
+  myPlayerId: '',
   isHost: false,
   isPublic: false,
   players: [] as RoomPlayer[],
@@ -74,8 +76,8 @@ export const useNetworkStore = create<NetworkStore>()(
       setStatus: (status) => set({ status }),
       setPlayers: (players) => set({ players }),
       addPlayer: (player) => set((s) => ({ players: [...s.players, player] })),
-      setPlayerReady: (name, ready) => set((s) => ({
-        players: s.players.map(p => p.name === name ? { ...p, ready } : p),
+      setPlayerReady: (playerId, ready) => set((s) => ({
+        players: s.players.map(p => p.playerId === playerId ? { ...p, ready } : p),
       })),
       setPhase: (phase) => set({ phase }),
       addChatItem: (from, text, t, kind = 'msg') => set((s) => ({
@@ -84,14 +86,15 @@ export const useNetworkStore = create<NetworkStore>()(
       setPendingRemoteMove: (move) => set({ pendingRemoteMove: move }),
       setIsPublic: (isPublic) => set({ isPublic }),
 
-      createRoom: (playerName, isPublic = false, hostElo = 0, _timeControl = 'blitz') => {
+      createRoom: (playerName, playerId, isPublic = false, hostElo = 0, _timeControl = 'blitz') => {
         const code = generateCode();
         const hostPlayer: import('@/types/network.types').RoomPlayer = {
-          name: playerName, side: 'X', isHost: true, ready: false, elo: hostElo, ping: 0,
+          playerId, name: playerName, side: 'X', isHost: true, ready: false, elo: hostElo, ping: 0,
         };
         set({
           ...INITIAL,
           myName: playerName,
+          myPlayerId: playerId,
           mySide: 'X',
           isHost: true,
           isPublic: isPublic,
@@ -102,10 +105,11 @@ export const useNetworkStore = create<NetworkStore>()(
         return code;
       },
 
-      joinRoom: (code, playerName) => {
+      joinRoom: (code, playerName, playerId) => {
         set({
           ...INITIAL,
           myName: playerName,
+          myPlayerId: playerId,
           mySide: 'O',
           isHost: false,
           status: 'connecting',
@@ -114,9 +118,9 @@ export const useNetworkStore = create<NetworkStore>()(
       },
 
       sendReady: (ready) => {
-        const { myName } = get();
+        const { myPlayerId } = get();
         set((s) => ({
-          players: s.players.map(p => p.name === myName ? { ...p, ready } : p),
+          players: s.players.map(p => p.playerId === myPlayerId ? { ...p, ready } : p),
         }));
       },
 

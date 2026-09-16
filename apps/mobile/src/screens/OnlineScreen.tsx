@@ -21,11 +21,11 @@ export const OnlineScreen: FC<OnlineScreenProps> = ({ onNavigate }) => {
   const [joinCode, setJoinCode] = useState('');
   const [started, setStarted] = useState(false);
 
-  const { status, roomCode, mySide, players, phase, myName, isHost } = useNetworkStore();
+  const { status, roomCode, mySide, players, phase, myPlayerId, isHost } = useNetworkStore();
   const { game, playerX, playerO, gameWinner, makeMove } = useGameStore();
   const { createRoom, joinRoom, sendReady, sendStartGame, sendMove, cleanupRoom, reset } = useOnlineGame(() => setStarted(true));
 
-  const me = players.find((p) => p.name === myName);
+  const me = players.find((p) => p.playerId === myPlayerId);
   const allReady = players.length >= 2 && players.every((p) => p.ready);
 
   const handleLeave = (): void => {
@@ -77,7 +77,7 @@ export const OnlineScreen: FC<OnlineScreenProps> = ({ onNavigate }) => {
         <Text style={styles.body}>Status: {status}</Text>
         <Text style={styles.caption}>Share this code with your opponent so they can join.</Text>
         {players.map((p) => (
-          <Text key={p.name} style={styles.body}>
+          <Text key={p.playerId} style={styles.body}>
             {p.name} ({p.side ?? '?'}){p.isHost ? ' — host' : ''} — {p.ready ? 'ready' : 'not ready'}
           </Text>
         ))}

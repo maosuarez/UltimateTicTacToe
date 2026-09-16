@@ -4,6 +4,7 @@ export type ConnectionStatus = 'idle' | 'connecting' | 'connected' | 'error' | '
 export type GamePhase = 'lobby' | 'playing' | 'ended';
 
 export interface RoomPlayer {
+  playerId: string;
   name: string;
   side: Player | null;
   ready: boolean;
@@ -14,10 +15,10 @@ export interface RoomPlayer {
 
 // Messages sent between clients via Web PubSub group
 export type GameMsg =
-  | { type: 'host_joined'; name: string; side: Player }
-  | { type: 'player_joined'; name: string }
+  | { type: 'host_joined'; name: string; playerId: string; side: Player }
+  | { type: 'player_joined'; name: string; playerId: string }
   | { type: 'room_state'; players: RoomPlayer[] }
-  | { type: 'ready'; name: string; ready: boolean }
+  | { type: 'ready'; name: string; playerId: string; ready: boolean }
   | { type: 'game_started' }
   | { type: 'move'; sb: number; cell: number }
   | { type: 'chat'; from: string; text: string; t: string };
