@@ -9,7 +9,8 @@
     "build:web": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "tauri": "LIBGL_ALWAYS_SOFTWARE=1 WEBKIT_DISABLE_DMABUF_RENDERER=1 tauri"
+    "tauri": "tauri",
+    "dev:wsl": "LIBGL_ALWAYS_SOFTWARE=1 WEBKIT_DISABLE_DMABUF_RENDERER=1 tauri dev"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.106.0",
