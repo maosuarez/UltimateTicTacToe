@@ -12,10 +12,12 @@ param(
     [switch] $Release
 )
 
-$Root        = Split-Path $PSScriptRoot -Parent
-$CargoToml   = Join-Path $Root "src-tauri\Cargo.toml"
-$TauriConf   = Join-Path $Root "src-tauri\tauri.conf.json"
-$PackageJson = Join-Path $Root "package.json"
+$Root            = Split-Path $PSScriptRoot -Parent
+$DesktopDir      = Join-Path $Root "apps\desktop"
+$CargoToml       = Join-Path $DesktopDir "src-tauri\Cargo.toml"
+$TauriConf       = Join-Path $DesktopDir "src-tauri\tauri.conf.json"
+$PackageJson     = Join-Path $DesktopDir "package.json"
+$RootPackageJson = Join-Path $Root "package.json"
 
 function Get-Version {
     param([string]$File, [string]$Pattern)
@@ -68,11 +70,17 @@ $tauriUpdated = $tauriContent -replace '"version"\s*:\s*"[^"]+"', "`"version`": 
 Set-Content $TauriConf $tauriUpdated -NoNewline
 Write-Host "  [OK] tauri.conf.json"
 
-# --- package.json (JSON: "version": "X.Y.Z") ---
+# --- apps/desktop/package.json (JSON: "version": "X.Y.Z") ---
 $pkgContent = Get-Content $PackageJson -Raw
 $pkgUpdated  = $pkgContent -replace '"version"\s*:\s*"[^"]+"', "`"version`": `"$NewVersion`""
 Set-Content $PackageJson $pkgUpdated -NoNewline
-Write-Host "  [OK] package.json"
+Write-Host "  [OK] apps/desktop/package.json"
+
+# --- root package.json (kept in sync with apps/desktop/package.json) ---
+$rootPkgContent = Get-Content $RootPackageJson -Raw
+$rootPkgUpdated = $rootPkgContent -replace '"version"\s*:\s*"[^"]+"', "`"version`": `"$NewVersion`""
+Set-Content $RootPackageJson $rootPkgUpdated -NoNewline
+Write-Host "  [OK] package.json (root)"
 
 # Verify
 Write-Host ""
@@ -112,8 +120,8 @@ if ($shouldRelease) {
     Write-Host "Creating release v$NewVersion ..." -ForegroundColor Cyan
     Set-Location $Root
 
-    # Stage the three versioned files
-    git add src-tauri/Cargo.toml src-tauri/tauri.conf.json package.json
+    # Stage the versioned files
+    git add apps/desktop/src-tauri/Cargo.toml apps/desktop/src-tauri/tauri.conf.json apps/desktop/package.json package.json
     if ($LASTEXITCODE -ne 0) { Write-Error "git add failed"; exit 1 }
 
     git commit -m "chore: bump version to $NewVersion"

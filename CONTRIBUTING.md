@@ -20,7 +20,7 @@ Before writing code, please review [AGENTS.md](AGENTS.md) and the formal specifi
 2. **OpenSpec as Single Source of Truth (SSOT):** All architectural decisions, rules, and specifications reside in `openspec/`. Changes to system behavior must follow the OpenSpec workflow.
 3. **Strict Unidirectional Data Flow:**
    $$\text{UI Component} \longrightarrow \text{Custom Hook} \longrightarrow \text{Zustand Store} \longrightarrow \text{Service Layer} \longrightarrow \text{Environment Abstraction (IPC / Web)} \longrightarrow \text{Native / Browser / Cloud}$$
-4. **Pure Services & Domain Isolation:** Game rendering components (`src/components/game/`) are purely presentational. Move validation, game engine calculations, and network adapters live in `src/utils/`, `src/services/`, and `src-tauri/src/game/`.
+4. **Pure Services & Domain Isolation:** Game rendering components (`apps/desktop/src/components/game/`) are purely presentational. Move validation and game engine calculations live in `packages/game-core/`, network adapters in `apps/desktop/src/services/`, and the native game/AI engine in `apps/desktop/src-tauri/src/game/`.
 5. **Strict TypeScript:** No `any` type annotations. Use narrowing, generics, and discriminated unions (`unknown` when dynamic).
 6. **Error Handling:** Use `Result<T, AppError>` in Rust and typed errors across IPC and service boundaries.
 
@@ -62,8 +62,8 @@ cd ultimate-tricki-app
 # 2. Install frontend dependencies
 pnpm install
 
-# 3. Copy environment configuration
-cp .env.example .env
+# 3. Copy environment configuration (desktop app)
+cp apps/desktop/.env.example apps/desktop/.env
 ```
 
 ### Running Locally
@@ -85,9 +85,9 @@ cp .env.example .env
 
 Before submitting a Pull Request, ensure that:
 
-- [ ] TypeScript compiles cleanly: `pnpm tsc --noEmit`
+- [ ] TypeScript compiles cleanly: `pnpm --filter @ultimate-tricki/desktop exec tsc --noEmit`
 - [ ] Web build succeeds: `pnpm run build:web`
-- [ ] Rust code compiles without warnings: `cd src-tauri && cargo check`
+- [ ] Rust code compiles without warnings: `cd apps/desktop/src-tauri && cargo check`
 - [ ] Code adheres to unidirectional flow and pure services rules.
 - [ ] All OpenSpec delta specifications and tasks are complete and verified.
 

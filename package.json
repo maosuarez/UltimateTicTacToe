@@ -1,33 +1,18 @@
 {
-  "name": "tauri-tricki-app",
+  "name": "ultimate-tricki-app",
   "private": true,
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc && vite build",
-    "build:web": "vite build",
-    "preview": "vite preview",
-    "test": "vitest run",
-    "tauri": "tauri"
-  },
-  "dependencies": {
-    "@supabase/supabase-js": "^2.106.0",
-    "@tauri-apps/api": "^2",
-    "@tauri-apps/plugin-dialog": "^2.7.1",
-    "@tauri-apps/plugin-opener": "^2",
-    "react": "^19.1.0",
-    "react-dom": "^19.1.0",
-    "zustand": "^5.0.13"
+    "dev": "pnpm --filter @ultimate-tricki/desktop dev",
+    "build": "pnpm --filter @ultimate-tricki/desktop build",
+    "build:web": "pnpm --filter @ultimate-tricki/desktop build:web",
+    "preview": "pnpm --filter @ultimate-tricki/desktop preview",
+    "test": "pnpm -r test",
+    "tauri": "pnpm --filter @ultimate-tricki/desktop tauri",
+    "check:boundaries": "node scripts/check-package-boundaries.mjs"
   },
   "devDependencies": {
-    "@tauri-apps/cli": "^2",
-    "@types/react": "^19.1.8",
-    "@types/react-dom": "^19.1.6",
-    "@vitejs/plugin-react": "^4.6.0",
-    "supabase": "^2.100.1",
-    "typescript": "~5.8.3",
-    "vite": "^7.0.4",
-    "vitest": "^4.1.11"
+    "typescript": "~5.8.3"
   }
 }

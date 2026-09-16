@@ -1,0 +1,41 @@
+{
+  "$schema": "Shared board-evaluation test vectors consumed by both packages/game-core (TS) and apps/desktop/src-tauri/src/game (Rust). Keep the two implementations' checkWin/check_board behavior identical by asserting against this single source instead of hand-duplicating cases per language.",
+  "cases": [
+    {
+      "name": "row_win",
+      "cells": ["X", "X", "X", null, null, null, null, null, null],
+      "winner": "X",
+      "line": [0, 1, 2]
+    },
+    {
+      "name": "column_win",
+      "cells": ["O", null, null, "O", null, null, "O", null, null],
+      "winner": "O",
+      "line": [0, 3, 6]
+    },
+    {
+      "name": "diagonal_win",
+      "cells": ["O", null, null, null, "O", null, null, null, "O"],
+      "winner": "O",
+      "line": [0, 4, 8]
+    },
+    {
+      "name": "anti_diagonal_win",
+      "cells": [null, null, "X", null, "X", null, "X", null, null],
+      "winner": "X",
+      "line": [2, 4, 6]
+    },
+    {
+      "name": "draw",
+      "cells": ["X", "O", "X", "X", "O", "O", "O", "X", "X"],
+      "winner": "draw",
+      "line": null
+    },
+    {
+      "name": "in_progress",
+      "cells": ["X", null, null, null, null, null, null, null, null],
+      "winner": null,
+      "line": null
+    }
+  ]
+}

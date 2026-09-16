@@ -7,6 +7,12 @@ settings:
 importers:
 
   .:
+    devDependencies:
+      typescript:
+        specifier: ~5.8.3
+        version: 5.8.3
+
+  apps/desktop:
     dependencies:
       '@supabase/supabase-js':
         specifier: ^2.106.0
@@ -20,6 +26,15 @@ importers:
       '@tauri-apps/plugin-opener':
         specifier: ^2
         version: 2.5.4
+      '@ultimate-tricki/game-core':
+        specifier: workspace:*
+        version: link:../../packages/game-core
+      '@ultimate-tricki/types':
+        specifier: workspace:*
+        version: link:../../packages/types
+      '@ultimate-tricki/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
       react:
         specifier: ^19.1.0
         version: 19.2.6
@@ -54,6 +69,23 @@ importers:
       vitest:
         specifier: ^4.1.11
         version: 4.1.11(vite@7.3.3)
+
+  packages/game-core:
+    dependencies:
+      '@ultimate-tricki/types':
+        specifier: workspace:*
+        version: link:../types
+    devDependencies:
+      typescript:
+        specifier: ~5.8.3
+        version: 5.8.3
+      vitest:
+        specifier: ^4.1.11
+        version: 4.1.11(vite@7.3.3)
+
+  packages/types: {}
+
+  packages/ui: {}
 
 packages:
 
