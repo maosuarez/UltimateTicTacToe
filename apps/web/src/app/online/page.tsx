@@ -96,8 +96,8 @@ export default function OnlinePlayPage() {
         </div>
 
         <p className="t-cap">
-          Requires NEXT_PUBLIC_WS_HOST to be configured (see .env.example) — the same Web PubSub
-          connection string used by the desktop app.
+          Requires NEXT_PUBLIC_MQTT_* to be configured (see .env.example) — the same MQTT
+          broker used by the desktop app.
         </p>
 
         <Link href="/" className="t-body" style={{ textAlign: 'center', color: 'var(--text-2)' }}>&larr; Home</Link>

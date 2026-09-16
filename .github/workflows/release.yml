@@ -45,7 +45,11 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
-          VITE_WS_HOST: ${{ secrets.VITE_WS_HOST }}
+          VITE_MQTT_HOST: ${{ secrets.VITE_MQTT_HOST }}
+          VITE_MQTT_WS_PORT: ${{ secrets.VITE_MQTT_WS_PORT }}
+          VITE_MQTT_WS_PATH: ${{ secrets.VITE_MQTT_WS_PATH }}
+          VITE_MQTT_USERNAME: ${{ secrets.VITE_MQTT_USERNAME }}
+          VITE_MQTT_PASSWORD: ${{ secrets.VITE_MQTT_PASSWORD }}
 
       - name: Upload Windows artifacts
         uses: actions/upload-artifact@v4
@@ -91,7 +95,11 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
-          VITE_WS_HOST: ${{ secrets.VITE_WS_HOST }}
+          VITE_MQTT_HOST: ${{ secrets.VITE_MQTT_HOST }}
+          VITE_MQTT_WS_PORT: ${{ secrets.VITE_MQTT_WS_PORT }}
+          VITE_MQTT_WS_PATH: ${{ secrets.VITE_MQTT_WS_PATH }}
+          VITE_MQTT_USERNAME: ${{ secrets.VITE_MQTT_USERNAME }}
+          VITE_MQTT_PASSWORD: ${{ secrets.VITE_MQTT_PASSWORD }}
 
       - name: Upload macOS artifacts
         uses: actions/upload-artifact@v4
@@ -147,7 +155,11 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
-          VITE_WS_HOST: ${{ secrets.VITE_WS_HOST }}
+          VITE_MQTT_HOST: ${{ secrets.VITE_MQTT_HOST }}
+          VITE_MQTT_WS_PORT: ${{ secrets.VITE_MQTT_WS_PORT }}
+          VITE_MQTT_WS_PATH: ${{ secrets.VITE_MQTT_WS_PATH }}
+          VITE_MQTT_USERNAME: ${{ secrets.VITE_MQTT_USERNAME }}
+          VITE_MQTT_PASSWORD: ${{ secrets.VITE_MQTT_PASSWORD }}
 
       - name: Upload Linux artifacts
         uses: actions/upload-artifact@v4

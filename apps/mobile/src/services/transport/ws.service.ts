@@ -1,85 +1,26 @@
-// ws.service.ts — Azure Web PubSub client for online multiplayer. Ported from
-// apps/web/src/services/transport/ws.service.ts. Protocol, message shapes
-// (GameMsg), and the client-access-token JWT it signs are unchanged so a
-// mobile client can join the same room/group as a web or desktop client
-// (mobile-native spec: "Multiplayer and Cloud Sync Parity" — no mobile-
-// specific message format).
+// ws.service.ts — EMQX MQTT (over WebSocket) client for online multiplayer.
+// Ported from apps/web/src/services/transport/ws.service.ts. Protocol and
+// message shapes (GameMsg) are unchanged so a mobile client can join the same
+// room/topic as a web or desktop client (mobile-native spec: "Multiplayer and
+// Cloud Sync Parity" — no mobile-specific message format).
 //
-// One implementation difference from the web version: React Native/Hermes has
-// no Web Crypto (`crypto.subtle`) to HMAC-sign the token. `@noble/hashes` is a
-// dependency-free, pure-JS HMAC-SHA256 implementation, so the signature bytes
-// it produces are identical to what crypto.subtle.sign('HMAC', ...) computes
-// for the same key/input — this is a runtime substitution, not a protocol
-// change. RN's global `WebSocket` and `TextEncoder` (Hermes, RN 0.72+) are
-// used as-is, same as the browser.
-import { hmac } from '@noble/hashes/hmac';
-import { sha256 } from '@noble/hashes/sha256';
+// mqtt.js resolves its "react-native" package-exports condition to a pure-JS
+// build that talks to the broker over RN's global `WebSocket` — no Node
+// net/tls sockets involved, same transport as the browser build uses.
+import mqtt, { type MqttClient } from 'mqtt';
 import type { GameMsg } from '../../types/network.types';
 
-const HUB = 'tricki';
+// Topic naming: one MQTT topic per room ("group"), shared by all three apps
+// (desktop/web/mobile) so they can play against each other. Keep this prefix
+// identical across apps — it is the cross-client compatibility contract.
+const TOPIC_PREFIX = 'ultimate-tricki/rooms/';
 
-function parseConnectionString(cs: string): { endpoint: string; accessKey: string } {
-  const parts: Record<string, string> = {};
-  for (const segment of cs.split(';')) {
-    const eq = segment.indexOf('=');
-    if (eq < 0) continue;
-    parts[segment.slice(0, eq).trim()] = segment.slice(eq + 1).trim();
-  }
-  return {
-    endpoint: (parts['Endpoint'] ?? '').replace(/\/$/, ''),
-    accessKey: parts['AccessKey'] ?? '',
-  };
-}
-
-// Self-contained base64url encoder — RN/Hermes has no global `btoa`.
-const BASE64_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-
-function b64url(bytes: Uint8Array): string {
-  let out = '';
-  for (let i = 0; i < bytes.length; i += 3) {
-    const b0 = bytes[i];
-    const b1 = bytes[i + 1];
-    const b2 = bytes[i + 2];
-    out += BASE64_CHARS[b0 >> 2];
-    out += BASE64_CHARS[((b0 & 0x03) << 4) | (b1 === undefined ? 0 : b1 >> 4)];
-    out += b1 === undefined ? '' : BASE64_CHARS[((b1 & 0x0f) << 2) | (b2 === undefined ? 0 : b2 >> 6)];
-    out += b2 === undefined ? '' : BASE64_CHARS[b2 & 0x3f];
-  }
-  return out.replace(/\+/g, '-').replace(/\//g, '_');
-}
-
-function buildClientAccessUrl(endpoint: string, accessKey: string, userId: string): string {
-  const audience = `${endpoint}/client/hubs/${HUB}`;
-  const now = Math.floor(Date.now() / 1000);
-  const encoder = new TextEncoder();
-
-  const header = b64url(encoder.encode(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));
-  const payload = b64url(
-    encoder.encode(
-      JSON.stringify({
-        aud: audience,
-        iat: now,
-        exp: now + 3600,
-        sub: userId,
-        role: ['webpubsub.joinLeaveGroup', 'webpubsub.sendToGroup'],
-      })
-    )
-  );
-
-  const sigInput = encoder.encode(`${header}.${payload}`);
-  const keyBytes = encoder.encode(accessKey);
-  const signature = b64url(hmac(sha256, keyBytes, sigInput));
-
-  const token = `${header}.${payload}.${signature}`;
-  return `${audience.replace('https://', 'wss://')}?access_token=${token}`;
-}
-
-interface WpsGroupMessage {
-  type: 'message';
-  from: 'group';
-  group: string;
+// ── MQTT envelope ────────────────────────────────────────────────────────────
+// MQTT (unlike Azure Web PubSub's group semantics) does not exclude the
+// publisher from its own subscription, so every published message carries the
+// sender's userId and each client filters out its own echo on receipt.
+interface MqttEnvelope {
   fromUserId: string;
-  dataType: 'json';
   data: GameMsg;
 }
 
@@ -87,70 +28,80 @@ type MsgHandler = (msg: GameMsg) => void;
 type StatusHandler = (s: 'connected' | 'disconnected' | 'error') => void;
 
 class WsService {
-  private ws: WebSocket | null = null;
-  private currentGroup: string | null = null;
+  private client: MqttClient | null = null;
+  private currentTopic: string | null = null;
   private myUserId = '';
-  private ackId = 0;
   private msgHandlers = new Set<MsgHandler>();
   private statusHandlers = new Set<StatusHandler>();
 
   async connect(userId: string): Promise<void> {
     this.disconnect();
 
-    const cs = process.env.EXPO_PUBLIC_WS_HOST ?? '';
-    const { endpoint, accessKey } = parseConnectionString(cs);
-    if (!endpoint || !accessKey) throw new Error('EXPO_PUBLIC_WS_HOST connection string is missing or invalid');
+    const host = process.env.EXPO_PUBLIC_MQTT_HOST;
+    const wsPort = process.env.EXPO_PUBLIC_MQTT_WS_PORT;
+    const wsPath = process.env.EXPO_PUBLIC_MQTT_WS_PATH;
+    const username = process.env.EXPO_PUBLIC_MQTT_USERNAME;
+    const password = process.env.EXPO_PUBLIC_MQTT_PASSWORD;
+    if (!host || !wsPort || !wsPath || !username || !password) {
+      throw new Error('EXPO_PUBLIC_MQTT_* environment variables are missing or invalid');
+    }
 
-    const url = buildClientAccessUrl(endpoint, accessKey, userId);
     this.myUserId = userId;
+    const url = `wss://${host}:${wsPort}${wsPath}`;
 
     return new Promise((resolve, reject) => {
-      const ws = new WebSocket(url, 'json.webpubsub.azure.v1');
-      this.ws = ws;
+      const client = mqtt.connect(url, {
+        username,
+        password,
+        clientId: `tricki-${userId}-${Math.random().toString(16).slice(2)}`,
+        clean: true,
+        reconnectPeriod: 2000,
+      });
+      this.client = client;
 
-      ws.onopen = () => {
-        this.statusHandlers.forEach((h) => h('connected'));
+      const onConnect = (): void => {
+        client.off('error', onError);
         resolve();
       };
+      const onError = (err: Error): void => {
+        client.off('connect', onConnect);
+        reject(err);
+      };
+      client.once('connect', onConnect);
+      client.once('error', onError);
 
-      ws.onmessage = (ev) => {
+      client.on('connect', () => this.statusHandlers.forEach((h) => h('connected')));
+      client.on('close', () => this.statusHandlers.forEach((h) => h('disconnected')));
+      client.on('error', () => this.statusHandlers.forEach((h) => h('error')));
+
+      client.on('message', (_topic, payload) => {
         try {
-          const envelope = JSON.parse(ev.data as string) as Record<string, unknown>;
-          if (envelope['type'] === 'message' && envelope['from'] === 'group') {
-            const msg = envelope as unknown as WpsGroupMessage;
-            if (msg.fromUserId === this.myUserId) return; // filter own echo
-            this.msgHandlers.forEach((h) => h(msg.data));
-          }
+          const envelope = JSON.parse(payload.toString()) as MqttEnvelope;
+          if (envelope.fromUserId === this.myUserId) return; // filter own echo
+          this.msgHandlers.forEach((h) => h(envelope.data));
         } catch {
           // malformed message — ignore
         }
-      };
-
-      ws.onerror = () => {
-        this.statusHandlers.forEach((h) => h('error'));
-        reject(new Error('WebSocket connection error'));
-      };
-
-      ws.onclose = () => this.statusHandlers.forEach((h) => h('disconnected'));
+      });
     });
   }
 
   joinGroup(group: string): void {
-    this.currentGroup = group;
-    this.ws?.send(JSON.stringify({ type: 'joinGroup', group, ackId: ++this.ackId }));
+    const topic = `${TOPIC_PREFIX}${group}`;
+    this.currentTopic = topic;
+    this.client?.subscribe(topic, { qos: 1 });
   }
 
   send(msg: GameMsg): void {
-    if (!this.currentGroup || this.ws?.readyState !== WebSocket.OPEN) return;
-    this.ws.send(
-      JSON.stringify({ type: 'sendToGroup', group: this.currentGroup, ackId: ++this.ackId, dataType: 'json', data: msg })
-    );
+    if (!this.currentTopic || !this.client?.connected) return;
+    const envelope: MqttEnvelope = { fromUserId: this.myUserId, data: msg };
+    this.client.publish(this.currentTopic, JSON.stringify(envelope), { qos: 1 });
   }
 
   disconnect(): void {
-    this.ws?.close();
-    this.ws = null;
-    this.currentGroup = null;
+    this.client?.end(true);
+    this.client = null;
+    this.currentTopic = null;
   }
 
   onMessage(h: MsgHandler): () => void {

@@ -116,8 +116,8 @@ export const OnlineScreen: FC<OnlineScreenProps> = ({ onNavigate }) => {
         </View>
 
         <Text style={styles.caption}>
-          Requires EXPO_PUBLIC_WS_HOST to be configured (see .env.example) — the same Web PubSub
-          connection string used by the desktop and web apps.
+          Requires EXPO_PUBLIC_MQTT_* to be configured (see .env.example) — the same MQTT
+          broker used by the desktop and web apps.
         </Text>
 
         <Pressable onPress={() => onNavigate('home')}>
