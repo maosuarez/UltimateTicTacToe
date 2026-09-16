@@ -9,9 +9,11 @@ interface BoardProps {
   game: GameState;
   canInteract: boolean;
   onMove: (sb: number, cell: number) => void;
+  showCoordinates?: boolean;
+  highlightLastMove?: boolean;
 }
 
-export const Board: FC<BoardProps> = ({ game, canInteract, onMove }) => {
+export const Board: FC<BoardProps> = ({ game, canInteract, onMove, showCoordinates, highlightLastMove }) => {
   const playCell = (sbIdx: number, cellIdx: number): void => {
     if (!canInteract) return;
     onMove(sbIdx, cellIdx);
@@ -46,6 +48,8 @@ export const Board: FC<BoardProps> = ({ game, canInteract, onMove }) => {
             isLocked={isLocked}
             lastMove={game.lastMove}
             onCellClick={playCell}
+            showCoordinates={showCoordinates}
+            highlightLastMove={highlightLastMove}
           />
         );
       })}

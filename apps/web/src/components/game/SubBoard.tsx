@@ -12,9 +12,20 @@ interface SubBoardProps {
   isLocked: boolean;
   lastMove: { sb: number; cell: number } | null;
   onCellClick: (sbIdx: number, cellIdx: number) => void;
+  showCoordinates?: boolean;
+  highlightLastMove?: boolean;
 }
 
-export const SubBoard: FC<SubBoardProps> = ({ sbIdx, sb, isActive, isLocked, lastMove, onCellClick }) => {
+export const SubBoard: FC<SubBoardProps> = ({
+  sbIdx,
+  sb,
+  isActive,
+  isLocked,
+  lastMove,
+  onCellClick,
+  showCoordinates = false,
+  highlightLastMove = true,
+}) => {
   const containerStyle: CSSProperties = {
     position: 'relative',
     background: isActive ? 'rgba(59,130,246,.08)' : 'var(--bg)',
@@ -37,7 +48,8 @@ export const SubBoard: FC<SubBoardProps> = ({ sbIdx, sb, isActive, isLocked, las
     <div style={containerStyle}>
       <div style={gridStyle}>
         {sb.cells.map((cell, cellIdx) => {
-          const isLast = lastMove !== null && lastMove.sb === sbIdx && lastMove.cell === cellIdx;
+          const isLastRaw = lastMove !== null && lastMove.sb === sbIdx && lastMove.cell === cellIdx;
+          const isLast = isLastRaw && highlightLastMove;
           const inWin = sb.winLine !== null && sb.winLine.includes(cellIdx);
           const cellBg = isLast ? 'rgba(245,158,11,.15)' : inWin ? 'rgba(255,255,255,.04)' : 'var(--surface-2)';
 
@@ -62,6 +74,18 @@ export const SubBoard: FC<SubBoardProps> = ({ sbIdx, sb, isActive, isLocked, las
                 if (isActive && !cell) onCellClick(sbIdx, cellIdx);
               }}
             >
+              {showCoordinates && !cell && (
+                <span style={{
+                  fontSize: 7,
+                  color: 'var(--text-3)',
+                  position: 'absolute',
+                  top: 2,
+                  left: 3,
+                  userSelect: 'none',
+                }}>
+                  {cellIdx + 1}
+                </span>
+              )}
               {cell && <Mark player={cell} size="72%" />}
               {isLast && (
                 <div style={{ position: 'absolute', top: 3, right: 3, width: 5, height: 5, borderRadius: '50%', background: 'rgba(245,158,11,1)' }} />

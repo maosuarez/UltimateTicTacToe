@@ -1,0 +1,91 @@
+// useCurrentUser.ts — Loads the signed-in user's profile, stats, recent matches,
+// and global ranking for the own-profile view.
+// Adapted from apps/desktop/src/hooks/useCurrentUser.ts + stores/userStore.ts:
+// desktop keeps session/profile/stats in a dedicated userStore and does its own
+// auth-session bootstrapping; web already owns session bootstrapping in
+// useAuthSession(), so this hook only layers profile/stats/matches/ranking
+// fetching on top of that session — no second session-state model, no
+// guest-mode handling (dropped; web's local play flow never needs an account).
+
+import { useEffect, useState } from 'react';
+import { useAuthSession } from '@/hooks/useAuthSession';
+import { supabaseService } from '@/services/supabase.service';
+import type { UserProfile, UserStats } from '@/types/user.types';
+import type { RankingEntry } from '@/types/api.types';
+import type { RemoteMatch } from '@/types/match.types';
+
+interface CurrentUserResult {
+  profile: UserProfile | null;
+  stats: UserStats | null;
+  globalRanking: RankingEntry[];
+  recentMatches: RemoteMatch[];
+  loading: boolean;
+  error: string | null;
+}
+
+export function useCurrentUser(): CurrentUserResult {
+  const { session } = useAuthSession();
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [stats, setStats] = useState<UserStats | null>(null);
+  const [globalRanking, setGlobalRanking] = useState<RankingEntry[]>([]);
+  const [recentMatches, setRecentMatches] = useState<RemoteMatch[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!session?.userId) {
+      setProfile(null);
+      setStats(null);
+      setRecentMatches([]);
+      return;
+    }
+
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+
+    void (async () => {
+      try {
+        const [fetchedProfile, fetchedStats, matches] = await Promise.all([
+          supabaseService.profile.getProfile(session.userId),
+          supabaseService.stats.getUserStats(session.userId),
+          supabaseService.matches.getUserMatches(session.userId, { limit: 5 }),
+        ]);
+        if (cancelled) return;
+        setProfile(fetchedProfile);
+        setStats(fetchedStats);
+        setRecentMatches(matches);
+      } catch (err) {
+        if (cancelled) return;
+        const msg =
+          err !== null && typeof err === 'object' && 'message' in err
+            ? (err as { message: string }).message
+            : String(err);
+        setError(msg);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [session?.userId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    supabaseService.stats
+      .getGlobalRanking(10)
+      .then((ranking) => {
+        if (!cancelled) setGlobalRanking(ranking);
+      })
+      .catch(() => {
+        // Global ranking is non-critical — silently fail
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  return { profile, stats, globalRanking, recentMatches, loading, error };
+}

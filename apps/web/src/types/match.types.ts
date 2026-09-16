@@ -17,6 +17,18 @@ export interface RemoteMatch {
   createdAt: string;
 }
 
+export interface RemoteMatchMove {
+  id: number;
+  matchId: string;
+  moveNumber: number;
+  player: 'x' | 'o';
+  macroRow: number;
+  macroCol: number;
+  microRow: number;
+  microCol: number;
+  timestampMs: number;
+}
+
 export interface MatchFilter {
   mode?: RemoteMatch['mode'];
   result?: RemoteMatch['result'];

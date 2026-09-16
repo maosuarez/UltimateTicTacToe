@@ -1,0 +1,130 @@
+'use client';
+
+// Ported from apps/desktop/src/pages/ProfilePage.tsx's ProfileBody — Next.js
+// version drops the navigate()/blueColor/redColor props in favor of <Link>
+// and the var(--blue)/var(--red) CSS custom properties.
+
+import Link from 'next/link';
+import { Icon, Avatar, Stat } from '@/components/ui';
+import type { UserProfile, UserStats } from '@/types/user.types';
+
+interface ProfileBodyProps {
+  profile: UserProfile;
+  stats: UserStats | null;
+  isSelf: boolean;
+  friendRequestButton: React.ReactNode;
+}
+
+export function ProfileBody({ profile, stats, isSelf, friendRequestButton }: ProfileBodyProps): React.ReactElement {
+  const displayName = profile.displayName || profile.username;
+  const ratingValue = String(profile.rating);
+  const totalMatches = stats ? String(stats.totalMatches) : '—';
+  const winrate = stats && stats.totalMatches > 0
+    ? Math.round((stats.wins / stats.totalMatches) * 100)
+    : 0;
+  const winrateSub = stats
+    ? `${stats.wins} W · ${stats.losses} L · ${stats.draws} D`
+    : '— W · — L · — D';
+  const streakValue = stats ? String(stats.winStreak) : '—';
+
+  const joinedYear = profile.createdAt
+    ? new Date(profile.createdAt).getFullYear()
+    : null;
+
+  return (
+    <div className="fade-in" style={{ width: '100%', maxWidth: 900 }}>
+      <div className="card" style={{
+        padding: 0, overflow: 'hidden', marginBottom: 18,
+        background: `radial-gradient(500px 200px at 10% 0%, rgba(59,130,246,.20), transparent 70%), var(--card)`,
+      }}>
+        <div style={{ height: 80, background: 'linear-gradient(120deg, rgba(59,130,246,.18), rgba(139,92,246,.18))' }} />
+        <div style={{
+          padding: '0 22px 20px',
+          display: 'grid',
+          gridTemplateColumns: 'auto 1fr auto',
+          gap: 18,
+          alignItems: 'flex-end',
+          marginTop: -28,
+        }}>
+          <Avatar name={displayName} size={96} square gradient="linear-gradient(140deg, #F59E0B, #EF4444)" status="online" />
+          <div style={{ paddingBottom: 6 }}>
+            <div className="row" style={{ gap: 8 }}>
+              <div className="t-h1">{displayName}</div>
+              {profile.username ? <span className="chip blue">@{profile.username}</span> : null}
+            </div>
+            <div className="row" style={{ gap: 14, marginTop: 6, color: 'var(--text-2)', fontSize: 12 }}>
+              {profile.countryCode && <span>{profile.countryCode}</span>}
+              {joinedYear && (
+                <>
+                  {profile.countryCode && <span>·</span>}
+                  <span>Member since {joinedYear}</span>
+                </>
+              )}
+            </div>
+            {profile.bio && (
+              <div style={{ marginTop: 6, fontSize: 12, color: 'var(--text-2)' }}>{profile.bio}</div>
+            )}
+          </div>
+          <div className="row" style={{ paddingBottom: 6, gap: 8 }}>
+            {isSelf ? (
+              <button className="btn" disabled title="Coming soon">
+                <Icon name="settings" size={14} /> Edit Profile
+              </button>
+            ) : (
+              friendRequestButton
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 320px', gap: 18 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
+            <Stat label="ELO" value={ratingValue} sub="current rating" accent="var(--blue)" />
+            <Stat label="Matches" value={totalMatches} sub="total" />
+            <Stat label="Winrate" value={`${winrate}%`} sub={winrateSub} accent="var(--green)" />
+            <Stat label="Streak" value={streakValue} sub="current" accent="var(--amber)" />
+          </div>
+
+          <div className="card" style={{ padding: 20 }}>
+            <div className="row" style={{ marginBottom: 14 }}>
+              <div className="t-h3">Rating Progression</div>
+              <div className="spacer" />
+              <span className="chip amber" style={{ fontSize: 11 }}>Coming Soon</span>
+            </div>
+            <div style={{
+              height: 120,
+              display: 'grid',
+              placeItems: 'center',
+              color: 'var(--text-3)',
+              fontSize: 13,
+              borderRadius: 8,
+              background: 'var(--surface-2)',
+              border: '1px dashed var(--border)',
+            }}>
+              Rating history graph will be available soon
+            </div>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div className="card" style={{ padding: 18 }}>
+            <div className="row" style={{ marginBottom: 14 }}>
+              <div className="t-h3">Playstyle Insights</div>
+              <div className="spacer" />
+              <span className="chip amber" style={{ fontSize: 11 }}>Coming Soon</span>
+            </div>
+            <div style={{ fontSize: 12, color: 'var(--text-3)', textAlign: 'center', padding: '16px 0' }}>
+              Playstyle insights will be available soon
+            </div>
+          </div>
+          <div style={{ textAlign: 'center' as const }}>
+            <Link href="/" className="btn ghost sm" style={{ marginTop: 4, textDecoration: 'none' }}>
+              <Icon name="arrow-l" size={13} /> Back
+            </Link>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

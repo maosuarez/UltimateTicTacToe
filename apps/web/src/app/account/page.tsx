@@ -1,10 +1,21 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useAuthSession } from '@/hooks/useAuthSession';
 import { supabaseService } from '@/services/supabase.service';
+import { Icon } from '@/components/ui';
 import type { RemoteMatch } from '@/types/match.types';
+
+function calcPasswordStrength(pw: string): number {
+  let score = 0;
+  if (pw.length >= 8) score++;
+  if (pw.length >= 12) score++;
+  if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) score++;
+  if (/[0-9]/.test(pw)) score++;
+  if (/[^A-Za-z0-9]/.test(pw)) score++;
+  return Math.min(score, 4);
+}
 
 export default function AccountPage() {
   const { session, loading, error, configured, signIn, signUp, signOut } = useAuthSession();
@@ -12,8 +23,28 @@ export default function AccountPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [username, setUsername] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [usernameAvailable, setUsernameAvailable] = useState<boolean | null>(null);
+  const [checkingUsername, setCheckingUsername] = useState(false);
   const [matches, setMatches] = useState<RemoteMatch[]>([]);
   const [matchesError, setMatchesError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (mode !== 'signUp' || username.length < 3) {
+      setUsernameAvailable(null);
+      return;
+    }
+    setCheckingUsername(true);
+    const timer = setTimeout(() => {
+      void supabaseService.profile
+        .checkUsernameAvailable(username)
+        .then(setUsernameAvailable)
+        .catch(() => setUsernameAvailable(null))
+        .finally(() => setCheckingUsername(false));
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [username, mode]);
 
   useEffect(() => {
     if (!session) {
@@ -72,29 +103,145 @@ export default function AccountPage() {
     );
   }
 
-  const submit = async (): Promise<void> => {
-    if (mode === 'signIn') {
-      await signIn(email, password).catch(() => {});
-    } else {
-      await signUp(email, password, username).catch(() => {});
+  const pwStrength = calcPasswordStrength(password);
+
+  const submit = async (e: FormEvent): Promise<void> => {
+    e.preventDefault();
+    setFormError(null);
+
+    if (!email.includes('@') || !email.includes('.')) {
+      setFormError('Invalid email address');
+      return;
+    }
+    if (mode === 'signUp') {
+      if (username.length < 3 || username.length > 20) {
+        setFormError('Username must be between 3 and 20 characters');
+        return;
+      }
+      if (!/^[a-zA-Z][a-zA-Z0-9_]*$/.test(username)) {
+        setFormError('Username can only contain letters, numbers, and underscores, and must start with a letter');
+        return;
+      }
+      if (password.length < 8) {
+        setFormError('Password must be at least 8 characters');
+        return;
+      }
+    } else if (password.length < 6) {
+      setFormError('Password must be at least 6 characters');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      if (mode === 'signIn') {
+        await signIn(email, password);
+      } else {
+        await signUp(email, password, username);
+      }
+    } catch {
+      // useAuthSession already surfaces the failure via `error`.
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   return (
     <main className="page">
-      <h1 className="t-h1">{mode === 'signIn' ? 'Sign in' : 'Create account'}</h1>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, width: '100%', maxWidth: 320 }}>
-        {mode === 'signUp' && (
-          <input className="input" placeholder="Username" value={username} onChange={(e) => setUsername(e.target.value)} />
-        )}
-        <input className="input" placeholder="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-        <input className="input" placeholder="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
-        <button className="btn" onClick={() => void submit()}>{mode === 'signIn' ? 'Sign in' : 'Sign up'}</button>
-        <button className="btn secondary" onClick={() => setMode(mode === 'signIn' ? 'signUp' : 'signIn')}>
-          {mode === 'signIn' ? 'Need an account? Sign up' : 'Have an account? Sign in'}
-        </button>
-        {error && <p className="t-cap" style={{ color: 'var(--red)' }}>{error}</p>}
-        <Link href="/" className="t-body" style={{ textAlign: 'center', color: 'var(--text-2)' }}>&larr; Home</Link>
+      <div className="fade-in card" style={{ width: 'min(420px, 100%)', padding: 32 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 22 }}>
+          <div style={{
+            width: 44, height: 44, borderRadius: 12,
+            background: 'linear-gradient(140deg,#3B82F6,#8B5CF6)',
+            display: 'grid', placeItems: 'center',
+            boxShadow: '0 4px 20px rgba(59,130,246,.4)',
+          }}>
+            <span style={{ fontWeight: 800, color: '#fff', fontSize: 20 }}>U</span>
+          </div>
+          <div>
+            <div style={{ fontWeight: 800, fontSize: 18, letterSpacing: '-.01em' }}>Ultimate</div>
+            <div className="t-cap">Tic Tac Toe — the meta-game</div>
+          </div>
+        </div>
+
+        <div className="view-tabs" style={{ borderRadius: 8, padding: 3, marginBottom: 20, background: 'var(--surface-2)', minHeight: 0 }}>
+          <button
+            type="button"
+            className={`view-tab${mode === 'signIn' ? ' active' : ''}`}
+            style={{ flex: 1, justifyContent: 'center' }}
+            onClick={() => { setMode('signIn'); setFormError(null); }}
+          >
+            Sign In
+          </button>
+          <button
+            type="button"
+            className={`view-tab${mode === 'signUp' ? ' active' : ''}`}
+            style={{ flex: 1, justifyContent: 'center' }}
+            onClick={() => { setMode('signUp'); setFormError(null); }}
+          >
+            Create Account
+          </button>
+        </div>
+
+        <form onSubmit={(e) => void submit(e)}>
+          <div style={{ marginBottom: 12 }}>
+            <label className="t-cap" style={{ marginBottom: 4, display: 'block' }}>Email address</label>
+            <input className="input" placeholder="player@example.com" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          </div>
+
+          {mode === 'signUp' && (
+            <div style={{ marginBottom: 12 }}>
+              <label className="t-cap" style={{ marginBottom: 4, display: 'block' }}>Username</label>
+              <input className="input" placeholder="@player" value={username} onChange={(e) => setUsername(e.target.value)} />
+              <div className="row" style={{ marginTop: 4, gap: 6 }}>
+                {checkingUsername && <span style={{ fontSize: 11, color: 'var(--text-3)' }}>Checking…</span>}
+                {!checkingUsername && usernameAvailable === true && (
+                  <><Icon name="check" size={12} style={{ color: 'var(--green)' }} /><span style={{ fontSize: 11, color: 'var(--green)' }}>Username available</span></>
+                )}
+                {!checkingUsername && usernameAvailable === false && (
+                  <><Icon name="x" size={12} style={{ color: 'var(--red)' }} /><span style={{ fontSize: 11, color: 'var(--red)' }}>Username taken</span></>
+                )}
+              </div>
+            </div>
+          )}
+
+          <div style={{ marginBottom: 16 }}>
+            <label className="t-cap" style={{ marginBottom: 4, display: 'block' }}>Password</label>
+            <input className="input" type="password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} />
+            {mode === 'signUp' && (
+              <div style={{ display: 'flex', gap: 4, marginTop: 6 }}>
+                {[1, 2, 3, 4].map((i) => (
+                  <div
+                    key={i}
+                    style={{
+                      flex: 1, height: 3, borderRadius: 2,
+                      background: i <= pwStrength
+                        ? pwStrength <= 1 ? 'var(--red)' : pwStrength <= 2 ? 'var(--amber)' : 'var(--green)'
+                        : 'var(--card-hi, var(--surface-2))',
+                    }}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+
+          {(formError ?? error) && <p className="t-cap" style={{ color: 'var(--red)', marginBottom: 10 }}>{formError ?? error}</p>}
+
+          <button type="submit" className="btn primary lg" style={{ width: '100%', marginBottom: 14 }} disabled={isSubmitting}>
+            {isSubmitting ? 'Loading…' : mode === 'signIn' ? 'Sign In' : 'Create Account'}
+          </button>
+
+          <div className="row" style={{ marginBottom: 14, gap: 10 }}>
+            <div style={{ flex: 1, height: 1, background: 'var(--border)' }} />
+            <span className="t-cap">Or continue with</span>
+            <div style={{ flex: 1, height: 1, background: 'var(--border)' }} />
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+            <button type="button" className="btn" disabled title="Coming soon" style={{ opacity: 0.5, cursor: 'not-allowed' }}><Icon name="google" size={14} /> Google</button>
+            <button type="button" className="btn" disabled title="Coming soon" style={{ opacity: 0.5, cursor: 'not-allowed' }}><Icon name="github" size={14} /> GitHub</button>
+          </div>
+        </form>
+
+        <Link href="/" className="t-body" style={{ display: 'block', textAlign: 'center', color: 'var(--text-2)', marginTop: 18 }}>&larr; Home</Link>
       </div>
     </main>
   );

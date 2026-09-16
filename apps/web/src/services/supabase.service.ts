@@ -1,13 +1,15 @@
 // supabase.service.ts — single entry-point for all Supabase access in apps/web.
 // No other module in this app may import from @supabase/supabase-js directly.
 // Adapted from apps/desktop/src/services/supabase.service.ts: same client/error/
-// row-mapping pattern, but reads NEXT_PUBLIC_* env vars and only covers the
-// subset of the desktop schema apps/web currently needs (auth, match history,
-// public rooms for online play). Achievements/friends/ranking are desktop-only
-// for now — add here if/when web needs them, following the same pattern.
+// row-mapping pattern, but reads NEXT_PUBLIC_* env vars via a lazily-created
+// client instead of desktop's eager one.
 
 import { createClient, type SupabaseClient, type AuthChangeEvent, type Session } from '@supabase/supabase-js';
-import type { RemoteMatch, MatchFilter } from '@/types/match.types';
+import type { RemoteMatch, RemoteMatchMove, MatchFilter } from '@/types/match.types';
+import type { UserProfile, UserStats } from '@/types/user.types';
+import type { RankingEntry } from '@/types/api.types';
+import type { Achievement, AchievementWithStatus, UserAchievement } from '@/types/achievement.types';
+import type { Friendship, FriendEntry, FriendRequest } from '@/types/friends.types';
 
 export interface AuthSession {
   userId: string;
@@ -95,6 +97,50 @@ function rowToRemoteMatch(row: Record<string, unknown>): RemoteMatch {
     startedAt: row.started_at as string,
     endedAt: row.ended_at as string,
     createdAt: row.created_at as string,
+  };
+}
+
+function rowToProfile(row: Record<string, unknown>): UserProfile {
+  return {
+    id: row.id as string,
+    username: row.username as string,
+    displayName: row.display_name as string,
+    avatarUrl: (row.avatar_url as string | null) ?? null,
+    countryCode: (row.country_code as string | null) ?? null,
+    bio: (row.bio as string | null) ?? null,
+    rating: row.rating as number,
+    createdAt: row.created_at as string,
+    updatedAt: row.updated_at as string,
+  };
+}
+
+function rowToStats(row: Record<string, unknown>): UserStats {
+  return {
+    userId: row.user_id as string,
+    totalMatches: row.total_matches as number,
+    wins: row.wins as number,
+    losses: row.losses as number,
+    draws: row.draws as number,
+    winStreak: row.win_streak as number,
+    bestWinStreak: row.best_win_streak as number,
+    totalMoves: row.total_moves as number,
+    averageMoveTimeMs: row.average_move_time_ms as number,
+    lastMatchAt: (row.last_match_at as string | null) ?? null,
+    updatedAt: row.updated_at as string,
+  };
+}
+
+function rowToRemoteMatchMove(row: Record<string, unknown>): RemoteMatchMove {
+  return {
+    id: row.id as number,
+    matchId: row.match_id as string,
+    moveNumber: row.move_number as number,
+    player: row.player as RemoteMatchMove['player'],
+    macroRow: row.macro_row as number,
+    macroCol: row.macro_col as number,
+    microRow: row.micro_row as number,
+    microCol: row.micro_col as number,
+    timestampMs: row.timestamp_ms as number,
   };
 }
 
@@ -218,6 +264,320 @@ export const supabaseService = {
         const { data, error } = await query;
         if (error) throwAs(error);
         return (data as Record<string, unknown>[]).map(rowToRemoteMatch);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    async getMatch(matchId: string): Promise<RemoteMatch> {
+      try {
+        const { data, error } = await getClient().from('matches').select('*').eq('id', matchId).single();
+        if (error) throwAs(error);
+        return rowToRemoteMatch(data as Record<string, unknown>);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    async getMatchMoves(matchId: string): Promise<RemoteMatchMove[]> {
+      try {
+        const { data, error } = await getClient()
+          .from('match_moves')
+          .select('*')
+          .eq('match_id', matchId)
+          .order('move_number', { ascending: true });
+        if (error) throwAs(error);
+        return (data as Record<string, unknown>[]).map(rowToRemoteMatchMove);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+  },
+
+  profile: {
+    async getProfile(userId: string): Promise<UserProfile> {
+      try {
+        const { data, error } = await getClient().from('profiles').select('*').eq('id', userId).single();
+        if (error) throwAs(error);
+        return rowToProfile(data as Record<string, unknown>);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    async updateProfile(userId: string, updates: Partial<UserProfile>): Promise<UserProfile> {
+      try {
+        const dbUpdates: Record<string, unknown> = {};
+        if (updates.username !== undefined) dbUpdates.username = updates.username;
+        if (updates.displayName !== undefined) dbUpdates.display_name = updates.displayName;
+        if (updates.avatarUrl !== undefined) dbUpdates.avatar_url = updates.avatarUrl;
+        if (updates.countryCode !== undefined) dbUpdates.country_code = updates.countryCode;
+        if (updates.bio !== undefined) dbUpdates.bio = updates.bio;
+
+        const { data, error } = await getClient().from('profiles').update(dbUpdates).eq('id', userId).select().single();
+        if (error) throwAs(error);
+        return rowToProfile(data as Record<string, unknown>);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    async searchProfiles(query: string, limit = 10): Promise<UserProfile[]> {
+      try {
+        const { data, error } = await getClient()
+          .from('profiles')
+          .select('*')
+          .or(`username.ilike.%${query}%,display_name.ilike.%${query}%`)
+          .limit(limit);
+        if (error) throwAs(error);
+        return (data as Record<string, unknown>[]).map(rowToProfile);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    async checkUsernameAvailable(username: string): Promise<boolean> {
+      const { data } = await getClient().from('profiles').select('id').eq('username', username).maybeSingle();
+      return data === null;
+    },
+  },
+
+  stats: {
+    async getUserStats(userId: string): Promise<UserStats> {
+      try {
+        const { data, error } = await getClient().from('user_stats').select('*').eq('user_id', userId).single();
+        if (error) throwAs(error);
+        return rowToStats(data as Record<string, unknown>);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    async getGlobalRanking(limit = 50, offset = 0): Promise<RankingEntry[]> {
+      try {
+        const { data, error } = await getClient()
+          .from('profiles')
+          .select('*, user_stats(*)')
+          .order('rating', { ascending: false })
+          .range(offset, offset + limit - 1);
+        if (error) throwAs(error);
+
+        return (data as Record<string, unknown>[]).map((row, index) => ({
+          profile: rowToProfile(row),
+          stats: rowToStats(row.user_stats as Record<string, unknown>),
+          rank: offset + index + 1,
+        }));
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+  },
+
+  achievements: {
+    async getAll(userId: string): Promise<AchievementWithStatus[]> {
+      try {
+        const [catalogRes, unlockedRes] = await Promise.all([
+          getClient().from('achievements').select('*').order('category'),
+          getClient().from('user_achievements').select('*').eq('user_id', userId),
+        ]);
+        if (catalogRes.error) throwAs(catalogRes.error);
+        if (unlockedRes.error) throwAs(unlockedRes.error);
+
+        const unlockedMap = new Map<string, string>(
+          (unlockedRes.data as Record<string, unknown>[]).map((row) => [
+            row.achievement_id as string,
+            row.unlocked_at as string,
+          ])
+        );
+
+        return (catalogRes.data as Record<string, unknown>[]).map((row): AchievementWithStatus => {
+          const id = row.id as string;
+          const unlockedAt = unlockedMap.get(id) ?? null;
+          return {
+            id,
+            emoji: row.emoji as string,
+            name: row.name as string,
+            description: row.description as string,
+            category: row.category as Achievement['category'],
+            isHidden: row.is_hidden as boolean,
+            unlocked: unlockedAt !== null,
+            unlockedAt,
+          };
+        });
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    async getUserUnlocked(userId: string): Promise<UserAchievement[]> {
+      try {
+        const { data, error } = await getClient().from('user_achievements').select('*').eq('user_id', userId);
+        if (error) throwAs(error);
+        return (data as Record<string, unknown>[]).map((row): UserAchievement => ({
+          userId: row.user_id as string,
+          achievementId: row.achievement_id as string,
+          unlockedAt: row.unlocked_at as string,
+        }));
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    async unlock(userId: string, achievementId: string): Promise<void> {
+      try {
+        const { error } = await getClient()
+          .from('user_achievements')
+          .upsert(
+            { user_id: userId, achievement_id: achievementId },
+            { onConflict: 'user_id,achievement_id', ignoreDuplicates: true }
+          );
+        if (error) throwAs(error);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+  },
+
+  friends: {
+    async getFriends(userId: string): Promise<FriendEntry[]> {
+      try {
+        const { data, error } = await getClient()
+          .from('friendships')
+          .select('*, requester:profiles!friendships_requester_id_fkey(*), addressee:profiles!friendships_addressee_id_fkey(*)')
+          .eq('status', 'accepted')
+          .or(`requester_id.eq.${userId},addressee_id.eq.${userId}`);
+        if (error) throwAs(error);
+
+        return (data as Record<string, unknown>[]).map((row): FriendEntry => {
+          const friendship: Friendship = {
+            id: row.id as string,
+            requesterId: row.requester_id as string,
+            addresseeId: row.addressee_id as string,
+            status: row.status as Friendship['status'],
+            createdAt: row.created_at as string,
+            updatedAt: row.updated_at as string,
+          };
+          const friendRow = (row.requester_id as string) === userId
+            ? row.addressee as Record<string, unknown>
+            : row.requester as Record<string, unknown>;
+          const profile = rowToProfile(friendRow);
+          return {
+            friendship,
+            profile,
+            onlineStatus: 'offline',
+            statusText: 'Sin conexión',
+          };
+        });
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    async getRequests(userId: string): Promise<FriendRequest[]> {
+      try {
+        const { data, error } = await getClient()
+          .from('friendships')
+          .select('*, requester:profiles!friendships_requester_id_fkey(*)')
+          .eq('addressee_id', userId)
+          .eq('status', 'pending');
+        if (error) throwAs(error);
+
+        return (data as Record<string, unknown>[]).map((row): FriendRequest => ({
+          friendship: {
+            id: row.id as string,
+            requesterId: row.requester_id as string,
+            addresseeId: row.addressee_id as string,
+            status: row.status as Friendship['status'],
+            createdAt: row.created_at as string,
+            updatedAt: row.updated_at as string,
+          },
+          profile: rowToProfile(row.requester as Record<string, unknown>),
+          mutualCount: 0,
+        }));
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    async sendRequest(requesterId: string, addresseeUsername: string): Promise<void> {
+      try {
+        const { data: profileData, error: profileError } = await getClient()
+          .from('profiles')
+          .select('id')
+          .eq('username', addresseeUsername)
+          .single();
+        if (profileError) throwAs(profileError);
+        const addresseeId = (profileData as Record<string, unknown>).id as string;
+
+        const { error } = await getClient().from('friendships').insert({ requester_id: requesterId, addressee_id: addresseeId });
+        if (error) throwAs(error);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    async sendRequestById(requesterId: string, addresseeId: string): Promise<void> {
+      try {
+        const { error } = await getClient().from('friendships').insert({ requester_id: requesterId, addressee_id: addresseeId });
+        if (error) throwAs(error);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    async acceptRequest(friendshipId: string): Promise<void> {
+      try {
+        const { error } = await getClient().from('friendships').update({ status: 'accepted' }).eq('id', friendshipId);
+        if (error) throwAs(error);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    async rejectRequest(friendshipId: string): Promise<void> {
+      try {
+        const { error } = await getClient().from('friendships').delete().eq('id', friendshipId);
+        if (error) throwAs(error);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    async removeFriend(friendshipId: string): Promise<void> {
+      try {
+        const { error } = await getClient().from('friendships').delete().eq('id', friendshipId);
+        if (error) throwAs(error);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    async getSuggested(userId: string, limit = 5): Promise<UserProfile[]> {
+      try {
+        const { data: existing } = await getClient()
+          .from('friendships')
+          .select('requester_id, addressee_id')
+          .or(`requester_id.eq.${userId},addressee_id.eq.${userId}`);
+
+        const excludedIds = new Set<string>([userId]);
+        if (existing) {
+          for (const row of existing as Record<string, unknown>[]) {
+            excludedIds.add(row.requester_id as string);
+            excludedIds.add(row.addressee_id as string);
+          }
+        }
+
+        const { data, error } = await getClient()
+          .from('profiles')
+          .select('*')
+          .order('rating', { ascending: false })
+          .limit(limit + excludedIds.size);
+        if (error) throwAs(error);
+
+        return (data as Record<string, unknown>[])
+          .filter((row) => !excludedIds.has(row.id as string))
+          .slice(0, limit)
+          .map(rowToProfile);
       } catch (err) {
         throwAs(err);
       }
