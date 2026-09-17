@@ -1087,7 +1087,7 @@ function App() {
           <span style={{ marginLeft: 4 }}>shortcuts</span>
         </div>
         <div className="pill">
-          <span>v0.1.0</span>
+          <span>v0.2.0</span>
         </div>
       </div>
     </div>

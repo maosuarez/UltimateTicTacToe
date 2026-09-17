@@ -10,6 +10,7 @@ import { useGameStore } from '@/stores/gameStore';
 import { useUserStore } from '@/stores/userStore';
 import { useMatchStore } from '@/stores/matchStore';
 import { supabaseService } from '@/services/supabase.service';
+import { agentNameFromId } from '@/config/aiAgents';
 
 // Maps the last segment of a builtin agent ID to a readable Spanish label.
 // Format: 'builtin.flat_mc.<difficulty>' or any '<scope>.<name>.<difficulty>'
@@ -24,7 +25,7 @@ function agentIdToDisplayName(agentId: string): string {
   const segments = agentId.split('.');
   const difficulty = segments[segments.length - 1] ?? '';
   const label = DIFFICULTY_LABELS[difficulty] ?? difficulty;
-  return `Flattie (${label})`;
+  return `${agentNameFromId(agentId)} (${label})`;
 }
 
 function resolveResult(winner: Player | 'draw'): MatchResult {

@@ -12,8 +12,9 @@ import { Icon } from '@/components/ui';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { useAuthSession } from '@/hooks/useAuthSession';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { useLatestRelease, detectPlatform } from '@/hooks/useLatestRelease';
 
-type SectionKey = 'appearance' | 'audio' | 'gameplay' | 'a11y' | 'account' | 'developer';
+type SectionKey = 'appearance' | 'audio' | 'gameplay' | 'a11y' | 'account' | 'application' | 'developer';
 
 interface SectionDef {
   k: SectionKey;
@@ -27,6 +28,7 @@ const SECTIONS: SectionDef[] = [
   { k: 'gameplay', icon: 'gamepad', label: 'Gameplay' },
   { k: 'a11y', icon: 'accessibility', label: 'Accessibility' },
   { k: 'account', icon: 'user', label: 'Account' },
+  { k: 'application', icon: 'download', label: 'Application' },
   { k: 'developer', icon: 'cpu', label: 'Developer' },
 ];
 
@@ -334,6 +336,76 @@ function SettingsAccount(): React.ReactElement {
   );
 }
 
+const PLATFORM_LABELS: Record<string, string> = {
+  'windows-x86_64': 'Windows',
+  'darwin-aarch64': 'macOS',
+  'linux-x86_64': 'Linux',
+};
+
+function formatSize(bytes: number): string {
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function SettingsApplication(): React.ReactElement {
+  const { release, loading, error } = useLatestRelease();
+  const platform = detectPlatform();
+
+  const primary = release?.downloads.find((d) => d.platform === platform);
+  const others = release?.downloads.filter((d) => d.platform !== platform) ?? [];
+
+  return (
+    <div>
+      <div className="t-h1" style={{ marginBottom: 18 }}>Application</div>
+      <SettingsGroup title="Desktop App">
+        {loading && (
+          <SettingsRow label="Latest version" desc="Checking…" last control={<span className="chip">…</span>} />
+        )}
+        {error && !loading && (
+          <SettingsRow
+            label="Latest version"
+            desc="Could not reach the release server"
+            last
+            control={<span className="chip red">Error</span>}
+          />
+        )}
+        {release && !loading && !error && (
+          <>
+            <SettingsRow
+              label="Latest version"
+              desc={`v${release.version} · ${new Date(release.publishedAt).toLocaleDateString()}`}
+              control={<span className="chip green">Available</span>}
+            />
+            {primary && (
+              <SettingsRow
+                label={`Download for ${PLATFORM_LABELS[primary.platform] ?? primary.platform}`}
+                desc={`${primary.name} · ${formatSize(primary.size)}`}
+                control={
+                  <a className="btn sm primary" href={primary.url} style={{ textDecoration: 'none' }}>
+                    <Icon name="download" size={13} /> Download
+                  </a>
+                }
+              />
+            )}
+            {others.map((d, i) => (
+              <SettingsRow
+                key={d.name}
+                label={`${PLATFORM_LABELS[d.platform] ?? d.platform}`}
+                desc={`${d.name} · ${formatSize(d.size)}`}
+                last={i === others.length - 1}
+                control={
+                  <a className="btn sm ghost" href={d.url} style={{ textDecoration: 'none' }}>
+                    <Icon name="download" size={13} /> Download
+                  </a>
+                }
+              />
+            ))}
+          </>
+        )}
+      </SettingsGroup>
+    </div>
+  );
+}
+
 function SettingsDeveloper(): React.ReactElement {
   const { developerMode, setDeveloperMode } = useSettingsStore();
 
@@ -387,6 +459,7 @@ export default function SettingsPage(): React.ReactElement {
         {section === 'gameplay' && <SettingsGameplay />}
         {section === 'a11y' && <SettingsA11y />}
         {section === 'account' && <SettingsAccount />}
+        {section === 'application' && <SettingsApplication />}
         {section === 'developer' && <SettingsDeveloper />}
       </div>
     </div>

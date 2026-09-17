@@ -3,13 +3,14 @@ import { Icon } from '../components/ui';
 import type { ScreenName } from '@ultimate-tricki/types';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useUserStore } from '../stores/userStore';
+import { useAppUpdater } from '@/hooks/useAppUpdater';
 
 export interface ViewSettingsProps {
   navigate: (screen: ScreenName) => void;
   blueColor: string;
 }
 
-type SectionKey = 'appearance' | 'audio' | 'gameplay' | 'a11y' | 'account' | 'developer';
+type SectionKey = 'appearance' | 'audio' | 'gameplay' | 'a11y' | 'account' | 'application' | 'developer';
 
 interface SectionDef {
   k: SectionKey;
@@ -18,12 +19,13 @@ interface SectionDef {
 }
 
 const SECTIONS: SectionDef[] = [
-  { k: 'appearance', icon: 'palette',       label: 'Appearance' },
-  { k: 'audio',      icon: 'volume',        label: 'Audio' },
-  { k: 'gameplay',   icon: 'gamepad',       label: 'Gameplay' },
-  { k: 'a11y',       icon: 'accessibility', label: 'Accessibility' },
-  { k: 'account',    icon: 'user',          label: 'Account' },
-  { k: 'developer',  icon: 'cpu',           label: 'Developer' },
+  { k: 'appearance',  icon: 'palette',       label: 'Appearance' },
+  { k: 'audio',       icon: 'volume',        label: 'Audio' },
+  { k: 'gameplay',    icon: 'gamepad',       label: 'Gameplay' },
+  { k: 'a11y',        icon: 'accessibility', label: 'Accessibility' },
+  { k: 'account',     icon: 'user',          label: 'Account' },
+  { k: 'application', icon: 'download',      label: 'Application' },
+  { k: 'developer',   icon: 'cpu',           label: 'Developer' },
 ];
 
 interface SettingsGroupProps {
@@ -375,6 +377,72 @@ function SettingsAccount({ navigate }: SettingsAccountProps): React.ReactElement
   );
 }
 
+function SettingsApplication(): React.ReactElement {
+  const { status, currentVersion, latestVersion, notes, progress, error, checkForUpdate, installUpdate } =
+    useAppUpdater();
+
+  return (
+    <div>
+      <div className="t-h1" style={{ marginBottom: 18 }}>Application</div>
+      <SettingsGroup title="Version">
+        <SettingsRow
+          label="Installed version"
+          desc={currentVersion ? `v${currentVersion}` : 'Reading…'}
+          control={
+            status === 'checking' ? (
+              <span className="chip"><Icon name="spinner" size={11} /> Checking…</span>
+            ) : status === 'up-to-date' ? (
+              <span className="chip green"><Icon name="check" size={11} /> Up to date</span>
+            ) : status === 'available' ? (
+              <span className="chip blue">v{latestVersion} available</span>
+            ) : status === 'downloading' ? (
+              <span className="chip blue">Downloading{progress !== null ? ` · ${progress}%` : '…'}</span>
+            ) : status === 'ready' ? (
+              <span className="chip green">Restarting…</span>
+            ) : (
+              <span className="chip red">Check failed</span>
+            )
+          }
+        />
+        {status === 'available' && (
+          <SettingsRow
+            label={`Update to v${latestVersion}`}
+            desc={notes ?? 'A new version is ready to install.'}
+            last
+            control={
+              <button className="btn sm primary" onClick={() => void installUpdate()}>
+                <Icon name="download" size={13} /> Install &amp; Restart
+              </button>
+            }
+          />
+        )}
+        {status === 'downloading' && (
+          <div style={{ padding: '0 18px 14px' }}>
+            <div style={{ height: 6, background: 'var(--surface-2)', borderRadius: 3, overflow: 'hidden' }}>
+              <div style={{
+                width: `${progress ?? 0}%`, height: '100%', background: 'var(--blue)',
+                borderRadius: 3, transition: 'width 200ms ease',
+              }} />
+            </div>
+          </div>
+        )}
+        {(status === 'up-to-date' || status === 'error') && (
+          <SettingsRow
+            label="Check for updates"
+            desc={error ?? "You're running the latest version."}
+            last
+            control={
+              <button className="btn sm" onClick={() => void checkForUpdate()}>
+                Check again
+              </button>
+            }
+          />
+        )}
+      </SettingsGroup>
+    </div>
+  );
+}
+
 interface SettingsDeveloperProps {
   navigate: (screen: ScreenName) => void;
 }
@@ -466,6 +534,7 @@ export function ViewSettings({ navigate }: ViewSettingsProps): React.ReactElemen
         {section === 'gameplay'   && <SettingsGameplay />}
         {section === 'a11y'       && <SettingsA11y />}
         {section === 'account'    && <SettingsAccount navigate={navigate} />}
+        {section === 'application' && <SettingsApplication />}
         {section === 'developer'  && <SettingsDeveloper navigate={navigate} />}
       </div>
     </div>

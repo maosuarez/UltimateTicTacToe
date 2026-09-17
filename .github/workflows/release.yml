@@ -50,6 +50,8 @@ jobs:
           VITE_MQTT_WS_PATH: ${{ secrets.VITE_MQTT_WS_PATH }}
           VITE_MQTT_USERNAME: ${{ secrets.VITE_MQTT_USERNAME }}
           VITE_MQTT_PASSWORD: ${{ secrets.VITE_MQTT_PASSWORD }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
 
       - name: Upload Windows artifacts
         uses: actions/upload-artifact@v4
@@ -58,6 +60,8 @@ jobs:
           if-no-files-found: warn
           path: |
             apps/desktop/src-tauri/target/release/bundle/nsis/*.exe
+            apps/desktop/src-tauri/target/release/bundle/nsis/*.nsis.zip
+            apps/desktop/src-tauri/target/release/bundle/nsis/*.sig
 
   # ─── macOS ────────────────────────────────────────────────────────────────────
   build-macos:
@@ -100,6 +104,8 @@ jobs:
           VITE_MQTT_WS_PATH: ${{ secrets.VITE_MQTT_WS_PATH }}
           VITE_MQTT_USERNAME: ${{ secrets.VITE_MQTT_USERNAME }}
           VITE_MQTT_PASSWORD: ${{ secrets.VITE_MQTT_PASSWORD }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
 
       - name: Upload macOS artifacts
         uses: actions/upload-artifact@v4
@@ -108,6 +114,8 @@ jobs:
           if-no-files-found: warn
           path: |
             apps/desktop/src-tauri/target/release/bundle/dmg/*.dmg
+            apps/desktop/src-tauri/target/release/bundle/macos/*.app.tar.gz
+            apps/desktop/src-tauri/target/release/bundle/macos/*.sig
 
   # ─── Linux ────────────────────────────────────────────────────────────────────
   build-linux:
@@ -160,6 +168,8 @@ jobs:
           VITE_MQTT_WS_PATH: ${{ secrets.VITE_MQTT_WS_PATH }}
           VITE_MQTT_USERNAME: ${{ secrets.VITE_MQTT_USERNAME }}
           VITE_MQTT_PASSWORD: ${{ secrets.VITE_MQTT_PASSWORD }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
 
       - name: Upload Linux artifacts
         uses: actions/upload-artifact@v4
@@ -169,6 +179,7 @@ jobs:
           path: |
             apps/desktop/src-tauri/target/release/bundle/deb/*.deb
             apps/desktop/src-tauri/target/release/bundle/appimage/*.AppImage
+            apps/desktop/src-tauri/target/release/bundle/appimage/*.sig
 
   # ─── GitHub Release ───────────────────────────────────────────────────────────
   release:
@@ -200,13 +211,16 @@ jobs:
       - name: Flatten release assets
         run: |
           mkdir -p release
-          # Windows installer
-          find dist/windows -name "*.exe" | xargs -I{} cp {} release/
-          # macOS .dmg
-          find dist/macos -name "*.dmg" | xargs -I{} cp {} release/
-          # Linux .deb and .AppImage
-          find dist/linux -name "*.deb" | xargs -I{} cp {} release/
-          find dist/linux -name "*.AppImage" | xargs -I{} cp {} release/
+          # Windows: plain installer for direct download, plus the signed
+          # .nsis.zip + .sig pair tauri-plugin-updater consumes.
+          find dist/windows -name "*.exe" -o -name "*.nsis.zip" -o -name "*.sig" | xargs -I{} cp {} release/
+          # macOS: plain .dmg for direct download, plus the signed
+          # .app.tar.gz + .sig pair for the updater.
+          find dist/macos -name "*.dmg" -o -name "*.app.tar.gz" -o -name "*.sig" | xargs -I{} cp {} release/
+          # Linux: .deb for direct install, .AppImage doubles as both the
+          # direct-download artifact and the updater's signed target (paired
+          # with its own .sig).
+          find dist/linux -name "*.deb" -o -name "*.AppImage" -o -name "*.sig" | xargs -I{} cp {} release/
           echo "--- release assets ---"
           ls -lh release/
 

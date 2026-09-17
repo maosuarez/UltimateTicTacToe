@@ -54,6 +54,7 @@ const paths: Record<string, React.ReactNode> = {
   database:      <><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v6c0 1.7 4 3 9 3s9-1.3 9-3V5M3 11v6c0 1.7 4 3 9 3s9-1.3 9-3v-6"/></>,
   mail:          <><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 7l10 7 10-7"/></>,
   copy:          <><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/></>,
+  download:      <path d="M12 3v12m0 0l-5-5m5 5l5-5M4 19h16"/>,
   more:          <><circle cx="5" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="19" cy="12" r="1.5" fill="currentColor"/></>,
   min:           <path d="M5 12h14"/>,
   max:           <rect x="4" y="4" width="16" height="16" rx="1"/>,

@@ -3,6 +3,7 @@ import { devtools } from 'zustand/middleware';
 import type { GameState, Player } from '@ultimate-tricki/types';
 import { initGame } from '@ultimate-tricki/game-core';
 import { gameEngineService } from '@/services/game-engine.service';
+import { agentNameFromId } from '@/config/aiAgents';
 
 interface ChatMessage {
   who: string;
@@ -87,7 +88,7 @@ export const useGameStore = create<GameStore>()(
         set({
           game: initGame(),
           playerX: nameX,
-          playerO: 'Flattie',
+          playerO: agentNameFromId(agentId),
           chatMessages: [],
           gameWinner: null,
           isActive: true,

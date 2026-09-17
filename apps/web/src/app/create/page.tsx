@@ -4,8 +4,8 @@
 // step-based Game Mode / Time Control cards, sticky Summary panel, keyboard
 // shortcuts and saved templates. AI is desktop-only (see the ai-engine spec's
 // non-goal), so that mode card is shown but disabled here instead of the
-// difficulty step desktop renders for it; Online and Private Room are fully
-// wired to web's real room service (unlike desktop's FEATURES.MULTIPLAYER gate).
+// difficulty step desktop renders for it. Online and Private Room are fully
+// wired to web's real room service, same as desktop's.
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';

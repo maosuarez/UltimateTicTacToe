@@ -5,6 +5,7 @@ use rand::Rng;
 
 use super::contract::{Agent, AgentError, AgentMeta};
 use super::flat_mc::FlatMcAgent;
+use super::minimax::MinimaxAgent;
 
 // ─── Session ID ───────────────────────────────────────────────────────────────
 
@@ -17,12 +18,18 @@ fn new_session_id() -> String {
 /// All built-in agents available to the frontend.
 /// Phase 2 will extend this list with discovered subprocess agents.
 fn builtin_catalog() -> Vec<AgentMeta> {
-    vec![FlatMcAgent::easy().meta().clone()]
+    vec![
+        FlatMcAgent::easy().meta().clone(),
+        MinimaxAgent::medium().meta().clone(),
+        MinimaxAgent::hard().meta().clone(),
+    ]
 }
 
 fn build_agent(id: &str) -> Result<Box<dyn Agent>, AgentError> {
     match id {
         "builtin.flat_mc.easy" => Ok(Box::new(FlatMcAgent::easy())),
+        "builtin.minimax.medium" => Ok(Box::new(MinimaxAgent::medium())),
+        "builtin.minimax.hard" => Ok(Box::new(MinimaxAgent::hard())),
         _ => Err(AgentError::Internal(format!("unknown agent id: {id}"))),
     }
 }

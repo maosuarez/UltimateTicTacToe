@@ -505,14 +505,14 @@ export function ViewGame({
           <div className="row" style={{ marginBottom: 10 }}>
             <span className="chip blue">
               <Icon name={mode === 'ai' || mode === 'custom_agent' ? 'cpu' : mode === 'online' ? 'globe' : 'bolt'} size={11}/>
-              {mode === 'ai' ? 'vs AI · Flattie' : mode === 'custom_agent' ? 'vs ' + playerO : mode === 'online' ? 'Online' : 'Local'}
+              {mode === 'ai' ? 'vs AI · ' + playerO : mode === 'custom_agent' ? 'vs ' + playerO : mode === 'online' ? 'Online' : 'Local'}
             </span>
             <div className="spacer" />
             <span className="t-cap t-mono">{mode === 'online' ? 'ONLINE' : mode === 'ai' || mode === 'custom_agent' ? 'AI' : 'LOCAL'}</span>
           </div>
           <div className="t-tag" style={{ marginBottom: 4 }}>Mode</div>
           <div style={{ fontSize: 14, fontWeight: 600 }}>
-            {mode === 'ai' ? playerX + ' vs Flattie' : mode === 'custom_agent' ? playerX + ' vs ' + playerO : mode === 'online' ? 'Online · Ranked' : playerX + ' vs ' + playerO}
+            {mode === 'ai' ? playerX + ' vs ' + playerO : mode === 'custom_agent' ? playerX + ' vs ' + playerO : mode === 'online' ? 'Online · Ranked' : playerX + ' vs ' + playerO}
           </div>
         </div>
 

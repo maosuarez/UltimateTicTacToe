@@ -2,9 +2,9 @@ import React from 'react';
 import { Icon, Kbd } from '../components/ui';
 import type { ScreenName } from '@ultimate-tricki/types';
 import { useGameStore } from '../stores/gameStore';
-import { FEATURES } from '../config/features';
 import { useActiveMatchGuard } from '@/hooks/useActiveMatchGuard';
 import { ActiveMatchBlockedModal } from '@/components/ui/ActiveMatchBlockedModal';
+import { AI_AGENTS } from '@/config/aiAgents';
 
 interface ViewCreateProps {
   navigate: (screen: ScreenName) => void;
@@ -126,7 +126,7 @@ function SummaryRow({ k, v }: SummaryRowProps): React.ReactElement {
 export function ViewCreate({ navigate, blueColor: _blueColor, playerName = 'Player', onCreateRoom }: ViewCreateProps): React.ReactElement {
   const { isBlocked, closeBlockedModal } = useActiveMatchGuard('create');
   const [mode, setMode] = React.useState<GameMode>('local');
-  const [diff, setDiff] = React.useState<AIDiff>('hard');
+  const [diff, setDiff] = React.useState<AIDiff>('easy');
   const [time, setTime] = React.useState<TimeControl>('blitz');
   const [customMinutes, setCustomMinutes] = React.useState(7);
   const [customIncrement, setCustomIncrement] = React.useState(4);
@@ -137,18 +137,8 @@ export function ViewCreate({ navigate, blueColor: _blueColor, playerName = 'Play
   const startAiGame = useGameStore((s) => s.startAiGame);
 
   React.useEffect(() => {
-    if (!FEATURES.MULTIPLAYER && (mode === 'online' || mode === 'private')) {
-      setMode('local');
-    }
-  }, []);
-
-  React.useEffect(() => {
     if (mode === 'private') setPrivacy('private');
     else setPrivacy('public');
-  }, [mode]);
-
-  React.useEffect(() => {
-    if (mode === 'ai') setDiff('easy');
   }, [mode]);
 
   React.useEffect(() => {
@@ -179,7 +169,8 @@ export function ViewCreate({ navigate, blueColor: _blueColor, playerName = 'Play
       startLocalGame(myName, 'Player 2', secs);
       navigate('game');
     } else if (mode === 'ai') {
-      startAiGame(myName, 'builtin.flat_mc.easy', secs);
+      const agent = diff === 'expert' ? AI_AGENTS.hard : AI_AGENTS[diff];
+      startAiGame(myName, agent.id, secs);
       navigate('game');
     } else if (mode === 'online' && onCreateRoom) {
       onCreateRoom(playerName, true, 0, time);
@@ -246,21 +237,8 @@ export function ViewCreate({ navigate, blueColor: _blueColor, playerName = 'Play
             <Grid4>
               <Card2 active={mode === 'local'} onClick={() => setMode('local')} icon="users" title="Local" desc="2 players on the same device" />
               <Card2 active={mode === 'ai'} onClick={() => setMode('ai')} icon="cpu" title="Against AI" desc="Challenge the engine" badge="Beta" />
-              {FEATURES.MULTIPLAYER ? (
-                <>
-                  <Card2 active={mode === 'online'} onClick={() => setMode('online')} icon="globe" title="Online" desc="Online multiplayer" badge="Beta" />
-                  <Card2 active={mode === 'private'} onClick={() => setMode('private')} icon="lock" title="Private Room" desc="With invite code" />
-                </>
-              ) : (
-                <>
-                  <div style={{ opacity: 0.4, pointerEvents: 'none' }}>
-                    <Card2 active={false} onClick={() => {}} icon="globe" title="Online" desc="Online multiplayer" badge="Unavailable" />
-                  </div>
-                  <div style={{ opacity: 0.4, pointerEvents: 'none' }}>
-                    <Card2 active={false} onClick={() => {}} icon="lock" title="Private Room" desc="With invite code" badge="Unavailable" />
-                  </div>
-                </>
-              )}
+              <Card2 active={mode === 'online'} onClick={() => setMode('online')} icon="globe" title="Online" desc="Online multiplayer" badge="Beta" />
+              <Card2 active={mode === 'private'} onClick={() => setMode('private')} icon="lock" title="Private Room" desc="With invite code" />
             </Grid4>
           </Section>
 
@@ -268,15 +246,11 @@ export function ViewCreate({ navigate, blueColor: _blueColor, playerName = 'Play
           {mode === 'ai' && (
             <Section title="AI Difficulty" step={2}>
               <Grid4>
-                <Card2 active={diff === 'easy'} onClick={() => setDiff('easy')} icon="star" title="Easy" desc="ELO ~1100 · ideal for learning" />
+                <Card2 active={diff === 'easy'} onClick={() => setDiff('easy')} icon="star" title="Easy" desc={AI_AGENTS.easy.desc} />
+                <Card2 active={diff === 'med'} onClick={() => setDiff('med')} icon="star" title="Medium" desc={AI_AGENTS.med.desc} />
+                <Card2 active={diff === 'hard'} onClick={() => setDiff('hard')} icon="star" title="Hard" desc={AI_AGENTS.hard.desc} />
                 <div style={{ opacity: 0.4, pointerEvents: 'none' }}>
-                  <Card2 active={diff === 'med'} onClick={() => setDiff('med')} icon="star" title="Medium" desc="ELO ~1500 · solid play" badge="Coming Soon" />
-                </div>
-                <div style={{ opacity: 0.4, pointerEvents: 'none' }}>
-                  <Card2 active={diff === 'hard'} onClick={() => setDiff('hard')} icon="star" title="Hard" desc="ELO ~1850 · evaluates 5 moves" badge="Coming Soon" />
-                </div>
-                <div style={{ opacity: 0.4, pointerEvents: 'none' }}>
-                  <Card2 active={diff === 'expert'} onClick={() => setDiff('expert')} icon="sparkle" title="Expert" desc="ELO 2100+ · deep MCTS" badge="Coming Soon" />
+                  <Card2 active={diff === 'expert'} onClick={() => setDiff('expert')} icon="sparkle" title="Expert" desc="Monte Carlo Tree Search" badge="Coming Soon" />
                 </div>
               </Grid4>
             </Section>
@@ -324,7 +298,7 @@ export function ViewCreate({ navigate, blueColor: _blueColor, playerName = 'Play
               disabled={isDisabled}
             >
               <Icon name="play" size={14}/>
-              {mode === 'online' ? 'Create Public Room' : mode === 'private' ? 'Create Private Room' : mode === 'ai' ? 'Play against Flattie' : 'Start Local Game'}
+              {mode === 'online' ? 'Create Public Room' : mode === 'private' ? 'Create Private Room' : mode === 'ai' ? `Play against ${diff === 'expert' ? AI_AGENTS.hard.name : AI_AGENTS[diff].name}` : 'Start Local Game'}
             </button>
             <button className="btn ghost" style={{ width: '100%' }} onClick={handleSaveTemplate}>
               {templateSaved ? 'Saved!' : 'Save as template'}
