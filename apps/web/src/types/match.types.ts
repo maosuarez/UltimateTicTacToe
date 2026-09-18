@@ -32,6 +32,8 @@ export interface RemoteMatchMove {
 export interface MatchFilter {
   mode?: RemoteMatch['mode'];
   result?: RemoteMatch['result'];
+  fromDate?: string; // ISO 8601
+  toDate?: string;   // ISO 8601
   limit?: number;
   offset?: number;
 }

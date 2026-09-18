@@ -19,6 +19,7 @@ interface CurrentUserResult {
   stats: UserStats | null;
   globalRanking: RankingEntry[];
   recentMatches: RemoteMatch[];
+  weeklyPlaySeconds: number;
   loading: boolean;
   error: string | null;
 }
@@ -29,6 +30,7 @@ export function useCurrentUser(): CurrentUserResult {
   const [stats, setStats] = useState<UserStats | null>(null);
   const [globalRanking, setGlobalRanking] = useState<RankingEntry[]>([]);
   const [recentMatches, setRecentMatches] = useState<RemoteMatch[]>([]);
+  const [weeklyPlaySeconds, setWeeklyPlaySeconds] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -37,6 +39,7 @@ export function useCurrentUser(): CurrentUserResult {
       setProfile(null);
       setStats(null);
       setRecentMatches([]);
+      setWeeklyPlaySeconds(0);
       return;
     }
 
@@ -46,15 +49,19 @@ export function useCurrentUser(): CurrentUserResult {
 
     void (async () => {
       try {
-        const [fetchedProfile, fetchedStats, matches] = await Promise.all([
+        const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+        const [fetchedProfile, fetchedStats, matches, weeklyMatches] = await Promise.all([
           supabaseService.profile.getProfile(session.userId),
           supabaseService.stats.getUserStats(session.userId),
           supabaseService.matches.getUserMatches(session.userId, { limit: 5 }),
+          supabaseService.matches.getUserMatches(session.userId, { fromDate: sevenDaysAgo }),
         ]);
         if (cancelled) return;
         setProfile(fetchedProfile);
         setStats(fetchedStats);
         setRecentMatches(matches);
+        const totalWeeklySecs = weeklyMatches.reduce((sum, m) => sum + (m.durationSeconds || 0), 0);
+        setWeeklyPlaySeconds(totalWeeklySecs);
       } catch (err) {
         if (cancelled) return;
         const msg =
@@ -87,5 +94,5 @@ export function useCurrentUser(): CurrentUserResult {
     };
   }, []);
 
-  return { profile, stats, globalRanking, recentMatches, loading, error };
+  return { profile, stats, globalRanking, recentMatches, weeklyPlaySeconds, loading, error };
 }

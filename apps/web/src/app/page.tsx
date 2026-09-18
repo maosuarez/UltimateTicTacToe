@@ -42,7 +42,7 @@ function formatRelative(isoDate: string): string {
 
 export default function HomePage(): React.ReactElement {
   const { session, configured } = useAuthSession();
-  const { profile, stats, globalRanking, recentMatches, loading } = useCurrentUser();
+  const { profile, stats, globalRanking, recentMatches, weeklyPlaySeconds, loading } = useCurrentUser();
 
   const signedIn = configured && !!session;
   const displayName = profile?.displayName ?? 'Player';
@@ -52,9 +52,11 @@ export default function HomePage(): React.ReactElement {
   const winrateSub = winrate !== null ? `${winrate}% winrate` : 'no matches';
   const streakDisplay = stats ? String(stats.winStreak) : '—';
   const streakSub = stats ? `${stats.winStreak} win streak` : '';
-  const totalPlayMs = stats ? stats.totalMoves * stats.averageMoveTimeMs : 0;
-  const totalHours = Math.floor(totalPlayMs / 3_600_000);
-  const totalTimeDisplay = stats ? (totalHours > 0 ? `${totalHours}h` : `${Math.floor(totalPlayMs / 60_000)}m`) : '—';
+  const weeklyHours = Math.floor(weeklyPlaySeconds / 3600);
+  const weeklyMinutes = Math.floor((weeklyPlaySeconds % 3600) / 60);
+  const totalTimeDisplay = stats
+    ? (weeklyHours > 0 ? `${weeklyHours}h ${weeklyMinutes}m` : `${weeklyMinutes}m`)
+    : '—';
   const lastMatchText = stats?.lastMatchAt
     ? `Last match ${formatRelative(stats.lastMatchAt)}.`
     : signedIn
@@ -112,14 +114,14 @@ export default function HomePage(): React.ReactElement {
             <Stat label="ELO" value="…" sub="loading" accent="var(--text)" />
             <Stat label="Wins" value="…" sub="loading" accent="var(--green)" />
             <Stat label="Streak" value="…" sub="loading" accent="var(--blue)" />
-            <Stat label="Total Time" value="…" sub="this season" />
+            <Stat label="Total Time" value="…" sub="this week" />
           </>
         ) : (
           <>
             <Stat label="ELO" value={eloDisplay} sub="current rating" accent="var(--text)" />
             <Stat label="Wins" value={winsDisplay} sub={winrateSub} accent="var(--green)" />
             <Stat label="Streak" value={streakDisplay} sub={streakSub} accent="var(--blue)" />
-            <Stat label="Total Time" value={totalTimeDisplay} sub="this season" />
+            <Stat label="Total Time" value={totalTimeDisplay} sub="this week" />
           </>
         )}
       </div>

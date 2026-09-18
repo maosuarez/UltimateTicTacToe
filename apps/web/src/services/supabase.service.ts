@@ -288,6 +288,8 @@ export const supabaseService = {
 
         if (filters?.mode) query = query.eq('mode', filters.mode);
         if (filters?.result) query = query.eq('result', filters.result);
+        if (filters?.fromDate) query = query.gte('created_at', filters.fromDate);
+        if (filters?.toDate) query = query.lte('created_at', filters.toDate);
         if (filters?.limit) query = query.limit(filters.limit);
         if (filters?.offset !== undefined && filters?.limit !== undefined) {
           query = query.range(filters.offset, filters.offset + filters.limit - 1);
