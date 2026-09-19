@@ -10,7 +10,7 @@ import { Icon, Avatar } from '@/components/ui';
 import { supabaseService, type RoomListing } from '@/services/supabase.service';
 import { useOnlineGame } from '@/hooks/useOnlineGame';
 import { useAuthSession } from '@/hooks/useAuthSession';
-import { useActiveMatchGuard } from '@/hooks/useActiveMatchGuard';
+import { useActiveMatchGuard, resumeIfActiveMatchExists } from '@/hooks/useActiveMatchGuard';
 import { ActiveMatchBlockedModal } from '@/components/ui/ActiveMatchBlockedModal';
 
 const VALID_CHAR_RE = /^[A-HJ-NP-Z2-9]$/;
@@ -191,12 +191,20 @@ export default function JoinPage(): React.ReactElement {
     return true;
   });
 
-  const handleJoinCode = (): void => {
+  const handleJoinCode = async (): Promise<void> => {
+    if (await resumeIfActiveMatchExists()) {
+      router.push('/play');
+      return;
+    }
     joinRoom(joinCode, playerName.trim() || 'Player');
     router.push('/lobby');
   };
 
-  const handleJoinRoom = (code: string): void => {
+  const handleJoinRoom = async (code: string): Promise<void> => {
+    if (await resumeIfActiveMatchExists()) {
+      router.push('/play');
+      return;
+    }
     joinRoom(code, playerName.trim() || 'Player');
     router.push('/lobby');
   };

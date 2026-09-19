@@ -7,13 +7,15 @@
 
 import type { ReactNode } from 'react';
 import { useAuthSession } from '@/hooks/useAuthSession';
+import { useResumeActiveMatch } from '@/hooks/useActiveMatchGuard';
 import { ViewLogin } from '@/components/auth/ViewLogin';
 import { Sidebar } from './Sidebar';
 
 export function AuthGuard({ children }: { children: ReactNode }): React.ReactElement {
-  const { authChecked, session, isGuest, signIn, signUp, enterAsGuest } = useAuthSession();
+  const { authChecked, session, isGuest, signIn, signUp, enterAsGuest, resetPasswordForEmail } = useAuthSession();
+  const { resuming } = useResumeActiveMatch();
 
-  if (!authChecked) {
+  if (!authChecked || resuming) {
     return (
       <div className="app" style={{ alignItems: 'center', justifyContent: 'center' }}>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
@@ -40,10 +42,9 @@ export function AuthGuard({ children }: { children: ReactNode }): React.ReactEle
           onSignIn={async (email, password, rememberMe) => {
             await signIn(email, password, rememberMe);
           }}
-          onSignUp={async (email, password, username) => {
-            await signUp(email, password, username);
-          }}
-          onGuest={(name) => enterAsGuest(name)}
+          onSignUp={(email, password, username) => signUp(email, password, username)}
+          onGuest={() => enterAsGuest()}
+          onForgotPassword={(email) => resetPasswordForEmail(email)}
         />
       </div>
     );

@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
-import type { GameState, Player } from '@ultimate-tricki/types';
-import { initGame, checkWin, checkMetaWin } from '@ultimate-tricki/game-core';
+import type { GameState, Player, TerminationReason } from '@ultimate-tricki/types';
+import { initGame, checkWin, checkMetaWin, reconcileClock } from '@ultimate-tricki/game-core';
+import { useNetworkStore } from '@/stores/network.store';
 
 // Web has no AI opponent (see openspec ai-engine spec: "Desktop-Only Availability"),
 // so mode is limited to local hot-seat and online multiplayer.
@@ -60,6 +61,7 @@ interface GameStore {
   playerX: string;
   playerO: string;
   gameWinner: Player | 'draw' | null;
+  terminationReason: TerminationReason | null;
   isActive: boolean;
   mode: GameMode;
   startedAt: string | null;
@@ -69,10 +71,14 @@ interface GameStore {
 
   startLocalGame: (nameX: string, nameO: string, timeSecs?: number) => void;
   startOnlineGame: (nameX: string, nameO: string, timeSecs?: number) => void;
+  /** Overwrites the board directly — used to splice in a server-reconstructed state (see useResumeActiveMatch). */
+  setGame: (game: GameState) => void;
   makeMove: (sb: number, cell: number) => void;
   applyRemoteMove: (sb: number, cell: number) => void;
   tickTimer: () => void;
   resetGame: () => void;
+  /** Applies a server-confirmed resignation, timeout or abandonment — never a locally-guessed outcome. */
+  applyServerTermination: (winner: Player, reason: Extract<TerminationReason, 'resignation' | 'timeout' | 'abandonment'>) => void;
 }
 
 export const useGameStore = create<GameStore>()(
@@ -82,6 +88,7 @@ export const useGameStore = create<GameStore>()(
       playerX: 'Player X',
       playerO: 'Player O',
       gameWinner: null,
+      terminationReason: null,
       isActive: false,
       mode: 'local',
       startedAt: null,
@@ -95,6 +102,7 @@ export const useGameStore = create<GameStore>()(
           playerX: nameX,
           playerO: nameO,
           gameWinner: null,
+          terminationReason: null,
           isActive: true,
           mode: 'local',
           startedAt: new Date().toISOString(),
@@ -109,6 +117,7 @@ export const useGameStore = create<GameStore>()(
           playerX: nameX,
           playerO: nameO,
           gameWinner: null,
+          terminationReason: null,
           isActive: true,
           mode: 'online',
           startedAt: new Date().toISOString(),
@@ -117,12 +126,18 @@ export const useGameStore = create<GameStore>()(
           initialTime: timeSecs ?? 300,
         }),
 
+      setGame: (game) => set({ game }),
+
       makeMove: (sb, cell) => {
         const { game, gameWinner } = get();
         if (gameWinner !== null) return;
         const result = applyMove(game, sb, cell);
         if (result.isValid) {
-          set({ game: result.nextState, gameWinner: result.gameWinner });
+          set({
+            game: result.nextState,
+            gameWinner: result.gameWinner,
+            terminationReason: result.gameWinner !== null ? 'grid_victory' : null,
+          });
         }
       },
 
@@ -133,22 +148,41 @@ export const useGameStore = create<GameStore>()(
       },
 
       tickTimer: () => {
-        const { game, initialTime, gameWinner } = get();
+        const { game, initialTime, gameWinner, mode } = get();
         if (gameWinner !== null) return;
         if (initialTime >= 9999) return;
+
+        // Online matches anchor the displayed countdown to the last
+        // server-authoritative clock sync instead of decrementing blindly —
+        // see design.md's client clock reconciliation model. Reaching 0 here
+        // only clamps the display: the match doesn't end until
+        // claim_online_timeout confirms it server-side (see useOnlineGame).
+        if (mode === 'online') {
+          const sync = useNetworkStore.getState().clockSync;
+          if (sync) {
+            set(reconcileClock(sync, Date.now()));
+            return;
+          }
+          // No sync yet (guest opponent — non-authoritative match): fall
+          // through to the legacy local countdown below.
+        }
+
         if (game.turn === 'X') {
           const newTime = Math.max(0, get().timeX - 1);
           set({ timeX: newTime });
-          if (newTime === 0) set({ gameWinner: 'O', isActive: false });
+          if (newTime === 0) set({ gameWinner: 'O', terminationReason: 'timeout' });
         } else {
           const newTime = Math.max(0, get().timeO - 1);
           set({ timeO: newTime });
-          if (newTime === 0) set({ gameWinner: 'X', isActive: false });
+          if (newTime === 0) set({ gameWinner: 'X', terminationReason: 'timeout' });
         }
       },
 
+      applyServerTermination: (winner, reason) =>
+        set({ gameWinner: winner, terminationReason: reason }),
+
       resetGame: () =>
-        set({ game: initGame(), gameWinner: null, isActive: false, startedAt: null, timeX: 300, timeO: 300, initialTime: 300 }),
+        set({ game: initGame(), gameWinner: null, terminationReason: null, isActive: false, startedAt: null, timeX: 300, timeO: 300, initialTime: 300 }),
     }),
     { name: 'WebGameStore' }
   )

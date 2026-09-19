@@ -176,7 +176,7 @@ export function ViewGame({
 }: ViewGameProps): React.ReactElement {
   const { game, makeMove, playerX, playerO, chatMessages, gameWinner, isActive, timeX, timeO, tickTimer, aiAgentId, botSide, mode } = useGameStore();
   const { showCoordinates, highlightLastMove } = useSettingsStore();
-  const { mySide, isHost, pendingRemoteMove, setPendingRemoteMove } = useNetworkStore();
+  const { mySide, isHost, pendingRemoteMove, setPendingRemoteMove, wasAuthoritative } = useNetworkStore();
   const agentSessionId = useMatchStore((s) => s.agentSessionId);
   const clearAgentSession = useMatchStore((s) => s.clearAgentSession);
   const { session, isGuest } = useUserStore();
@@ -248,7 +248,11 @@ export function ViewGame({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameWinner, mode]);
 
-  // Persist online match header + moves to Supabase when the game ends.
+  // Persist online match header + moves to Supabase when the game ends —
+  // only for a non-authoritative (guest opponent) match. An authoritative
+  // match is already archived server-side the instant it ends (see
+  // _finish_active_match), so saving it again here would just create a
+  // second, redundant matches row.
   const onlineSavedRef = React.useRef(false);
   React.useEffect(() => {
     if (mode !== 'online') return;
@@ -256,6 +260,7 @@ export function ViewGame({
     if (onlineSavedRef.current) return;
     if (isGuest || !session) return;
     if (!isHost) return;
+    if (wasAuthoritative) return;
 
     onlineSavedRef.current = true;
 
@@ -311,11 +316,16 @@ export function ViewGame({
     if (gameWinner === null) return;
     if (gameWinner === 'draw') {
       openModal?.('draw');
+    } else if (mode === 'online') {
+      // Online is the one mode where "victory"/"defeat" has a well-defined
+      // per-viewer meaning (mySide) — local/AI hotseat keeps the existing
+      // always-'victory' framing (shared screen, out of this change's scope).
+      openModal?.(gameWinner === mySide ? 'victory' : 'defeat');
     } else {
       openModal?.('victory');
     }
     console.log('[Game] Result:', { winner: gameWinner, mode, playerX, playerO, moves: game.history.length });
-  }, [gameWinner, openModal, mode, playerX, playerO, game.history.length]);
+  }, [gameWinner, openModal, mode, playerX, playerO, game.history.length, mySide]);
 
   // Apply incoming remote move
   React.useEffect(() => {

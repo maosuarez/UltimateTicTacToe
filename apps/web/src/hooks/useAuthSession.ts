@@ -13,9 +13,11 @@ interface AuthSessionState {
   isGuest: boolean;
   guestName: string | null;
   signIn: (email: string, password: string, rememberMe?: boolean) => Promise<void>;
-  signUp: (email: string, password: string, username: string) => Promise<void>;
+  signUp: (email: string, password: string, username: string) => Promise<boolean>;
   signOut: () => Promise<void>;
-  enterAsGuest: (name: string) => void;
+  enterAsGuest: () => Promise<void>;
+  resetPasswordForEmail: (email: string) => Promise<void>;
+  updatePassword: (newPassword: string) => Promise<void>;
 }
 
 /**
@@ -36,6 +38,8 @@ export function useAuthSession(): AuthSessionState {
     signUp,
     signOut,
     enterAsGuest,
+    resetPasswordForEmail,
+    updatePassword,
   } = useUserStore();
 
   useEffect(() => {
@@ -54,5 +58,7 @@ export function useAuthSession(): AuthSessionState {
     signUp,
     signOut,
     enterAsGuest,
+    resetPasswordForEmail,
+    updatePassword,
   };
 }

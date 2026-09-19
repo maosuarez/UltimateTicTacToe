@@ -3,6 +3,7 @@
 // @supabase/supabase-js directly.
 
 import { createClient, type SupabaseClient, type AuthChangeEvent, type Session } from '@supabase/supabase-js';
+import type { Player, ActiveMatchSnapshot, OnlineMoveResult, MatchTerminationResult } from '@ultimate-tricki/types';
 import type { AuthSession, UserProfile, UserStats } from '@/types/user.types';
 import type { RemoteMatch, RemoteMatchMove, MatchFilter } from '@/types/match.types';
 import type { RankingEntry, RoomListing, SupabaseError } from '@/types/api.types';
@@ -13,6 +14,10 @@ import type { Friendship, FriendEntry, FriendRequest } from '@/types/friends.typ
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
+// Desktop has no HTTP server of its own to receive email links, so auth emails
+// (sign-up confirmation, password reset) point at the web app instead, opened
+// in the system's default browser.
+const webAppUrl = (import.meta.env.VITE_WEB_APP_URL as string | undefined) ?? 'http://localhost:3000';
 
 if (!supabaseUrl || !supabaseAnonKey) {
   throw new Error(
@@ -107,6 +112,56 @@ function rowToRemoteMatchMove(row: Record<string, unknown>): RemoteMatchMove {
   };
 }
 
+function rpcPlayer(p: string): Player {
+  return p.toUpperCase() as Player;
+}
+
+function jsonToActiveMatchSnapshot(json: Record<string, unknown>): ActiveMatchSnapshot {
+  const moves = (json.moves as Record<string, unknown>[] | null) ?? [];
+  return {
+    id:                json.id as string,
+    playerXId:         json.playerXId as string,
+    playerOId:         json.playerOId as string,
+    playerXName:       json.playerXName as string,
+    playerOName:       json.playerOName as string,
+    currentTurn:       rpcPlayer(json.currentTurn as string),
+    timeRemainingX:    json.timeRemainingX as number,
+    timeRemainingO:    json.timeRemainingO as number,
+    lastTurnStartedAt: json.lastTurnStartedAt as string,
+    moveCount:         json.moveCount as number,
+    moves: moves.map((m) => ({
+      moveNumber: m.moveNumber as number,
+      player:     rpcPlayer(m.player as string),
+      sb:         m.sb as number,
+      cell:       m.cell as number,
+    })),
+  };
+}
+
+function jsonToOnlineMoveResult(json: Record<string, unknown>): OnlineMoveResult {
+  const winner = json.winner as string | null;
+  return {
+    ok:               json.ok as boolean,
+    ignored:          (json.ignored as boolean | undefined) ?? false,
+    moveCount:        json.move_count as number,
+    nextTurn:         rpcPlayer(json.next_turn as string),
+    timeRemainingX:   json.time_remaining_x as number,
+    timeRemainingO:   json.time_remaining_o as number,
+    subWinner:        json.sub_winner ? rpcPlayer(json.sub_winner as string) : null,
+    gameOver:         Boolean(json.game_over),
+    winner:           winner === null ? null : winner === 'draw' ? 'draw' : rpcPlayer(winner),
+  };
+}
+
+function jsonToMatchTerminationResult(json: Record<string, unknown>): MatchTerminationResult {
+  return {
+    ok:                json.ok as boolean,
+    winner:            rpcPlayer(json.winner as string),
+    terminationReason: json.termination_reason as MatchTerminationResult['terminationReason'],
+    matchId:           json.match_id as string,
+  };
+}
+
 function rowToRoomListing(row: Record<string, unknown>): RoomListing {
   return {
     id:          row.id           as string,
@@ -127,6 +182,7 @@ function sessionToAuthSession(session: Session): AuthSession {
     accessToken:  session.access_token,
     refreshToken: session.refresh_token,
     expiresAt:    session.expires_at ?? 0,
+    isAnonymous:  session.user.is_anonymous ?? false,
   };
 }
 
@@ -137,23 +193,27 @@ export const supabaseService = {
   // ── Auth ───────────────────────────────────────────────────────────────────
 
   auth: {
-    async signUp(email: string, password: string, username: string): Promise<AuthSession> {
+    // Returns `null` (not an error) when Supabase's project requires email
+    // confirmation — `data.session` is legitimately absent until the user
+    // clicks the confirmation link, so the caller shows a "check your email"
+    // state instead of a hard failure.
+    async signUp(email: string, password: string, username: string): Promise<AuthSession | null> {
       try {
         const { data, error } = await client.auth.signUp({
           email,
           password,
-          options: { data: { username } },
+          options: { data: { username }, emailRedirectTo: `${webAppUrl}/confirmed` },
         });
         if (error) throwAs(error);
-        if (!data.session) throwAs({ code: 'NO_SESSION', message: 'No session returned after sign-up' });
 
         // The handle_new_user trigger creates the profile using the email prefix as username.
-        // We overwrite it here with the username chosen in the form.
-        await client
-          .from('profiles')
-          .update({ username })
-          .eq('id', data.session.user.id);
+        // We overwrite it here with the username chosen in the form — data.user
+        // exists even when data.session doesn't (confirmation pending).
+        if (data.user) {
+          await client.from('profiles').update({ username }).eq('id', data.user.id);
+        }
 
+        if (!data.session) return null;
         return sessionToAuthSession(data.session);
       } catch (err) {
         throwAs(err);
@@ -170,6 +230,17 @@ export const supabaseService = {
         const { data, error } = await client.auth.signInWithPassword({ email, password });
         if (error) throwAs(error);
         if (!data.session) throwAs({ code: 'NO_SESSION', message: 'No session returned after sign-in' });
+        return sessionToAuthSession(data.session);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    async signInAnonymously(): Promise<AuthSession> {
+      try {
+        const { data, error } = await client.auth.signInAnonymously();
+        if (error) throwAs(error);
+        if (!data.session) throwAs({ code: 'NO_SESSION', message: 'No session returned after anonymous sign-in' });
         return sessionToAuthSession(data.session);
       } catch (err) {
         throwAs(err);
@@ -203,6 +274,17 @@ export const supabaseService = {
         }
       );
       return () => subscription.unsubscribe();
+    },
+
+    async resetPasswordForEmail(email: string): Promise<void> {
+      try {
+        const { error } = await client.auth.resetPasswordForEmail(email, {
+          redirectTo: `${webAppUrl}/reset-password`,
+        });
+        if (error) throwAs(error);
+      } catch (err) {
+        throwAs(err);
+      }
     },
   },
 
@@ -423,12 +505,139 @@ export const supabaseService = {
         throwAs(err);
       }
     },
+
+    // ── Server-authoritative online match RPCs ──────────────────────────────
+    // Every call here is a single atomic Postgres transaction — see
+    // supabase/migrations/20260918000003_active_match_rpcs.sql. Errors carry
+    // one of the OnlineRpcErrorCode strings as `SupabaseError.message`.
+
+    async startOnlineMatch(params: {
+      matchId: string;
+      opponentId: string;
+      mySide: 'X' | 'O';
+      myName: string;
+      opponentName: string;
+      timeControlSeconds: number;
+    }): Promise<void> {
+      try {
+        const { error } = await client.rpc('start_online_match', {
+          p_match_id: params.matchId,
+          p_opponent_id: params.opponentId,
+          p_my_side: params.mySide.toLowerCase(),
+          p_my_name: params.myName,
+          p_opponent_name: params.opponentName,
+          p_time_control_seconds: params.timeControlSeconds,
+        });
+        if (error) throwAs(error);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    async getActiveMatch(): Promise<ActiveMatchSnapshot | null> {
+      try {
+        const { data, error } = await client.rpc('get_active_match');
+        if (error) throwAs(error);
+        if (!data) return null;
+        return jsonToActiveMatchSnapshot(data as Record<string, unknown>);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    async submitOnlineMove(matchId: string, moveNumber: number, sb: number, cell: number): Promise<OnlineMoveResult> {
+      try {
+        const { data, error } = await client.rpc('submit_online_move', {
+          p_match_id: matchId,
+          p_move_number: moveNumber,
+          p_sb: sb,
+          p_cell: cell,
+        });
+        if (error) throwAs(error);
+        return jsonToOnlineMoveResult(data as Record<string, unknown>);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    async resignOnlineMatch(matchId: string): Promise<MatchTerminationResult> {
+      try {
+        const { data, error } = await client.rpc('resign_online_match', { p_match_id: matchId });
+        if (error) throwAs(error);
+        return jsonToMatchTerminationResult(data as Record<string, unknown>);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    async claimOnlineTimeout(matchId: string): Promise<MatchTerminationResult> {
+      try {
+        const { data, error } = await client.rpc('claim_online_timeout', { p_match_id: matchId });
+        if (error) throwAs(error);
+        return jsonToMatchTerminationResult(data as Record<string, unknown>);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    async claimOnlineAbandonment(matchId: string): Promise<MatchTerminationResult> {
+      try {
+        const { data, error } = await client.rpc('claim_online_abandonment', { p_match_id: matchId });
+        if (error) throwAs(error);
+        return jsonToMatchTerminationResult(data as Record<string, unknown>);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    // Opens a Supabase Realtime Presence channel scoped to one match so
+    // useOnlineGame can detect an opponent disconnect without polling. Presence
+    // state diffing (not raw join/leave events) decides "opponent went from
+    // present to absent" vs. "opponent (re)appeared" — sync fires on every
+    // change to the shared presence state (including our own .track() call),
+    // so we compare against the previously-known opponent presence rather than
+    // reacting to leave/join events blindly.
+    watchPresence(
+      matchId: string,
+      myUserId: string,
+      onOpponentLeave: () => void,
+      onOpponentReturn: () => void
+    ): () => void {
+      const channel = client.channel(`presence:match:${matchId}`, {
+        config: { presence: { key: myUserId } },
+      });
+
+      let opponentPresent = false;
+
+      channel
+        .on('presence', { event: 'sync' }, () => {
+          const state = channel.presenceState();
+          const opponentNowPresent = Object.keys(state).some((key) => key !== myUserId);
+          if (opponentNowPresent && !opponentPresent) {
+            opponentPresent = true;
+            onOpponentReturn();
+          } else if (!opponentNowPresent && opponentPresent) {
+            opponentPresent = false;
+            onOpponentLeave();
+          }
+        })
+        .subscribe((status) => {
+          if (status === 'SUBSCRIBED') {
+            void channel.track({ online: true });
+          }
+        });
+
+      return () => {
+        void channel.untrack();
+        void client.removeChannel(channel);
+      };
+    },
   },
 
   // ── Rooms ──────────────────────────────────────────────────────────────────
 
   rooms: {
-    async create(data: { code: string; hostName: string; hostElo: number; timeControl: string; isPublic?: boolean }): Promise<RoomListing> {
+    async create(data: { code: string; hostName: string; hostElo: number; timeControl: string; isPublic?: boolean; hostId?: string | null }): Promise<RoomListing> {
       try {
         const { data: row, error } = await client
           .from('rooms')
@@ -439,6 +648,7 @@ export const supabaseService = {
             time_control: data.timeControl,
             status:       'waiting',
             is_public:    data.isPublic ?? false,
+            host_id:      data.hostId ?? null,
           })
           .select()
           .single();
@@ -473,12 +683,30 @@ export const supabaseService = {
       }
     },
 
+    // Deletes every waiting room this host previously created — called right
+    // before create() so a host can never have more than one waiting room
+    // listed at once (see openspec change authoritative-atomic-game-sessions).
+    async deleteAllWaitingForHost(hostId: string): Promise<void> {
+      try {
+        const { error } = await client
+          .from('rooms')
+          .delete()
+          .eq('host_id', hostId)
+          .eq('status', 'waiting');
+        if (error) throwAs(error);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
     async listWaiting(): Promise<RoomListing[]> {
       try {
+        const cutoff = new Date(Date.now() - 15 * 60 * 1000).toISOString();
         const { data, error } = await client
           .from('rooms')
           .select('*')
           .eq('status', 'waiting')
+          .gte('created_at', cutoff)
           .order('created_at', { ascending: false });
         if (error) throwAs(error);
         return (data as Record<string, unknown>[]).map(rowToRoomListing);

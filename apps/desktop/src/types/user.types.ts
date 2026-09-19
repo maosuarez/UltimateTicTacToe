@@ -40,4 +40,5 @@ export interface AuthSession {
   accessToken: string;
   refreshToken: string;
   expiresAt: number; // Unix timestamp in seconds
+  isAnonymous: boolean;
 }

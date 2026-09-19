@@ -13,7 +13,7 @@ import { Icon, Kbd } from '@/components/ui';
 import { useGameStore } from '@/stores/gameStore';
 import { useOnlineGame } from '@/hooks/useOnlineGame';
 import { useAuthSession } from '@/hooks/useAuthSession';
-import { useActiveMatchGuard } from '@/hooks/useActiveMatchGuard';
+import { useActiveMatchGuard, resumeIfActiveMatchExists } from '@/hooks/useActiveMatchGuard';
 import { ActiveMatchBlockedModal } from '@/components/ui/ActiveMatchBlockedModal';
 
 type GameMode = 'local' | 'ai' | 'online' | 'private';
@@ -110,7 +110,7 @@ export default function CreatePage(): React.ReactElement {
   const { createRoom } = useOnlineGame(() => {});
   const startLocalGame = useGameStore((s) => s.startLocalGame);
 
-  const [playerName, setPlayerName] = useState(isGuest ? guestName ?? 'Guest' : session?.email.split('@')[0] ?? 'Player');
+  const playerName = isGuest ? guestName ?? 'Guest' : session?.email.split('@')[0] ?? 'Player';
   const [mode, setMode] = useState<GameMode>('local');
   const [time, setTime] = useState<TimeControl>('blitz');
   const [customMinutes, setCustomMinutes] = useState(7);
@@ -121,7 +121,7 @@ export default function CreatePage(): React.ReactElement {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent): void => {
       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-        handleCreate();
+        void handleCreate();
       } else if (e.key === 'Escape') {
         router.push('/');
       }
@@ -138,17 +138,25 @@ export default function CreatePage(): React.ReactElement {
     return Math.max(60, customMinutes * 60);
   }
 
-  const handleCreate = (): void => {
+  const handleCreate = async (): Promise<void> => {
     const secs = timeToSeconds(time);
     const myName = playerName.trim() || 'Player 1';
     if (mode === 'local') {
       startLocalGame(myName, 'Player 2', secs);
       router.push('/play');
     } else if (mode === 'online') {
-      createRoom(myName, true, 0, time);
+      if (await resumeIfActiveMatchExists()) {
+        router.push('/play');
+        return;
+      }
+      createRoom(myName, true, 0, time, secs);
       router.push('/lobby');
     } else if (mode === 'private') {
-      createRoom(myName, false, 0, time);
+      if (await resumeIfActiveMatchExists()) {
+        router.push('/play');
+        return;
+      }
+      createRoom(myName, false, 0, time, secs);
       router.push('/lobby');
     }
   };
@@ -215,9 +223,6 @@ export default function CreatePage(): React.ReactElement {
               )}
             </Section>
 
-            <Section title="Player Name" step={3}>
-              <input className="input" value={playerName} onChange={(e) => setPlayerName(e.target.value)} placeholder="Your name" />
-            </Section>
           </div>
 
           <div style={{ position: 'sticky', top: 0 }}>

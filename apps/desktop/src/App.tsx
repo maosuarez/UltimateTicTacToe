@@ -2,15 +2,17 @@ import { useState, useEffect, type FC } from 'react';
 import { useSettingsStore } from './stores/settingsStore';
 import { Icon, Avatar, Kbd, ProgressBar } from './components/ui';
 import { useGameStore } from './stores/gameStore';
+import { useNetworkStore } from './stores/network.store';
 import { useUserStore } from './stores/userStore';
 import { useCurrentUser } from './hooks/useCurrentUser';
 import { useAudioSync } from './hooks/useAudioSync';
 import { useOnlineGame } from './hooks/useOnlineGame';
+import { useResumeActiveMatch } from './hooks/useActiveMatchGuard';
 import { useFriends } from './hooks/useFriends';
 import { useAchievements } from './hooks/useAchievements';
 import { useReplays } from './hooks/useReplays';
 import * as audioService from '@/services/audio.service';
-import type { ScreenName, ModalName, Player } from '@ultimate-tricki/types';
+import type { ScreenName, ModalName, Player, TerminationReason } from '@ultimate-tricki/types';
 import type { RemoteMatch } from './types/match.types';
 import { ViewDashboard } from './pages/HomePage';
 import { ViewGame } from './pages/GamePage';
@@ -47,6 +49,17 @@ const NAV_SUB_BASE: Array<{ k: string; icon: string; label: string; screen: Scre
   { k: 'friends', icon: 'users', label: 'Friends', screen: 'friends' },
   { k: 'replays', icon: 'replay', label: 'Saved Replays', screen: 'replays' },
 ];
+
+// Which of the optional game-nav items (play/create/join/lobby) should be
+// visible given where the player currently is. 'home' is always shown
+// separately and isn't covered by this. Match-ended is checked first
+// because isActive intentionally stays true after a match ends.
+function visibleGameNavKeys(isActive: boolean, gameWinner: Player | 'draw' | null, roomCode: string | null, phase: string): Set<string> {
+  if (gameWinner !== null) return new Set(['play', 'create', 'join', 'lobby']);
+  if (isActive) return new Set(['play']);
+  if (roomCode !== null && phase === 'lobby') return new Set(['lobby']);
+  return new Set(['create', 'join']);
+}
 
 function getScreenTitle(s: ScreenName): string {
   const map: Record<ScreenName, string> = {
@@ -92,6 +105,8 @@ function getScreenIcon(s: ScreenName): string {
 
 interface ResultModalProps {
   kind: 'victory' | 'defeat' | 'draw';
+  winner: Player | 'draw';
+  terminationReason: TerminationReason | null;
   playerX: string;
   playerO: string;
   xCaptures: number;
@@ -147,7 +162,14 @@ const PlayerResult: FC<PlayerResultProps> = ({ name, captures, side, win, blueCo
   );
 };
 
-const ResultModal: FC<ResultModalProps> = ({ kind, playerX, playerO, xCaptures, oCaptures, movesCount, timeX, timeO, initialTime, mode, onClose, onRematch, blueColor, redColor, navigate }) => {
+const TERMINATION_LABEL: Record<TerminationReason, string> = {
+  grid_victory: 'Grid Victory',
+  resignation: 'Resignation',
+  timeout: 'Timeout',
+  abandonment: 'Disconnected',
+};
+
+const ResultModal: FC<ResultModalProps> = ({ kind, winner, terminationReason, playerX, playerO, xCaptures, oCaptures, movesCount, timeX, timeO, initialTime, mode, onClose, onRematch, blueColor, redColor, navigate }) => {
   const bgMap = {
     victory: 'radial-gradient(ellipse at top,rgba(34,197,94,0.18) 0%,transparent 70%)',
     defeat: 'radial-gradient(ellipse at top,rgba(239,68,68,0.18) 0%,transparent 70%)',
@@ -157,7 +179,10 @@ const ResultModal: FC<ResultModalProps> = ({ kind, playerX, playerO, xCaptures, 
   const titleMap = { victory: 'Victory', defeat: 'Defeat', draw: 'Draw' } as const;
 
   const modeLabel = mode === 'online' ? 'Ranked' : (mode === 'ai' || mode === 'custom_agent') ? 'vs Agent' : 'Local';
-  const subtitle = kind === 'draw' ? 'No rating change · Local Mode' : `Match Finished · ${modeLabel}`;
+  const reasonLabel = terminationReason ? TERMINATION_LABEL[terminationReason] : null;
+  const subtitle = kind === 'draw'
+    ? 'No rating change · Local Mode'
+    : `${reasonLabel ?? 'Match Finished'} · ${modeLabel}`;
 
   const fmt = (s: number): string =>
     `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
@@ -228,7 +253,7 @@ const ResultModal: FC<ResultModalProps> = ({ kind, playerX, playerO, xCaptures, 
             name={playerX}
             captures={xCaptures}
             side="X"
-            win={kind === 'victory'}
+            win={winner === 'X'}
             blueColor={blueColor}
             redColor={redColor}
           />
@@ -237,7 +262,7 @@ const ResultModal: FC<ResultModalProps> = ({ kind, playerX, playerO, xCaptures, 
             name={playerO}
             captures={oCaptures}
             side="O"
-            win={kind === 'defeat'}
+            win={winner === 'O'}
             blueColor={blueColor}
             redColor={redColor}
           />
@@ -408,10 +433,28 @@ const DisconnectedView: FC<DisconnectedViewProps> = ({ onBack, navigate }) => (
 interface FlagModalProps {
   onClose: () => void;
   navigate: (s: ScreenName) => void;
+  sendResign: () => void;
 }
 
-const FlagModal: FC<FlagModalProps> = ({ onClose, navigate }) => {
+const FlagModal: FC<FlagModalProps> = ({ onClose, navigate, sendResign }) => {
   const resetGame = useGameStore((s) => s.resetGame);
+  const mode = useGameStore((s) => s.mode);
+  const isOnline = mode === 'online';
+
+  const handleResign = (): void => {
+    if (isOnline) {
+      // Sends resign_online_match (or resolves locally for a non-authoritative
+      // match) and sets gameWinner — GamePage's existing effect opens the
+      // result modal with the real outcome, same as a grid win.
+      sendResign();
+      onClose();
+      return;
+    }
+    resetGame();
+    onClose();
+    navigate('home');
+  };
+
   return (
     <div
       style={{
@@ -459,7 +502,9 @@ const FlagModal: FC<FlagModalProps> = ({ onClose, navigate }) => {
         <div>
           <div style={{ fontWeight: 700, fontSize: 16 }}>Resign Match?</div>
           <div className="t-cap" style={{ marginTop: 6 }}>
-            The match will end without rating penalty.
+            {isOnline
+              ? 'This counts as an immediate defeat by resignation for both players.'
+              : 'The match will end without rating penalty.'}
           </div>
         </div>
         <div style={{ display: 'flex', gap: 10, width: '100%' }}>
@@ -469,7 +514,7 @@ const FlagModal: FC<FlagModalProps> = ({ onClose, navigate }) => {
           <button
             className="btn"
             style={{ flex: 1, background: 'var(--red)', color: '#fff' }}
-            onClick={() => { resetGame(); onClose(); navigate('home'); }}
+            onClick={handleResign}
           >
             Resign
           </button>
@@ -571,11 +616,14 @@ function App() {
   const [replayMatch, setReplayMatch] = useState<RemoteMatch | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [showSignOutDialog, setShowSignOutDialog] = useState(false);
-  const { game, playerX, playerO, timeX, timeO, initialTime, mode } = useGameStore();
+  const { game, playerX, playerO, timeX, timeO, initialTime, mode, gameWinner, terminationReason } = useGameStore();
   const isGameActive = useGameStore((s) => s.isActive);
   const startLocalGame = useGameStore((s) => s.startLocalGame);
   const startAiGame = useGameStore((s) => s.startAiGame);
   const aiAgentId = useGameStore((s) => s.aiAgentId);
+  const roomCode = useNetworkStore((s) => s.roomCode);
+  const networkPhase = useNetworkStore((s) => s.phase);
+  const visibleNavKeys = visibleGameNavKeys(isGameActive, gameWinner, roomCode, networkPhase);
 
   const xCaptures = game.sb.filter((s) => s.winner === 'X').length;
   const oCaptures = game.sb.filter((s) => s.winner === 'O').length;
@@ -597,7 +645,7 @@ function App() {
   ];
 
   const { authChecked, session, isGuest, guestName } = useCurrentUser();
-  const { profile, signIn, signUp, enterAsGuest, signOut } = useUserStore();
+  const { profile, signIn, signUp, enterAsGuest, signOut, resetPasswordForEmail } = useUserStore();
 
   useAudioSync();
 
@@ -641,6 +689,8 @@ function App() {
     setScreen(s);
   };
 
+  const { resuming } = useResumeActiveMatch(navigate);
+
   const navigateToProfile = (userId: string) => {
     setViewingUserId(userId);
     setScreen('profile');
@@ -663,11 +713,11 @@ function App() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [screen]);
 
-  const { createRoom, joinRoom, sendReady, sendStartGame, sendMove, sendChat, cleanupRoom } = useOnlineGame(navigate);
+  const { createRoom, joinRoom, sendReady, sendStartGame, sendMove, sendResign, sendChat, cleanupRoom } = useOnlineGame(navigate);
 
   const showTabs = screen === 'profile';
 
-  if (!authChecked) {
+  if (!authChecked || resuming) {
     return (
       <div className="app is-fullscreen" style={{ display: 'grid', placeItems: 'center' }}>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
@@ -698,13 +748,15 @@ function App() {
             navigate('home');
           }}
           onSignUp={async (email, password, username) => {
-            await signUp(email, password, username);
+            const signedIn = await signUp(email, password, username);
+            if (signedIn) navigate('home');
+            return signedIn;
+          }}
+          onGuest={async () => {
+            await enterAsGuest();
             navigate('home');
           }}
-          onGuest={(name) => {
-            enterAsGuest(name);
-            navigate('home');
-          }}
+          onForgotPassword={resetPasswordForEmail}
         />
       </div>
     );
@@ -745,7 +797,7 @@ function App() {
         {/* Primary nav */}
         <div className="nav-section">
           {sidebarOpen && <div className="nav-label">Game</div>}
-          {NAV.slice(0, 5).map((n) => (
+          {NAV.slice(0, 5).filter((n) => n.k === 'home' || visibleNavKeys.has(n.k)).map((n) => (
             <button
               key={n.k}
               onClick={() => navigate(n.screen as ScreenName)}
@@ -1006,6 +1058,8 @@ function App() {
           {(modal === 'victory' || modal === 'defeat' || modal === 'draw') && (
             <ResultModal
               kind={modal as 'victory' | 'defeat' | 'draw'}
+              winner={gameWinner ?? 'draw'}
+              terminationReason={terminationReason}
               playerX={playerX}
               playerO={playerO}
               xCaptures={xCaptures}
@@ -1026,7 +1080,7 @@ function App() {
             <ReconnectModal onClose={() => setModal(null)} navigate={navigate} />
           )}
           {modal === 'flag' && (
-            <FlagModal onClose={() => setModal(null)} navigate={navigate} />
+            <FlagModal onClose={() => setModal(null)} navigate={navigate} sendResign={sendResign} />
           )}
           {modal === 'settings' && <SettingsModal onClose={() => setModal(null)} />}
           {modal === 'disconnected' && (

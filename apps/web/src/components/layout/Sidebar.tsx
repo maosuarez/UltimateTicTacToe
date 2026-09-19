@@ -11,6 +11,8 @@ import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useFriends } from '@/hooks/useFriends';
 import { useAchievements } from '@/hooks/useAchievements';
 import { useReplays } from '@/hooks/useReplays';
+import { useGameStore } from '@/stores/gameStore';
+import { useNetworkStore } from '@/stores/network.store';
 
 const SAMPLE_GAME = buildSampleGame();
 
@@ -30,6 +32,17 @@ const NAV_ACCOUNT = [
   { href: '/replays', icon: 'replay', label: 'Saved Replays' },
 ] as const;
 
+// Which of the optional game-nav items (Play / Create / Join / Current
+// Lobby) should be visible given where the player currently is. Home is
+// always shown separately and isn't covered by this. Match-ended is checked
+// first because isActive intentionally stays true after a match ends.
+function visibleGameNavHrefs(isActive: boolean, gameWinner: unknown, roomCode: string | null, phase: string): Set<string> {
+  if (gameWinner !== null) return new Set(['/play', '/create', '/join', '/lobby']);
+  if (isActive) return new Set(['/play']);
+  if (roomCode !== null && phase === 'lobby') return new Set(['/lobby']);
+  return new Set(['/create', '/join']);
+}
+
 export function Sidebar(): React.ReactElement {
   const pathname = usePathname();
   const router = useRouter();
@@ -40,6 +53,12 @@ export function Sidebar(): React.ReactElement {
   const { friends, loading: friendsLoading } = useFriends();
   const { unlocked, total, loading: achievementsLoading } = useAchievements();
   const { replays, loading: replaysLoading } = useReplays();
+  const isGameActive = useGameStore((s) => s.isActive);
+  const gameWinner = useGameStore((s) => s.gameWinner);
+  const roomCode = useNetworkStore((s) => s.roomCode);
+  const phase = useNetworkStore((s) => s.phase);
+  const visibleNavHrefs = visibleGameNavHrefs(isGameActive, gameWinner, roomCode, phase);
+  const navPrimary = NAV_PRIMARY.filter((n) => n.href === '/' || visibleNavHrefs.has(n.href));
 
   const displayName = isGuest
     ? guestName ?? 'Guest'
@@ -102,7 +121,7 @@ export function Sidebar(): React.ReactElement {
 
       <div className="nav-section">
         {open && <div className="nav-label">Game</div>}
-        {NAV_PRIMARY.map((n) => (
+        {navPrimary.map((n) => (
           <Link key={n.href} href={n.href} className={`nav-item${pathname === n.href ? ' active' : ''}`} title={n.label}>
             <Icon name={n.icon} size={16} className="nav-icon" />
             <span className="nav-text">{n.label}</span>

@@ -19,9 +19,12 @@ interface UserStoreState {
   init: () => void;
   setSession: (session: AuthSession | null) => void;
   signIn: (email: string, password: string, rememberMe?: boolean) => Promise<void>;
-  signUp: (email: string, password: string, username: string) => Promise<void>;
+  /** Resolves `true` if signed in immediately, `false` if the project requires email confirmation first. */
+  signUp: (email: string, password: string, username: string) => Promise<boolean>;
   signOut: () => Promise<void>;
-  enterAsGuest: (name: string) => void;
+  enterAsGuest: () => Promise<void>;
+  resetPasswordForEmail: (email: string) => Promise<void>;
+  updatePassword: (newPassword: string) => Promise<void>;
 }
 
 function extractErrorMessage(err: unknown): string {
@@ -89,7 +92,9 @@ export const useUserStore = create<UserStoreState>()(
         set({ error: null });
         try {
           const session = await supabaseService.auth.signUp(email, password, username);
+          if (!session) return false;
           set({ session, isGuest: false, guestName: null });
+          return true;
         } catch (err) {
           set({ error: extractErrorMessage(err) });
           throw err;
@@ -105,8 +110,36 @@ export const useUserStore = create<UserStoreState>()(
         set({ session: null, isGuest: false, guestName: null });
       },
 
-      enterAsGuest: (name) => {
-        set({ isGuest: true, guestName: name, session: null, authChecked: true });
+      enterAsGuest: async () => {
+        set({ error: null });
+        try {
+          const session = await supabaseService.auth.signInAnonymously();
+          const profile = await supabaseService.profile.getProfile(session.userId);
+          set({ isGuest: true, guestName: profile.username, session, authChecked: true });
+        } catch (err) {
+          set({ error: extractErrorMessage(err) });
+          throw err;
+        }
+      },
+
+      resetPasswordForEmail: async (email) => {
+        set({ error: null });
+        try {
+          await supabaseService.auth.resetPasswordForEmail(email);
+        } catch (err) {
+          set({ error: extractErrorMessage(err) });
+          throw err;
+        }
+      },
+
+      updatePassword: async (newPassword) => {
+        set({ error: null });
+        try {
+          await supabaseService.auth.updatePassword(newPassword);
+        } catch (err) {
+          set({ error: extractErrorMessage(err) });
+          throw err;
+        }
       },
     }),
     { name: 'UserStore' }

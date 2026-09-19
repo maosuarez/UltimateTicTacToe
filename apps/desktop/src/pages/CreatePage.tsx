@@ -2,7 +2,7 @@ import React from 'react';
 import { Icon, Kbd } from '../components/ui';
 import type { ScreenName } from '@ultimate-tricki/types';
 import { useGameStore } from '../stores/gameStore';
-import { useActiveMatchGuard } from '@/hooks/useActiveMatchGuard';
+import { useActiveMatchGuard, resumeIfActiveMatchExists } from '@/hooks/useActiveMatchGuard';
 import { ActiveMatchBlockedModal } from '@/components/ui/ActiveMatchBlockedModal';
 import { AI_AGENTS } from '@/config/aiAgents';
 
@@ -10,7 +10,7 @@ interface ViewCreateProps {
   navigate: (screen: ScreenName) => void;
   blueColor: string;
   playerName?: string;
-  onCreateRoom?: (playerName: string, isPublic: boolean, hostElo: number, timeControl: string) => string;
+  onCreateRoom?: (playerName: string, isPublic: boolean, hostElo: number, timeControl: string, timeControlSeconds: number) => string;
 }
 
 type GameMode = 'local' | 'ai' | 'online' | 'private';
@@ -144,7 +144,7 @@ export function ViewCreate({ navigate, blueColor: _blueColor, playerName = 'Play
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-        handleCreate();
+        void handleCreate();
       } else if (e.key === 'Escape') {
         navigate('home');
       }
@@ -162,7 +162,7 @@ export function ViewCreate({ navigate, blueColor: _blueColor, playerName = 'Play
     return 420;
   }
 
-  const handleCreate = () => {
+  const handleCreate = async (): Promise<void> => {
     const secs = timeToSeconds(time);
     const myName = playerName.trim() || 'Player 1';
     if (mode === 'local') {
@@ -173,10 +173,18 @@ export function ViewCreate({ navigate, blueColor: _blueColor, playerName = 'Play
       startAiGame(myName, agent.id, secs);
       navigate('game');
     } else if (mode === 'online' && onCreateRoom) {
-      onCreateRoom(playerName, true, 0, time);
+      if (await resumeIfActiveMatchExists()) {
+        navigate('game');
+        return;
+      }
+      onCreateRoom(playerName, true, 0, time, secs);
       navigate('lobby');
     } else if (mode === 'private' && onCreateRoom) {
-      onCreateRoom(playerName, false, 0, time);
+      if (await resumeIfActiveMatchExists()) {
+        navigate('game');
+        return;
+      }
+      onCreateRoom(playerName, false, 0, time, secs);
       navigate('lobby');
     }
   };

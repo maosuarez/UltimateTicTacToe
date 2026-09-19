@@ -162,14 +162,15 @@ export default function PlayPage(): React.ReactElement {
   const router = useRouter();
   const { session } = useAuthSession();
   const { showCoordinates, highlightLastMove } = useSettingsStore();
-  const { game, playerX, playerO, gameWinner, isActive, mode, timeX, timeO, startedAt, makeMove, tickTimer, resetGame } = useGameStore();
-  const { mySide, status: netStatus, chatItems } = useNetworkStore();
-  const { sendMove, sendChat, cleanupRoom, reset: resetOnline } = useOnlineGame(() => {});
+  const { game, playerX, playerO, gameWinner, terminationReason, isActive, mode, timeX, timeO, startedAt, makeMove, tickTimer, resetGame } = useGameStore();
+  const { mySide, status: netStatus, chatItems, wasAuthoritative } = useNetworkStore();
+  const { sendMove, sendResign, sendChat, cleanupRoom, reset: resetOnline } = useOnlineGame(() => {});
 
   const [activeTab, setActiveTab] = useState<'Events' | 'Moves'>('Moves');
   const [showResign, setShowResign] = useState(false);
   const [chatInput, setChatInput] = useState('');
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [resultDismissed, setResultDismissed] = useState(false);
   const chatRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -186,17 +187,33 @@ export default function PlayPage(): React.ReactElement {
     setSaveState('idle');
   }, [startedAt]);
 
+  useEffect(() => {
+    setResultDismissed(false);
+  }, [startedAt]);
+
   if (!isActive) {
     return <IdleCard />;
   }
 
   const handleResignConfirm = (): void => {
     if (mode === 'online') {
-      cleanupRoom();
-      resetOnline();
+      // Sends resign_online_match (or resolves locally for a non-authoritative
+      // match) and sets gameWinner — the result panel below shows the real
+      // outcome, same as a grid win, instead of leaving silently.
+      sendResign();
+      setShowResign(false);
+      return;
     }
     resetGame();
     setShowResign(false);
+    router.push('/');
+  };
+
+  const handleGoHome = (): void => {
+    if (mode === 'online') {
+      cleanupRoom();
+      resetOnline();
+    }
     router.push('/');
   };
 
@@ -253,11 +270,63 @@ export default function PlayPage(): React.ReactElement {
             </div>
             <div>
               <div style={{ fontWeight: 700, fontSize: 16 }}>Resign Match?</div>
-              <div className="t-cap" style={{ marginTop: 6 }}>The match will end without rating penalty.</div>
+              <div className="t-cap" style={{ marginTop: 6 }}>
+                {mode === 'online'
+                  ? 'This counts as an immediate defeat by resignation for both players.'
+                  : 'The match will end without rating penalty.'}
+              </div>
             </div>
             <div style={{ display: 'flex', gap: 10, width: '100%' }}>
               <button className="btn ghost" style={{ flex: 1 }} onClick={() => setShowResign(false)}>Cancel</button>
               <button className="btn danger" style={{ flex: 1 }} onClick={handleResignConfirm}>Resign</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {gameWinner !== null && !resultDismissed && (
+        <div
+          style={{ position: 'absolute', inset: 0, zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}
+          onClick={() => setResultDismissed(true)}
+        >
+          <div
+            style={{ width: 320, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 16, padding: 28, display: 'flex', flexDirection: 'column', gap: 16, position: 'relative' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              className="btn icon ghost"
+              onClick={() => setResultDismissed(true)}
+              style={{ position: 'absolute', top: 10, right: 10 }}
+              aria-label="Close"
+            >
+              <Icon name="x" size={14} />
+            </button>
+            <div>
+              <div className="t-h3">
+                {gameWinner === 'draw' ? "It's a draw!" : gameWinner === 'X' ? `${playerX} wins!` : `${playerO} wins!`}
+              </div>
+              {terminationReason && terminationReason !== 'grid_victory' && (
+                <div className="t-cap" style={{ marginTop: 6 }}>
+                  {terminationReason === 'resignation' ? 'By resignation' : terminationReason === 'timeout' ? 'By timeout' : 'By disconnection'}
+                </div>
+              )}
+            </div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button className="btn ghost sm" onClick={handleGoHome}>Home</button>
+              {mode === 'online' && wasAuthoritative ? (
+                // Authoritative online matches are archived server-side the
+                // instant they end (see _finish_active_match) — no
+                // client-triggered save needed. A non-authoritative (guest
+                // opponent) online match still falls through to the manual
+                // save button below, same as before this change.
+                <span className="t-cap">Saved automatically</span>
+              ) : session ? (
+                <button className="btn sm" onClick={() => void handleSaveMatch()} disabled={saveState === 'saving' || saveState === 'saved'}>
+                  {saveState === 'saved' ? 'Saved' : saveState === 'saving' ? 'Saving…' : 'Save match'}
+                </button>
+              ) : isSupabaseConfigured() ? (
+                <span className="t-cap">Sign in to save this match.</span>
+              ) : null}
             </div>
           </div>
         </div>
@@ -326,24 +395,6 @@ export default function PlayPage(): React.ReactElement {
             </div>
           </div>
         </div>
-
-        {gameWinner !== null && (
-          <div className="card" style={{ padding: 14 }}>
-            <div className="t-h3" style={{ marginBottom: 6 }}>
-              {gameWinner === 'draw' ? "It's a draw!" : gameWinner === 'X' ? `${playerX} wins!` : `${playerO} wins!`}
-            </div>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <button className="btn ghost sm" onClick={() => router.push('/')}>Home</button>
-              {session ? (
-                <button className="btn sm" onClick={() => void handleSaveMatch()} disabled={saveState === 'saving' || saveState === 'saved'}>
-                  {saveState === 'saved' ? 'Saved' : saveState === 'saving' ? 'Saving…' : 'Save match'}
-                </button>
-              ) : isSupabaseConfigured() ? (
-                <span className="t-cap">Sign in to save this match.</span>
-              ) : null}
-            </div>
-          </div>
-        )}
 
         <div className="spacer" />
       </div>

@@ -3,7 +3,7 @@ import { Icon, Avatar } from '../components/ui';
 import type { ScreenName } from '@ultimate-tricki/types';
 import type { RoomListing } from '../types/api.types';
 import { supabaseService } from '../services/supabase.service';
-import { useActiveMatchGuard } from '@/hooks/useActiveMatchGuard';
+import { useActiveMatchGuard, resumeIfActiveMatchExists } from '@/hooks/useActiveMatchGuard';
 import { ActiveMatchBlockedModal } from '@/components/ui/ActiveMatchBlockedModal';
 
 const VALID_CHAR_RE = /^[A-HJ-NP-Z2-9]$/;
@@ -214,6 +214,24 @@ export function ViewJoin({ navigate, blueColor: _blueColor, redColor: _redColor,
     return true;
   });
 
+  async function handleJoinCode(): Promise<void> {
+    if (await resumeIfActiveMatchExists()) {
+      navigate('game');
+      return;
+    }
+    onJoinRoom?.(joinCode, playerName);
+    navigate('lobby');
+  }
+
+  async function handleJoinRoom(code: string): Promise<void> {
+    if (await resumeIfActiveMatchExists()) {
+      navigate('game');
+      return;
+    }
+    onJoinRoom?.(code, playerName);
+    navigate('lobby');
+  }
+
   return (
     <div className="fade-in" style={{ padding: 28, overflow: 'auto', height: '100%', position: 'relative' }}>
       <ActiveMatchBlockedModal
@@ -243,7 +261,7 @@ export function ViewJoin({ navigate, blueColor: _blueColor, redColor: _redColor,
           <button
             className="btn primary lg"
             disabled={joinCode.length < 7 || !onJoinRoom}
-            onClick={() => { onJoinRoom?.(joinCode, playerName); navigate('lobby'); }}
+            onClick={() => { void handleJoinCode(); }}
           >
             Join <Icon name="arrow-r" size={14}/>
           </button>
@@ -331,7 +349,7 @@ export function ViewJoin({ navigate, blueColor: _blueColor, redColor: _redColor,
             <div className="t-mono" style={{ fontSize: 12, color: 'var(--text-2)' }}>1/2</div>
             <button
               className="btn sm primary"
-              onClick={() => { onJoinRoom?.(r.code, playerName); navigate('lobby'); }}
+              onClick={() => { void handleJoinRoom(r.code); }}
             >
               Join
             </button>

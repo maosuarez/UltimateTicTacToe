@@ -18,11 +18,26 @@ export interface RoomPlayer {
 
 // Messages sent between clients via the Web PubSub group. Must stay in sync
 // with apps/desktop/src/types/network.types.ts — both clients join the same group.
+//
+// `userId` on host_joined/player_joined carries the player's Supabase
+// auth.uid() (omitted/undefined for guests, who have no profiles row). Both
+// sides must supply one for the server-authoritative RPC path in
+// useOnlineGame to activate at all — a guest opponent means the match stays
+// pure peer-relay, same as before this change.
 export type GameMsg =
-  | { type: 'host_joined'; name: string; playerId: string; side: Player }
-  | { type: 'player_joined'; name: string; playerId: string }
+  | { type: 'host_joined'; name: string; playerId: string; side: Player; userId?: string }
+  | { type: 'player_joined'; name: string; playerId: string; userId?: string }
   | { type: 'room_state'; players: RoomPlayer[] }
   | { type: 'ready'; name: string; playerId: string; ready: boolean }
-  | { type: 'game_started' }
+  | { type: 'game_started'; timeControlSeconds: number }
+  // Sent by the host right after start_online_match succeeds. Absent
+  // entirely when the match isn't authoritative (a guest is playing).
+  | { type: 'match_started'; matchId: string; timeControlSeconds: number }
   | { type: 'move'; sb: number; cell: number }
+  // Authoritative reconciliation broadcast — sent by whichever client just
+  // had a submit_online_move RPC call succeed.
+  | { type: 'clock_sync'; moveCount: number; nextTurn: Player; timeRemainingX: number; timeRemainingO: number; lastTurnStartedAt: string }
+  | { type: 'player_resigned'; winner: Player }
+  | { type: 'timeout_forfeit'; winner: Player }
+  | { type: 'abandonment_forfeit'; winner: Player }
   | { type: 'chat'; from: string; text: string; t: string };
