@@ -23,5 +23,5 @@ export interface GameState {
   history: MoveHistory[];
 }
 
-export type ScreenName = 'home' | 'game' | 'lobby' | 'create' | 'join' | 'profile' | 'history' | 'replay' | 'settings' | 'login' | 'achievements' | 'ranking' | 'friends' | 'replays' | 'developer-agents';
+export type ScreenName = 'home' | 'game' | 'lobby' | 'create' | 'join' | 'profile' | 'history' | 'replay' | 'settings' | 'login' | 'achievements' | 'ranking' | 'friends' | 'replays' | 'developer-agents' | 'ai-builder' | 'tournament' | 'ai-lab';
 export type ModalName = 'victory' | 'defeat' | 'draw' | 'reconnect' | 'flag' | 'settings' | 'disconnected' | null;
