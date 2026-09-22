@@ -1,0 +1,934 @@
+//! Local round-robin tournament orchestrator (openspec change
+//! `ai-engineer-mvp`, design Decisions 4 and 5).
+//!
+//! Every ordered pair of models plays once (the first model is X and moves
+//! first), so each model plays every other model twice, once starting and once
+//! replying: `n * (n - 1)` matches. Matches run headless, with no artificial
+//! response delay, on a bounded number of `tokio::task::spawn_blocking`
+//! workers pulling from a shared schedule.
+//!
+//! Events, emitted through a `TournamentHost`:
+//! - `tournament-progress`: a match started / ended, with `completed`/`total`
+//!   match counters. `ended` is emitted after the replay is persisted, so the
+//!   match is already loadable with `get_match_replay`.
+//! - `tournament-move`: the full board after every move. Emissions from all
+//!   workers share one `Throttle`, so consecutive `tournament-move` events are
+//!   at least `MIN_MOVE_GAP` (16 ms) apart. With several workers, events of
+//!   different matches interleave; each event carries its `matchId`.
+//!
+//! The aggregate result is the return value of `run_local_tournament` (there
+//! is no separate "finished" event). Cancellation is not supported.
+//!
+//! A failed replay write aborts the tournament (the error is returned), since
+//! a database failure would silently lose every following replay.
+
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::{Duration, Instant};
+
+use rusqlite::Connection;
+use serde::{Deserialize, Serialize};
+use tauri::{AppHandle, Emitter, Manager, Runtime, State};
+use thiserror::Error;
+use uuid::Uuid;
+
+use crate::agents::contract::Agent;
+use crate::agents::custom_model::{parse_ir, CustomModelAgent, CustomModelError, MOVE_TIMEOUT};
+use crate::agents::ir::{IrError, IrModel, SignedBy};
+use crate::db::{self, DbError, MatchReplay, MatchResult, ReplayMove};
+
+use super::rules::{apply_move, game_result};
+use super::types::{GameState, Move, Player, SubBoardResult};
+
+pub const MIN_MODELS: usize = 2;
+pub const MAX_MODELS: usize = 20;
+/// One 60 fps animation frame; minimum spacing of `tournament-move` events.
+pub const MIN_MOVE_GAP: Duration = Duration::from_millis(16);
+/// Upper bound on concurrent match threads, so the OS stays responsive.
+const MAX_WORKERS: usize = 4;
+
+pub const EVENT_PROGRESS: &str = "tournament-progress";
+pub const EVENT_MOVE: &str = "tournament-move";
+
+// ─── Wire types (mirrored in packages/types/src/tournament.ts) ────────────────
+
+/// A tournament participant as sent by the frontend.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TournamentModelInput {
+    /// Caller-chosen, unique within the tournament; echoed in events/results.
+    pub id: String,
+    pub ir_json: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum MatchStatus {
+    Started,
+    Ended,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TournamentProgress {
+    pub tournament_id: String,
+    pub match_id: String,
+    pub status: MatchStatus,
+    pub model_x_id: String,
+    pub model_o_id: String,
+    /// `None` while the match is running.
+    pub result: Option<MatchResult>,
+    /// Matches finished so far (including this one when `status` is `ended`).
+    pub completed: usize,
+    pub total: usize,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TournamentMove {
+    pub tournament_id: String,
+    pub match_id: String,
+    /// 1-based index of this move within the match.
+    pub move_number: usize,
+    pub player: Player,
+    #[serde(rename = "move")]
+    pub mv: Move,
+    /// Full board after the move.
+    pub board: GameState,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ModelStanding {
+    pub model_id: String,
+    pub name: String,
+    /// Authorship carried by the model (`null` for unsigned test models).
+    pub signed_by: Option<SignedBy>,
+    pub wins: usize,
+    pub losses: usize,
+    pub draws: usize,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MatchSummary {
+    pub match_id: String,
+    pub model_x_id: String,
+    pub model_o_id: String,
+    pub result: MatchResult,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TournamentSummary {
+    pub tournament_id: String,
+    pub total_matches: usize,
+    /// In the order the models were given.
+    pub standings: Vec<ModelStanding>,
+    /// In schedule order.
+    pub matches: Vec<MatchSummary>,
+}
+
+// ─── Errors ───────────────────────────────────────────────────────────────────
+
+#[derive(Debug, Error)]
+pub enum TournamentError {
+    #[error("a tournament needs between {MIN_MODELS} and {MAX_MODELS} models, got {0}")]
+    ModelCount(usize),
+    #[error("model id must not be empty")]
+    EmptyModelId,
+    #[error("duplicate model id: {0}")]
+    DuplicateModelId(String),
+    #[error("model {id} is invalid: {source}")]
+    InvalidModel { id: String, source: CustomModelError },
+    #[error("could not start model: {0}")]
+    Model(#[from] IrError),
+    #[error(transparent)]
+    Db(#[from] DbError),
+    #[error("a match worker panicked")]
+    WorkerPanicked,
+}
+
+// ─── Throttle ─────────────────────────────────────────────────────────────────
+
+/// Time source, injectable so the throttle can be tested without real waiting.
+pub trait Clock {
+    /// Monotonic time since an arbitrary fixed origin.
+    fn now(&self) -> Duration;
+    fn sleep(&self, duration: Duration);
+}
+
+pub struct SystemClock {
+    origin: Instant,
+}
+
+impl SystemClock {
+    pub fn new() -> Self {
+        Self { origin: Instant::now() }
+    }
+}
+
+impl Clock for SystemClock {
+    fn now(&self) -> Duration {
+        self.origin.elapsed()
+    }
+
+    fn sleep(&self, duration: Duration) {
+        std::thread::sleep(duration);
+    }
+}
+
+/// Enforces a minimum gap between consecutive events.
+pub struct Throttle<C: Clock> {
+    clock: C,
+    min_gap: Duration,
+    last: Option<Duration>,
+}
+
+impl<C: Clock> Throttle<C> {
+    pub fn new(clock: C, min_gap: Duration) -> Self {
+        Self { clock, min_gap, last: None }
+    }
+
+    /// Blocks until at least `min_gap` has passed since the previous call
+    /// returned. The first call returns immediately.
+    pub fn wait(&mut self) {
+        if let Some(last) = self.last {
+            let elapsed = self.clock.now().saturating_sub(last);
+            if elapsed < self.min_gap {
+                self.clock.sleep(self.min_gap - elapsed);
+            }
+        }
+        self.last = Some(self.clock.now());
+    }
+}
+
+// ─── Host (event sink + persistence) ──────────────────────────────────────────
+
+/// Everything the orchestrator needs from the outside world; implemented on
+/// Tauri in production and by an in-memory fake in tests.
+pub trait TournamentHost: Send + Sync {
+    fn emit_progress(&self, event: &TournamentProgress);
+    fn emit_move(&self, event: &TournamentMove);
+    fn save_replay(&self, replay: &MatchReplay) -> Result<(), DbError>;
+}
+
+/// Generic over `R: Runtime` (rather than the `Wry`-defaulted bare
+/// `AppHandle`) so it — and `run_local_tournament` below — can be driven
+/// against `tauri::test::MockRuntime` in `ipc_tests`, not just the real
+/// `Wry` runtime. Production monomorphizes this to `Wry` the same as before.
+struct TauriHost<R: Runtime> {
+    app: AppHandle<R>,
+}
+
+impl<R: Runtime> TournamentHost for TauriHost<R> {
+    // A failed emit only means the window is gone; the tournament still finishes.
+    fn emit_progress(&self, event: &TournamentProgress) {
+        let _ = self.app.emit(EVENT_PROGRESS, event);
+    }
+
+    fn emit_move(&self, event: &TournamentMove) {
+        let _ = self.app.emit(EVENT_MOVE, event);
+    }
+
+    fn save_replay(&self, replay: &MatchReplay) -> Result<(), DbError> {
+        let db = self.app.try_state::<Mutex<Connection>>().ok_or(DbError::Unavailable)?;
+        let conn = db.lock().unwrap_or_else(PoisonError::into_inner);
+        db::insert_match_replay(&conn, replay)
+    }
+}
+
+// ─── Loading and scheduling ───────────────────────────────────────────────────
+
+#[derive(Debug, Clone)]
+pub struct ModelEntry {
+    id: String,
+    ir: IrModel,
+}
+
+/// Validates the participant list and parses every model's IR.
+pub fn load_models(inputs: Vec<TournamentModelInput>) -> Result<Vec<ModelEntry>, TournamentError> {
+    if !(MIN_MODELS..=MAX_MODELS).contains(&inputs.len()) {
+        return Err(TournamentError::ModelCount(inputs.len()));
+    }
+
+    let mut models: Vec<ModelEntry> = Vec::with_capacity(inputs.len());
+    for input in inputs {
+        if input.id.is_empty() {
+            return Err(TournamentError::EmptyModelId);
+        }
+        if models.iter().any(|m| m.id == input.id) {
+            return Err(TournamentError::DuplicateModelId(input.id));
+        }
+        let ir = parse_ir(&input.ir_json)
+            .map_err(|source| TournamentError::InvalidModel { id: input.id.clone(), source })?;
+        models.push(ModelEntry { id: input.id, ir });
+    }
+    Ok(models)
+}
+
+/// Every ordered pair `(x, o)` of distinct model indices; the two games of a
+/// pairing are adjacent.
+fn round_robin(model_count: usize) -> Vec<(usize, usize)> {
+    let mut schedule = Vec::with_capacity(model_count * model_count.saturating_sub(1));
+    for a in 0..model_count {
+        for b in (a + 1)..model_count {
+            schedule.push((a, b));
+            schedule.push((b, a));
+        }
+    }
+    schedule
+}
+
+// ─── Orchestration ────────────────────────────────────────────────────────────
+
+pub struct TournamentConfig {
+    pub min_move_gap: Duration,
+    pub workers: usize,
+}
+
+impl Default for TournamentConfig {
+    fn default() -> Self {
+        let cpus = std::thread::available_parallelism().map_or(1, |n| n.get());
+        Self {
+            min_move_gap: MIN_MOVE_GAP,
+            // Leave a core free for the UI and the OS.
+            workers: cpus.saturating_sub(1).clamp(1, MAX_WORKERS),
+        }
+    }
+}
+
+struct MatchOutcome {
+    index: usize,
+    match_id: String,
+    result: MatchResult,
+}
+
+struct Shared {
+    host: Arc<dyn TournamentHost>,
+    tournament_id: String,
+    models: Vec<ModelEntry>,
+    schedule: Vec<(usize, usize)>,
+    next_match: AtomicUsize,
+    completed: AtomicUsize,
+    aborted: AtomicBool,
+    move_throttle: Mutex<Throttle<SystemClock>>,
+}
+
+impl Shared {
+    /// Waits for the throttle and emits while holding it, so the gap holds
+    /// across all workers.
+    fn emit_move(&self, event: &TournamentMove) {
+        let mut throttle = self.move_throttle.lock().unwrap_or_else(PoisonError::into_inner);
+        throttle.wait();
+        self.host.emit_move(event);
+    }
+
+    fn progress(
+        &self,
+        match_id: &str,
+        (x, o): (&ModelEntry, &ModelEntry),
+        status: MatchStatus,
+        result: Option<MatchResult>,
+        completed: usize,
+    ) -> TournamentProgress {
+        TournamentProgress {
+            tournament_id: self.tournament_id.clone(),
+            match_id: match_id.to_string(),
+            status,
+            model_x_id: x.id.clone(),
+            model_o_id: o.id.clone(),
+            result,
+            completed,
+            total: self.schedule.len(),
+        }
+    }
+}
+
+/// Runs the whole round-robin and returns the aggregate. Matches execute on
+/// at most `config.workers` blocking threads.
+pub async fn run_tournament(
+    host: Arc<dyn TournamentHost>,
+    models: Vec<ModelEntry>,
+    config: TournamentConfig,
+) -> Result<TournamentSummary, TournamentError> {
+    let schedule = round_robin(models.len());
+    let workers = config.workers.clamp(1, schedule.len().max(1));
+    let shared = Arc::new(Shared {
+        host,
+        tournament_id: Uuid::new_v4().to_string(),
+        models,
+        schedule,
+        next_match: AtomicUsize::new(0),
+        completed: AtomicUsize::new(0),
+        aborted: AtomicBool::new(false),
+        move_throttle: Mutex::new(Throttle::new(SystemClock::new(), config.min_move_gap)),
+    });
+
+    let handles: Vec<_> = (0..workers)
+        .map(|_| {
+            let shared = Arc::clone(&shared);
+            tokio::task::spawn_blocking(move || worker_loop(&shared))
+        })
+        .collect();
+
+    let mut outcomes = Vec::with_capacity(shared.schedule.len());
+    let mut failure = None;
+    for handle in handles {
+        match handle.await {
+            Ok(Ok(mut worker_outcomes)) => outcomes.append(&mut worker_outcomes),
+            Ok(Err(e)) => {
+                failure.get_or_insert(e);
+            }
+            Err(_) => {
+                failure.get_or_insert(TournamentError::WorkerPanicked);
+            }
+        }
+    }
+    if let Some(e) = failure {
+        return Err(e);
+    }
+
+    outcomes.sort_by_key(|o| o.index);
+    Ok(summarize(&shared, &outcomes))
+}
+
+fn worker_loop(shared: &Shared) -> Result<Vec<MatchOutcome>, TournamentError> {
+    let mut outcomes = Vec::new();
+    while !shared.aborted.load(Ordering::Relaxed) {
+        let index = shared.next_match.fetch_add(1, Ordering::Relaxed);
+        let Some(&pair) = shared.schedule.get(index) else { break };
+        match play_and_record(shared, index, pair) {
+            Ok(outcome) => outcomes.push(outcome),
+            Err(e) => {
+                shared.aborted.store(true, Ordering::Relaxed);
+                return Err(e);
+            }
+        }
+    }
+    Ok(outcomes)
+}
+
+fn play_and_record(
+    shared: &Shared,
+    index: usize,
+    (x_idx, o_idx): (usize, usize),
+) -> Result<MatchOutcome, TournamentError> {
+    let (x, o) = (&shared.models[x_idx], &shared.models[o_idx]);
+    let match_id = Uuid::new_v4().to_string();
+
+    let so_far = shared.completed.load(Ordering::Relaxed);
+    shared
+        .host
+        .emit_progress(&shared.progress(&match_id, (x, o), MatchStatus::Started, None, so_far));
+
+    let (result, moves) = play_match(shared, &match_id, x, o)?;
+
+    shared.host.save_replay(&MatchReplay {
+        id: match_id.clone(),
+        tournament_id: shared.tournament_id.clone(),
+        model_x_id: x.id.clone(),
+        model_o_id: o.id.clone(),
+        result,
+        moves,
+    })?;
+
+    let completed = shared.completed.fetch_add(1, Ordering::Relaxed) + 1;
+    shared
+        .host
+        .emit_progress(&shared.progress(&match_id, (x, o), MatchStatus::Ended, Some(result), completed));
+
+    Ok(MatchOutcome { index, match_id, result })
+}
+
+/// Plays one game to completion, emitting a `tournament-move` per move.
+fn play_match(
+    shared: &Shared,
+    match_id: &str,
+    x: &ModelEntry,
+    o: &ModelEntry,
+) -> Result<(MatchResult, Vec<ReplayMove>), TournamentError> {
+    let mut agent_x = CustomModelAgent::new(x.ir.clone())?;
+    let mut agent_o = CustomModelAgent::new(o.ir.clone())?;
+    let mut state = GameState::initial();
+    let mut moves = Vec::new();
+
+    while game_result(&state).is_none() {
+        let player = state.turn;
+        let agent = match player {
+            Player::X => &mut agent_x,
+            Player::O => &mut agent_o,
+        };
+        // Only fails with `NoLegalMoves`, impossible in an undecided game;
+        // stop instead of looping if it ever happens.
+        let Ok(mv) = agent.next_move(&state, MOVE_TIMEOUT) else { break };
+
+        state = apply_move(&state, mv);
+        moves.push(ReplayMove { sb: mv.sb, cell: mv.cell, player });
+        shared.emit_move(&TournamentMove {
+            tournament_id: shared.tournament_id.clone(),
+            match_id: match_id.to_string(),
+            move_number: moves.len(),
+            player,
+            mv,
+            board: state.clone(),
+        });
+    }
+
+    agent_x.on_game_end();
+    agent_o.on_game_end();
+    Ok((result_of(game_result(&state)), moves))
+}
+
+fn result_of(result: Option<SubBoardResult>) -> MatchResult {
+    match result {
+        Some(SubBoardResult::X) => MatchResult::XWins,
+        Some(SubBoardResult::O) => MatchResult::OWins,
+        Some(SubBoardResult::Draw) | None => MatchResult::Draw,
+    }
+}
+
+fn summarize(shared: &Shared, outcomes: &[MatchOutcome]) -> TournamentSummary {
+    let mut standings: Vec<ModelStanding> = shared
+        .models
+        .iter()
+        .map(|m| ModelStanding {
+            model_id: m.id.clone(),
+            name: m.ir.name.clone(),
+            signed_by: m.ir.signed_by.clone(),
+            wins: 0,
+            losses: 0,
+            draws: 0,
+        })
+        .collect();
+    let mut matches = Vec::with_capacity(outcomes.len());
+
+    for outcome in outcomes {
+        let (x_idx, o_idx) = shared.schedule[outcome.index];
+        match outcome.result {
+            MatchResult::XWins => {
+                standings[x_idx].wins += 1;
+                standings[o_idx].losses += 1;
+            }
+            MatchResult::OWins => {
+                standings[o_idx].wins += 1;
+                standings[x_idx].losses += 1;
+            }
+            MatchResult::Draw => {
+                standings[x_idx].draws += 1;
+                standings[o_idx].draws += 1;
+            }
+        }
+        matches.push(MatchSummary {
+            match_id: outcome.match_id.clone(),
+            model_x_id: shared.models[x_idx].id.clone(),
+            model_o_id: shared.models[o_idx].id.clone(),
+            result: outcome.result,
+        });
+    }
+
+    TournamentSummary {
+        tournament_id: shared.tournament_id.clone(),
+        total_matches: shared.schedule.len(),
+        standings,
+        matches,
+    }
+}
+
+// ─── IPC commands ─────────────────────────────────────────────────────────────
+
+/// Runs a full local round-robin tournament (2 to 20 models). Emits
+/// `tournament-progress` / `tournament-move` while running and resolves with
+/// the aggregate once every match is played and persisted.
+#[tauri::command]
+pub async fn run_local_tournament<R: Runtime>(
+    app: AppHandle<R>,
+    models: Vec<TournamentModelInput>,
+) -> Result<TournamentSummary, String> {
+    let models = load_models(models).map_err(|e| e.to_string())?;
+    run_tournament(Arc::new(TauriHost { app }), models, TournamentConfig::default())
+        .await
+        .map_err(|e| e.to_string())
+}
+
+/// Returns the recorded match with its ordered move log; errors if unknown.
+///
+/// Note: Tauri exposes the argument to JS as `matchId`.
+#[tauri::command]
+pub fn get_match_replay(
+    match_id: String,
+    db: State<'_, Mutex<Connection>>,
+) -> Result<MatchReplay, String> {
+    let conn = db.lock().unwrap_or_else(PoisonError::into_inner);
+    db::get_match_replay(&conn, &match_id).map_err(|e| e.to_string())
+}
+
+// ─── Tests ────────────────────────────────────────────────────────────────────
+
+#[cfg(test)]
+mod tests {
+    use std::cell::Cell;
+
+    use super::*;
+    use crate::db::init_in_memory;
+    use crate::game::rules::legal_moves;
+
+    // ── Throttle ──
+
+    struct FakeClock {
+        now: Cell<Duration>,
+        slept: Cell<Duration>,
+    }
+
+    impl FakeClock {
+        fn new() -> Self {
+            Self { now: Cell::new(Duration::ZERO), slept: Cell::new(Duration::ZERO) }
+        }
+
+        fn advance(&self, d: Duration) {
+            self.now.set(self.now.get() + d);
+        }
+    }
+
+    impl Clock for &FakeClock {
+        fn now(&self) -> Duration {
+            self.now.get()
+        }
+
+        fn sleep(&self, d: Duration) {
+            self.slept.set(self.slept.get() + d);
+            self.advance(d);
+        }
+    }
+
+    const GAP: Duration = Duration::from_millis(16);
+
+    #[test]
+    fn first_call_does_not_wait() {
+        let clock = FakeClock::new();
+        Throttle::new(&clock, GAP).wait();
+        assert_eq!(clock.slept.get(), Duration::ZERO);
+    }
+
+    #[test]
+    fn back_to_back_calls_are_spaced_by_the_gap() {
+        let clock = FakeClock::new();
+        let mut throttle = Throttle::new(&clock, GAP);
+        let mut stamps = vec![];
+        for _ in 0..5 {
+            throttle.wait();
+            stamps.push(clock.now.get());
+        }
+        for pair in stamps.windows(2) {
+            assert_eq!(pair[1] - pair[0], GAP);
+        }
+    }
+
+    #[test]
+    fn only_the_remaining_gap_is_slept() {
+        let clock = FakeClock::new();
+        let mut throttle = Throttle::new(&clock, GAP);
+        throttle.wait();
+        clock.advance(Duration::from_millis(10));
+        throttle.wait();
+        assert_eq!(clock.slept.get(), Duration::from_millis(6));
+    }
+
+    #[test]
+    fn no_sleep_when_the_gap_already_elapsed() {
+        let clock = FakeClock::new();
+        let mut throttle = Throttle::new(&clock, GAP);
+        throttle.wait();
+        clock.advance(Duration::from_millis(50));
+        throttle.wait();
+        assert_eq!(clock.slept.get(), Duration::ZERO);
+    }
+
+    #[test]
+    fn zero_gap_never_sleeps() {
+        let clock = FakeClock::new();
+        let mut throttle = Throttle::new(&clock, Duration::ZERO);
+        for _ in 0..3 {
+            throttle.wait();
+        }
+        assert_eq!(clock.slept.get(), Duration::ZERO);
+    }
+
+    // ── Loading and scheduling ──
+
+    const RANDOM_IR: &str = r#"{"version":1,"name":"Rnd","signed_by":{"user_id":"u1","display_name":"Ada"},"root":"a","nodes":[{"id":"a","type":"random_move"}],"edges":[]}"#;
+    const CENTER_IR: &str = r#"{"version":1,"name":"Center","signed_by":{"user_id":"u2","display_name":"Bob"},"root":"r","nodes":[{"id":"r","type":"best_scored"},{"id":"c","type":"prefer_center","weight":2},{"id":"n","type":"random_noise","weight":1}],"edges":[{"from":"c","to":"r","to_port":"scorers"},{"from":"n","to":"r","to_port":"scorers"}]}"#;
+    const GUARDED_IR: &str = r#"{"version":1,"name":"Guarded","root":"w","nodes":[{"id":"w","type":"win_or_block"},{"id":"a","type":"random_move"}],"edges":[{"from":"a","to":"w","to_port":"fallback"}]}"#;
+
+    fn input(id: &str, ir_json: &str) -> TournamentModelInput {
+        TournamentModelInput { id: id.into(), ir_json: ir_json.into() }
+    }
+
+    fn three_models() -> Vec<TournamentModelInput> {
+        vec![input("rnd", RANDOM_IR), input("center", CENTER_IR), input("guarded", GUARDED_IR)]
+    }
+
+    #[test]
+    fn round_robin_schedules_every_ordered_pair_once() {
+        assert_eq!(round_robin(2), vec![(0, 1), (1, 0)]);
+        let three = round_robin(3);
+        assert_eq!(three.len(), 6);
+        for x in 0..3 {
+            for o in 0..3 {
+                assert_eq!(three.contains(&(x, o)), x != o);
+            }
+        }
+        assert_eq!(round_robin(MAX_MODELS).len(), MAX_MODELS * (MAX_MODELS - 1));
+    }
+
+    #[test]
+    fn load_models_enforces_count_limits() {
+        assert!(matches!(load_models(vec![]), Err(TournamentError::ModelCount(0))));
+        assert!(matches!(load_models(vec![input("a", RANDOM_IR)]), Err(TournamentError::ModelCount(1))));
+        let too_many = (0..=MAX_MODELS).map(|i| input(&format!("m{i}"), RANDOM_IR)).collect();
+        assert!(matches!(load_models(too_many), Err(TournamentError::ModelCount(21))));
+        let max = (0..MAX_MODELS).map(|i| input(&format!("m{i}"), RANDOM_IR)).collect();
+        assert_eq!(load_models(max).unwrap().len(), MAX_MODELS);
+    }
+
+    #[test]
+    fn load_models_rejects_invalid_ir_and_bad_ids() {
+        let invalid = r#"{"version":1,"name":"x","root":"a","nodes":[{"id":"a","type":"minimax","depth":99}],"edges":[]}"#;
+        let err = load_models(vec![input("a", RANDOM_IR), input("bad", invalid)]).unwrap_err();
+        assert!(matches!(err, TournamentError::InvalidModel { ref id, .. } if id == "bad"));
+
+        let err = load_models(vec![input("a", RANDOM_IR), input("b", "not json")]).unwrap_err();
+        assert!(matches!(err, TournamentError::InvalidModel { .. }));
+
+        let err = load_models(vec![input("a", RANDOM_IR), input("a", CENTER_IR)]).unwrap_err();
+        assert!(matches!(err, TournamentError::DuplicateModelId(id) if id == "a"));
+
+        let err = load_models(vec![input("", RANDOM_IR), input("b", CENTER_IR)]).unwrap_err();
+        assert!(matches!(err, TournamentError::EmptyModelId));
+    }
+
+    #[test]
+    fn unsigned_models_are_accepted() {
+        let models = load_models(vec![input("a", GUARDED_IR), input("b", RANDOM_IR)]).unwrap();
+        assert!(models[0].ir.signed_by.is_none());
+    }
+
+    // ── Full tournaments against a fake host ──
+
+    struct TestHost {
+        progress: Mutex<Vec<TournamentProgress>>,
+        moves: Mutex<Vec<(Instant, TournamentMove)>>,
+        conn: Mutex<Connection>,
+        fail_saves: bool,
+    }
+
+    impl TestHost {
+        fn new(fail_saves: bool) -> Arc<Self> {
+            Arc::new(Self {
+                progress: Mutex::new(vec![]),
+                moves: Mutex::new(vec![]),
+                conn: Mutex::new(init_in_memory().unwrap()),
+                fail_saves,
+            })
+        }
+    }
+
+    impl TournamentHost for TestHost {
+        fn emit_progress(&self, event: &TournamentProgress) {
+            self.progress.lock().unwrap().push(event.clone());
+        }
+
+        fn emit_move(&self, event: &TournamentMove) {
+            self.moves.lock().unwrap().push((Instant::now(), event.clone()));
+        }
+
+        fn save_replay(&self, replay: &MatchReplay) -> Result<(), DbError> {
+            if self.fail_saves {
+                return Err(DbError::Unavailable);
+            }
+            db::insert_match_replay(&self.conn.lock().unwrap(), replay)
+        }
+    }
+
+    fn run(
+        host: &Arc<TestHost>,
+        models: Vec<TournamentModelInput>,
+        min_move_gap: Duration,
+        workers: usize,
+    ) -> Result<TournamentSummary, TournamentError> {
+        let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(1).build().unwrap();
+        let models = load_models(models)?;
+        runtime.block_on(run_tournament(host.clone(), models, TournamentConfig { min_move_gap, workers }))
+    }
+
+    fn stored_replays(host: &TestHost) -> Vec<MatchReplay> {
+        let conn = host.conn.lock().unwrap();
+        let ids: Vec<String> = conn
+            .prepare("SELECT id FROM tournament_match_replays")
+            .unwrap()
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        ids.iter().map(|id| db::get_match_replay(&conn, id).unwrap()).collect()
+    }
+
+    #[test]
+    fn three_model_tournament_plays_and_persists_every_match() {
+        let host = TestHost::new(false);
+        let summary = run(&host, three_models(), Duration::ZERO, 3).unwrap();
+
+        // n * (n - 1) matches, all distinct.
+        assert_eq!(summary.total_matches, 6);
+        assert_eq!(summary.matches.len(), 6);
+        let mut ids: Vec<&str> = summary.matches.iter().map(|m| m.match_id.as_str()).collect();
+        ids.sort_unstable();
+        ids.dedup();
+        assert_eq!(ids.len(), 6);
+
+        // Each model played every other model twice: once as X, once as O.
+        for standing in &summary.standings {
+            assert_eq!(standing.wins + standing.losses + standing.draws, 4);
+        }
+        for a in ["rnd", "center", "guarded"] {
+            for b in ["rnd", "center", "guarded"].into_iter().filter(|&b| b != a) {
+                let played = summary.matches.iter().filter(|m| m.model_x_id == a && m.model_o_id == b).count();
+                assert_eq!(played, 1, "{a} as X vs {b}");
+            }
+        }
+        let wins: usize = summary.standings.iter().map(|s| s.wins).sum();
+        let losses: usize = summary.standings.iter().map(|s| s.losses).sum();
+        let draws: usize = summary.standings.iter().map(|s| s.draws).sum();
+        assert_eq!(wins, losses);
+        assert_eq!(wins + draws / 2, 6);
+        assert_eq!(draws % 2, 0);
+
+        // Authorship from `signed_by` is carried through; unsigned stays null.
+        assert_eq!(summary.standings[0].signed_by.as_ref().map(|s| s.display_name.as_str()), Some("Ada"));
+        assert!(summary.standings[2].signed_by.is_none());
+        assert_eq!(summary.standings[1].name, "Center");
+
+        // DB rows match the summary.
+        let replays = stored_replays(&host);
+        assert_eq!(replays.len(), 6);
+        for m in &summary.matches {
+            let row = replays.iter().find(|r| r.id == m.match_id).unwrap();
+            assert_eq!(row.tournament_id, summary.tournament_id);
+            assert_eq!((&row.model_x_id, &row.model_o_id, row.result), (&m.model_x_id, &m.model_o_id, m.result));
+        }
+    }
+
+    #[test]
+    fn stored_replays_are_legal_ordered_games_matching_their_result() {
+        let host = TestHost::new(false);
+        run(&host, three_models(), Duration::ZERO, 2).unwrap();
+
+        for replay in stored_replays(&host) {
+            let mut state = GameState::initial();
+            for (i, m) in replay.moves.iter().enumerate() {
+                assert_eq!(m.player, state.turn, "move {i} of {}", replay.id);
+                let mv = Move { sb: m.sb, cell: m.cell };
+                assert!(legal_moves(&state).contains(&mv), "illegal move {i} of {}", replay.id);
+                state = apply_move(&state, mv);
+            }
+            assert!(game_result(&state).is_some(), "replay {} does not end the game", replay.id);
+            assert_eq!(result_of(game_result(&state)), replay.result);
+        }
+    }
+
+    #[test]
+    fn events_report_progress_and_every_move() {
+        let host = TestHost::new(false);
+        let summary = run(&host, three_models(), Duration::ZERO, 2).unwrap();
+
+        let progress = host.progress.lock().unwrap();
+        assert_eq!(progress.len(), 12);
+        assert!(progress.iter().all(|p| p.tournament_id == summary.tournament_id && p.total == 6));
+        let started: Vec<_> = progress.iter().filter(|p| p.status == MatchStatus::Started).collect();
+        let ended: Vec<_> = progress.iter().filter(|p| p.status == MatchStatus::Ended).collect();
+        assert_eq!((started.len(), ended.len()), (6, 6));
+        assert!(started.iter().all(|p| p.result.is_none()));
+        assert!(ended.iter().all(|p| p.result.is_some()));
+        let mut counters: Vec<usize> = ended.iter().map(|p| p.completed).collect();
+        counters.sort_unstable();
+        assert_eq!(counters, vec![1, 2, 3, 4, 5, 6]);
+
+        // One tournament-move per recorded move, in order within each match.
+        let replays = stored_replays(&host);
+        let moves = host.moves.lock().unwrap();
+        assert_eq!(moves.len(), replays.iter().map(|r| r.moves.len()).sum::<usize>());
+        for replay in &replays {
+            let events: Vec<&TournamentMove> =
+                moves.iter().map(|(_, e)| e).filter(|e| e.match_id == replay.id).collect();
+            assert_eq!(events.len(), replay.moves.len());
+            for (i, (event, recorded)) in events.iter().zip(&replay.moves).enumerate() {
+                assert_eq!(event.move_number, i + 1);
+                assert_eq!((event.mv.sb, event.mv.cell, event.player), (recorded.sb, recorded.cell, recorded.player));
+                assert_eq!(event.board.sb[recorded.sb].cells[recorded.cell], Some(recorded.player));
+            }
+        }
+    }
+
+    #[test]
+    fn move_events_are_at_least_16ms_apart() {
+        let host = TestHost::new(false);
+        run(&host, vec![input("a", RANDOM_IR), input("b", GUARDED_IR)], MIN_MOVE_GAP, 2).unwrap();
+
+        let moves = host.moves.lock().unwrap();
+        assert!(moves.len() > 10);
+        for pair in moves.windows(2) {
+            let gap = pair[1].0.duration_since(pair[0].0);
+            assert!(gap >= Duration::from_millis(15), "gap {gap:?} below the 16ms floor");
+        }
+    }
+
+    #[test]
+    fn replay_write_failure_aborts_the_tournament() {
+        let host = TestHost::new(true);
+        let err = run(&host, three_models(), Duration::ZERO, 2).unwrap_err();
+        assert!(matches!(err, TournamentError::Db(DbError::Unavailable)));
+    }
+
+    #[test]
+    fn invalid_models_start_no_matches() {
+        let host = TestHost::new(false);
+        let err = run(&host, vec![input("a", RANDOM_IR), input("b", "{}")], Duration::ZERO, 2).unwrap_err();
+        assert!(matches!(err, TournamentError::InvalidModel { .. }));
+        assert!(host.progress.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn json_wire_names_are_camel_case() {
+        let progress = TournamentProgress {
+            tournament_id: "t".into(),
+            match_id: "m".into(),
+            status: MatchStatus::Started,
+            model_x_id: "x".into(),
+            model_o_id: "o".into(),
+            result: None,
+            completed: 0,
+            total: 2,
+        };
+        let json = serde_json::to_value(&progress).unwrap();
+        assert_eq!(json["status"], "started");
+        assert_eq!(json["modelXId"], "x");
+        assert!(json["result"].is_null());
+
+        let event = TournamentMove {
+            tournament_id: "t".into(),
+            match_id: "m".into(),
+            move_number: 1,
+            player: Player::X,
+            mv: Move { sb: 4, cell: 2 },
+            board: GameState::initial(),
+        };
+        let json = serde_json::to_value(&event).unwrap();
+        assert_eq!(json["move"], serde_json::json!({ "sb": 4, "cell": 2 }));
+        assert_eq!(json["moveNumber"], 1);
+        assert_eq!(json["player"], "X");
+        assert!(json["board"]["activeSb"].is_null());
+
+        let input: TournamentModelInput = serde_json::from_str(r#"{"id":"a","irJson":"{}"}"#).unwrap();
+        assert_eq!(input.ir_json, "{}");
+    }
+}

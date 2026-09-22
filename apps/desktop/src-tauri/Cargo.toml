@@ -31,3 +31,12 @@ tauri-plugin-dialog = "2"
 tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
 
+tokio = { version = "1", features = ["rt", "rt-multi-thread"] }
+rusqlite = { version = "0.31", features = ["bundled"] }
+
+[dev-dependencies]
+# Dev-only: drives real Tauri IPC commands (`tauri::test::mock_builder` /
+# `get_ipc_response`) in tests, without a real webview. Never built in
+# production (Cargo never compiles [dev-dependencies] into a release/`cargo
+# check` build of the binary).
+tauri = { version = "2", features = ["test"] }

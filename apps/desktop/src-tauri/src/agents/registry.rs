@@ -55,7 +55,13 @@ impl AgentRegistry {
 
     /// Creates a new agent session. Returns the session ID.
     pub fn start_session(&self, agent_id: &str) -> Result<String, AgentError> {
-        let mut agent = build_agent(agent_id)?;
+        self.start_session_with_agent(build_agent(agent_id)?)
+    }
+
+    /// Creates a session for an already-built agent, bypassing `build_agent`.
+    /// Used by custom models, which are constructed from raw IR rather than
+    /// looked up by id.
+    pub fn start_session_with_agent(&self, mut agent: Box<dyn Agent>) -> Result<String, AgentError> {
         agent.init()?;
 
         let id = new_session_id();

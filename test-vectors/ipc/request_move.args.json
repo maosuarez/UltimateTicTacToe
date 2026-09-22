@@ -1,0 +1,166 @@
+{
+  "$schema": "Shared IPC contract fixture consumed by apps/desktop/src-tauri/src/ipc_tests/contract.rs (Rust) and apps/desktop/src/services/native/__tests__/ipcContract.test.ts (TS). Arguments the frontend sends to request_move (agentService.requestMove): a GameState (packages/types/src/game.ts) after two moves. sessionId is a placeholder; the Rust test substitutes a real one.",
+  "sample": {
+    "sessionId": "s_0123456789abcdef",
+    "gameState": {
+      "sb": [
+        {
+          "cells": [
+            null,
+            null,
+            null,
+            null,
+            "X",
+            null,
+            null,
+            null,
+            null
+          ],
+          "winner": null,
+          "winLine": null
+        },
+        {
+          "cells": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "winner": null,
+          "winLine": null
+        },
+        {
+          "cells": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "winner": null,
+          "winLine": null
+        },
+        {
+          "cells": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "winner": null,
+          "winLine": null
+        },
+        {
+          "cells": [
+            "O",
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "winner": null,
+          "winLine": null
+        },
+        {
+          "cells": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "winner": null,
+          "winLine": null
+        },
+        {
+          "cells": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "winner": null,
+          "winLine": null
+        },
+        {
+          "cells": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "winner": null,
+          "winLine": null
+        },
+        {
+          "cells": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "winner": null,
+          "winLine": null
+        }
+      ],
+      "turn": "X",
+      "activeSb": 0,
+      "lastMove": {
+        "sb": 4,
+        "cell": 0
+      },
+      "history": [
+        {
+          "n": 1,
+          "by": "X",
+          "sb": 0,
+          "cell": 4
+        },
+        {
+          "n": 2,
+          "by": "O",
+          "sb": 4,
+          "cell": 0
+        }
+      ]
+    },
+    "deadlineMs": 2000
+  }
+}

@@ -7,7 +7,7 @@
 /// This gives the agent genuine strategic awareness (it evaluates outcomes)
 /// while keeping it beatable — the low simulation budget means it misses
 /// multi-step combinations. Appropriate for "easy" difficulty.
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use rand::Rng;
 
@@ -58,27 +58,43 @@ impl Agent for FlatMcAgent {
     }
 
     fn next_move(&mut self, state: &GameState, _deadline: Duration) -> Result<Move, AgentError> {
-        let moves = legal_moves(state);
-        if moves.is_empty() {
-            return Err(AgentError::NoLegalMoves);
-        }
-
-        let bot = state.turn;
-        let mut rng = rand::thread_rng();
-        let mut best_move = moves[0];
-        let mut best_score = f32::NEG_INFINITY;
-
-        for &mv in &moves {
-            let after = apply_move(state, mv);
-            let score = evaluate(&after, bot, self.sims_per_move, &mut rng);
-            if score > best_score {
-                best_score = score;
-                best_move = mv;
-            }
-        }
-
-        Ok(best_move)
+        best_move(state, self.sims_per_move, &mut rand::thread_rng(), None)
     }
+}
+
+/// Picks the legal move with the best simulated win rate (`sims_per_move`
+/// random rollouts per candidate). Shared with the custom-model interpreter.
+///
+/// If `stop_at` passes mid-search, returns the best move among the candidates
+/// evaluated so far (the first candidate is always evaluated).
+pub fn best_move(
+    state: &GameState,
+    sims_per_move: u32,
+    rng: &mut impl Rng,
+    stop_at: Option<Instant>,
+) -> Result<Move, AgentError> {
+    let moves = legal_moves(state);
+    if moves.is_empty() {
+        return Err(AgentError::NoLegalMoves);
+    }
+
+    let bot = state.turn;
+    let mut best_move = moves[0];
+    let mut best_score = f32::NEG_INFINITY;
+
+    for &mv in &moves {
+        let after = apply_move(state, mv);
+        let score = evaluate(&after, bot, sims_per_move, rng);
+        if score > best_score {
+            best_score = score;
+            best_move = mv;
+        }
+        if stop_at.is_some_and(|t| Instant::now() >= t) {
+            break;
+        }
+    }
+
+    Ok(best_move)
 }
 
 // ─── Core FVMC logic ─────────────────────────────────────────────────────────

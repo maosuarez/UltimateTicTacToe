@@ -64,6 +64,22 @@ impl MinimaxAgent {
         }
     }
 
+    /// Search depth chosen by a custom model's `minimax` block; the
+    /// difficulty label is not meaningful for custom models.
+    pub fn with_depth(max_depth: u32) -> Self {
+        Self {
+            meta: AgentMeta {
+                id: "builtin.minimax.custom".into(),
+                name: "Custom minimax".into(),
+                version: env!("CARGO_PKG_VERSION").into(),
+                author: "Tricki Core".into(),
+                difficulty: Difficulty::Medium,
+                description: format!("Minimax with alpha-beta pruning, {max_depth} moves ahead."),
+            },
+            max_depth,
+        }
+    }
+
     pub fn hard() -> Self {
         Self {
             meta: AgentMeta {

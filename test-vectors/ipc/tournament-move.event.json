@@ -1,0 +1,159 @@
+{
+  "$schema": "Shared IPC contract fixture consumed by apps/desktop/src-tauri/src/ipc_tests/contract.rs (Rust) and apps/desktop/src/services/native/__tests__/ipcContract.test.ts (TS). Payload of the tournament-move event (TournamentMoveEvent): the first move of a match. board.history is always empty.",
+  "sample": {
+    "tournamentId": "3f2b8c1e-9a47-4d6b-8e15-2c7a90b1d4f0",
+    "matchId": "a91d6e42-5b03-4f78-b2c9-70e8d3a15c66",
+    "moveNumber": 1,
+    "player": "X",
+    "move": {
+      "sb": 0,
+      "cell": 4
+    },
+    "board": {
+      "sb": [
+        {
+          "cells": [
+            null,
+            null,
+            null,
+            null,
+            "X",
+            null,
+            null,
+            null,
+            null
+          ],
+          "winner": null,
+          "winLine": null
+        },
+        {
+          "cells": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "winner": null,
+          "winLine": null
+        },
+        {
+          "cells": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "winner": null,
+          "winLine": null
+        },
+        {
+          "cells": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "winner": null,
+          "winLine": null
+        },
+        {
+          "cells": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "winner": null,
+          "winLine": null
+        },
+        {
+          "cells": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "winner": null,
+          "winLine": null
+        },
+        {
+          "cells": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "winner": null,
+          "winLine": null
+        },
+        {
+          "cells": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "winner": null,
+          "winLine": null
+        },
+        {
+          "cells": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "winner": null,
+          "winLine": null
+        }
+      ],
+      "turn": "O",
+      "activeSb": 4,
+      "lastMove": {
+        "sb": 0,
+        "cell": 4
+      },
+      "history": []
+    }
+  }
+}

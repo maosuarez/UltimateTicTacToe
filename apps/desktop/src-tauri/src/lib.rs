@@ -1,7 +1,18 @@
 mod agents;
+mod db;
 mod game;
+#[cfg(test)]
+mod ipc_tests;
 
-use agents::commands::{list_agents, request_move, start_agent_session, stop_agent_session};
+use std::sync::Mutex;
+
+use tauri::Manager;
+
+use agents::commands::{
+    execute_ast_turn, list_agents, request_move, start_agent_session,
+    start_custom_model_session, stop_agent_session,
+};
+use game::tournament::{get_match_replay, run_local_tournament};
 use agents::python_commands::{
     copy_agent_template, end_python_agent_session, get_agents_dir_path, import_python_agent,
     list_python_agents, open_agents_folder, python_agent_make_move, save_agent_template,
@@ -18,11 +29,20 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .manage(AgentRegistry::new())
         .manage(PythonAgentRegistry::new())
+        .setup(|app| {
+            let app_data_dir = app.path().app_data_dir()?;
+            app.manage(Mutex::new(db::init(&app_data_dir)?));
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             list_agents,
             start_agent_session,
             request_move,
             stop_agent_session,
+            start_custom_model_session,
+            execute_ast_turn,
+            run_local_tournament,
+            get_match_replay,
             list_python_agents,
             start_python_agent_session,
             python_agent_make_move,

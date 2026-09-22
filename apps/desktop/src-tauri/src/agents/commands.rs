@@ -1,15 +1,17 @@
 use std::time::Duration;
 
+use rand::{rngs::StdRng, SeedableRng};
 use tauri::State;
 
 use crate::game::types::{GameState, Move};
 
 use super::contract::AgentMeta;
+use super::custom_model::{self, CustomModelAgent};
 use super::registry::AgentRegistry;
 
 // ─── Tauri IPC commands ───────────────────────────────────────────────────────
 //
-// These four functions are the stable public contract between React and the
+// These functions are the stable public contract between React and the
 // agent engine. Their signatures MUST NOT change — only implementations evolve.
 
 /// Returns the metadata of all available agents.
@@ -48,4 +50,45 @@ pub fn request_move(
 #[tauri::command]
 pub fn stop_agent_session(session_id: String, registry: State<'_, AgentRegistry>) {
     registry.stop_session(&session_id);
+}
+
+/// Creates a session for a custom model from raw IR JSON, without saving it.
+/// The IR is parsed and validated; unsigned IR is accepted (test-play).
+/// The returned session ID works with `request_move` / `stop_agent_session`
+/// exactly like one from `start_agent_session`.
+///
+/// Note: Tauri exposes the argument to JS as `irJson`.
+#[tauri::command]
+pub fn start_custom_model_session(
+    ir_json: String,
+    registry: State<'_, AgentRegistry>,
+) -> Result<String, String> {
+    let agent = CustomModelAgent::from_json(&ir_json).map_err(|e| e.to_string())?;
+    registry
+        .start_session_with_agent(Box::new(agent))
+        .map_err(|e| e.to_string())
+}
+
+/// Evaluates `ir_json` once against `game_state` and returns the chosen move.
+/// Stateless: no session is created, so nothing needs stopping. Used by the
+/// AI Laboratory's "Test Brain" mini-match, which re-parses and re-evaluates
+/// the model on every turn rather than holding a session open.
+///
+/// Runs the same single-move path `CustomModelAgent::next_move` uses
+/// (`custom_model::choose_move`), so the legality and fallback guarantees
+/// (never panics, never returns an illegal move, cooperative deadline, depth
+/// cap, random-legal-move fallback) are identical between this command and a
+/// registered custom-model session.
+///
+/// Note: Tauri exposes the arguments to JS as `irJson`, `gameState`, `deadlineMs`.
+#[tauri::command]
+pub fn execute_ast_turn(
+    ir_json: String,
+    game_state: GameState,
+    deadline_ms: Option<u64>,
+) -> Result<Move, String> {
+    let model = custom_model::parse_ir(&ir_json).map_err(|e| e.to_string())?;
+    let deadline = Duration::from_millis(deadline_ms.unwrap_or(2_000));
+    let mut rng = StdRng::from_entropy();
+    custom_model::choose_move(&model, &mut rng, &game_state, deadline).map_err(|e| e.to_string())
 }

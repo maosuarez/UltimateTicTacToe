@@ -1,0 +1,24 @@
+{
+  "$schema": "Shared IPC contract fixture consumed by apps/desktop/src-tauri/src/ipc_tests/contract.rs (Rust) and apps/desktop/src/services/native/__tests__/ipcContract.test.ts (TS). Arguments the frontend sends to execute_ast_turn (agentService.executeAstTurn), used by the AI Laboratory's stateless \"Test Brain\" mini-match: irJson is a serialized IrModel (packages/types/src/ir.ts) that uses a v2 (IR_VERSION 2) node kind, gameState is a GameState (packages/types/src/game.ts) at the start of a game, deadlineMs is optional.",
+  "sample": {
+    "irJson": "{\"version\":2,\"name\":\"Center Sensor\",\"signed_by\":null,\"root\":\"rule\",\"nodes\":[{\"id\":\"rule\",\"type\":\"if_then_else\"},{\"id\":\"sense\",\"type\":\"cell_is_empty\",\"cell\":4},{\"id\":\"then_move\",\"type\":\"play_center\"},{\"id\":\"else_move\",\"type\":\"play_corner\"}],\"edges\":[{\"from\":\"sense\",\"to\":\"rule\",\"to_port\":\"test\"},{\"from\":\"then_move\",\"to\":\"rule\",\"to_port\":\"then\"},{\"from\":\"else_move\",\"to\":\"rule\",\"to_port\":\"otherwise\"}]}",
+    "gameState": {
+      "sb": [
+        { "cells": [null, null, null, null, null, null, null, null, null], "winner": null, "winLine": null },
+        { "cells": [null, null, null, null, null, null, null, null, null], "winner": null, "winLine": null },
+        { "cells": [null, null, null, null, null, null, null, null, null], "winner": null, "winLine": null },
+        { "cells": [null, null, null, null, null, null, null, null, null], "winner": null, "winLine": null },
+        { "cells": [null, null, null, null, null, null, null, null, null], "winner": null, "winLine": null },
+        { "cells": [null, null, null, null, null, null, null, null, null], "winner": null, "winLine": null },
+        { "cells": [null, null, null, null, null, null, null, null, null], "winner": null, "winLine": null },
+        { "cells": [null, null, null, null, null, null, null, null, null], "winner": null, "winLine": null },
+        { "cells": [null, null, null, null, null, null, null, null, null], "winner": null, "winLine": null }
+      ],
+      "turn": "X",
+      "activeSb": null,
+      "lastMove": null,
+      "history": []
+    },
+    "deadlineMs": 2000
+  }
+}

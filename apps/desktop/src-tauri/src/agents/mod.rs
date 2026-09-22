@@ -1,6 +1,8 @@
 pub mod commands;
 pub mod contract;
+pub mod custom_model;
 pub mod flat_mc;
+pub mod ir;
 pub mod minimax;
 pub mod registry;
 pub mod loader;

@@ -1,0 +1,184 @@
+//! Cross-language contract checks: the shared JSON fixtures in
+//! `/test-vectors/ipc/` are checked here from the Rust side (types and, where
+//! meaningful, the real command), and independently from the TypeScript side
+//! in `apps/desktop/src/services/native/__tests__/ipcContract.test.ts` against
+//! `@ultimate-tricki/types`. Both suites reading the SAME files is the point:
+//! if the wire shape ever drifts, one side (usually this one, since Rust owns
+//! the actual serialization) breaks first, before it reaches the frontend.
+//!
+//! Fixture paths are relative to this file: `src/ipc_tests/contract.rs` is 5
+//! directories below the repo root (`src-tauri/src/ipc_tests` -> `src-tauri`
+//! -> `desktop` -> `apps` -> repo root).
+
+use serde::Deserialize;
+use serde_json::Value;
+
+use super::{build_app, invoke_ok, new_webview};
+use crate::db::MatchReplay;
+use crate::game::types::{GameState, Move};
+
+const START_CUSTOM_MODEL_SESSION_ARGS: &str = include_str!("../../../../../test-vectors/ipc/start_custom_model_session.args.json");
+const REQUEST_MOVE_ARGS: &str = include_str!("../../../../../test-vectors/ipc/request_move.args.json");
+const EXECUTE_AST_TURN_ARGS: &str = include_str!("../../../../../test-vectors/ipc/execute_ast_turn.args.json");
+const TOURNAMENT_PROGRESS_EVENT: &str = include_str!("../../../../../test-vectors/ipc/tournament-progress.event.json");
+const TOURNAMENT_MOVE_EVENT: &str = include_str!("../../../../../test-vectors/ipc/tournament-move.event.json");
+const TOURNAMENT_SUMMARY: &str = include_str!("../../../../../test-vectors/ipc/tournament-summary.json");
+const MATCH_REPLAY: &str = include_str!("../../../../../test-vectors/ipc/match-replay.json");
+
+fn sample(fixture: &str) -> Value {
+    serde_json::from_str::<Value>(fixture).unwrap()["sample"].clone()
+}
+
+fn assert_keys(label: &str, value: &Value, keys: &[&str]) {
+    let obj = value.as_object().unwrap_or_else(|| panic!("{label} is not a JSON object: {value}"));
+    for k in keys {
+        assert!(obj.contains_key(*k), "{label} is missing key `{k}`: {value}");
+    }
+}
+
+// ─── start_custom_model_session.args.json ──────────────────────────────────
+
+#[test]
+fn fixture_start_custom_model_session_args_is_accepted_by_the_real_command() {
+    let sample = sample(START_CUSTOM_MODEL_SESSION_ARGS);
+    let ir_json = sample["irJson"].as_str().expect("sample.irJson must be a string");
+
+    // Type-level: the embedded IR is a real, valid IrModel.
+    crate::agents::custom_model::parse_ir(ir_json).expect("fixture IR must pass IrModel::validate");
+
+    // Behavior-level: the real IPC command accepts these exact args.
+    let app = build_app();
+    let webview = new_webview(&app);
+    let session_id: String = invoke_ok(&webview, "start_custom_model_session", serde_json::json!({ "irJson": ir_json }));
+    assert!(!session_id.is_empty());
+}
+
+// ─── request_move.args.json ─────────────────────────────────────────────────
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RequestMoveArgsFixture {
+    #[allow(dead_code)] // documents the field; a real id is substituted below
+    session_id: String,
+    game_state: GameState,
+    deadline_ms: u64,
+}
+
+#[test]
+fn fixture_request_move_args_game_state_is_a_real_game_state_the_command_accepts() {
+    let sample = sample(REQUEST_MOVE_ARGS);
+    let parsed: RequestMoveArgsFixture = serde_json::from_value(sample.clone()).expect("fixture must deserialize as {sessionId, gameState, deadlineMs}");
+    assert_eq!(parsed.deadline_ms, 2000);
+    assert_eq!(parsed.game_state.turn, crate::game::types::Player::X);
+
+    // `sessionId` is a placeholder (per the fixture's own $schema note);
+    // substitute a real one and confirm the real command accepts the shape.
+    let app = build_app();
+    let webview = new_webview(&app);
+    let model = super::random_move_model("Any", None);
+    let session_id: String = invoke_ok(&webview, "start_custom_model_session", serde_json::json!({ "irJson": super::ir_json(&model) }));
+
+    let mut args = sample;
+    args["sessionId"] = serde_json::json!(session_id);
+    let mv: Move = invoke_ok(&webview, "request_move", args);
+    assert!(crate::game::rules::legal_moves(&parsed.game_state).contains(&mv));
+}
+
+// ─── execute_ast_turn.args.json ─────────────────────────────────────────────
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ExecuteAstTurnArgsFixture {
+    ir_json: String,
+    game_state: GameState,
+    deadline_ms: u64,
+}
+
+#[test]
+fn fixture_execute_ast_turn_args_is_accepted_by_the_real_command() {
+    let sample = sample(EXECUTE_AST_TURN_ARGS);
+    let parsed: ExecuteAstTurnArgsFixture = serde_json::from_value(sample.clone())
+        .expect("fixture must deserialize as {irJson, gameState, deadlineMs}");
+    assert_eq!(parsed.deadline_ms, 2000);
+
+    // Type-level: the embedded IR is a real, valid IrModel that actually uses a v2 node kind.
+    let model = crate::agents::custom_model::parse_ir(&parsed.ir_json).expect("fixture IR must pass IrModel::validate");
+    assert_eq!(model.version, 2, "fixture must demonstrate execute_ast_turn accepting a v2 model");
+
+    // Behavior-level: the real IPC command accepts these exact args and returns a legal move.
+    let app = build_app();
+    let webview = new_webview(&app);
+    let mv: Move = invoke_ok(&webview, "execute_ast_turn", sample);
+    assert!(crate::game::rules::legal_moves(&parsed.game_state).contains(&mv));
+}
+
+// ─── tournament-progress.event.json ────────────────────────────────────────
+
+#[test]
+fn fixture_tournament_progress_event_shape() {
+    let sample = sample(TOURNAMENT_PROGRESS_EVENT);
+    let keys = ["tournamentId", "matchId", "status", "modelXId", "modelOId", "result", "completed", "total"];
+    let started = &sample["started"];
+    let ended = &sample["ended"];
+    assert_keys("tournament-progress (started)", started, &keys);
+    assert_keys("tournament-progress (ended)", ended, &keys);
+    assert_eq!(started["status"], "started");
+    assert!(started["result"].is_null(), "result must be null while a match is running");
+    assert_eq!(ended["status"], "ended");
+    assert!(["x_wins", "o_wins", "draw"].contains(&ended["result"].as_str().unwrap()));
+    // Same tournament/match/pairing on both ends of one match's lifecycle.
+    for key in ["tournamentId", "matchId", "modelXId", "modelOId", "total"] {
+        assert_eq!(started[key], ended[key], "{key} must match between started/ended");
+    }
+}
+
+// ─── tournament-move.event.json ────────────────────────────────────────────
+
+#[test]
+fn fixture_tournament_move_event_shape() {
+    let sample = sample(TOURNAMENT_MOVE_EVENT);
+    assert_keys("tournament-move", &sample, &["tournamentId", "matchId", "moveNumber", "player", "move", "board"]);
+    assert_keys("tournament-move.move", &sample["move"], &["sb", "cell"]);
+    let _: Move = serde_json::from_value(sample["move"].clone()).expect("move must deserialize as a real Move");
+    let board: GameState = serde_json::from_value(sample["board"].clone()).expect("board must deserialize as a real GameState");
+    assert!(board.history.is_empty(), "board.history is always empty in tournament-move events");
+}
+
+// ─── tournament-summary.json ────────────────────────────────────────────────
+
+#[test]
+fn fixture_tournament_summary_shape() {
+    let sample = sample(TOURNAMENT_SUMMARY);
+    assert_keys("TournamentSummary", &sample, &["tournamentId", "totalMatches", "standings", "matches"]);
+
+    let standings = sample["standings"].as_array().unwrap();
+    assert!(!standings.is_empty());
+    for s in standings {
+        assert_keys("standing", s, &["modelId", "name", "signedBy", "wins", "losses", "draws"]);
+        assert!(s["signedBy"].is_null() || s["signedBy"].is_object(), "signedBy must be null or an object: {s}");
+        if let Some(signed) = s["signedBy"].as_object() {
+            assert!(signed.contains_key("user_id") && signed.contains_key("display_name"), "signedBy must be {{user_id, display_name}} (snake_case): {s}");
+        }
+    }
+
+    let matches = sample["matches"].as_array().unwrap();
+    assert!(!matches.is_empty());
+    for m in matches {
+        assert_keys("match summary", m, &["matchId", "modelXId", "modelOId", "result"]);
+        assert!(["x_wins", "o_wins", "draw"].contains(&m["result"].as_str().unwrap()));
+    }
+}
+
+// ─── match-replay.json ──────────────────────────────────────────────────────
+
+#[test]
+fn fixture_match_replay_deserializes_as_a_real_match_replay() {
+    let sample = sample(MATCH_REPLAY);
+    let replay: MatchReplay = serde_json::from_value(sample).expect("fixture must deserialize as a real MatchReplay");
+    assert!(!replay.moves.is_empty());
+    // X moves first and players strictly alternate.
+    for (i, mv) in replay.moves.iter().enumerate() {
+        let expected = if i % 2 == 0 { crate::game::types::Player::X } else { crate::game::types::Player::O };
+        assert_eq!(mv.player, expected, "move {i} should be played by {expected:?}");
+    }
+}

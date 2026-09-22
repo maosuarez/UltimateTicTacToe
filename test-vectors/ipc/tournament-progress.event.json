@@ -1,0 +1,25 @@
+{
+  "$schema": "Shared IPC contract fixture consumed by apps/desktop/src-tauri/src/ipc_tests/contract.rs (Rust) and apps/desktop/src/services/native/__tests__/ipcContract.test.ts (TS). Payloads of the tournament-progress event (TournamentProgressEvent): a match starting (result null) and the same match ending. Numbers and ids are compared by type only.",
+  "sample": {
+    "started": {
+      "tournamentId": "3f2b8c1e-9a47-4d6b-8e15-2c7a90b1d4f0",
+      "matchId": "a91d6e42-5b03-4f78-b2c9-70e8d3a15c66",
+      "status": "started",
+      "modelXId": "rnd",
+      "modelOId": "center",
+      "result": null,
+      "completed": 0,
+      "total": 6
+    },
+    "ended": {
+      "tournamentId": "3f2b8c1e-9a47-4d6b-8e15-2c7a90b1d4f0",
+      "matchId": "a91d6e42-5b03-4f78-b2c9-70e8d3a15c66",
+      "status": "ended",
+      "modelXId": "rnd",
+      "modelOId": "center",
+      "result": "x_wins",
+      "completed": 1,
+      "total": 6
+    }
+  }
+}

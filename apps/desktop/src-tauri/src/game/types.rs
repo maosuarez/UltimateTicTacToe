@@ -32,7 +32,7 @@ pub struct SubBoardState {
     pub win_line: Option<Vec<usize>>,
 }
 
-#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Move {
     pub sb: usize,
     pub cell: usize,
@@ -49,4 +49,23 @@ pub struct GameState {
     /// Not used by agents — kept for JSON round-trip compatibility.
     #[serde(default)]
     pub history: Vec<serde_json::Value>,
+}
+
+impl GameState {
+    /// Empty board, X to move, free choice of sub-board.
+    pub fn initial() -> Self {
+        Self {
+            sb: (0..9)
+                .map(|_| SubBoardState {
+                    cells: vec![None; 9],
+                    winner: None,
+                    win_line: None,
+                })
+                .collect(),
+            turn: Player::X,
+            active_sb: None,
+            last_move: None,
+            history: vec![],
+        }
+    }
 }
