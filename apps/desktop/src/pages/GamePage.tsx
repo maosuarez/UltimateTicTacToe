@@ -174,7 +174,8 @@ export function ViewGame({
   openModal,
   onSendMove,
 }: ViewGameProps): React.ReactElement {
-  const { game, makeMove, playerX, playerO, chatMessages, gameWinner, isActive, timeX, timeO, tickTimer, aiAgentId, botSide, mode } = useGameStore();
+  const { game, makeMove, playerX, playerO, chatMessages, gameWinner, isActive, timeX, timeO, tickTimer, aiAgentId, customModelIr, botSide, mode } = useGameStore();
+  const resetGame = useGameStore((s) => s.resetGame);
   const { showCoordinates, highlightLastMove } = useSettingsStore();
   const { mySide, isHost, pendingRemoteMove, setPendingRemoteMove, wasAuthoritative } = useNetworkStore();
   const agentSessionId = useMatchStore((s) => s.agentSessionId);
@@ -185,7 +186,10 @@ export function ViewGame({
   const [activeTab, setActiveTab] = React.useState<'Events' | 'Moves'>('Moves');
 
   // Built-in AI agent
-  const { requestMove, isReady: aiReady } = useAIAgent(mode === 'ai' ? (aiAgentId ?? null) : null);
+  const { requestMove, isReady: aiReady, startError: aiStartError } = useAIAgent(
+    mode === 'ai' ? (aiAgentId ?? null) : null,
+    mode === 'ai' ? customModelIr : null,
+  );
   const [isThinkingBuiltin, setIsThinkingBuiltin] = React.useState(false);
 
   // Python custom agent
@@ -593,6 +597,11 @@ export function ViewGame({
                   Thinking...
                 </span>
               )}
+              {aiStartError && (
+                <span className="t-cap" style={{ color: 'var(--red)', marginLeft: 8 }}>
+                  The AI could not start: {aiStartError}
+                </span>
+              )}
             </div>
             <div className="t-cap" style={{ marginTop: 2 }}>
               {game.activeSb !== null
@@ -602,6 +611,11 @@ export function ViewGame({
           </div>
           <div className="spacer" />
           <button className="btn ghost sm" onClick={() => openModal?.('settings')}><Icon name="settings" size={14}/></button>
+          {customModelIr !== null && (
+            <button className="btn ghost sm" onClick={() => { resetGame(); navigate('ai-builder'); }}>
+              <Icon name="arrow-l" size={13}/> Back to Builder
+            </button>
+          )}
           <button className="btn danger sm" onClick={() => openModal?.('flag')}><Icon name="flag" size={13}/> Resign</button>
         </div>
 

@@ -8,3 +8,7 @@ export { ViewHistory } from './HistoryPage';
 export { ViewReplay } from './ReplayPage';
 export { ViewSettings } from './SettingsPage';
 export { ViewLogin } from './LoginPage';
+export { AiBuilderPage } from './AiBuilderPage';
+export { AiBuilderScreen } from './AiBuilderScreen';
+export { TournamentPage } from './TournamentPage';
+export { AILaboratoryPage } from './AILaboratoryPage';

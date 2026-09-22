@@ -29,6 +29,7 @@ import { ViewRanking } from './pages/RankingPage';
 import { ViewFriends } from './pages/FriendsPage';
 import { ViewReplays } from './pages/ReplaysPage';
 import { ViewDeveloperAgents } from './pages/DeveloperAgentsPage';
+import { AiBuilderScreen, TournamentPage, AILaboratoryPage } from './pages';
 import { MetaBoard } from './components/game/MetaBoard';
 import { buildSampleGame } from '@ultimate-tricki/game-core';
 import { useDeveloperMode } from './config/features';
@@ -48,6 +49,9 @@ const NAV_SUB_BASE: Array<{ k: string; icon: string; label: string; screen: Scre
   { k: 'ranking', icon: 'medal', label: 'Global Ranking', screen: 'ranking' },
   { k: 'friends', icon: 'users', label: 'Friends', screen: 'friends' },
   { k: 'replays', icon: 'replay', label: 'Saved Replays', screen: 'replays' },
+  { k: 'ai-builder', icon: 'cpu', label: 'AI Builder', screen: 'ai-builder' },
+  { k: 'ai-lab', icon: 'bolt', label: 'AI Laboratory', screen: 'ai-lab' },
+  { k: 'tournament', icon: 'trophy', label: 'Tournament', screen: 'tournament' },
 ];
 
 // Which of the optional game-nav items (play/create/join/lobby) should be
@@ -78,6 +82,9 @@ function getScreenTitle(s: ScreenName): string {
     friends: 'Friends',
     replays: 'Saved Replays',
     'developer-agents': 'Python Agents',
+    'ai-builder': 'AI Builder',
+    tournament: 'Tournament',
+    'ai-lab': 'AI Laboratory',
   };
   return map[s];
 }
@@ -99,6 +106,9 @@ function getScreenIcon(s: ScreenName): string {
     friends: 'users',
     replays: 'replay',
     'developer-agents': 'cpu',
+    'ai-builder': 'cpu',
+    tournament: 'trophy',
+    'ai-lab': 'bolt',
   };
   return map[s];
 }
@@ -118,6 +128,8 @@ interface ResultModalProps {
   mode: 'local' | 'ai' | 'online' | 'custom_agent';
   onClose: () => void;
   onRematch: () => void;
+  /** Only for test-play games against an AI Builder model. */
+  onBackToBuilder?: () => void;
   blueColor: string;
   redColor: string;
   navigate: (s: ScreenName) => void;
@@ -169,7 +181,7 @@ const TERMINATION_LABEL: Record<TerminationReason, string> = {
   abandonment: 'Disconnected',
 };
 
-const ResultModal: FC<ResultModalProps> = ({ kind, winner, terminationReason, playerX, playerO, xCaptures, oCaptures, movesCount, timeX, timeO, initialTime, mode, onClose, onRematch, blueColor, redColor, navigate }) => {
+const ResultModal: FC<ResultModalProps> = ({ kind, winner, terminationReason, playerX, playerO, xCaptures, oCaptures, movesCount, timeX, timeO, initialTime, mode, onClose, onRematch, onBackToBuilder, blueColor, redColor, navigate }) => {
   const bgMap = {
     victory: 'radial-gradient(ellipse at top,rgba(34,197,94,0.18) 0%,transparent 70%)',
     defeat: 'radial-gradient(ellipse at top,rgba(239,68,68,0.18) 0%,transparent 70%)',
@@ -299,6 +311,11 @@ const ResultModal: FC<ResultModalProps> = ({ kind, winner, terminationReason, pl
           <button className="btn ghost" style={{ flex: 1 }} onClick={() => { navigate('replay'); onClose(); }}>
             View Replay
           </button>
+          {onBackToBuilder && (
+            <button className="btn ghost" style={{ flex: 1 }} onClick={onBackToBuilder}>
+              Back to Builder
+            </button>
+          )}
           <button className="btn primary" style={{ flex: 1 }} onClick={onRematch}>
             Rematch
           </button>
@@ -621,6 +638,9 @@ function App() {
   const startLocalGame = useGameStore((s) => s.startLocalGame);
   const startAiGame = useGameStore((s) => s.startAiGame);
   const aiAgentId = useGameStore((s) => s.aiAgentId);
+  const startCustomModelGame = useGameStore((s) => s.startCustomModelGame);
+  const customModelIr = useGameStore((s) => s.customModelIr);
+  const resetGame = useGameStore((s) => s.resetGame);
   const roomCode = useNetworkStore((s) => s.roomCode);
   const networkPhase = useNetworkStore((s) => s.phase);
   const visibleNavKeys = visibleGameNavKeys(isGameActive, gameWinner, roomCode, networkPhase);
@@ -698,12 +718,20 @@ function App() {
 
   const handleRematch = () => {
     setModal(null);
-    if (mode === 'ai' && aiAgentId) {
+    if (mode === 'ai' && customModelIr) {
+      startCustomModelGame(playerX, playerO, customModelIr, initialTime);
+    } else if (mode === 'ai' && aiAgentId) {
       startAiGame(playerX, aiAgentId, initialTime);
     } else {
       startLocalGame(playerX, playerO, initialTime);
     }
     navigate('game');
+  };
+
+  const handleBackToBuilder = () => {
+    setModal(null);
+    resetGame();
+    navigate('ai-builder');
   };
 
   useEffect(() => {
@@ -1054,6 +1082,9 @@ function App() {
           {screen === 'developer-agents' && isDeveloperMode && (
             <ViewDeveloperAgents navigate={navigate} />
           )}
+          {screen === 'ai-builder' && <AiBuilderScreen navigate={navigate} />}
+          {screen === 'ai-lab' && <AILaboratoryPage navigate={navigate} blueColor={accentColor} redColor={oColor} />}
+          {screen === 'tournament' && <TournamentPage navigate={navigate} blueColor={accentColor} redColor={oColor} />}
 
           {(modal === 'victory' || modal === 'defeat' || modal === 'draw') && (
             <ResultModal
@@ -1071,6 +1102,7 @@ function App() {
               mode={mode}
               onClose={() => setModal(null)}
               onRematch={handleRematch}
+              onBackToBuilder={mode === 'ai' && customModelIr ? handleBackToBuilder : undefined}
               blueColor={accentColor}
               redColor={oColor}
               navigate={navigate}

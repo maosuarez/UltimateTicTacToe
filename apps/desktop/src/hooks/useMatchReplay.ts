@@ -1,0 +1,124 @@
+// useMatchReplay.ts — loads one recorded tournament match from local SQLite
+// (via the service) and steps through it: first/prev/next/last, scrubbing and
+// autoplay at a chosen speed. Per-mount state; the boards are built once by the
+// pure `buildReplayFrames`, so stepping never recomputes the rules.
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { TournamentMatchReplay } from '@ultimate-tricki/types';
+import { tournamentService } from '@/services/native/tournament.service';
+import { buildReplayFrames } from '@/utils/replayFrames';
+import type { ReplayFrame } from '@/utils/replayFrames';
+
+export interface ReplaySpeed {
+  label: string;
+  /** Milliseconds between moves while autoplaying. */
+  ms: number;
+}
+
+export const REPLAY_SPEEDS: readonly ReplaySpeed[] = [
+  { label: '0.5x', ms: 1200 },
+  { label: '1x', ms: 600 },
+  { label: '2x', ms: 300 },
+  { label: '5x', ms: 120 },
+  { label: '10x', ms: 60 },
+];
+
+type LoadState =
+  | { kind: 'loading' }
+  | { kind: 'error'; message: string }
+  | { kind: 'ready'; replay: TournamentMatchReplay; frames: ReplayFrame[] };
+
+function describeLoadError(err: unknown): string {
+  const raw = typeof err === 'string' ? err : err instanceof Error ? err.message : String(err);
+  return `This replay could not be loaded (${raw}). Replays are stored on this device, so they are not available on another computer or after the data was cleared.`;
+}
+
+export function useMatchReplay(matchId: string): {
+  load: LoadState;
+  frame: ReplayFrame | null;
+  index: number;
+  lastIndex: number;
+  playing: boolean;
+  speedMs: number;
+  goTo: (index: number) => void;
+  first: () => void;
+  prev: () => void;
+  next: () => void;
+  last: () => void;
+  togglePlay: () => void;
+  setSpeed: (ms: number) => void;
+} {
+  const [load, setLoad] = useState<LoadState>({ kind: 'loading' });
+  const [index, setIndex] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [speedMs, setSpeedMs] = useState(REPLAY_SPEEDS[1].ms);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoad({ kind: 'loading' });
+    setIndex(0);
+    setPlaying(false);
+    tournamentService
+      .getMatchReplay(matchId)
+      .then((replay) => {
+        if (!cancelled) setLoad({ kind: 'ready', replay, frames: buildReplayFrames(replay.moves) });
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) setLoad({ kind: 'error', message: describeLoadError(err) });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [matchId]);
+
+  const frames = load.kind === 'ready' ? load.frames : null;
+  const lastIndex = frames === null ? 0 : frames.length - 1;
+
+  const goTo = useCallback(
+    (i: number) => {
+      setPlaying(false);
+      setIndex(Math.max(0, Math.min(i, lastIndex)));
+    },
+    [lastIndex],
+  );
+
+  // Autoplay: one step per tick; stops by itself on the last frame.
+  useEffect(() => {
+    if (!playing) return;
+    const timer = setInterval(() => {
+      setIndex((i) => {
+        if (i >= lastIndex) {
+          setPlaying(false);
+          return i;
+        }
+        return i + 1;
+      });
+    }, speedMs);
+    return () => clearInterval(timer);
+  }, [playing, speedMs, lastIndex]);
+
+  const togglePlay = useCallback(() => {
+    // Pressing play on the last frame restarts from the beginning.
+    if (!playing && index >= lastIndex) setIndex(0);
+    setPlaying((p) => !p);
+  }, [playing, index, lastIndex]);
+
+  return useMemo(
+    () => ({
+      load,
+      frame: frames === null ? null : (frames[index] ?? null),
+      index,
+      lastIndex,
+      playing,
+      speedMs,
+      goTo,
+      first: () => goTo(0),
+      prev: () => goTo(index - 1),
+      next: () => goTo(index + 1),
+      last: () => goTo(lastIndex),
+      togglePlay,
+      setSpeed: setSpeedMs,
+    }),
+    [load, frames, index, lastIndex, playing, speedMs, goTo, togglePlay],
+  );
+}

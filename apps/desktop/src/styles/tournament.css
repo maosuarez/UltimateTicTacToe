@@ -1,0 +1,44 @@
+/* Local tournament — setup, live dashboard, fast-forward viewer and replay browser. Uses the shared design tokens. */
+.tournament-page { display: flex; flex-direction: column; gap: 16px; height: 100%; overflow-y: auto; padding: 24px 28px; }
+.tournament-setup, .tournament-dash { display: flex; flex-direction: column; gap: 14px; max-width: 1100px; }
+.tournament-empty { padding: 18px; display: flex; flex-direction: column; gap: 4px; }
+.tournament-progress { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.tournament-live { display: grid; grid-template-columns: minmax(300px, 460px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.tournament-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+
+.tournament-alert { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: var(--r-md); border: 1px solid var(--border); background: var(--card); font-size: 12.5px; }
+.tournament-alert.err { background: var(--red-dim); border-color: var(--red); color: var(--red-hi); }
+.tournament-alert.warn { border-color: rgba(245, 158, 11, .4); color: var(--amber); }
+.tournament-alert.ok { border-color: rgba(34, 197, 94, .4); color: var(--green); }
+.tournament-alert svg { flex-shrink: 0; }
+
+.model-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.model-row { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: var(--r-md); background: var(--card); border: 1px solid var(--border); }
+.model-row.on { border-color: var(--blue); background: var(--blue-dim); }
+.model-check { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.model-check input { accent-color: var(--blue); width: 16px; height: 16px; }
+.model-name { font-weight: 600; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.model-hash { font-size: 11px; }
+
+.tournament-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.tournament-table th { text-align: left; padding: 8px 12px; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); border-bottom: 1px solid var(--border); }
+.tournament-table td { padding: 7px 12px; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+.tournament-table tr:last-child td { border-bottom: 0; }
+.tournament-table th:nth-child(n+3), .tournament-table td:nth-child(n+3) { text-align: right; width: 56px; }
+
+.match-list { display: flex; flex-direction: column; max-height: 340px; overflow-y: auto; }
+.match-row { display: flex; align-items: center; gap: 10px; padding: 7px 12px; border: 0; border-bottom: 1px solid var(--border); background: transparent; color: var(--text); font: inherit; font-size: 12.5px; text-align: left; }
+.match-row.pick { cursor: pointer; }
+.match-row.pick:hover { background: var(--card-hi); }
+.match-row.watching { background: var(--blue-dim); }
+.match-names { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.ff-viewer { display: flex; flex-direction: column; gap: 10px; }
+.ff-players { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 13px; flex-wrap: wrap; }
+.ff-board, .replay-board { width: 100%; max-width: 460px; aspect-ratio: 1 / 1; }
+.ff-status { font-size: 12px; color: var(--text-2); min-height: 18px; }
+
+.replay-browser { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.replay-browser .match-list { max-height: 520px; }
+.replay-player { scroll-margin-top: 16px; display: flex; flex-direction: column; gap: 10px; max-width: 460px; }
+.replay-controls .btn.active { background: var(--card-hi); border-color: var(--border-hi); }

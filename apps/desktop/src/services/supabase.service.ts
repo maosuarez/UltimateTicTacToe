@@ -3,7 +3,7 @@
 // @supabase/supabase-js directly.
 
 import { createClient, type SupabaseClient, type AuthChangeEvent, type Session } from '@supabase/supabase-js';
-import type { Player, ActiveMatchSnapshot, OnlineMoveResult, MatchTerminationResult } from '@ultimate-tricki/types';
+import type { Player, ActiveMatchSnapshot, OnlineMoveResult, MatchTerminationResult, RegisterModelResult, TournamentResultsUpload, SubmitTournamentResultsResult, VerifiedTournamentStanding } from '@ultimate-tricki/types';
 import type { AuthSession, UserProfile, UserStats } from '@/types/user.types';
 import type { RemoteMatch, RemoteMatchMove, MatchFilter } from '@/types/match.types';
 import type { RankingEntry, RoomListing, SupabaseError } from '@/types/api.types';
@@ -160,6 +160,50 @@ function jsonToMatchTerminationResult(json: Record<string, unknown>): MatchTermi
     terminationReason: json.termination_reason as MatchTerminationResult['terminationReason'],
     matchId:           json.match_id as string,
   };
+}
+
+function jsonToRegisterModelResult(json: unknown): RegisterModelResult {
+  if (json !== null && typeof json === 'object') {
+    const row = json as Record<string, unknown>;
+    if (typeof row.model_hash === 'string' && typeof row.registered_at === 'string') {
+      return { modelHash: row.model_hash, registeredAt: row.registered_at };
+    }
+  }
+  return throwAs({ code: 'INVALID_RESPONSE', message: 'register_ai_model returned an unexpected payload' });
+}
+
+function jsonToVerifiedStanding(json: unknown): VerifiedTournamentStanding | null {
+  if (json === null || typeof json !== 'object') return null;
+  const row = json as Record<string, unknown>;
+  if (
+    typeof row.model_hash !== 'string' || typeof row.creator_user_id !== 'string' || typeof row.name !== 'string' ||
+    typeof row.wins !== 'number' || typeof row.losses !== 'number' || typeof row.draws !== 'number'
+  ) {
+    return null;
+  }
+  return {
+    modelHash: row.model_hash, creatorUserId: row.creator_user_id, name: row.name,
+    wins: row.wins, losses: row.losses, draws: row.draws,
+  };
+}
+
+function jsonToSubmitTournamentResult(json: unknown): SubmitTournamentResultsResult {
+  if (json !== null && typeof json === 'object') {
+    const row = json as Record<string, unknown>;
+    if (
+      typeof row.tournament_id === 'string' && typeof row.submitted_at === 'string' &&
+      typeof row.total_matches === 'number' && Array.isArray(row.standings)
+    ) {
+      const standings = row.standings.map(jsonToVerifiedStanding);
+      if (standings.every((s): s is VerifiedTournamentStanding => s !== null)) {
+        return {
+          tournamentId: row.tournament_id, submittedAt: row.submitted_at,
+          totalMatches: row.total_matches, standings,
+        };
+      }
+    }
+  }
+  return throwAs({ code: 'INVALID_RESPONSE', message: 'submit_tournament_results returned an unexpected payload' });
 }
 
 function rowToRoomListing(row: Record<string, unknown>): RoomListing {
@@ -631,6 +675,59 @@ export const supabaseService = {
         void channel.untrack();
         void client.removeChannel(channel);
       };
+    },
+  },
+
+  // ── AI models ──────────────────────────────────────────────────────────────
+
+  models: {
+    // Registers a custom AI model (see register_ai_model in
+    // supabase/migrations/20260921000001_ai_models_registry.sql). `irJson` must be
+    // the exact signed IR string: the server hashes those bytes itself, and the
+    // caller compares the returned hash with its own to detect any mismatch.
+    // Idempotent for the same user and bytes. Rejects with a SupabaseError whose
+    // `message` is one of RegisterModelErrorCode.
+    async registerModel(irJson: string, name: string): Promise<RegisterModelResult> {
+      try {
+        const { data, error } = await client.rpc('register_ai_model', { p_ir_json: irJson, p_name: name });
+        if (error) throwAs(error);
+        return jsonToRegisterModelResult(data);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+  },
+
+  // ── Tournaments ────────────────────────────────────────────────────────────
+
+  tournaments: {
+    // Uploads the final standings of a local tournament (see
+    // submit_tournament_results in supabase/migrations/20260921000002_tournament_results.sql).
+    // The server rejects the WHOLE upload unless every model_hash was registered
+    // by the claimed creator_user_id. Write-once per tournament; re-sending an
+    // identical upload as the same user returns the stored record. Rejects with a
+    // SupabaseError whose `message` is one of SubmitTournamentResultsErrorCode.
+    async submitResults(payload: TournamentResultsUpload): Promise<SubmitTournamentResultsResult> {
+      try {
+        const { data, error } = await client.rpc('submit_tournament_results', {
+          p_payload: {
+            tournament_id: payload.tournamentId,
+            total_matches: payload.totalMatches,
+            standings: payload.standings.map((s) => ({
+              model_hash:      s.modelHash,
+              creator_user_id: s.creatorUserId,
+              name:            s.name,
+              wins:            s.wins,
+              losses:          s.losses,
+              draws:           s.draws,
+            })),
+          },
+        });
+        if (error) throwAs(error);
+        return jsonToSubmitTournamentResult(data);
+      } catch (err) {
+        throwAs(err);
+      }
     },
   },
 

@@ -1,0 +1,76 @@
+import { describe, expect, it } from 'vitest';
+import type { TournamentModelStanding, TournamentSummary } from '@ultimate-tricki/types';
+import { buildResultsUpload, describeBuildError, describeSubmitError } from '@/utils/tournamentResultsUpload';
+
+const H1 = 'a'.repeat(64);
+const H2 = 'b'.repeat(64);
+
+function standing(modelId: string, name: string, userId: string | null, wins: number, losses: number, draws = 0): TournamentModelStanding {
+  return { modelId, name, signedBy: userId === null ? null : { user_id: userId, display_name: `${name} owner` }, wins, losses, draws };
+}
+
+function summary(standings: TournamentModelStanding[]): TournamentSummary {
+  return { tournamentId: 't-1', totalMatches: standings.length * (standings.length - 1), standings, matches: [] };
+}
+
+describe('buildResultsUpload', () => {
+  it('maps a summary of signed, registered models to the upload payload', () => {
+    const result = buildResultsUpload(
+      summary([standing(H1, 'One', 'u1', 2, 0), standing(H2, 'Two', 'u2', 0, 2)]),
+      new Set([H1, H2]),
+    );
+
+    expect(result).toEqual({
+      ok: true,
+      payload: {
+        tournamentId: 't-1',
+        totalMatches: 2,
+        standings: [
+          { modelHash: H1, creatorUserId: 'u1', name: 'One', wins: 2, losses: 0, draws: 0 },
+          { modelHash: H2, creatorUserId: 'u2', name: 'Two', wins: 0, losses: 2, draws: 0 },
+        ],
+      },
+    });
+  });
+
+  it('rejects when any standing is unsigned and names the models', () => {
+    const result = buildResultsUpload(
+      summary([standing(H1, 'One', 'u1', 2, 0), standing(H2, 'Anon', null, 0, 2)]),
+      new Set([H1, H2]),
+    );
+
+    expect(result).toEqual({ ok: false, error: { kind: 'unsigned_models', names: ['Anon'] } });
+  });
+
+  it('rejects when a model is not registered online and names it', () => {
+    const result = buildResultsUpload(
+      summary([standing(H1, 'One', 'u1', 2, 0), standing(H2, 'Local', 'u2', 0, 2)]),
+      new Set([H1]),
+    );
+
+    expect(result).toEqual({ ok: false, error: { kind: 'unregistered_models', names: ['Local'] } });
+  });
+
+  it('reports unsigned models before unregistered ones', () => {
+    const result = buildResultsUpload(
+      summary([standing(H1, 'One', 'u1', 2, 0), standing(H2, 'Anon', null, 0, 2)]),
+      new Set<string>(),
+    );
+
+    expect(result).toMatchObject({ ok: false, error: { kind: 'unsigned_models' } });
+  });
+});
+
+describe('error text', () => {
+  it('describes build errors with the model names', () => {
+    expect(describeBuildError({ kind: 'unsigned_models', names: ['A', 'B'] })).toContain('A, B');
+    expect(describeBuildError({ kind: 'unregistered_models', names: ['A'] })).toContain('not registered');
+  });
+
+  it('maps server codes to friendly text and passes unknown messages through', () => {
+    expect(describeSubmitError({ code: 'P0001', message: 'CREATOR_MISMATCH' })).toMatch(/different creator/);
+    expect(describeSubmitError({ code: 'P0001', message: 'TOURNAMENT_ALREADY_SUBMITTED' })).toMatch(/already uploaded/);
+    expect(describeSubmitError({ code: 'UNKNOWN', message: 'Failed to fetch' })).toBe('Failed to fetch');
+    expect(describeSubmitError('boom')).toBe('boom');
+  });
+});

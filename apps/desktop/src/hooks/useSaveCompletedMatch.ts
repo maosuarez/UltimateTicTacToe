@@ -35,7 +35,7 @@ function resolveResult(winner: Player | 'draw'): MatchResult {
 }
 
 export function useSaveCompletedMatch(gameWinner: Player | 'draw' | null): void {
-  const { game, playerX, playerO, aiAgentId, mode, initialTime, timeX, timeO } =
+  const { game, playerX, playerO, aiAgentId, customModelIr, mode, initialTime, timeX, timeO } =
     useGameStore();
   const { session, profile, isGuest } = useUserStore();
   const agentName = useMatchStore((s) => s.agentName);
@@ -52,6 +52,9 @@ export function useSaveCompletedMatch(gameWinner: Player | 'draw' | null): void 
 
     // Already saved for this game end.
     if (savedRef.current) return;
+
+    // Test-play against an AI Builder model is a practice game, not match history.
+    if (customModelIr !== null) return;
 
     // Guests have no Supabase account — skip silently.
     if (isGuest || !session) return;

@@ -1,0 +1,210 @@
+import { describe, expect, it } from 'vitest';
+import { IR_NODE_SPECS, SUPPORTED_IR_VERSIONS, TOURNAMENT_EVENTS } from '@ultimate-tricki/types';
+import type {
+  GameState,
+  IrModel,
+  StartCustomModelSessionArgs,
+  TournamentMatchReplay,
+  TournamentMoveEvent,
+  TournamentProgressEvent,
+  TournamentSummary,
+} from '@ultimate-tricki/types';
+import startArgsFile from '../../../../../../test-vectors/ipc/start_custom_model_session.args.json';
+import astTurnArgsFile from '../../../../../../test-vectors/ipc/execute_ast_turn.args.json';
+import moveArgsFile from '../../../../../../test-vectors/ipc/request_move.args.json';
+import progressFile from '../../../../../../test-vectors/ipc/tournament-progress.event.json';
+import moveEventFile from '../../../../../../test-vectors/ipc/tournament-move.event.json';
+import summaryFile from '../../../../../../test-vectors/ipc/tournament-summary.json';
+import replayFile from '../../../../../../test-vectors/ipc/match-replay.json';
+
+// Golden fixtures shared with apps/desktop/src-tauri/src/ipc_tests/contract.rs:
+// Rust asserts that what it really sends/accepts has the fixtures' structure,
+// this file asserts the fixtures have the structure of the TypeScript types.
+
+// ─── Tiny shape checker ──────────────────────────────────────────────────────
+
+type Check = (value: unknown) => boolean;
+/** Must list every key of T (and no other): the compiler enforces it. */
+type Shape<T> = { [K in keyof T]-?: Check };
+
+const isString: Check = (v) => typeof v === 'string';
+const isCount: Check = (v) => typeof v === 'number' && Number.isInteger(v) && v >= 0;
+const oneOf = (...allowed: string[]): Check => (v) => typeof v === 'string' && allowed.includes(v);
+const nullable = (check: Check): Check => (v) => v === null || check(v);
+const arrayOf = (check: Check): Check => (v) => Array.isArray(v) && v.every(check);
+const object = <T>(shape: Shape<T>): Check => (v) => matches(v, shape);
+
+function matches(value: unknown, shape: Record<string, Check>): boolean {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const record = value as Record<string, unknown>; // narrowed to a plain object just above
+  const keys = Object.keys(record).sort();
+  const expected = Object.keys(shape).sort();
+  return keys.length === expected.length && keys.every((k, i) => k === expected[i]) && expected.every((k) => shape[k](record[k]));
+}
+
+function expectShape<T>(value: unknown, shape: Shape<T>): void {
+  const record = value as Record<string, unknown>;
+  expect(Object.keys(record).sort()).toEqual(Object.keys(shape).sort());
+  for (const [key, check] of Object.entries<Check>(shape)) {
+    expect(check(record[key]), `${key} = ${JSON.stringify(record[key])}`).toBe(true);
+  }
+}
+
+const player = oneOf('X', 'O');
+const result = oneOf('x_wins', 'o_wins', 'draw');
+const cell = (v: unknown) => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 8;
+const move = object<{ sb: number; cell: number }>({ sb: cell, cell });
+
+const subBoardShape: Shape<GameState['sb'][number]> = {
+  cells: (v) => Array.isArray(v) && v.length === 9 && v.every(nullable(player)),
+  winner: nullable(oneOf('X', 'O', 'draw')),
+  winLine: nullable(arrayOf(cell)),
+};
+
+const gameStateShape: Shape<GameState> = {
+  sb: (v) => Array.isArray(v) && v.length === 9 && v.every(object(subBoardShape)),
+  turn: player,
+  activeSb: nullable(cell),
+  lastMove: nullable(move),
+  history: arrayOf(object<GameState['history'][number]>({ n: isCount, by: player, sb: cell, cell })),
+};
+
+const signedBy = object<NonNullable<TournamentSummary['standings'][number]['signedBy']>>({
+  user_id: isString,
+  display_name: isString,
+});
+
+const progressShape: Shape<TournamentProgressEvent> = {
+  tournamentId: isString,
+  matchId: isString,
+  status: oneOf('started', 'ended'),
+  modelXId: isString,
+  modelOId: isString,
+  result: nullable(result),
+  completed: isCount,
+  total: isCount,
+};
+
+const moveEventShape: Shape<TournamentMoveEvent> = {
+  tournamentId: isString,
+  matchId: isString,
+  moveNumber: (v) => isCount(v) && typeof v === 'number' && v >= 1,
+  player,
+  move,
+  board: object(gameStateShape),
+};
+
+const summaryShape: Shape<TournamentSummary> = {
+  tournamentId: isString,
+  totalMatches: isCount,
+  standings: arrayOf(
+    object<TournamentSummary['standings'][number]>({
+      modelId: isString,
+      name: isString,
+      signedBy: nullable(signedBy),
+      wins: isCount,
+      losses: isCount,
+      draws: isCount,
+    }),
+  ),
+  matches: arrayOf(
+    object<TournamentSummary['matches'][number]>({ matchId: isString, modelXId: isString, modelOId: isString, result }),
+  ),
+};
+
+const replayShape: Shape<TournamentMatchReplay> = {
+  id: isString,
+  tournamentId: isString,
+  modelXId: isString,
+  modelOId: isString,
+  result,
+  moves: arrayOf(object<TournamentMatchReplay['moves'][number]>({ sb: cell, cell, player })),
+};
+
+const irShape: Shape<IrModel> = {
+  // Both IR versions stay readable: already-registered models are v1 and their
+  // hash is recorded server-side, so this fixture must keep validating as-is.
+  version: (v) => SUPPORTED_IR_VERSIONS.some((supported) => supported === v),
+  name: isString,
+  signed_by: nullable(signedBy),
+  root: isString,
+  nodes: arrayOf((v) => {
+    const type = typeof v === 'object' && v !== null && 'type' in v ? v.type : undefined;
+    return oneOf(...Object.keys(IR_NODE_SPECS))(type);
+  }),
+  edges: arrayOf(object<IrModel['edges'][number]>({ from: isString, to: isString, to_port: isString })),
+};
+
+// ─── Commands ────────────────────────────────────────────────────────────────
+
+describe('IPC contract fixtures (shared with the Rust command tests)', () => {
+  it('start_custom_model_session args: { irJson } holding a serialized IrModel', () => {
+    const args = startArgsFile.sample satisfies StartCustomModelSessionArgs;
+    expect(Object.keys(args)).toEqual(['irJson']);
+    const ir: unknown = JSON.parse(args.irJson);
+    expectShape<IrModel>(ir, irShape);
+  });
+
+  it('execute_ast_turn args: { irJson, gameState, deadlineMs } holding a v2 IrModel', () => {
+    // No `satisfies` here, as in the request_move case below: a JSON import
+    // widens gameState.turn to `string`, so the shape is checked structurally.
+    const args = astTurnArgsFile.sample;
+    expect(Object.keys(args).sort()).toEqual(['deadlineMs', 'gameState', 'irJson']);
+    expect(isString(args.irJson)).toBe(true);
+    expect(isCount(args.deadlineMs)).toBe(true);
+    expectShape<GameState>(args.gameState, gameStateShape);
+    const ir: unknown = JSON.parse(args.irJson);
+    expectShape<IrModel>(ir, irShape);
+    // The Laboratory's reason for existing: this fixture exercises a v2 rule block.
+    expect(ir).toMatchObject({ version: 2 });
+  });
+
+  it('request_move args: { sessionId, gameState, deadlineMs } as agentService.requestMove sends them', () => {
+    const args = moveArgsFile.sample;
+    expect(Object.keys(args).sort()).toEqual(['deadlineMs', 'gameState', 'sessionId']);
+    expect(isString(args.sessionId) && isCount(args.deadlineMs)).toBe(true);
+    expectShape<GameState>(args.gameState, gameStateShape);
+  });
+
+  it('get_match_replay / tournament results use camelCase, IR authorship stays snake_case', () => {
+    expectShape<TournamentMatchReplay>(replayFile.sample, replayShape);
+    expectShape<TournamentSummary>(summaryFile.sample, summaryShape);
+    const withAuthor = summaryFile.sample.standings.find((s) => s.signedBy !== null);
+    expect(Object.keys(withAuthor?.signedBy ?? {}).sort()).toEqual(['display_name', 'user_id']);
+  });
+});
+
+// ─── Events ──────────────────────────────────────────────────────────────────
+
+describe('tournament event fixtures', () => {
+  it('tournament-progress: a started payload (result null) and an ended one', () => {
+    expectShape<TournamentProgressEvent>(progressFile.sample.started, progressShape);
+    expectShape<TournamentProgressEvent>(progressFile.sample.ended, progressShape);
+    expect(progressFile.sample.started.status).toBe('started');
+    expect(progressFile.sample.started.result).toBeNull();
+    expect(progressFile.sample.ended.status).toBe('ended');
+    expect(progressFile.sample.ended.result).not.toBeNull();
+  });
+
+  it('tournament-move: move, player and a full board with empty history', () => {
+    expectShape<TournamentMoveEvent>(moveEventFile.sample, moveEventShape);
+    expect(moveEventFile.sample.board.history).toEqual([]);
+    expect(moveEventFile.sample.board.lastMove).toEqual(moveEventFile.sample.move);
+  });
+
+  it('the event names the Rust side emits are the ones the service listens to', () => {
+    expect(TOURNAMENT_EVENTS).toEqual({ progress: 'tournament-progress', move: 'tournament-move' });
+  });
+});
+
+describe('the shape checker', () => {
+  it('rejects extra, missing and retyped fields', () => {
+    const good = progressFile.sample.started;
+    expect(matches(good, progressShape)).toBe(true);
+    expect(matches({ ...good, extra: 1 }, progressShape)).toBe(false);
+    const { total: _total, ...missing } = good;
+    expect(matches(missing, progressShape)).toBe(false);
+    expect(matches({ ...good, completed: '0' }, progressShape)).toBe(false);
+    expect(matches({ ...good, status: 'done' }, progressShape)).toBe(false);
+  });
+});

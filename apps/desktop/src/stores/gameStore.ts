@@ -24,6 +24,8 @@ interface GameStore {
   timeO: number;
   initialTime: number;
   aiAgentId: string | null;
+  /** Serialized IR of the builder model being test-played (mode 'ai'); null in every other game. */
+  customModelIr: string | null;
   botSide: 'X' | 'O' | null;
   mode: 'local' | 'ai' | 'online' | 'custom_agent';
   setGame: (game: GameState) => void;
@@ -32,6 +34,8 @@ interface GameStore {
   addChatMessage: (msg: ChatMessage) => void;
   startLocalGame: (nameX: string, nameO: string, timeSecs?: number) => void;
   startAiGame: (nameX: string, agentId: string, timeSecs: number) => void;
+  /** Test-play against a model from the AI Builder. The session is opened by useAIAgent from `irJson`. */
+  startCustomModelGame: (nameX: string, modelName: string, irJson: string, timeSecs: number) => void;
   startOnlineGame: (nameX: string, nameO: string, timeSecs?: number) => void;
   startAgentGame: (nameX: string, agentName: string, timeSecs?: number) => void;
   tickTimer: () => void;
@@ -53,12 +57,13 @@ export const useGameStore = create<GameStore>()(
       timeO: 300,
       initialTime: 300,
       aiAgentId: null,
+      customModelIr: null,
       botSide: null,
       mode: 'local' as 'local' | 'ai' | 'online' | 'custom_agent',
 
       setGame: (game) => set({ game }),
 
-      resetGame: () => set({ game: initGame(), gameWinner: null, terminationReason: null, chatMessages: [], isActive: false, timeX: 300, timeO: 300, initialTime: 300, aiAgentId: null, botSide: null, mode: 'local' as 'local' | 'ai' | 'online' | 'custom_agent' }),
+      resetGame: () => set({ game: initGame(), gameWinner: null, terminationReason: null, chatMessages: [], isActive: false, timeX: 300, timeO: 300, initialTime: 300, aiAgentId: null, customModelIr: null, botSide: null, mode: 'local' as 'local' | 'ai' | 'online' | 'custom_agent' }),
 
       makeMove: (sb, cell) => {
         const { game, gameWinner } = get();
@@ -90,6 +95,7 @@ export const useGameStore = create<GameStore>()(
           timeO: timeSecs ?? 300,
           initialTime: timeSecs ?? 300,
           aiAgentId: null,
+          customModelIr: null,
           botSide: null,
           mode: 'local',
         }),
@@ -107,6 +113,25 @@ export const useGameStore = create<GameStore>()(
           timeO: timeSecs,
           initialTime: timeSecs,
           aiAgentId: agentId,
+          customModelIr: null,
+          botSide: 'O',
+          mode: 'ai',
+        }),
+
+      startCustomModelGame: (nameX, modelName, irJson, timeSecs) =>
+        set({
+          game: initGame(),
+          playerX: nameX,
+          playerO: modelName,
+          chatMessages: [],
+          gameWinner: null,
+          terminationReason: null,
+          isActive: true,
+          timeX: timeSecs,
+          timeO: timeSecs,
+          initialTime: timeSecs,
+          aiAgentId: null,
+          customModelIr: irJson,
           botSide: 'O',
           mode: 'ai',
         }),
@@ -124,6 +149,7 @@ export const useGameStore = create<GameStore>()(
           timeO: timeSecs ?? 300,
           initialTime: timeSecs ?? 300,
           aiAgentId: null,
+          customModelIr: null,
           botSide: null,
           mode: 'online',
         }),
@@ -141,6 +167,7 @@ export const useGameStore = create<GameStore>()(
           timeO: timeSecs ?? 300,
           initialTime: timeSecs ?? 300,
           aiAgentId: null,
+          customModelIr: null,
           botSide: 'O',
           mode: 'custom_agent',
         }),

@@ -1,0 +1,94 @@
+import { useEffect, useRef } from 'react';
+import type { FC } from 'react';
+import { UltimateBoard } from '@/components/game';
+import { Icon } from '@/components/ui';
+import { REPLAY_SPEEDS, useMatchReplay } from '@/hooks/useMatchReplay';
+
+export interface ReplayPlayerProps {
+  matchId: string;
+  modelXName: string;
+  modelOName: string;
+  blueColor: string;
+  redColor: string;
+}
+
+const SB_LABELS = 'ABCDEFGHI';
+const noop = (): void => undefined;
+
+/** Loads one recorded match and steps through it: first/prev/play/next/last, scrubber, speed. */
+export const ReplayPlayer: FC<ReplayPlayerProps> = ({ matchId, modelXName, modelOName, blueColor, redColor }) => {
+  const r = useMatchReplay(matchId);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const ready = r.frame !== null;
+
+  // The dashboard above pushes the board and its controls below the fold on a
+  // 1280x720 window. Scroll once the replay has content: while it is loading
+  // the page is too short to scroll anywhere.
+  useEffect(() => {
+    if (ready) rootRef.current?.scrollIntoView?.({ block: 'start' });
+  }, [matchId, ready]);
+
+  if (r.load.kind === 'loading') return <div className="card tournament-empty t-cap">Loading replay...</div>;
+  if (r.load.kind === 'error' || r.frame === null) {
+    return (
+      <div className="tournament-alert err" role="alert" data-testid="replay-error">
+        <Icon name="x" size={14} /> {r.load.kind === 'error' ? r.load.message : 'This replay has no data.'}
+      </div>
+    );
+  }
+
+  const { frame } = r;
+  const mover = frame.move === null ? null : frame.move.player === 'X' ? modelXName : modelOName;
+  const where = frame.move === null ? '' : `${SB_LABELS[frame.move.sb]}${frame.move.cell + 1}`;
+
+  return (
+    <div ref={rootRef} className="replay-player" data-testid="replay-player">
+      <div className="replay-board">
+        <UltimateBoard
+          game={frame.board}
+          blueColor={blueColor}
+          redColor={redColor}
+          canInteract={false}
+          onMove={noop}
+          showCoordinates={false}
+          highlightLastMove
+        />
+      </div>
+      <div className="t-mono" data-testid="replay-status">
+        {frame.move === null ? 'Start position' : `Move ${frame.moveNumber} / ${r.lastIndex} - ${mover} played ${where}`}
+      </div>
+      <div className="row replay-controls">
+        <button className="btn icon" title="First move" aria-label="First move" onClick={r.first} disabled={r.index === 0}>
+          <Icon name="skip-b" size={14} />
+        </button>
+        <button className="btn icon" title="Previous move" aria-label="Previous move" onClick={r.prev} disabled={r.index === 0}>
+          <Icon name="chev-r" size={14} style={{ transform: 'rotate(180deg)' }} />
+        </button>
+        <button className="btn icon primary" title={r.playing ? 'Pause' : 'Play'} aria-label={r.playing ? 'Pause' : 'Play'} onClick={r.togglePlay} disabled={r.lastIndex === 0}>
+          <Icon name={r.playing ? 'pause' : 'play'} size={14} />
+        </button>
+        <button className="btn icon" title="Next move" aria-label="Next move" onClick={r.next} disabled={r.index >= r.lastIndex}>
+          <Icon name="chev-r" size={14} />
+        </button>
+        <button className="btn icon" title="Last move" aria-label="Last move" onClick={r.last} disabled={r.index >= r.lastIndex}>
+          <Icon name="skip-f" size={14} />
+        </button>
+        <div className="spacer" />
+        {REPLAY_SPEEDS.map((s) => (
+          <button key={s.label} className={`btn sm${r.speedMs === s.ms ? ' active' : ''}`} onClick={() => r.setSpeed(s.ms)}>
+            {s.label}
+          </button>
+        ))}
+      </div>
+      <input
+        type="range"
+        min={0}
+        max={r.lastIndex}
+        value={r.index}
+        aria-label="Move scrubber"
+        onChange={(e) => r.goTo(Number(e.target.value))}
+        style={{ width: '100%', accentColor: blueColor }}
+      />
+    </div>
+  );
+};

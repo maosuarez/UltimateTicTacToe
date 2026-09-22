@@ -2,8 +2,15 @@ import type { AgentMeta, AgentMove } from '@/types/agent';
 import type { GameState } from '@ultimate-tricki/types';
 import { getLocalTransport } from '@/services/transport/localTransport';
 
+/** Narrows a raw IPC response to a move, so no response needs an unchecked cast. */
+function isAgentMove(value: unknown): value is AgentMove {
+  if (typeof value !== 'object' || value === null) return false;
+  const { sb, cell } = value as Record<'sb' | 'cell', unknown>;
+  return typeof sb === 'number' && typeof cell === 'number';
+}
+
 /**
- * Wraps the four IPC / environment commands that form the agent contract.
+ * Wraps the IPC / environment commands that form the agent contract.
  * Components and stores must never call `invoke` directly — go through here.
  */
 export const agentService = {
@@ -18,6 +25,34 @@ export const agentService = {
    */
   startSession(agentId: string): Promise<string> {
     return getLocalTransport().invoke<string>('start_agent_session', { agentId });
+  },
+
+  /**
+   * Opens a session for a custom model given as serialized IR (unsigned is fine),
+   * without registering or saving it. Rejects if Rust rejects the IR. The session
+   * is driven by `requestMove` and closed with `stopSession`, like any other.
+   */
+  async startCustomModelSession(irJson: string): Promise<string> {
+    const sessionId = await getLocalTransport().invoke<unknown>('start_custom_model_session', { irJson });
+    // The browser fallback transport answers unknown commands with `undefined`.
+    if (typeof sessionId !== 'string') throw new Error('Custom AI models require the desktop application.');
+    return sessionId;
+  },
+
+  /**
+   * Evaluates a custom model's IR once against `gameState` and resolves with
+   * the move it picks. Stateless — no session is opened, so there is nothing
+   * to stop afterwards. Used by the AI Laboratory's "Test Brain" mini-match,
+   * which steps a board forward one turn at a time.
+   *
+   * Rejects if Rust rejects the IR (malformed, invalid, or a v2 node kind in a
+   * v1 model). Unsigned IR is fine.
+   */
+  async executeAstTurn(irJson: string, gameState: GameState, deadlineMs = 2_000): Promise<AgentMove> {
+    const move = await getLocalTransport().invoke<unknown>('execute_ast_turn', { irJson, gameState, deadlineMs });
+    // The browser fallback transport answers unknown commands with `undefined`.
+    if (!isAgentMove(move)) throw new Error('Testing a custom AI requires the desktop application.');
+    return move;
   },
 
   /**
