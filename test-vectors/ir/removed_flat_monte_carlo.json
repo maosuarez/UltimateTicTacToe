@@ -1,0 +1,22 @@
+{
+  "description": "The black-box flat_monte_carlo kind was removed from every IR version.",
+  "ir": {
+    "version": 1,
+    "name": "Single",
+    "signed_by": null,
+    "root": "mc",
+    "nodes": [
+      {
+        "id": "mc",
+        "type": "flat_monte_carlo",
+        "playouts": 50
+      }
+    ],
+    "edges": []
+  },
+  "expect": {
+    "valid": false,
+    "code": "unknown_node",
+    "node": "mc"
+  }
+}

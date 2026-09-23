@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { IrPortType } from '@ultimate-tricki/types';
 import { PORT_INFO } from '@/config/aiBlocks';
 import { Icon } from '@/components/ui';
-import { BuilderGuideDiagram } from './BuilderGuideDiagram';
+import { BuilderGuideDiagram, BuilderSearchDiagram } from './BuilderGuideDiagram';
 
 export interface BuilderGuideModalProps {
   open: boolean;
@@ -14,10 +14,10 @@ export interface BuilderGuideModalProps {
   onLoadDemo: () => void;
 }
 
-const ROLES: readonly IrPortType[] = ['selector', 'scorer', 'condition'];
+const ROLES: readonly IrPortType[] = ['selector', 'scorer', 'condition', 'move_check', 'evaluator'];
 const RULES = ['shapes', 'arity', 'targets'] as const;
 const RULE_DEFAULTS: Record<(typeof RULES)[number], string> = {
-  shapes: 'Shapes must match: circle into circle, diamond into diamond, triangle into triangle.',
+  shapes: 'Shapes and colors must match: every output plugs only into an input of the same kind.',
   arity: 'Each input says how many blocks it takes: Required (1), Optional (0-1) or Multi (several).',
   targets: 'The Output footer of every block lists where it can be plugged in.',
 };
@@ -64,7 +64,7 @@ export const BuilderGuideModal: FC<BuilderGuideModalProps> = ({ open, onClose, h
         <p className="t-body guide-text">
           {t('builder.guide.intro', {
             defaultValue:
-              'A model is a chain of blocks read from left to right: Questions and Scorers feed Deciders, and the final Decider plugs into Model Output, which plays your move.',
+              'A model is a chain of blocks read from left to right: Questions, Move Checks and Scorers feed Deciders, and the final Decider plugs into Model Output, which plays your move. Nothing is hidden: every idea your model has comes from a block you wired.',
           })}
         </p>
 
@@ -92,7 +92,16 @@ export const BuilderGuideModal: FC<BuilderGuideModalProps> = ({ open, onClose, h
         <p className="t-cap guide-text">
           {t('builder.guide.exampleDesc', {
             defaultValue:
-              'Win or Block takes an immediate win or blocks the opponent. Otherwise it follows its Backup plan: Best Score, which rates every move with the Scorers plugged into it.',
+              'The Sieve keeps a move that wins the game (Rule 1), then only moves that do not hand the opponent a win (Rule 2). Its Tie-break Scorers pick among the moves left.',
+          })}
+        </p>
+
+        <div className="t-tag">{t('builder.guide.searchTitle', { defaultValue: 'Looking ahead' })}</div>
+        <BuilderSearchDiagram />
+        <p className="t-cap guide-text">
+          {t('builder.guide.searchDesc', {
+            defaultValue:
+              'After My Move scores each move with an Evaluator. Put Their Best Reply and My Best Reply in between, alternating, and each block looks one more move ahead. Four reply blocks search like the built-in Hard opponent.',
           })}
         </p>
 

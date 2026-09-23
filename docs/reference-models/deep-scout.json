@@ -1,0 +1,142 @@
+{
+  "version": 3,
+  "name": "Deep Scout",
+  "signed_by": null,
+  "root": "best_scored_1",
+  "nodes": [
+    {
+      "id": "after_my_move_1",
+      "type": "after_my_move"
+    },
+    {
+      "id": "best_scored_1",
+      "type": "best_scored"
+    },
+    {
+      "id": "eval_boards_won_1",
+      "type": "eval_boards_won",
+      "points": 100
+    },
+    {
+      "id": "eval_centers_1",
+      "type": "eval_centers",
+      "points": 5
+    },
+    {
+      "id": "eval_game_over_1",
+      "type": "eval_game_over",
+      "points": 10000
+    },
+    {
+      "id": "eval_meta_lines_1",
+      "type": "eval_meta_lines",
+      "points": 60
+    },
+    {
+      "id": "eval_sum_1",
+      "type": "eval_sum"
+    },
+    {
+      "id": "eval_two_in_row_1",
+      "type": "eval_two_in_row",
+      "points": 10
+    },
+    {
+      "id": "reply_1",
+      "type": "their_best_reply",
+      "consider": 6
+    },
+    {
+      "id": "reply_2",
+      "type": "my_best_reply",
+      "consider": 6
+    },
+    {
+      "id": "reply_3",
+      "type": "their_best_reply",
+      "consider": 6
+    },
+    {
+      "id": "reply_4",
+      "type": "my_best_reply",
+      "consider": 6
+    },
+    {
+      "id": "reply_5",
+      "type": "their_best_reply",
+      "consider": 6
+    },
+    {
+      "id": "reply_6",
+      "type": "my_best_reply",
+      "consider": 6
+    }
+  ],
+  "edges": [
+    {
+      "from": "after_my_move_1",
+      "to": "best_scored_1",
+      "to_port": "scorers"
+    },
+    {
+      "from": "eval_boards_won_1",
+      "to": "eval_sum_1",
+      "to_port": "evaluators"
+    },
+    {
+      "from": "eval_centers_1",
+      "to": "eval_sum_1",
+      "to_port": "evaluators"
+    },
+    {
+      "from": "eval_game_over_1",
+      "to": "eval_sum_1",
+      "to_port": "evaluators"
+    },
+    {
+      "from": "eval_meta_lines_1",
+      "to": "eval_sum_1",
+      "to_port": "evaluators"
+    },
+    {
+      "from": "eval_sum_1",
+      "to": "reply_6",
+      "to_port": "evaluator"
+    },
+    {
+      "from": "eval_two_in_row_1",
+      "to": "eval_sum_1",
+      "to_port": "evaluators"
+    },
+    {
+      "from": "reply_1",
+      "to": "after_my_move_1",
+      "to_port": "evaluator"
+    },
+    {
+      "from": "reply_2",
+      "to": "reply_1",
+      "to_port": "evaluator"
+    },
+    {
+      "from": "reply_3",
+      "to": "reply_2",
+      "to_port": "evaluator"
+    },
+    {
+      "from": "reply_4",
+      "to": "reply_3",
+      "to_port": "evaluator"
+    },
+    {
+      "from": "reply_5",
+      "to": "reply_4",
+      "to_port": "evaluator"
+    },
+    {
+      "from": "reply_6",
+      "to": "reply_5",
+      "to_port": "evaluator"
+    }
+  ]
+}

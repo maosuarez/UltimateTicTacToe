@@ -40,40 +40,76 @@
   },
   {
     "signed_by": null,
-    "version": 2,
+    "version": 3,
     "name": "Muro",
-    "root": "win_or_block_1",
+    "root": "priority_list_1",
     "nodes": [
       {
-        "id": "win_or_block_1",
-        "type": "win_or_block"
+        "id": "priority_list_1",
+        "type": "priority_list"
       },
       {
-        "id": "play_center_1",
-        "type": "play_center"
+        "id": "move_wins_game_1",
+        "type": "move_wins_game"
+      },
+      {
+        "id": "move_not_1",
+        "type": "move_not"
+      },
+      {
+        "id": "move_sends_to_game_threat_1",
+        "type": "move_sends_to_game_threat"
+      },
+      {
+        "id": "prefer_center_1",
+        "type": "prefer_center",
+        "weight": 5
       }
     ],
     "edges": [
       {
-        "from": "play_center_1",
-        "to": "win_or_block_1",
-        "to_port": "fallback"
+        "from": "move_wins_game_1",
+        "to": "priority_list_1",
+        "to_port": "rule_1"
+      },
+      {
+        "from": "move_not_1",
+        "to": "priority_list_1",
+        "to_port": "rule_2"
+      },
+      {
+        "from": "move_sends_to_game_threat_1",
+        "to": "move_not_1",
+        "to_port": "check"
+      },
+      {
+        "from": "prefer_center_1",
+        "to": "priority_list_1",
+        "to_port": "tiebreak"
       }
     ]
   },
   {
     "signed_by": null,
-    "version": 1,
+    "version": 3,
     "name": "Heurística Inteligente",
-    "root": "win_or_block_1",
+    "root": "priority_list_1",
     "nodes": [
       {
-        "id": "win_or_block_1",
-        "type": "win_or_block"
+        "id": "priority_list_1",
+        "type": "priority_list"
       },
       {
-        "id": "best_scored_1",
-        "type": "best_scored"
+        "id": "move_wins_game_1",
+        "type": "move_wins_game"
+      },
+      {
+        "id": "move_not_1",
+        "type": "move_not"
+      },
+      {
+        "id": "move_sends_to_game_threat_1",
+        "type": "move_sends_to_game_threat"
       },
       {
         "id": "prefer_center_1",
@@ -93,58 +129,156 @@
     ],
     "edges": [
       {
-        "from": "best_scored_1",
-        "to": "win_or_block_1",
-        "to_port": "fallback"
+        "from": "move_wins_game_1",
+        "to": "priority_list_1",
+        "to_port": "rule_1"
+      },
+      {
+        "from": "move_not_1",
+        "to": "priority_list_1",
+        "to_port": "rule_2"
+      },
+      {
+        "from": "move_sends_to_game_threat_1",
+        "to": "move_not_1",
+        "to_port": "check"
       },
       {
         "from": "prefer_center_1",
-        "to": "best_scored_1",
-        "to_port": "scorers"
+        "to": "priority_list_1",
+        "to_port": "tiebreak"
       },
       {
         "from": "prefer_corner_1",
-        "to": "best_scored_1",
-        "to_port": "scorers"
+        "to": "priority_list_1",
+        "to_port": "tiebreak"
       },
       {
         "from": "random_noise_1",
-        "to": "best_scored_1",
-        "to_port": "scorers"
+        "to": "priority_list_1",
+        "to_port": "tiebreak"
       }
     ]
   },
   {
     "signed_by": null,
-    "version": 1,
-    "name": "Estratega Minimax",
-    "root": "minimax_1",
+    "version": 3,
+    "name": "Estratega",
+    "root": "best_scored_1",
     "nodes": [
       {
-        "id": "minimax_1",
-        "type": "minimax",
-        "depth": 2
+        "id": "best_scored_1",
+        "type": "best_scored"
+      },
+      {
+        "id": "after_my_move_1",
+        "type": "after_my_move"
+      },
+      {
+        "id": "their_best_reply_1",
+        "type": "their_best_reply",
+        "consider": 0
+      },
+      {
+        "id": "eval_sum_1",
+        "type": "eval_sum"
+      },
+      {
+        "id": "eval_game_over_1",
+        "type": "eval_game_over",
+        "points": 10000
+      },
+      {
+        "id": "eval_boards_won_1",
+        "type": "eval_boards_won",
+        "points": 100
+      },
+      {
+        "id": "eval_two_in_row_1",
+        "type": "eval_two_in_row",
+        "points": 10
+      },
+      {
+        "id": "eval_centers_1",
+        "type": "eval_centers",
+        "points": 5
       }
     ],
-    "edges": []
+    "edges": [
+      {
+        "from": "after_my_move_1",
+        "to": "best_scored_1",
+        "to_port": "scorers"
+      },
+      {
+        "from": "their_best_reply_1",
+        "to": "after_my_move_1",
+        "to_port": "evaluator"
+      },
+      {
+        "from": "eval_sum_1",
+        "to": "their_best_reply_1",
+        "to_port": "evaluator"
+      },
+      {
+        "from": "eval_game_over_1",
+        "to": "eval_sum_1",
+        "to_port": "evaluators"
+      },
+      {
+        "from": "eval_boards_won_1",
+        "to": "eval_sum_1",
+        "to_port": "evaluators"
+      },
+      {
+        "from": "eval_two_in_row_1",
+        "to": "eval_sum_1",
+        "to_port": "evaluators"
+      },
+      {
+        "from": "eval_centers_1",
+        "to": "eval_sum_1",
+        "to_port": "evaluators"
+      }
+    ]
   },
   {
     "signed_by": null,
-    "version": 1,
+    "version": 3,
     "name": "Montecarlo",
-    "root": "flat_monte_carlo_1",
+    "root": "best_scored_1",
     "nodes": [
       {
-        "id": "flat_monte_carlo_1",
-        "type": "flat_monte_carlo",
+        "id": "best_scored_1",
+        "type": "best_scored"
+      },
+      {
+        "id": "after_my_move_1",
+        "type": "after_my_move"
+      },
+      {
+        "id": "eval_rollouts_1",
+        "type": "eval_rollouts",
+        "points": 100,
         "playouts": 30
       }
     ],
-    "edges": []
+    "edges": [
+      {
+        "from": "after_my_move_1",
+        "to": "best_scored_1",
+        "to_port": "scorers"
+      },
+      {
+        "from": "eval_rollouts_1",
+        "to": "after_my_move_1",
+        "to_port": "evaluator"
+      }
+    ]
   },
   {
     "signed_by": null,
-    "version": 2,
+    "version": 3,
     "name": "Defensor Condicional",
     "root": "if_then_else_1",
     "nodes": [
@@ -157,12 +291,20 @@
         "type": "opponent_can_win_now"
       },
       {
-        "id": "win_or_block_1",
-        "type": "win_or_block"
+        "id": "priority_list_1",
+        "type": "priority_list"
       },
       {
-        "id": "random_move_1",
-        "type": "random_move"
+        "id": "move_wins_game_1",
+        "type": "move_wins_game"
+      },
+      {
+        "id": "move_not_1",
+        "type": "move_not"
+      },
+      {
+        "id": "move_sends_to_game_threat_1",
+        "type": "move_sends_to_game_threat"
       },
       {
         "id": "best_scored_1",
@@ -186,7 +328,7 @@
         "to_port": "test"
       },
       {
-        "from": "win_or_block_1",
+        "from": "priority_list_1",
         "to": "if_then_else_1",
         "to_port": "then"
       },
@@ -196,9 +338,19 @@
         "to_port": "otherwise"
       },
       {
-        "from": "random_move_1",
-        "to": "win_or_block_1",
-        "to_port": "fallback"
+        "from": "move_wins_game_1",
+        "to": "priority_list_1",
+        "to_port": "rule_1"
+      },
+      {
+        "from": "move_not_1",
+        "to": "priority_list_1",
+        "to_port": "rule_2"
+      },
+      {
+        "from": "move_sends_to_game_threat_1",
+        "to": "move_not_1",
+        "to_port": "check"
       },
       {
         "from": "prefer_center_1",
@@ -214,7 +366,7 @@
   },
   {
     "signed_by": null,
-    "version": 2,
+    "version": 3,
     "name": "Oportunista",
     "root": "if_then_else_1",
     "nodes": [
@@ -227,12 +379,25 @@
         "type": "can_win_now"
       },
       {
-        "id": "win_or_block_1",
-        "type": "win_or_block"
+        "id": "priority_list_1",
+        "type": "priority_list"
       },
       {
-        "id": "play_corner_1",
-        "type": "play_corner"
+        "id": "move_wins_game_1",
+        "type": "move_wins_game"
+      },
+      {
+        "id": "move_not_1",
+        "type": "move_not"
+      },
+      {
+        "id": "move_sends_to_game_threat_1",
+        "type": "move_sends_to_game_threat"
+      },
+      {
+        "id": "prefer_corner_1",
+        "type": "prefer_corner",
+        "weight": 4
       },
       {
         "id": "if_then_else_2",
@@ -260,7 +425,7 @@
         "to_port": "test"
       },
       {
-        "from": "win_or_block_1",
+        "from": "priority_list_1",
         "to": "if_then_else_1",
         "to_port": "then"
       },
@@ -270,9 +435,24 @@
         "to_port": "otherwise"
       },
       {
-        "from": "play_corner_1",
-        "to": "win_or_block_1",
-        "to_port": "fallback"
+        "from": "move_wins_game_1",
+        "to": "priority_list_1",
+        "to_port": "rule_1"
+      },
+      {
+        "from": "move_not_1",
+        "to": "priority_list_1",
+        "to_port": "rule_2"
+      },
+      {
+        "from": "move_sends_to_game_threat_1",
+        "to": "move_not_1",
+        "to_port": "check"
+      },
+      {
+        "from": "prefer_corner_1",
+        "to": "priority_list_1",
+        "to_port": "tiebreak"
       },
       {
         "from": "cell_is_empty_1",
@@ -293,7 +473,7 @@
   },
   {
     "signed_by": null,
-    "version": 2,
+    "version": 3,
     "name": "Táctico Temprano",
     "root": "if_then_else_1",
     "nodes": [
@@ -335,9 +515,41 @@
         "weight": 2
       },
       {
-        "id": "minimax_1",
-        "type": "minimax",
-        "depth": 2
+        "id": "best_scored_2",
+        "type": "best_scored"
+      },
+      {
+        "id": "after_my_move_1",
+        "type": "after_my_move"
+      },
+      {
+        "id": "their_best_reply_1",
+        "type": "their_best_reply",
+        "consider": 0
+      },
+      {
+        "id": "eval_sum_1",
+        "type": "eval_sum"
+      },
+      {
+        "id": "eval_game_over_1",
+        "type": "eval_game_over",
+        "points": 10000
+      },
+      {
+        "id": "eval_boards_won_1",
+        "type": "eval_boards_won",
+        "points": 100
+      },
+      {
+        "id": "eval_two_in_row_1",
+        "type": "eval_two_in_row",
+        "points": 10
+      },
+      {
+        "id": "eval_centers_1",
+        "type": "eval_centers",
+        "points": 5
       }
     ],
     "edges": [
@@ -352,7 +564,7 @@
         "to_port": "then"
       },
       {
-        "from": "minimax_1",
+        "from": "best_scored_2",
         "to": "if_then_else_1",
         "to_port": "otherwise"
       },
@@ -380,6 +592,41 @@
         "from": "random_noise_1",
         "to": "best_scored_1",
         "to_port": "scorers"
+      },
+      {
+        "from": "after_my_move_1",
+        "to": "best_scored_2",
+        "to_port": "scorers"
+      },
+      {
+        "from": "their_best_reply_1",
+        "to": "after_my_move_1",
+        "to_port": "evaluator"
+      },
+      {
+        "from": "eval_sum_1",
+        "to": "their_best_reply_1",
+        "to_port": "evaluator"
+      },
+      {
+        "from": "eval_game_over_1",
+        "to": "eval_sum_1",
+        "to_port": "evaluators"
+      },
+      {
+        "from": "eval_boards_won_1",
+        "to": "eval_sum_1",
+        "to_port": "evaluators"
+      },
+      {
+        "from": "eval_two_in_row_1",
+        "to": "eval_sum_1",
+        "to_port": "evaluators"
+      },
+      {
+        "from": "eval_centers_1",
+        "to": "eval_sum_1",
+        "to_port": "evaluators"
       }
     ]
   }

@@ -1,0 +1,31 @@
+{
+  "description": "The black-box win_or_block kind was removed from every IR version.",
+  "ir": {
+    "version": 2,
+    "name": "Single",
+    "signed_by": null,
+    "root": "wb",
+    "nodes": [
+      {
+        "id": "wb",
+        "type": "win_or_block"
+      },
+      {
+        "id": "rnd",
+        "type": "random_move"
+      }
+    ],
+    "edges": [
+      {
+        "from": "rnd",
+        "to": "wb",
+        "to_port": "fallback"
+      }
+    ]
+  },
+  "expect": {
+    "valid": false,
+    "code": "unknown_node",
+    "node": "wb"
+  }
+}

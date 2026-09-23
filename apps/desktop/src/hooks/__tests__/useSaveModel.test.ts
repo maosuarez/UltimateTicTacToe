@@ -24,7 +24,7 @@ const session = (userId: string, isAnonymous = false) => ({
   userId, email: isAnonymous ? '' : 'a@b.c', accessToken: 't', refreshToken: 'r', expiresAt: 0, isAnonymous,
 });
 
-/** A valid canvas: win_or_block <- best_scored <- three scorers, wired to Model Output. */
+/** A valid canvas: a Sieve with a rule and three tie-break scorers, wired to Model Output. */
 function loadValidCanvas(name = 'Test AI'): void {
   const g = composedGraph();
   useAiBuilderStore.setState({ nodes: g.nodes, edges: g.edges, modelName: name });
@@ -111,6 +111,18 @@ describe('saveCurrentModel', () => {
     registerModel.mockImplementationOnce(async (irJson: string) => ({ modelHash: await hashIrJson(irJson), registeredAt: 'x' }));
     expect(await retryModelRegistration(status.modelId)).toEqual({ kind: 'registered', modelName: 'Test AI' });
     expect(useLocalModelsStore.getState().models[0].registeredRemotely).toBe(true);
+  });
+
+  it('explains a server refusal of a removed black-box block (UNSUPPORTED_BLOCK)', async () => {
+    loadValidCanvas();
+    useUserStore.setState({ session: session('g1', true), guestName: 'Guest_AB12CD' });
+    registerModel.mockRejectedValueOnce({ code: 'P0001', message: 'UNSUPPORTED_BLOCK', details: null, hint: null });
+
+    const status = await saveCurrentModel();
+
+    expect(status.kind).toBe('local_only');
+    expect(status.kind === 'local_only' && status.reason).toMatch(/removed \(a black box\)/);
+    expect(useLocalModelsStore.getState().models[0].registeredRemotely).toBe(false);
   });
 
   it('reports failed when local storage rejects the write', async () => {

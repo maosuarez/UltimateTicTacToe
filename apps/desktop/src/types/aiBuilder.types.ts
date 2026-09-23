@@ -2,14 +2,14 @@
 // visual AI Builder. The IR itself lives in @ultimate-tricki/types (ir.ts).
 
 import type { Node } from '@xyflow/react';
-import type { IrComparison, IrCounter, IrModel, IrNodeType, IrSignedBy } from '@ultimate-tricki/types';
+import type { IrComparison, IrCounter, IrModel, IrNodeType, IrSignedBy, IrSpot } from '@ultimate-tricki/types';
 
 /** The IR block types plus the "Model Output" terminal node, which exists only on the canvas. */
 export type BuilderNodeKind = IrNodeType | 'model_output';
 
 /** Editable numeric parameters; which ones apply depends on the node kind. */
 export interface NodeParams {
-  depth?: number;
+  /** `eval_rollouts.playouts`. */
   playouts?: number;
   weight?: number;
   /** A flat-board cell index (0-8). `cell_is_empty.cell` / `play_cell.cell`. */
@@ -20,12 +20,18 @@ export interface NodeParams {
   counter?: IrCounter;
   /** `count_check.comparison`. String enum, not a number. */
   comparison?: IrComparison;
+  /** Every Evaluator leaf's `points` (integer). */
+  points?: number;
+  /** Top-K of a reply block (integer, 0 = all replies). */
+  consider?: number;
+  /** `move_board_is.spot` / `move_sends_to.spot`. String enum, not a number. */
+  spot?: IrSpot;
 }
 
 /** Param keys whose value is a clampable number. */
-export type NumericParamKey = 'depth' | 'playouts' | 'weight' | 'cell' | 'value';
+export type NumericParamKey = 'playouts' | 'weight' | 'cell' | 'value' | 'points' | 'consider';
 /** Param keys whose value is a string enum validated against a fixed option list. */
-export type EnumParamKey = 'counter' | 'comparison';
+export type EnumParamKey = 'counter' | 'comparison' | 'spot';
 
 export type ParamKey = NumericParamKey | EnumParamKey;
 
@@ -81,7 +87,11 @@ export type BuilderIssueCode =
   | 'invalid_root'
   | 'cycle'
   | 'unreachable_node'
-  | 'unsupported_node_kind';
+  | 'unsupported_node_kind'
+  /** A reply (search) block is reached with the wrong side to move. */
+  | 'reply_alternation'
+  /** Warning: a Sieve with no rules and no tie-break plays at random. */
+  | 'empty_sieve';
 
 export interface BuilderIssue {
   code: BuilderIssueCode;

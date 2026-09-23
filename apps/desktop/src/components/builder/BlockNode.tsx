@@ -2,7 +2,7 @@ import type { FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Handle, Position } from '@xyflow/react';
 import type { NodeProps } from '@xyflow/react';
-import type { IrComparison, IrCounter } from '@ultimate-tricki/types';
+import type { IrComparison, IrCounter, IrSpot } from '@ultimate-tricki/types';
 import type { BlockFlowNode, NodeParams, ParamKey } from '@/types/aiBuilder.types';
 import { BLOCK_INFO } from '@/config/aiBlocks';
 import { Icon } from '@/components/ui';
@@ -19,15 +19,17 @@ import { ParamEditor, type ParamValue } from './ParamEditor';
 function paramPatch(key: ParamKey, value: ParamValue): NodeParams {
   if (typeof value === 'number') {
     switch (key) {
-      case 'depth': return { depth: value };
       case 'playouts': return { playouts: value };
+      case 'points': return { points: value };
+      case 'consider': return { consider: value };
       case 'weight': return { weight: value };
       case 'cell': return { cell: value };
       case 'value': return { value };
       default: return {};
     }
   }
-  return key === 'counter' ? { counter: value as IrCounter } : { comparison: value as IrComparison };
+  if (key === 'counter') return { counter: value as IrCounter };
+  return key === 'spot' ? { spot: value as IrSpot } : { comparison: value as IrComparison };
 }
 
 /**

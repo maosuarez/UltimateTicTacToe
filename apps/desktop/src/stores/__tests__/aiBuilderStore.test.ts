@@ -18,11 +18,11 @@ describe('aiBuilderStore', () => {
   });
 
   it('adds blocks with unique ids and default params', () => {
-    const a = store().addNode('minimax', { x: 1, y: 2 });
-    const b = store().addNode('minimax', { x: 3, y: 4 });
+    const a = store().addNode('eval_boards_won', { x: 1, y: 2 });
+    const b = store().addNode('eval_boards_won', { x: 3, y: 4 });
     expect(a).not.toBeNull();
     expect(a).not.toBe(b);
-    expect(store().nodes.find((n) => n.id === a)).toMatchObject({ kind: 'minimax', position: { x: 1, y: 2 }, params: { depth: 3 } });
+    expect(store().nodes.find((n) => n.id === a)).toMatchObject({ kind: 'eval_boards_won', position: { x: 1, y: 2 }, params: { points: 100 } });
   });
 
   it('refuses to add blocks beyond the IR node limit', () => {
@@ -32,13 +32,17 @@ describe('aiBuilderStore', () => {
   });
 
   it('clamps parameter updates to the IR limits', () => {
-    const id = store().addNode('minimax', { x: 0, y: 0 }) ?? '';
-    store().updateNodeParams(id, { depth: 99 });
-    expect(store().nodes.find((n) => n.id === id)?.params.depth).toBe(IR_LIMITS.depth.max);
-    store().updateNodeParams(id, { depth: -4 });
-    expect(store().nodes.find((n) => n.id === id)?.params.depth).toBe(IR_LIMITS.depth.min);
-    store().updateNodeParams(id, { depth: 2.6 });
-    expect(store().nodes.find((n) => n.id === id)?.params.depth).toBe(3);
+    const id = store().addNode('their_best_reply', { x: 0, y: 0 }) ?? '';
+    store().updateNodeParams(id, { consider: 99 });
+    expect(store().nodes.find((n) => n.id === id)?.params.consider).toBe(IR_LIMITS.consider.max);
+    store().updateNodeParams(id, { consider: -4 });
+    expect(store().nodes.find((n) => n.id === id)?.params.consider).toBe(IR_LIMITS.consider.min);
+    store().updateNodeParams(id, { consider: 2.6 });
+    expect(store().nodes.find((n) => n.id === id)?.params.consider).toBe(3);
+
+    const spot = store().addNode('move_sends_to', { x: 0, y: 0 }) ?? '';
+    store().updateNodeParams(spot, { spot: 'edge' });
+    expect(store().nodes.find((n) => n.id === spot)?.params.spot).toBe('edge');
   });
 
   it('adds a v2 block with its defaults applied', () => {
@@ -109,24 +113,24 @@ describe('aiBuilderStore', () => {
 
   it('loads an IR model onto the canvas and compiles back to the same IR', () => {
     store().loadFromIr({
-      version: 1,
+      version: 3,
       name: 'Loaded',
       signed_by: null,
       root: 'root',
       nodes: [
-        { id: 'root', type: 'win_or_block' },
-        { id: 'pick', type: 'best_scored' },
         { id: 'c', type: 'prefer_center', weight: 4 },
+        { id: 'root', type: 'priority_list' },
+        { id: 'w', type: 'move_wins_game' },
       ],
       edges: [
-        { from: 'c', to: 'pick', to_port: 'scorers' },
-        { from: 'pick', to: 'root', to_port: 'fallback' },
+        { from: 'c', to: 'root', to_port: 'tiebreak' },
+        { from: 'w', to: 'root', to_port: 'rule_1' },
       ],
     });
     expect(store().modelName).toBe('Loaded');
     expect(store().nodes).toHaveLength(4);
     const result = compileCurrent();
     expect(result.ok && result.ir.root).toBe('root');
-    expect(result.ok && result.ir.nodes.map((n) => n.id)).toEqual(['c', 'pick', 'root']);
+    expect(result.ok && result.ir.nodes.map((n) => n.id)).toEqual(['c', 'root', 'w']);
   });
 });

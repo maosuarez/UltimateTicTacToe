@@ -4,7 +4,7 @@
 // sorted by id, edges by (from, to, to_port), and object keys are emitted in a
 // fixed order, so the same graph always yields byte-identical JSON.
 
-import { IR_LIMITS, irNodeMinVersion } from '@ultimate-tricki/types';
+import { IR_LIMITS, REMOVED_IR_NODE_KINDS, irNodeMinVersion, isIrNodeType } from '@ultimate-tricki/types';
 import type { IrEdge, IrModel, IrNode } from '@ultimate-tricki/types';
 import type {
   BuilderEdge,
@@ -18,6 +18,7 @@ import type {
 import { BLOCK_INFO, INPUT_PORT_LABELS, OUTPUT_NODE_INFO, PORT_INFO, blockLabel } from '@/config/aiBlocks';
 import type { ParamSpec } from '@/config/aiBlocks';
 import { MODEL_NAME_MAX, getInputPorts, getOutputType } from './aiBuilderGraph';
+import { findReplyAlternationIssue } from './aiBuilderSearch';
 
 const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
@@ -28,10 +29,9 @@ function inRange(value: number | undefined, min: number, max: number, integer: b
 /** Builds the IR node for a canvas node, or null when a parameter is missing or out of range. */
 export function buildIrNode(node: BuilderNode): IrNode | null {
   const { id, kind, params } = node;
-  const { depth, playouts, weight, cell, sensorValue } = IR_LIMITS;
+  const { playouts, weight, cell, sensorValue, points, consider } = IR_LIMITS;
   switch (kind) {
     case 'random_move':
-    case 'win_or_block':
     case 'best_scored':
     case 'can_win_now':
     case 'opponent_can_win_now':
@@ -41,17 +41,52 @@ export function buildIrNode(node: BuilderNode): IrNode | null {
     case 'if_then_else':
     case 'play_center':
     case 'play_corner':
+    case 'i_have_free_move':
+    case 'can_win_board_now':
+    case 'priority_list':
+    case 'eval_sum':
+    case 'after_my_move':
+    case 'move_wins_game':
+    case 'move_wins_board':
+    case 'move_blocks_board':
+    case 'move_gives_free_move':
+    case 'move_sends_to_board_threat':
+    case 'move_sends_to_game_threat':
+    case 'move_all_of':
+    case 'move_any_of':
+    case 'move_not':
       return { id, type: kind };
-    case 'minimax':
-      return inRange(params.depth, depth.min, depth.max, true) ? { id, type: kind, depth: params.depth } : null;
-    case 'flat_monte_carlo':
-      return inRange(params.playouts, playouts.min, playouts.max, true)
-        ? { id, type: kind, playouts: params.playouts }
-        : null;
     case 'prefer_center':
     case 'prefer_corner':
     case 'random_noise':
+    case 'score_if':
+    case 'squeeze':
+    case 'board_value':
       return inRange(params.weight, weight.min, weight.max, false) ? { id, type: kind, weight: params.weight } : null;
+    case 'eval_game_over':
+    case 'eval_boards_won':
+    case 'eval_two_in_row':
+    case 'eval_centers':
+    case 'eval_meta_lines':
+    case 'eval_key_boards':
+    case 'eval_tempo':
+      return inRange(params.points, points.min, points.max, true) ? { id, type: kind, points: params.points } : null;
+    case 'eval_rollouts':
+      return inRange(params.points, points.min, points.max, true) &&
+        inRange(params.playouts, playouts.min, playouts.max, true)
+        ? { id, type: kind, points: params.points, playouts: params.playouts }
+        : null;
+    case 'their_best_reply':
+    case 'my_best_reply':
+      return inRange(params.consider, consider.min, consider.max, true)
+        ? { id, type: kind, consider: params.consider }
+        : null;
+    case 'move_board_is':
+    case 'move_sends_to': {
+      const spotSpec = BLOCK_INFO[kind].params.find((p): p is Extract<ParamSpec, { key: 'spot' }> => p.key === 'spot');
+      const spot = params.spot;
+      return spot !== undefined && spotSpec?.options.some((o) => o.value === spot) ? { id, type: kind, spot } : null;
+    }
     case 'cell_is_empty':
     case 'play_cell':
       return inRange(params.cell, cell.min, cell.max, true) ? { id, type: kind, cell: params.cell } : null;
@@ -80,6 +115,8 @@ function firstInvalidParam(node: BuilderNode): ParamSpec | null {
       if (!inRange(node.params[spec.key], spec.min, spec.max, spec.step === 1)) return spec;
     } else if (spec.key === 'counter') {
       if (node.params.counter === undefined || !spec.options.some((o) => o.value === node.params.counter)) return spec;
+    } else if (spec.key === 'spot') {
+      if (node.params.spot === undefined || !spec.options.some((o) => o.value === node.params.spot)) return spec;
     } else if (node.params.comparison === undefined || !spec.options.some((o) => o.value === node.params.comparison)) {
       return spec;
     }
@@ -95,6 +132,28 @@ function paramOutOfRangeMessage(node: BuilderNode): string {
   const bad = firstInvalidParam(node);
   if (paramCount > 1 && bad) return `${label}: the "${bad.label}" setting is out of range.`;
   return `${label}: the setting is out of range.`;
+}
+
+/** Message for a node kind outside the catalog; removed black-box kinds get their own wording. */
+export function unknownKindMessage(type: string): string {
+  return REMOVED_IR_NODE_KINDS.some((k) => k === type)
+    ? `This block was removed (black box): "${type}". Rebuild it from glass-box blocks.`
+    : `Unknown block type "${type}".`;
+}
+
+/**
+ * `unknown_node` issues for raw IR nodes whose `type` is not in the current
+ * catalog (e.g. a removed black-box kind), naming each node. Empty when every
+ * node kind is known. Used before an IR is loaded onto the canvas.
+ */
+export function unknownKindIssues(nodes: readonly unknown[]): BuilderIssue[] {
+  return nodes.flatMap((node): BuilderIssue[] => {
+    const n = typeof node === 'object' && node !== null ? (node as Record<string, unknown>) : {};
+    if (isIrNodeType(n.type)) return [];
+    const nodeId = typeof n.id === 'string' ? n.id : undefined;
+    const message = unknownKindMessage(typeof n.type === 'string' ? n.type : String(n.type));
+    return [{ code: 'unknown_node', severity: 'error', message, ...(nodeId === undefined ? {} : { nodeId }) }];
+  });
 }
 
 /** Ids of every node that (transitively) feeds `root`. */
@@ -200,6 +259,7 @@ export function compileGraphToIr(graph: BuilderGraph, meta: CompileMeta): Compil
       const min = port.optional ? 0 : 1;
       const max = port.multi ? IR_LIMITS.maxMultiInputs : 1;
       if (count >= min && count <= max) continue;
+      // Optional multi ports (a Sieve's tie-break) can only fail by having too many.
       const wanted = PORT_INFO[port.type].label;
       if (node.kind === 'model_output') {
         fail('invalid_root', `Plug the Decider that should play your moves into ${OUTPUT_NODE_INFO.label}.`, node.id);
@@ -214,7 +274,22 @@ export function compileGraphToIr(graph: BuilderGraph, meta: CompileMeta): Compil
   const feedsOutput = (e: BuilderEdge): boolean => byId.get(e.target)?.kind === 'model_output';
   const rootEdge = validEdges.find(feedsOutput);
   const blockEdges = validEdges.filter((e) => !feedsOutput(e));
-  if (hasCycle(blocks.map((n) => n.id), blockEdges)) fail('cycle', 'Blocks are connected in a loop. A block cannot depend on itself.');
+  if (hasCycle(blocks.map((n) => n.id), blockEdges)) {
+    fail('cycle', 'Blocks are connected in a loop. A block cannot depend on itself.');
+  } else {
+    const alternation = findReplyAlternationIssue(blocks, blockEdges);
+    if (alternation !== null) {
+      const node = byId.get(alternation.nodeId);
+      const label = node ? blockLabel(node.kind) : alternation.nodeId;
+      fail(
+        'reply_alternation',
+        alternation.needsMyReply
+          ? `${label}: after the opponent's reply it is your turn, so use ${blockLabel('my_best_reply')} here.`
+          : `${label}: after your move it is the opponent's turn, so use ${blockLabel('their_best_reply')} here.`,
+        alternation.nodeId,
+      );
+    }
+  }
 
   if (errors.length > 0 || rootEdge === undefined) return { ok: false, errors };
 
@@ -227,6 +302,16 @@ export function compileGraphToIr(graph: BuilderGraph, meta: CompileMeta): Compil
       message: `${blockLabel(n.kind)} is not connected to ${OUTPUT_NODE_INFO.label}, so it will be ignored.`,
       nodeId: n.id,
     }));
+  for (const n of blocks) {
+    if (n.kind === 'priority_list' && used.has(n.id) && !blockEdges.some((e) => e.target === n.id)) {
+      warnings.push({
+        code: 'empty_sieve',
+        severity: 'warning',
+        message: `${blockLabel(n.kind)} has no Rules and no Tie-break, so it plays a random move.`,
+        nodeId: n.id,
+      });
+    }
+  }
 
   const nodes = [...used].sort(compare).flatMap((id) => irNodes.get(id) ?? []);
   const edges: IrEdge[] = blockEdges
@@ -234,10 +319,10 @@ export function compileGraphToIr(graph: BuilderGraph, meta: CompileMeta): Compil
     .map((e) => ({ from: e.source, to: e.target, to_port: e.targetHandle }))
     .sort((a, b) => compare(a.from, b.from) || compare(a.to, b.to) || compare(a.to_port, b.to_port));
 
-  // Emit the lowest version that fits the graph: 1 when every emitted node kind is a v1
-  // kind, 2 as soon as any v2 kind is used. This keeps pre-existing v1 models' canonical
-  // JSON — and therefore their registered SHA-256 hash — byte-identical.
-  let version: 1 | 2 = 1;
+  // Emit the lowest version that fits the graph (the highest irNodeMinVersion of the emitted
+  // nodes). This keeps pre-existing v1/v2 models' canonical JSON — and therefore their
+  // registered SHA-256 hash — byte-identical.
+  let version: 1 | 2 | 3 = 1;
   for (const n of nodes) {
     const minVersion = irNodeMinVersion(n.type);
     if (minVersion > version) version = minVersion;

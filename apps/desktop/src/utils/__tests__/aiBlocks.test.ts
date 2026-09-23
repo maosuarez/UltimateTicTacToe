@@ -7,14 +7,29 @@ import { clampParam, defaultParams } from '@/utils/aiBuilderGraph';
 const TYPES = Object.keys(IR_NODE_SPECS) as IrNodeType[];
 
 describe('block catalog', () => {
-  it('has exactly the 19 IR node types in the palette, each once, plus the Events terminal', () => {
-    expect(TYPES).toHaveLength(19);
+  it('has exactly the 45 IR node types in the palette, each once, plus the Events terminal', () => {
+    expect(TYPES).toHaveLength(45);
+    for (const removed of ['minimax', 'flat_monte_carlo', 'win_or_block']) expect(TYPES).not.toContain(removed);
     const eventsGroup = PALETTE_GROUPS.find((g) => g.key === 'events');
     expect(eventsGroup?.blocks).toEqual(['model_output']);
 
     const nodeGroups = PALETTE_GROUPS.filter((g) => g.key !== 'events');
     const listed = nodeGroups.flatMap((g) => g.blocks);
     expect([...listed].sort()).toEqual([...TYPES].sort());
+  });
+
+  it('orders the palette groups as the spec lists them', () => {
+    expect(PALETTE_GROUPS.map((g) => g.label)).toEqual([
+      'Events',
+      'Questions',
+      'Logic',
+      'Move Checks',
+      'Actions',
+      'Deciders',
+      'Move Scorers',
+      'Evaluators',
+      'Search',
+    ]);
   });
 
   it('covers every IR node type in exactly one palette group', () => {
@@ -40,12 +55,20 @@ describe('block catalog', () => {
     const numberParam = (type: IrNodeType, key: string) =>
       BLOCK_INFO[type].params.find((p) => p.kind === 'number' && p.key === key);
 
-    expect(numberParam('minimax', 'depth')).toMatchObject({ min: IR_LIMITS.depth.min, max: IR_LIMITS.depth.max });
-    expect(numberParam('flat_monte_carlo', 'playouts')).toMatchObject({
+    expect(numberParam('eval_rollouts', 'playouts')).toMatchObject({
       min: IR_LIMITS.playouts.min,
       max: IR_LIMITS.playouts.max,
     });
-    for (const type of ['prefer_center', 'prefer_corner', 'random_noise'] as const) {
+    for (const type of ['eval_game_over', 'eval_boards_won', 'eval_two_in_row', 'eval_centers', 'eval_meta_lines', 'eval_key_boards', 'eval_tempo', 'eval_rollouts'] as const) {
+      expect(numberParam(type, 'points')).toMatchObject({ min: IR_LIMITS.points.min, max: IR_LIMITS.points.max, step: 1 });
+    }
+    for (const type of ['their_best_reply', 'my_best_reply'] as const) {
+      expect(numberParam(type, 'consider')).toMatchObject({ min: IR_LIMITS.consider.min, max: IR_LIMITS.consider.max, step: 1 });
+    }
+    for (const type of ['move_board_is', 'move_sends_to'] as const) {
+      expect(BLOCK_INFO[type].params).toEqual([expect.objectContaining({ kind: 'enum', key: 'spot' })]);
+    }
+    for (const type of ['prefer_center', 'prefer_corner', 'random_noise', 'score_if', 'squeeze', 'board_value'] as const) {
       expect(numberParam(type, 'weight')).toMatchObject({ min: IR_LIMITS.weight.min, max: IR_LIMITS.weight.max });
     }
     for (const type of ['cell_is_empty', 'play_cell'] as const) {
@@ -60,8 +83,13 @@ describe('block catalog', () => {
 
     const noParamTypes = [
       'random_move',
-      'win_or_block',
       'best_scored',
+      'priority_list',
+      'eval_sum',
+      'after_my_move',
+      'move_wins_game',
+      'move_all_of',
+      'i_have_free_move',
       'can_win_now',
       'opponent_can_win_now',
       'all_of',

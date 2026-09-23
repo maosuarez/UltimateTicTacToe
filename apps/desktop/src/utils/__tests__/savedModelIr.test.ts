@@ -22,6 +22,11 @@ describe('parseSavedIr', () => {
     expect(parseSavedIr(JSON.stringify({ version: 99, name: 'x', root: 'a', nodes: [], edges: [] }))).toBeNull();
     expect(parseSavedIr(JSON.stringify({ version: 1, name: 'x', root: 'a', nodes: {} , edges: [] }))).toBeNull();
   });
+
+  it('rejects a model that uses a removed black-box block', () => {
+    const removed = { version: 1, name: 'x', root: 'a', nodes: [{ id: 'a', type: 'win_or_block' }], edges: [] };
+    expect(parseSavedIr(JSON.stringify(removed))).toBeNull();
+  });
 });
 
 describe('ownSavedModels', () => {

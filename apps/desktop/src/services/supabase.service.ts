@@ -774,7 +774,8 @@ export const supabaseService = {
     // the exact signed IR string: the server hashes those bytes itself, and the
     // caller compares the returned hash with its own to detect any mismatch.
     // Idempotent for the same user and bytes. Rejects with a SupabaseError whose
-    // `message` is one of RegisterModelErrorCode.
+    // `message` is one of RegisterModelErrorCode (`UNSUPPORTED_BLOCK` when the IR
+    // uses a removed black-box block, see 20260925000001_purge_black_box_models.sql).
     async registerModel(irJson: string, name: string): Promise<RegisterModelResult> {
       try {
         const { data, error } = await client.rpc('register_ai_model', { p_ir_json: irJson, p_name: name });

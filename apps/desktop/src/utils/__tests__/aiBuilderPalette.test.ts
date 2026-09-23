@@ -10,12 +10,14 @@ const kindsOf = (groups: ReturnType<typeof filterPaletteGroups>): BuilderNodeKin
 
 describe('acceptingBlocks', () => {
   it('lists every block with an input of that type', () => {
-    expect(acceptingBlocks('scorer')).toEqual(['best_scored']);
+    expect([...acceptingBlocks('scorer')].sort()).toEqual(['best_scored', 'priority_list']);
     expect([...acceptingBlocks('condition')].sort()).toEqual(['all_of', 'any_of', 'if_then_else', 'not_this']);
+    expect([...acceptingBlocks('evaluator')].sort()).toEqual(['after_my_move', 'eval_sum', 'my_best_reply', 'their_best_reply']);
+    expect([...acceptingBlocks('move_check')].sort()).toEqual(['move_all_of', 'move_any_of', 'move_not', 'priority_list', 'score_if']);
   });
 
   it('includes the Model Output terminal for Deciders', () => {
-    expect([...acceptingBlocks('selector')].sort()).toEqual(['if_then_else', 'model_output', 'win_or_block']);
+    expect([...acceptingBlocks('selector')].sort()).toEqual(['if_then_else', 'model_output']);
   });
 });
 
@@ -27,13 +29,13 @@ describe('filterPaletteGroups', () => {
 
   it('filters by output type and hides the event row', () => {
     const kinds = kindsOf(filterPaletteGroups(PALETTE_GROUPS, { query: '', type: 'scorer' }, textOf));
-    expect(kinds).toEqual(['prefer_center', 'prefer_corner', 'random_noise']);
+    expect(kinds).toEqual(['prefer_center', 'prefer_corner', 'random_noise', 'score_if', 'squeeze', 'board_value', 'after_my_move']);
     for (const kind of kinds) if (kind !== 'model_output') expect(IR_NODE_SPECS[kind].output).toBe('scorer');
   });
 
   it('matches the query case- and accent-insensitively and drops empty groups', () => {
     const groups = filterPaletteGroups(PALETTE_GROUPS, { query: 'CORNER', type: 'all' }, textOf);
-    expect(kindsOf(groups).sort()).toEqual(['play_corner', 'prefer_corner']);
+    expect(kindsOf(groups).sort()).toEqual(['eval_key_boards', 'play_corner', 'prefer_corner']);
     expect(groups.every((g) => g.blocks.length > 0)).toBe(true);
     expect(normalizeSearch(' Lógica ')).toBe('logica');
   });

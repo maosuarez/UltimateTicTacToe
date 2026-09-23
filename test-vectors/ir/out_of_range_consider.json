@@ -1,0 +1,90 @@
+{
+  "description": "Reply consider is limited to 0-81.",
+  "ir": {
+    "version": 3,
+    "name": "Chain",
+    "signed_by": null,
+    "root": "root",
+    "nodes": [
+      {
+        "id": "root",
+        "type": "best_scored"
+      },
+      {
+        "id": "after",
+        "type": "after_my_move"
+      },
+      {
+        "id": "sum",
+        "type": "eval_sum"
+      },
+      {
+        "id": "e_over",
+        "type": "eval_game_over",
+        "points": 10000
+      },
+      {
+        "id": "e_won",
+        "type": "eval_boards_won",
+        "points": 100
+      },
+      {
+        "id": "e_two",
+        "type": "eval_two_in_row",
+        "points": 10
+      },
+      {
+        "id": "e_center",
+        "type": "eval_centers",
+        "points": 5
+      },
+      {
+        "id": "r0",
+        "type": "their_best_reply",
+        "consider": 82
+      }
+    ],
+    "edges": [
+      {
+        "from": "after",
+        "to": "root",
+        "to_port": "scorers"
+      },
+      {
+        "from": "e_over",
+        "to": "sum",
+        "to_port": "evaluators"
+      },
+      {
+        "from": "e_won",
+        "to": "sum",
+        "to_port": "evaluators"
+      },
+      {
+        "from": "e_two",
+        "to": "sum",
+        "to_port": "evaluators"
+      },
+      {
+        "from": "e_center",
+        "to": "sum",
+        "to_port": "evaluators"
+      },
+      {
+        "from": "r0",
+        "to": "after",
+        "to_port": "evaluator"
+      },
+      {
+        "from": "sum",
+        "to": "r0",
+        "to_port": "evaluator"
+      }
+    ]
+  },
+  "expect": {
+    "valid": false,
+    "code": "param_out_of_range",
+    "node": "r0"
+  }
+}

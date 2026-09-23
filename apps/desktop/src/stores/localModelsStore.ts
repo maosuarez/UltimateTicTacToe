@@ -10,7 +10,7 @@
 
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
-import type { IrModel } from '@ultimate-tricki/types';
+import type { IrModel, RegisterModelErrorCode } from '@ultimate-tricki/types';
 import type { LocalModel } from '@/types/localModel.types';
 import { supabaseService } from '@/services/supabase.service';
 import { localModelsService } from '@/services/localModels.service';
@@ -20,19 +20,24 @@ export type SaveModelOutcome =
   | { status: 'registered'; model: LocalModel }
   | { status: 'local_only'; model: LocalModel; reason: string };
 
-const REGISTER_ERROR_TEXT: Record<string, string> = {
+const REGISTER_ERROR_TEXT: Record<RegisterModelErrorCode, string> = {
   NOT_AUTHENTICATED: 'You are not signed in.',
   SIGNER_MISMATCH: 'This model was signed by a different account than the one you are using now.',
   MODEL_ALREADY_REGISTERED: 'Another account already registered this exact model.',
   MODEL_TOO_LARGE: 'The model is too large to register.',
   INVALID_MODEL: 'The server rejected the model as invalid.',
+  UNSUPPORTED_BLOCK: 'This model uses a block that was removed (a black box), so it cannot be registered. Rebuild it from glass-box blocks.',
 };
+
+function isRegisterErrorCode(message: string): message is RegisterModelErrorCode {
+  return Object.prototype.hasOwnProperty.call(REGISTER_ERROR_TEXT, message);
+}
 
 function describeRegisterError(err: unknown): string {
   const message = err !== null && typeof err === 'object' && 'message' in err && typeof err.message === 'string'
     ? err.message
     : String(err);
-  return REGISTER_ERROR_TEXT[message] ?? message;
+  return isRegisterErrorCode(message) ? REGISTER_ERROR_TEXT[message] : message;
 }
 
 interface LocalModelsState {
@@ -70,6 +75,9 @@ export const useLocalModelsStore = create<LocalModelsState>()(
           return { status: 'local_only', model, reason: describeRegisterError(err) };
         }
       }
+
+      // Once per app run, before the library is first read: drop models that use a removed black-box block.
+      localModelsService.purgeUnsupported();
 
       return {
         models: localModelsService.list(),

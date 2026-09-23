@@ -17,7 +17,9 @@ export type RegisterModelErrorCode =
   | 'MODEL_TOO_LARGE'
   | 'INVALID_MODEL'
   | 'SIGNER_MISMATCH'
-  | 'MODEL_ALREADY_REGISTERED';
+  | 'MODEL_ALREADY_REGISTERED'
+  /** The IR uses a removed black-box block (minimax, flat_monte_carlo, win_or_block). */
+  | 'UNSUPPORTED_BLOCK';
 
 // ─── Community discovery ─────────────────────────────────────────────────────
 // Every registered model is readable by authenticated users

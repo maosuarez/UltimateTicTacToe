@@ -1,0 +1,20 @@
+{
+  "description": "A Sieve with no rules and no tie-break is valid (the builder only warns).",
+  "ir": {
+    "version": 3,
+    "name": "Empty Sieve",
+    "signed_by": null,
+    "root": "sieve",
+    "nodes": [
+      {
+        "id": "sieve",
+        "type": "priority_list"
+      }
+    ],
+    "edges": []
+  },
+  "expect": {
+    "valid": true,
+    "warning": "empty_sieve"
+  }
+}

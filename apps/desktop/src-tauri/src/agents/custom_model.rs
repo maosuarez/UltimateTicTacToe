@@ -1,96 +1,144 @@
 //! Interpreter for custom AI models built in the visual AI Builder (openspec
-//! change `ai-engineer-mvp`, design Decision 3) and the `CustomModelAgent`
-//! that plugs it into the existing `Agent` trait.
+//! changes `ai-engineer-mvp`, design Decision 3, and
+//! `ai-builder-glass-box-strategy`) and the `CustomModelAgent` that plugs it
+//! into the existing `Agent` trait.
 //!
-//! The IR (see `ir.rs`) is a small DAG rooted at a *selector* node. Evaluating
-//! a selector yields a move; `win_or_block` and `best_scored` evaluate their
-//! input nodes recursively. Heavy lifting reuses the built-in agents' search
-//! code (`flat_mc::best_move`, `MinimaxAgent`).
+//! The IR (see `ir.rs`) is a small DAG rooted at a *selector* node (a
+//! Decider). A custom model never delegates its decision to a built-in agent:
+//! every evaluation, check and look-ahead comes from blocks wired on the
+//! canvas. The interpreter has one entry point per IR port type:
+//! `select` (Decider → move), `condition` (Question → bool), `score`
+//! (Move Scorer → number for one candidate move), `check` (Move Check → bool
+//! for one candidate move) and `evaluate` (Evaluator → number for a position).
+//! Every entry checks the deadline and `MAX_EVAL_DEPTH` on each node.
 //!
 //! Guarantees of `CustomModelAgent::next_move`:
 //! - never panics and never returns an illegal move: any evaluation failure
-//!   (depth limit, timeout, malformed graph) falls back to a random legal move;
+//!   (depth limit, timeout, malformed graph) falls back to the move of the
+//!   deepest completed search level, or to a random legal move;
 //! - per-move budget is `min(deadline, MOVE_TIMEOUT)`, enforced cooperatively
-//!   (checked on every node entry and between search candidates), so a move
-//!   may overshoot slightly but cannot run away;
-//! - recursion depth is capped at `MAX_EVAL_DEPTH`.
+//!   (checked on every node entry), so a move may overshoot slightly but
+//!   cannot run away;
+//! - node recursion depth is capped at `MAX_EVAL_DEPTH`; game-tree depth is
+//!   bounded by the number of reply blocks wired in the graph.
 //!
-//! Semantics of the starter blocks:
-//! - Scorers rate a candidate move by its cell index within the sub-board:
-//!   `prefer_center` gives `weight` to cell 4, `prefer_corner` gives `weight`
-//!   to cells 0/2/6/8, `random_noise` gives a uniform random value in
-//!   `[0, weight)`.
-//! - `best_scored` plays the highest total score; ties go to the first move in
-//!   `legal_moves` order, so a model without `random_noise` is deterministic.
-//! - `win_or_block` takes an immediate game win if one exists. Otherwise, if
-//!   some (but not all) moves would let the opponent win the game on their
-//!   very next move, it plays the `fallback` move when that move is safe and
-//!   the first safe move when it is not. With no such threat it plays
-//!   `fallback`.
+//! `me` is the player to move at the root decision (`state.turn` when
+//! `choose_move` is called). Every Evaluator scores from `me`'s side.
 //!
-//! Semantics of the IR v2 blocks (sensors, logic, rule, actions; see `ir.rs`
-//! for the node kinds and `IrCounter`/`IrComparison`):
-//! - Sensors (`cell_is_empty`, `count_check`, `can_win_now`,
-//!   `opponent_can_win_now`) and logic (`all_of`, `any_of`, `not_this`) all
-//!   output a `condition` and are evaluated by `Interpreter::condition`, the
-//!   condition-side counterpart of `select`: it checks the deadline and the
-//!   depth cap on entry to every node, exactly like `select`, and recurses
-//!   through `depth + 1`.
-//! - `cell_is_empty { cell }` is computed from `legal_moves(state)` (some
-//!   legal move has `mv.cell == cell`), not from the raw board cell, so it is
-//!   correct whether the sub-board is forced or free.
-//! - `count_check { counter, comparison, value }` computes `counter(state)`
-//!   (see `IrCounter`'s doc comment in `ir.rs` for exactly what each counter
-//!   counts, including the forced-vs-free-sub-board rule for the
-//!   `*_in_board` counters) and applies `comparison` against `value`.
-//! - `can_win_now` / `opponent_can_win_now` reuse the existing `is_win_for` /
-//!   `opponent_can_win` tactical helpers: `can_win_now` is true iff some
-//!   legal move wins the whole game for the side to move; `opponent_can_win_now`
-//!   is true iff, after some legal move of ours, the opponent would have a
-//!   move that wins the whole game.
-//! - `all_of` / `any_of` are AND / OR over their `conditions` inputs and
-//!   short-circuit (no further inputs are evaluated once the result is
-//!   decided), but the deadline is still checked on every node actually
-//!   entered. `not_this` negates its single `condition` input.
-//! - `if_then_else` evaluates `test`; on true it evaluates `then` via
-//!   `select(.., depth + 1)`; on false it evaluates `otherwise` the same way
-//!   when connected (it is an optional port), otherwise it returns a
-//!   uniformly random legal move.
-//! - Reaching a `selector`/`scorer` node from `condition` is
-//!   `EvalError::WrongNodeType`; reaching a `condition` node from `select` is
-//!   likewise `WrongNodeType` — cross-type plugging is caught by
-//!   `IrModel::validate` and never reaches the interpreter for a valid model,
-//!   but the interpreter still fails safely (never panics) if it ever does.
-//! - Actions (`play_center`, `play_corner`, `play_cell`) filter
-//!   `legal_moves(state)` and take the first match in `legal_moves` order
-//!   (deterministic); when no legal move matches, they fall back to a
-//!   uniformly random legal move, exactly like every other fallback path in
-//!   this module.
+//! Deciders:
+//! - `random_move`: a uniformly random legal move.
+//! - `best_scored`: the highest total of its Move Scorers; ties go to the
+//!   first move in `legal_moves` order, so a model without randomness is
+//!   deterministic.
+//! - `if_then_else`: evaluates `test`; on true follows `then`, on false
+//!   `otherwise` when connected, else a uniformly random legal move.
+//! - `play_center` / `play_corner` / `play_cell`: the first legal move with
+//!   that cell in `legal_moves` order, else a uniformly random legal move.
+//! - `priority_list` (Sieve): starts from all legal moves and applies
+//!   `rule_1`..`rule_6` in order; a rule that at least one candidate passes
+//!   narrows the candidates to those passing it, a rule nobody passes is
+//!   skipped. Then plays the best total of the `tiebreak` Move Scorers (first
+//!   in legal order on ties), or a uniformly random candidate when no
+//!   tie-break is connected.
+//!
+//! Questions (`condition`): `cell_is_empty { cell }` (some legal move has that
+//! cell), `count_check` (see `IrCounter` in `ir.rs`), `can_win_now` (some
+//! legal move wins the game), `opponent_can_win_now` (after some move of ours
+//! the opponent could win the game), `i_have_free_move` (the player to move
+//! may play in any live sub-board), `can_win_board_now` (some legal move wins
+//! a sub-board for the player to move), and the short-circuiting logic blocks
+//! `all_of` / `any_of` / `not_this`.
+//!
+//! Move Scorers (`score`, one candidate `mv` in state `s`, `s'` = after `mv`):
+//! - `prefer_center` / `prefer_corner`: `weight` for cell 4 / cells 0,2,6,8;
+//!   `random_noise`: uniform in `[0, weight)`.
+//! - `after_my_move`: its Evaluator's value on `s'`.
+//! - `score_if`: `weight` when its Move Check is true, else 0.
+//! - `squeeze`: 0 if `s'` is finished; else `weight × (1 − safe / |R|)` over
+//!   the opponent's replies `R` in `s'`, where a reply is safe when afterwards
+//!   `me` has neither a free move nor a move that wins a sub-board.
+//! - `board_value`: `weight × units / 10`, units = spot value of `mv.sb`
+//!   (center 3, corner 2, edge 1), +2 if a macro line through it has one other
+//!   sub-board won by `me` and the third live, +4 if a line has both others won
+//!   by `me`, +2 if a line has both others won by the opponent.
+//!
+//! Move Checks (`check`): `move_wins_game`, `move_wins_board`,
+//! `move_blocks_board` (fills the empty third cell of an opponent two-in-a-row
+//! in `mv.sb`), `move_gives_free_move`, `move_sends_to_board_threat`,
+//! `move_sends_to_game_threat` (the last three about the opponent in a
+//! non-finished `s'`), `move_board_is { spot }` (spot of `mv.sb`),
+//! `move_sends_to { spot }` (spot of `mv.cell`), and `move_all_of` /
+//! `move_any_of` / `move_not`.
+//!
+//! Evaluators (`evaluate`): leaves are `units × points`. Every leaf except
+//! `eval_game_over` and `eval_rollouts` is 0 on a finished position, so
+//! `eval_sum(eval_game_over 10000, …)` is exactly ±10000 / 0 at terminals.
+//! `eval_game_over` (+1 won, −1 lost), `eval_boards_won`, `eval_two_in_row`
+//! and `eval_centers` (live sub-boards only), `eval_meta_lines` (macro lines
+//! with two sub-boards won and the third live), `eval_key_boards` (spot value
+//! of won sub-boards), `eval_tempo` (free move 1 + sub-board win available 2
+//! for the player to move, negated when that is the opponent), and
+//! `eval_rollouts` ((wins − losses) / playouts over uniformly random games,
+//! reusing `flat_mc::rollout`). `eval_sum` adds its inputs.
+//!
+//! Search blocks (design D3): `their_best_reply` / `my_best_reply` return the
+//! min / max of their Evaluator over the replies of the side to move (the
+//! Evaluator's value on the position itself when it is finished). With
+//! `consider = K > 0` the replies are ranked by `quick_look` (or by the
+//! chain's leaf Evaluator) — ascending for `their_best_reply`, descending for
+//! `my_best_reply`, stable in legal order — and only the first K are searched.
+//! `choose_move` runs iterative deepening: at level L, a reply block more than
+//! L reply blocks below an `after_my_move` is replaced by its *leaf
+//! Evaluator* (the first Evaluator reached through `evaluator` inputs of reply
+//! blocks), and the move of the deepest fully completed level is played.
+//! Alpha-beta windows are only passed from a reply block to a reply block (any
+//! other child is evaluated exactly), and a `best_scored` whose only scorer is
+//! an `after_my_move` over a reply block searches each candidate with
+//! `alpha = best − ε`, visiting candidates best-first from the previous level.
+//! Neither changes the chosen move: the winner is the highest exact score
+//! with the lowest legal index.
 
+use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
 use rand::{rngs::StdRng, Rng, SeedableRng};
 use thiserror::Error;
 
 use crate::game::{
-    rules::{apply_move, game_result, legal_moves},
+    rules::{apply_move, check_board, game_result, legal_moves},
     types::{GameState, Move, Player, SubBoardResult},
 };
 
 use super::contract::{Agent, AgentError, AgentMeta, Difficulty};
 use super::flat_mc;
-use super::ir::{IrComparison, IrCounter, IrError, IrModel, IrNodeKind, MAX_NODES};
-use super::minimax::MinimaxAgent;
+use super::ir::{
+    find_removed_node_kind, IrComparison, IrCounter, IrError, IrModel, IrNodeKind, IrSpot, MAX_NODES, SIEVE_RULE_PORTS,
+};
 
 /// Hard cap on the time budget of one move, regardless of the caller's deadline.
 pub const MOVE_TIMEOUT: Duration = Duration::from_secs(5);
 
-/// Selector nesting limit. Equal to the node limit: an acyclic graph can never
+/// Node nesting limit. Equal to the node limit: an acyclic graph can never
 /// nest deeper than its node count, so this only trips on unvalidated cycles.
 const MAX_EVAL_DEPTH: usize = MAX_NODES;
 
+/// Root-window margin (design D3): candidates are searched with
+/// `alpha = best − ROOT_EPSILON`, so a candidate that ties the best is always
+/// scored exactly and the legal-order tie rule still applies.
+const ROOT_EPSILON: f64 = 1e-9;
+
 const CENTER_CELL: usize = 4;
 const CORNER_CELLS: [usize; 4] = [0, 2, 6, 8];
+const WIN_LINES: [[usize; 3]; 8] = [
+    [0, 1, 2],
+    [3, 4, 5],
+    [6, 7, 8],
+    [0, 3, 6],
+    [1, 4, 7],
+    [2, 5, 8],
+    [0, 4, 8],
+    [2, 4, 6],
+];
 
 // ─── Errors ───────────────────────────────────────────────────────────────────
 
@@ -103,7 +151,7 @@ pub enum CustomModelError {
 }
 
 /// Why evaluating the model graph failed; never crosses the agent boundary
-/// (the agent falls back to a random legal move).
+/// (the agent falls back to the last completed level or a random legal move).
 #[derive(Debug, Error)]
 enum EvalError {
     #[error("evaluation depth limit exceeded")]
@@ -120,9 +168,14 @@ enum EvalError {
     Agent(#[from] AgentError),
 }
 
-/// Parses raw IR JSON and validates it. Unsigned IR is accepted.
+/// Parses raw IR JSON and validates it. Unsigned IR is accepted. A removed
+/// black-box kind is reported as `IrError::RemovedNodeKind`, naming the node.
 pub fn parse_ir(ir_json: &str) -> Result<IrModel, CustomModelError> {
-    let model: IrModel = serde_json::from_str(ir_json)?;
+    let value: serde_json::Value = serde_json::from_str(ir_json)?;
+    if let Some(err) = find_removed_node_kind(&value) {
+        return Err(err.into());
+    }
+    let model: IrModel = serde_json::from_value(value)?;
     model.validate()?;
     Ok(model)
 }
@@ -182,87 +235,207 @@ pub(crate) fn choose_move(
     state: &GameState,
     deadline: Duration,
 ) -> Result<Move, AgentError> {
+    let deadline_at = Instant::now() + deadline.min(MOVE_TIMEOUT);
     let legal = legal_moves(state);
     if legal.is_empty() {
         return Err(AgentError::NoLegalMoves);
     }
+    let run = run_levels(model, rng, state, deadline_at, true);
+    Ok(run.chosen.unwrap_or_else(|| random_move(&legal, rng)))
+}
 
+/// Outcome of the iterative-deepening loop. `completed`/`levels` are read by
+/// the search tests.
+#[cfg_attr(not(test), allow(dead_code))]
+struct LevelRun {
+    /// Move of the deepest fully completed level, if any level completed.
+    chosen: Option<Move>,
+    /// Number of fully completed levels.
+    completed: usize,
+    /// Levels the model needs (its longest reply chain + 1).
+    levels: usize,
+}
+
+/// Runs deepening levels 0..=max chain length until `deadline_at` (design D3).
+/// `prune` toggles alpha-beta and root reordering; the chosen move does not
+/// depend on it.
+fn run_levels(model: &IrModel, rng: &mut StdRng, state: &GameState, deadline_at: Instant, prune: bool) -> LevelRun {
+    let legal = legal_moves(state);
+    // Agents never read `history`; dropping it keeps every search clone small.
+    let root = GameState { history: Vec::new(), ..state.clone() };
+    let index = GraphIndex::new(model);
+    let levels = index.max_chain + 1;
     let mut interpreter = Interpreter {
-        model,
+        index: &index,
         rng,
-        deadline_at: Instant::now() + deadline.min(MOVE_TIMEOUT),
+        deadline_at,
+        me: state.turn,
+        level: 0,
+        prune,
+        root_order: HashMap::new(),
     };
-    match interpreter.select(&model.root, state, 0) {
-        Ok(mv) if legal.contains(&mv) => Ok(mv),
-        _ => Ok(random_move(&legal, interpreter.rng)),
+    let mut run = LevelRun { chosen: None, completed: 0, levels };
+    for level in 0..levels {
+        interpreter.level = level;
+        match interpreter.select(&model.root, &root, 0) {
+            Ok(mv) if legal.contains(&mv) => {
+                run.chosen = Some(mv);
+                run.completed = level + 1;
+            }
+            _ => break,
+        }
     }
+    run
 }
 
 fn random_move(legal: &[Move], rng: &mut impl Rng) -> Move {
     legal[rng.gen_range(0..legal.len())]
 }
 
-// ─── Interpreter ──────────────────────────────────────────────────────────────
+// ─── Graph index ──────────────────────────────────────────────────────────────
 
-struct Interpreter<'a> {
-    model: &'a IrModel,
-    rng: &'a mut StdRng,
-    deadline_at: Instant,
+/// Per-model lookups built once per move: node kinds, inputs by port, the
+/// leaf Evaluator of every reply block and the longest reply chain.
+struct GraphIndex<'a> {
+    kinds: HashMap<&'a str, &'a IrNodeKind>,
+    /// node id -> port -> source node ids, in edge order.
+    inputs: HashMap<&'a str, HashMap<&'a str, Vec<&'a str>>>,
+    leaves: HashMap<&'a str, &'a str>,
+    max_chain: usize,
 }
 
-impl<'a> Interpreter<'a> {
-    fn remaining(&self) -> Duration {
-        self.deadline_at.saturating_duration_since(Instant::now())
-    }
-
-    fn kind(&self, node_id: &str) -> Result<&'a IrNodeKind, EvalError> {
-        let model: &'a IrModel = self.model;
-        model
-            .nodes
-            .iter()
-            .find(|n| n.id == node_id)
-            .map(|n| &n.kind)
-            .ok_or_else(|| EvalError::MissingNode(node_id.to_string()))
+impl<'a> GraphIndex<'a> {
+    fn new(model: &'a IrModel) -> Self {
+        let kinds: HashMap<&str, &IrNodeKind> = model.nodes.iter().map(|n| (n.id.as_str(), &n.kind)).collect();
+        let mut inputs: HashMap<&str, HashMap<&str, Vec<&str>>> = HashMap::new();
+        for e in &model.edges {
+            inputs.entry(e.to.as_str()).or_default().entry(e.to_port.as_str()).or_default().push(e.from.as_str());
+        }
+        let mut index = Self { kinds, inputs, leaves: HashMap::new(), max_chain: 0 };
+        for node in &model.nodes {
+            if node.kind.is_reply() {
+                if let Some(leaf) = index.resolve_leaf(&node.id) {
+                    index.leaves.insert(node.id.as_str(), leaf);
+                }
+            }
+            index.max_chain = index.max_chain.max(index.chain_len(&node.id, 0));
+        }
+        index
     }
 
     /// Ids of the nodes wired into `port` of `node_id`, in edge order.
-    fn inputs(&self, node_id: &str, port: &str) -> Vec<&'a str> {
-        let model: &'a IrModel = self.model;
-        model
-            .edges
-            .iter()
-            .filter(|e| e.to == node_id && e.to_port == port)
-            .map(|e| e.from.as_str())
-            .collect()
+    fn inputs_of(&self, node_id: &str, port: &str) -> &[&'a str] {
+        self.inputs.get(node_id).and_then(|ports| ports.get(port)).map_or(&[], Vec::as_slice)
     }
 
-    fn select(&mut self, node_id: &str, state: &GameState, depth: usize) -> Result<Move, EvalError> {
+    fn first_input(&self, node_id: &str, port: &str) -> Option<&'a str> {
+        self.inputs_of(node_id, port).first().copied()
+    }
+
+    /// First non-reply Evaluator reached through `evaluator` inputs. `None` on
+    /// a malformed or cyclic graph (bounded by the node limit).
+    fn resolve_leaf(&self, reply_id: &str) -> Option<&'a str> {
+        let mut current = self.first_input(reply_id, "evaluator")?;
+        for _ in 0..MAX_NODES {
+            match self.kinds.get(current) {
+                Some(kind) if kind.is_reply() => current = self.first_input(current, "evaluator")?,
+                Some(_) => return Some(current),
+                None => return None,
+            }
+        }
+        None
+    }
+
+    /// Longest run of reply blocks below `node_id` through Evaluator inputs.
+    fn chain_len(&self, node_id: &str, depth: usize) -> usize {
+        if depth > MAX_EVAL_DEPTH {
+            return 0;
+        }
+        let deepest = |ports: &[&str]| {
+            ports
+                .iter()
+                .flat_map(|port| self.inputs_of(node_id, port))
+                .map(|child| self.chain_len(child, depth + 1))
+                .max()
+                .unwrap_or(0)
+        };
+        match self.kinds.get(node_id) {
+            Some(kind) if kind.is_reply() => 1 + deepest(&["evaluator", "quick_look"]),
+            Some(IrNodeKind::EvalSum) => deepest(&["evaluators"]),
+            Some(IrNodeKind::AfterMyMove) => deepest(&["evaluator"]),
+            _ => 0,
+        }
+    }
+}
+
+// ─── Interpreter ──────────────────────────────────────────────────────────────
+
+/// Search context of one `evaluate` call: the chain position of the node
+/// (reply blocks above it, counted from `after_my_move`) and the alpha-beta
+/// window. `me`, the deepening level and the deadline live on `Interpreter`.
+#[derive(Debug, Clone, Copy)]
+struct SearchCtx {
+    ply: usize,
+    alpha: f64,
+    beta: f64,
+}
+
+impl SearchCtx {
+    fn exact(ply: usize) -> Self {
+        Self { ply, alpha: f64::NEG_INFINITY, beta: f64::INFINITY }
+    }
+}
+
+struct Interpreter<'a, 'r> {
+    index: &'a GraphIndex<'a>,
+    rng: &'r mut StdRng,
+    deadline_at: Instant,
+    /// The player to move at the root decision.
+    me: Player,
+    /// Current iterative-deepening level.
+    level: usize,
+    /// Alpha-beta pruning and root reordering on/off (same chosen move).
+    prune: bool,
+    /// Candidate order per root-window `best_scored`, best-first from the
+    /// previous level. Only affects pruning, never the chosen move.
+    root_order: HashMap<String, Vec<Move>>,
+}
+
+impl<'a, 'r> Interpreter<'a, 'r> {
+    fn enter(&self, depth: usize) -> Result<(), EvalError> {
         if depth > MAX_EVAL_DEPTH {
             return Err(EvalError::DepthExceeded);
         }
         if Instant::now() >= self.deadline_at {
             return Err(EvalError::Timeout);
         }
+        Ok(())
+    }
 
+    fn kind(&self, node_id: &str) -> Result<&'a IrNodeKind, EvalError> {
+        self.index.kinds.get(node_id).copied().ok_or_else(|| EvalError::MissingNode(node_id.to_string()))
+    }
+
+    /// Ids of the nodes wired into `port` of `node_id`, in edge order.
+    fn inputs(&self, node_id: &str, port: &str) -> &'a [&'a str] {
+        let index: &'a GraphIndex<'a> = self.index;
+        index.inputs_of(node_id, port)
+    }
+
+    fn input(&self, node_id: &str, port: &str) -> Result<&'a str, EvalError> {
+        self.inputs(node_id, port)
+            .first()
+            .copied()
+            .ok_or_else(|| EvalError::MissingInput { node: node_id.to_string(), port: port.to_string() })
+    }
+
+    // ── Deciders ──
+
+    fn select(&mut self, node_id: &str, state: &GameState, depth: usize) -> Result<Move, EvalError> {
+        self.enter(depth)?;
         match self.kind(node_id)? {
-            IrNodeKind::RandomMove => {
-                let legal = legal_moves(state);
-                if legal.is_empty() {
-                    return Err(AgentError::NoLegalMoves.into());
-                }
-                Ok(random_move(&legal, self.rng))
-            }
-            IrNodeKind::Minimax { depth: plies } => {
-                Ok(MinimaxAgent::with_depth(*plies).next_move(state, self.remaining())?)
-            }
-            IrNodeKind::FlatMonteCarlo { playouts } => Ok(flat_mc::best_move(
-                state,
-                *playouts,
-                self.rng,
-                Some(self.deadline_at),
-            )?),
-            IrNodeKind::WinOrBlock => self.win_or_block(node_id, state, depth),
-            IrNodeKind::BestScored => self.best_scored(node_id, state),
+            IrNodeKind::RandomMove => self.random_legal(state),
+            IrNodeKind::BestScored => self.best_scored(node_id, state, depth),
             IrNodeKind::IfThenElse => self.if_then_else(node_id, state, depth),
             IrNodeKind::PlayCenter => self.play_filtered(state, |mv| mv.cell == CENTER_CELL),
             IrNodeKind::PlayCorner => self.play_filtered(state, |mv| CORNER_CELLS.contains(&mv.cell)),
@@ -270,17 +443,17 @@ impl<'a> Interpreter<'a> {
                 let cell = *cell as usize;
                 self.play_filtered(state, move |mv| mv.cell == cell)
             }
-            IrNodeKind::PreferCenter { .. }
-            | IrNodeKind::PreferCorner { .. }
-            | IrNodeKind::RandomNoise { .. }
-            | IrNodeKind::CellIsEmpty { .. }
-            | IrNodeKind::CountCheck { .. }
-            | IrNodeKind::CanWinNow
-            | IrNodeKind::OpponentCanWinNow
-            | IrNodeKind::AllOf
-            | IrNodeKind::AnyOf
-            | IrNodeKind::NotThis => Err(EvalError::WrongNodeType(node_id.to_string())),
+            IrNodeKind::PriorityList => self.priority_list(node_id, state, depth),
+            _ => Err(EvalError::WrongNodeType(node_id.to_string())),
         }
+    }
+
+    fn random_legal(&mut self, state: &GameState) -> Result<Move, EvalError> {
+        let legal = legal_moves(state);
+        if legal.is_empty() {
+            return Err(AgentError::NoLegalMoves.into());
+        }
+        Ok(random_move(&legal, self.rng))
     }
 
     /// Evaluates the `test` input, then evaluates `then` (test true) or
@@ -288,24 +461,14 @@ impl<'a> Interpreter<'a> {
     /// deadline still apply. `otherwise` is optional: when unconnected on a
     /// false test, falls back to a uniformly random legal move.
     fn if_then_else(&mut self, node_id: &str, state: &GameState, depth: usize) -> Result<Move, EvalError> {
-        let test_id = self.inputs(node_id, "test").first().copied().ok_or_else(|| {
-            EvalError::MissingInput { node: node_id.to_string(), port: "test".into() }
-        })?;
+        let test_id = self.input(node_id, "test")?;
         if self.condition(test_id, state, depth + 1)? {
-            let then_id = self.inputs(node_id, "then").first().copied().ok_or_else(|| {
-                EvalError::MissingInput { node: node_id.to_string(), port: "then".into() }
-            })?;
+            let then_id = self.input(node_id, "then")?;
             self.select(then_id, state, depth + 1)
         } else {
             match self.inputs(node_id, "otherwise").first().copied() {
                 Some(otherwise_id) => self.select(otherwise_id, state, depth + 1),
-                None => {
-                    let legal = legal_moves(state);
-                    if legal.is_empty() {
-                        return Err(AgentError::NoLegalMoves.into());
-                    }
-                    Ok(random_move(&legal, self.rng))
-                }
+                None => self.random_legal(state),
             }
         }
     }
@@ -321,17 +484,118 @@ impl<'a> Interpreter<'a> {
         Ok(legal.iter().copied().find(|&mv| pred(mv)).unwrap_or_else(|| random_move(&legal, self.rng)))
     }
 
-    /// Condition-output node evaluator: the `condition` counterpart of
-    /// `select`. Checks the deadline and depth cap on entry to every node,
-    /// exactly like `select`, and recurses through `depth + 1`.
-    fn condition(&mut self, node_id: &str, state: &GameState, depth: usize) -> Result<bool, EvalError> {
-        if depth > MAX_EVAL_DEPTH {
-            return Err(EvalError::DepthExceeded);
-        }
-        if Instant::now() >= self.deadline_at {
-            return Err(EvalError::Timeout);
+    fn best_scored(&mut self, node_id: &str, state: &GameState, depth: usize) -> Result<Move, EvalError> {
+        let scorers = self.inputs(node_id, "scorers");
+        let legal = legal_moves(state);
+        if legal.is_empty() {
+            return Err(AgentError::NoLegalMoves.into());
         }
 
+        if let [only] = scorers {
+            if self.prune && self.is_windowed_after(only)? {
+                return self.best_scored_windowed(node_id, only, state, &legal, depth);
+            }
+        }
+
+        self.argmax(&legal, scorers, state, depth)
+    }
+
+    /// Highest total of `scorers` over `candidates`; ties keep the first
+    /// candidate (callers pass candidates in legal order).
+    fn argmax(&mut self, candidates: &[Move], scorers: &[&str], state: &GameState, depth: usize) -> Result<Move, EvalError> {
+        let mut best: Option<(Move, f64)> = None;
+        for &mv in candidates {
+            let mut total = 0.0;
+            for scorer in scorers {
+                total += self.score(scorer, state, mv, depth + 1)?;
+            }
+            if best.is_none_or(|(_, best_total)| total > best_total) {
+                best = Some((mv, total));
+            }
+        }
+        best.map(|(mv, _)| mv).ok_or_else(|| AgentError::NoLegalMoves.into())
+    }
+
+    /// True when `scorer_id` is an `after_my_move` whose Evaluator is a reply
+    /// block, i.e. the root window can prune below it.
+    fn is_windowed_after(&self, scorer_id: &str) -> Result<bool, EvalError> {
+        if !matches!(self.kind(scorer_id)?, IrNodeKind::AfterMyMove) {
+            return Ok(false);
+        }
+        let evaluator = self.input(scorer_id, "evaluator")?;
+        Ok(self.kind(evaluator)?.is_reply())
+    }
+
+    /// Root window (design D3): candidates are visited best-first from the
+    /// previous level, each searched with `alpha = best − ε`. Fail-low bounds
+    /// are always below the best exact score, so the winner is the highest
+    /// score with the lowest legal index, exactly as without pruning.
+    fn best_scored_windowed(
+        &mut self,
+        node_id: &str,
+        after_id: &str,
+        state: &GameState,
+        legal: &[Move],
+        depth: usize,
+    ) -> Result<Move, EvalError> {
+        self.enter(depth + 1)?;
+        let evaluator = self.input(after_id, "evaluator")?;
+        let order = self.root_order.get(node_id).cloned().unwrap_or_else(|| legal.to_vec());
+        let mut scored: Vec<(Move, f64)> = Vec::with_capacity(order.len());
+        let mut best = f64::NEG_INFINITY;
+        for mv in order {
+            let ctx = SearchCtx { ply: 1, alpha: best - ROOT_EPSILON, beta: f64::INFINITY };
+            let value = self.evaluate(evaluator, &apply_move(state, mv), ctx, depth + 2)?;
+            best = best.max(value);
+            scored.push((mv, value));
+        }
+
+        let winner = legal
+            .iter()
+            .filter_map(|mv| scored.iter().find(|(m, _)| m == mv).copied())
+            .fold(None, |acc: Option<(Move, f64)>, (mv, v)| match acc {
+                Some((_, best_v)) if v <= best_v => acc,
+                _ => Some((mv, v)),
+            });
+
+        scored.sort_by(|a, b| b.1.total_cmp(&a.1));
+        self.root_order.insert(node_id.to_string(), scored.into_iter().map(|(mv, _)| mv).collect());
+        winner.map(|(mv, _)| mv).ok_or_else(|| AgentError::NoLegalMoves.into())
+    }
+
+    /// Sieve: narrow by the connected rules in port order (skip a rule no
+    /// candidate passes), then tie-break by Move Scorers or at random.
+    fn priority_list(&mut self, node_id: &str, state: &GameState, depth: usize) -> Result<Move, EvalError> {
+        let mut candidates = legal_moves(state);
+        if candidates.is_empty() {
+            return Err(AgentError::NoLegalMoves.into());
+        }
+        for port in SIEVE_RULE_PORTS {
+            let Some(rule) = self.inputs(node_id, port).first().copied() else { continue };
+            let mut passing = Vec::with_capacity(candidates.len());
+            for &mv in &candidates {
+                if self.check(rule, state, mv, depth + 1)? {
+                    passing.push(mv);
+                }
+            }
+            if !passing.is_empty() {
+                candidates = passing;
+            }
+        }
+
+        let tiebreak = self.inputs(node_id, "tiebreak");
+        if tiebreak.is_empty() {
+            return Ok(random_move(&candidates, self.rng));
+        }
+        self.argmax(&candidates, tiebreak, state, depth)
+    }
+
+    // ── Questions ──
+
+    /// Condition-output node evaluator. Checks the deadline and depth cap on
+    /// entry to every node and recurses through `depth + 1`.
+    fn condition(&mut self, node_id: &str, state: &GameState, depth: usize) -> Result<bool, EvalError> {
+        self.enter(depth)?;
         match self.kind(node_id)? {
             IrNodeKind::CellIsEmpty { cell } => {
                 let cell = *cell as usize;
@@ -347,6 +611,8 @@ impl<'a> Interpreter<'a> {
             IrNodeKind::OpponentCanWinNow => {
                 Ok(legal_moves(state).into_iter().any(|mv| opponent_can_win(&apply_move(state, mv))))
             }
+            IrNodeKind::IHaveFreeMove => Ok(has_free_move(state)),
+            IrNodeKind::CanWinBoardNow => Ok(can_win_board(state)),
             IrNodeKind::AllOf => {
                 for input_id in self.inputs(node_id, "conditions") {
                     if !self.condition(input_id, state, depth + 1)? {
@@ -364,84 +630,218 @@ impl<'a> Interpreter<'a> {
                 Ok(false)
             }
             IrNodeKind::NotThis => {
-                let input_id = self.inputs(node_id, "condition").first().copied().ok_or_else(|| {
-                    EvalError::MissingInput { node: node_id.to_string(), port: "condition".into() }
-                })?;
+                let input_id = self.input(node_id, "condition")?;
                 Ok(!self.condition(input_id, state, depth + 1)?)
             }
-            IrNodeKind::RandomMove
-            | IrNodeKind::Minimax { .. }
-            | IrNodeKind::FlatMonteCarlo { .. }
-            | IrNodeKind::WinOrBlock
-            | IrNodeKind::BestScored
-            | IrNodeKind::IfThenElse
-            | IrNodeKind::PlayCenter
-            | IrNodeKind::PlayCorner
-            | IrNodeKind::PlayCell { .. }
-            | IrNodeKind::PreferCenter { .. }
-            | IrNodeKind::PreferCorner { .. }
-            | IrNodeKind::RandomNoise { .. } => Err(EvalError::WrongNodeType(node_id.to_string())),
+            _ => Err(EvalError::WrongNodeType(node_id.to_string())),
         }
     }
 
-    fn win_or_block(&mut self, node_id: &str, state: &GameState, depth: usize) -> Result<Move, EvalError> {
-        let legal = legal_moves(state);
-        let me = state.turn;
+    // ── Move Scorers ──
 
-        if let Some(&winning) = legal.iter().find(|&&mv| is_win_for(&apply_move(state, mv), me)) {
-            return Ok(winning);
-        }
-
-        let safe: Vec<Move> = legal
-            .iter()
-            .copied()
-            .filter(|&mv| !opponent_can_win(&apply_move(state, mv)))
-            .collect();
-        let threatened = !safe.is_empty() && safe.len() < legal.len();
-
-        let fallback_id = self.inputs(node_id, "fallback").first().copied().ok_or_else(|| {
-            EvalError::MissingInput { node: node_id.to_string(), port: "fallback".into() }
-        })?;
-        let fallback = self.select(fallback_id, state, depth + 1);
-
-        if !threatened {
-            return fallback;
-        }
-        match fallback {
-            Ok(mv) if safe.contains(&mv) => Ok(mv),
-            _ => Ok(safe[0]),
-        }
-    }
-
-    fn best_scored(&mut self, node_id: &str, state: &GameState) -> Result<Move, EvalError> {
-        let scorers = self
-            .inputs(node_id, "scorers")
-            .into_iter()
-            .map(|id| self.kind(id))
-            .collect::<Result<Vec<_>, _>>()?;
-
-        let mut best: Option<(Move, f64)> = None;
-        for mv in legal_moves(state) {
-            let mut total = 0.0;
-            for scorer in &scorers {
-                total += self.score(scorer, mv)?;
-            }
-            if best.is_none_or(|(_, best_total)| total > best_total) {
-                best = Some((mv, total));
-            }
-        }
-        best.map(|(mv, _)| mv).ok_or_else(|| AgentError::NoLegalMoves.into())
-    }
-
-    fn score(&mut self, scorer: &IrNodeKind, mv: Move) -> Result<f64, EvalError> {
-        match scorer {
+    fn score(&mut self, node_id: &str, state: &GameState, mv: Move, depth: usize) -> Result<f64, EvalError> {
+        self.enter(depth)?;
+        match self.kind(node_id)? {
             IrNodeKind::PreferCenter { weight } => Ok(if mv.cell == CENTER_CELL { *weight } else { 0.0 }),
             IrNodeKind::PreferCorner { weight } => {
                 Ok(if CORNER_CELLS.contains(&mv.cell) { *weight } else { 0.0 })
             }
             IrNodeKind::RandomNoise { weight } => Ok(self.rng.gen::<f64>() * weight),
-            _ => Err(EvalError::WrongNodeType("scorer input".into())),
+            IrNodeKind::AfterMyMove => {
+                let evaluator = self.input(node_id, "evaluator")?;
+                self.evaluate(evaluator, &apply_move(state, mv), SearchCtx::exact(1), depth + 1)
+            }
+            IrNodeKind::ScoreIf { weight } => {
+                let check = self.input(node_id, "check")?;
+                Ok(if self.check(check, state, mv, depth + 1)? { *weight } else { 0.0 })
+            }
+            IrNodeKind::Squeeze { weight } => Ok(weight * squeeze_pressure(&apply_move(state, mv))),
+            IrNodeKind::BoardValue { weight } => Ok(weight * board_value_units(state, mv, self.me) / 10.0),
+            _ => Err(EvalError::WrongNodeType(node_id.to_string())),
         }
+    }
+
+    // ── Move Checks ──
+
+    fn check(&mut self, node_id: &str, state: &GameState, mv: Move, depth: usize) -> Result<bool, EvalError> {
+        self.enter(depth)?;
+        let me = self.me;
+        match self.kind(node_id)? {
+            IrNodeKind::MoveWinsGame => Ok(is_win_for(&apply_move(state, mv), me)),
+            IrNodeKind::MoveWinsBoard => Ok(wins_board(state, mv, me)),
+            IrNodeKind::MoveBlocksBoard => Ok(blocks_board(state, mv, me.opponent())),
+            IrNodeKind::MoveGivesFreeMove => Ok(has_free_move(&apply_move(state, mv))),
+            IrNodeKind::MoveSendsToBoardThreat => Ok(can_win_board(&apply_move(state, mv))),
+            IrNodeKind::MoveSendsToGameThreat => Ok(opponent_can_win(&apply_move(state, mv))),
+            IrNodeKind::MoveBoardIs { spot } => Ok(IrSpot::of(mv.sb) == *spot),
+            IrNodeKind::MoveSendsTo { spot } => Ok(IrSpot::of(mv.cell) == *spot),
+            IrNodeKind::MoveAllOf => {
+                for input_id in self.inputs(node_id, "checks") {
+                    if !self.check(input_id, state, mv, depth + 1)? {
+                        return Ok(false);
+                    }
+                }
+                Ok(true)
+            }
+            IrNodeKind::MoveAnyOf => {
+                for input_id in self.inputs(node_id, "checks") {
+                    if self.check(input_id, state, mv, depth + 1)? {
+                        return Ok(true);
+                    }
+                }
+                Ok(false)
+            }
+            IrNodeKind::MoveNot => {
+                let input_id = self.input(node_id, "check")?;
+                Ok(!self.check(input_id, state, mv, depth + 1)?)
+            }
+            _ => Err(EvalError::WrongNodeType(node_id.to_string())),
+        }
+    }
+
+    // ── Evaluators ──
+
+    fn evaluate(&mut self, node_id: &str, state: &GameState, ctx: SearchCtx, depth: usize) -> Result<f64, EvalError> {
+        self.enter(depth)?;
+        let me = self.me;
+        let finished = game_result(state).is_some();
+        let leaf = |points: &u32, units: fn(&GameState, Player) -> i32| -> f64 {
+            if finished {
+                0.0
+            } else {
+                f64::from(units(state, me)) * f64::from(*points)
+            }
+        };
+        match self.kind(node_id)? {
+            IrNodeKind::EvalGameOver { points } => Ok(f64::from(game_over_units(state, me)) * f64::from(*points)),
+            IrNodeKind::EvalBoardsWon { points } => Ok(leaf(points, boards_won_units)),
+            IrNodeKind::EvalTwoInRow { points } => Ok(leaf(points, two_in_row_units)),
+            IrNodeKind::EvalCenters { points } => Ok(leaf(points, centers_units)),
+            IrNodeKind::EvalMetaLines { points } => Ok(leaf(points, meta_lines_units)),
+            IrNodeKind::EvalKeyBoards { points } => Ok(leaf(points, key_boards_units)),
+            IrNodeKind::EvalTempo { points } => Ok(leaf(points, tempo_units)),
+            IrNodeKind::EvalRollouts { points, playouts } => {
+                let units = if finished {
+                    f64::from(game_over_units(state, me))
+                } else {
+                    let mut total = 0.0;
+                    for _ in 0..*playouts {
+                        // rollout: 1 win, 0.5 draw, 0 loss -> +1 / 0 / -1.
+                        total += 2.0 * f64::from(flat_mc::rollout(state, me, self.rng)) - 1.0;
+                    }
+                    total / f64::from(*playouts)
+                };
+                Ok(units * f64::from(*points))
+            }
+            IrNodeKind::EvalSum => {
+                let mut total = 0.0;
+                for input_id in self.inputs(node_id, "evaluators") {
+                    total += self.evaluate(input_id, state, SearchCtx::exact(ctx.ply), depth + 1)?;
+                }
+                Ok(total)
+            }
+            IrNodeKind::TheirBestReply { consider } => self.reply(node_id, true, *consider, state, ctx, depth),
+            IrNodeKind::MyBestReply { consider } => self.reply(node_id, false, *consider, state, ctx, depth),
+            _ => Err(EvalError::WrongNodeType(node_id.to_string())),
+        }
+    }
+
+    /// Min (`minimize`) or max of the `evaluator` input over the replies of
+    /// the side to move. See the module docs for truncation, top-K and pruning.
+    fn reply(
+        &mut self,
+        node_id: &str,
+        minimize: bool,
+        consider: u32,
+        state: &GameState,
+        ctx: SearchCtx,
+        depth: usize,
+    ) -> Result<f64, EvalError> {
+        let child = self.input(node_id, "evaluator")?;
+        let child_is_reply = self.kind(child)?.is_reply();
+        let child_ply = ctx.ply + 1;
+        let pass_window = |alpha: f64, beta: f64| {
+            if child_is_reply {
+                SearchCtx { ply: child_ply, alpha, beta }
+            } else {
+                SearchCtx::exact(child_ply)
+            }
+        };
+
+        if game_result(state).is_some() {
+            return self.evaluate(child, state, pass_window(ctx.alpha, ctx.beta), depth + 1);
+        }
+        if ctx.ply > self.level {
+            let leaf = self.index.leaves.get(node_id).copied().ok_or_else(|| EvalError::MissingInput {
+                node: node_id.to_string(),
+                port: "evaluator".into(),
+            })?;
+            return self.evaluate(leaf, state, SearchCtx::exact(ctx.ply), depth + 1);
+        }
+
+        let mut replies = legal_moves(state);
+        let k = consider as usize;
+        if k > 0 && k < replies.len() {
+            replies = self.top_k(node_id, minimize, k, replies, state, child_ply, depth)?;
+        }
+
+        let (mut alpha, mut beta) = (ctx.alpha, ctx.beta);
+        let mut best = if minimize { f64::INFINITY } else { f64::NEG_INFINITY };
+        for r in replies {
+            let value = self.evaluate(child, &apply_move(state, r), pass_window(alpha, beta), depth + 1)?;
+            if minimize {
+                best = best.min(value);
+                if self.prune {
+                    if best <= alpha {
+                        break;
+                    }
+                    beta = beta.min(best);
+                }
+            } else {
+                best = best.max(value);
+                if self.prune {
+                    if best >= beta {
+                        break;
+                    }
+                    alpha = alpha.max(best);
+                }
+            }
+        }
+        Ok(best)
+    }
+
+    /// The first `k` replies ranked by `quick_look` (or the leaf Evaluator):
+    /// ascending when minimizing, descending when maximizing, stable in legal
+    /// order on ties.
+    #[allow(clippy::too_many_arguments)]
+    fn top_k(
+        &mut self,
+        node_id: &str,
+        minimize: bool,
+        k: usize,
+        replies: Vec<Move>,
+        state: &GameState,
+        child_ply: usize,
+        depth: usize,
+    ) -> Result<Vec<Move>, EvalError> {
+        let ranker = match self.inputs(node_id, "quick_look").first().copied() {
+            Some(quick_look) => quick_look,
+            None => self.index.leaves.get(node_id).copied().ok_or_else(|| EvalError::MissingInput {
+                node: node_id.to_string(),
+                port: "evaluator".into(),
+            })?,
+        };
+        let mut ranked = Vec::with_capacity(replies.len());
+        for r in replies {
+            let value = self.evaluate(ranker, &apply_move(state, r), SearchCtx::exact(child_ply), depth + 1)?;
+            ranked.push((r, value));
+        }
+        if minimize {
+            ranked.sort_by(|a, b| a.1.total_cmp(&b.1));
+        } else {
+            ranked.sort_by(|a, b| b.1.total_cmp(&a.1));
+        }
+        Ok(ranked.into_iter().take(k).map(|(r, _)| r).collect())
     }
 }
 
@@ -455,6 +855,14 @@ fn sub_board_owner(result: SubBoardResult) -> Option<Player> {
         SubBoardResult::O => Some(Player::O),
         SubBoardResult::Draw => None,
     }
+}
+
+fn owner_of(state: &GameState, sb: usize) -> Option<Player> {
+    state.sb[sb].winner.and_then(sub_board_owner)
+}
+
+fn is_live(state: &GameState, sb: usize) -> bool {
+    state.sb[sb].winner.is_none()
 }
 
 /// The cells a `*_in_board` counter looks at: the active sub-board's 9 cells
@@ -476,16 +884,8 @@ fn count(counter: IrCounter, state: &GameState) -> u32 {
         IrCounter::MovesPlayed => {
             state.sb.iter().flat_map(|sb| sb.cells.iter()).filter(|c| c.is_some()).count() as u32
         }
-        IrCounter::MySubBoards => state
-            .sb
-            .iter()
-            .filter(|sb| sb.winner.and_then(sub_board_owner) == Some(me))
-            .count() as u32,
-        IrCounter::OpponentSubBoards => state
-            .sb
-            .iter()
-            .filter(|sb| sb.winner.and_then(sub_board_owner) == Some(opp))
-            .count() as u32,
+        IrCounter::MySubBoards => (0..9).filter(|&i| owner_of(state, i) == Some(me)).count() as u32,
+        IrCounter::OpponentSubBoards => (0..9).filter(|&i| owner_of(state, i) == Some(opp)).count() as u32,
         IrCounter::MyMarksInBoard => {
             cells_in_scope(state).iter().filter(|c| **c == Some(me)).count() as u32
         }
@@ -528,12 +928,193 @@ fn opponent_can_win(state: &GameState) -> bool {
         .any(|mv| is_win_for(&apply_move(state, mv), mover))
 }
 
+/// The player to move in a non-finished `state` may play in any live sub-board.
+fn has_free_move(state: &GameState) -> bool {
+    game_result(state).is_none() && state.active_sb.is_none_or(|i| !is_live(state, i))
+}
+
+/// Playing `mv` in `state` wins sub-board `mv.sb` for `player`.
+fn wins_board(state: &GameState, mv: Move, player: Player) -> bool {
+    let mut cells = state.sb[mv.sb].cells.clone();
+    cells[mv.cell] = Some(player);
+    check_board(&cells).and_then(sub_board_owner) == Some(player)
+}
+
+/// The player to move in a non-finished `state` has a legal move that wins a sub-board.
+fn can_win_board(state: &GameState) -> bool {
+    game_result(state).is_none() && legal_moves(state).into_iter().any(|mv| wins_board(state, mv, state.turn))
+}
+
+/// In `state`, sub-board `mv.sb` has a line with two `opp` marks whose empty
+/// third cell is `mv.cell`.
+fn blocks_board(state: &GameState, mv: Move, opp: Player) -> bool {
+    let cells = &state.sb[mv.sb].cells;
+    cells[mv.cell].is_none()
+        && WIN_LINES.iter().filter(|line| line.contains(&mv.cell)).any(|line| {
+            line.iter().filter(|&&c| c != mv.cell).all(|&c| cells[c] == Some(opp))
+        })
+}
+
+/// `squeeze` fraction for the position after my candidate move: 0 when it is
+/// finished, else `1 − safe / |R|` over the opponent's replies `R`, a reply
+/// being safe when afterwards `me` has neither a free move nor a move that
+/// wins a sub-board (a reply that ends the game is safe).
+fn squeeze_pressure(after: &GameState) -> f64 {
+    if game_result(after).is_some() {
+        return 0.0;
+    }
+    let replies = legal_moves(after);
+    if replies.is_empty() {
+        return 0.0;
+    }
+    let safe = replies
+        .iter()
+        .filter(|&&r| {
+            // `me` is to move after the reply (or the game is over: safe).
+            let next = apply_move(after, r);
+            !has_free_move(&next) && !can_win_board(&next)
+        })
+        .count();
+    1.0 - safe as f64 / replies.len() as f64
+}
+
+/// Spot value of a macroboard index: center 3, corner 2, edge 1.
+fn spot_value(index: usize) -> i32 {
+    match IrSpot::of(index) {
+        IrSpot::Center => 3,
+        IrSpot::Corner => 2,
+        IrSpot::Edge => 1,
+    }
+}
+
+/// `board_value` units of the sub-board `mv.sb` (see module docs).
+fn board_value_units(state: &GameState, mv: Move, me: Player) -> f64 {
+    let opp = me.opponent();
+    let mut units = spot_value(mv.sb);
+    let lines = WIN_LINES.iter().filter(|line| line.contains(&mv.sb)).map(|line| {
+        let mut others = line.iter().copied().filter(|&i| i != mv.sb);
+        let (a, b) = (others.next().unwrap_or(mv.sb), others.next().unwrap_or(mv.sb));
+        (a, b)
+    });
+    let (mut one_mine, mut two_mine, mut two_theirs) = (false, false, false);
+    for (a, b) in lines {
+        let (oa, ob) = (owner_of(state, a), owner_of(state, b));
+        one_mine |= (oa == Some(me) && is_live(state, b)) || (ob == Some(me) && is_live(state, a));
+        two_mine |= oa == Some(me) && ob == Some(me);
+        two_theirs |= oa == Some(opp) && ob == Some(opp);
+    }
+    if one_mine {
+        units += 2;
+    }
+    if two_mine {
+        units += 4;
+    }
+    if two_theirs {
+        units += 2;
+    }
+    f64::from(units)
+}
+
+// ─── Evaluator units (all from `me`'s side) ───────────────────────────────────
+
+fn game_over_units(state: &GameState, me: Player) -> i32 {
+    match game_result(state) {
+        Some(result) => match sub_board_owner(result) {
+            Some(p) if p == me => 1,
+            Some(_) => -1,
+            None => 0,
+        },
+        None => 0,
+    }
+}
+
+fn boards_won_units(state: &GameState, me: Player) -> i32 {
+    (0..9)
+        .map(|i| match owner_of(state, i) {
+            Some(p) if p == me => 1,
+            Some(_) => -1,
+            None => 0,
+        })
+        .sum()
+}
+
+fn two_in_row_units(state: &GameState, me: Player) -> i32 {
+    let opp = me.opponent();
+    let mut units = 0;
+    for sb in state.sb.iter().filter(|sb| sb.winner.is_none()) {
+        for line in &WIN_LINES {
+            let marks = line.map(|c| sb.cells[c]);
+            let empty = marks.iter().filter(|m| m.is_none()).count();
+            let mine = marks.iter().filter(|&&m| m == Some(me)).count();
+            let theirs = marks.iter().filter(|&&m| m == Some(opp)).count();
+            if empty == 1 && mine == 2 {
+                units += 1;
+            } else if empty == 1 && theirs == 2 {
+                units -= 1;
+            }
+        }
+    }
+    units
+}
+
+fn centers_units(state: &GameState, me: Player) -> i32 {
+    state
+        .sb
+        .iter()
+        .filter(|sb| sb.winner.is_none())
+        .map(|sb| match sb.cells[CENTER_CELL] {
+            Some(p) if p == me => 1,
+            Some(_) => -1,
+            None => 0,
+        })
+        .sum()
+}
+
+fn meta_lines_units(state: &GameState, me: Player) -> i32 {
+    let mut units = 0;
+    for line in &WIN_LINES {
+        let owners = line.map(|i| owner_of(state, i));
+        let live = line.iter().filter(|&&i| is_live(state, i)).count();
+        if live != 1 {
+            continue;
+        }
+        let mine = owners.iter().filter(|&&o| o == Some(me)).count();
+        let theirs = owners.iter().filter(|&&o| o == Some(me.opponent())).count();
+        if mine == 2 {
+            units += 1;
+        } else if theirs == 2 {
+            units -= 1;
+        }
+    }
+    units
+}
+
+fn key_boards_units(state: &GameState, me: Player) -> i32 {
+    (0..9)
+        .map(|i| match owner_of(state, i) {
+            Some(p) if p == me => spot_value(i),
+            Some(_) => -spot_value(i),
+            None => 0,
+        })
+        .sum()
+}
+
+fn tempo_units(state: &GameState, me: Player) -> i32 {
+    let advantage = i32::from(has_free_move(state)) + 2 * i32::from(can_win_board(state));
+    if state.turn == me {
+        advantage
+    } else {
+        -advantage
+    }
+}
+
 // ─── Tests ────────────────────────────────────────────────────────────────────
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::agents::ir::{IrEdge, IrNode, IR_VERSION};
+    use crate::agents::minimax::{self, MinimaxAgent};
 
     fn node(id: &str, kind: IrNodeKind) -> IrNode {
         IrNode { id: id.into(), kind }
@@ -567,6 +1148,97 @@ mod tests {
     }
 
     const BUDGET: Duration = Duration::from_secs(2);
+
+    /// Runs `f` against a white-box interpreter over `model`, with `me` =
+    /// `state.turn` and every deepening level enabled.
+    fn with_interp<T>(model: &IrModel, state: &GameState, f: impl FnOnce(&mut Interpreter<'_, '_>) -> T) -> T {
+        let index = GraphIndex::new(model);
+        let mut rng = StdRng::seed_from_u64(1);
+        let mut interp = Interpreter {
+            index: &index,
+            rng: &mut rng,
+            deadline_at: Instant::now() + BUDGET,
+            me: state.turn,
+            level: usize::MAX,
+            prune: true,
+            root_order: HashMap::new(),
+        };
+        f(&mut interp)
+    }
+
+    // ── Glass-box builders ──
+
+    /// Evaluator leaves of the built-in Hard heuristic, as (id, kind).
+    fn hard_eval() -> Vec<(&'static str, IrNodeKind)> {
+        vec![
+            ("e_over", IrNodeKind::EvalGameOver { points: 10_000 }),
+            ("e_won", IrNodeKind::EvalBoardsWon { points: 100 }),
+            ("e_two", IrNodeKind::EvalTwoInRow { points: 10 }),
+            ("e_center", IrNodeKind::EvalCenters { points: 5 }),
+        ]
+    }
+
+    /// `best_scored <- after_my_move <- (their/my alternating, `replies` blocks)
+    /// <- eval_sum(leaves)`, every reply block with `consider`.
+    fn chain(replies: usize, consider: u32, leaves: Vec<(&str, IrNodeKind)>) -> IrModel {
+        let mut nodes = vec![node("root", IrNodeKind::BestScored), node("after", IrNodeKind::AfterMyMove)];
+        let mut edges = vec![edge("after", "root", "scorers")];
+        let mut parent = "after".to_string();
+        for i in 0..replies {
+            let id = format!("r{i}");
+            let kind = if i % 2 == 0 {
+                IrNodeKind::TheirBestReply { consider }
+            } else {
+                IrNodeKind::MyBestReply { consider }
+            };
+            nodes.push(node(&id, kind));
+            edges.push(edge(&id, &parent, "evaluator"));
+            parent = id;
+        }
+        nodes.push(node("sum", IrNodeKind::EvalSum));
+        edges.push(edge("sum", &parent, "evaluator"));
+        for (id, kind) in leaves {
+            nodes.push(node(id, kind));
+            edges.push(edge(id, "sum", "evaluators"));
+        }
+        model("root", nodes, edges)
+    }
+
+    /// Sieve rebuilding the old "Win or Block": take a game win, never hand the
+    /// opponent one, then `tiebreak` (random when `None`).
+    fn guard_sieve(tiebreak: Option<IrNodeKind>) -> IrModel {
+        let mut nodes = vec![
+            node("root", IrNodeKind::PriorityList),
+            node("win", IrNodeKind::MoveWinsGame),
+            node("safe", IrNodeKind::MoveNot),
+            node("threat", IrNodeKind::MoveSendsToGameThreat),
+        ];
+        let mut edges = vec![
+            edge("win", "root", "rule_1"),
+            edge("safe", "root", "rule_2"),
+            edge("threat", "safe", "check"),
+        ];
+        if let Some(kind) = tiebreak {
+            nodes.push(node("tb", kind));
+            edges.push(edge("tb", "root", "tiebreak"));
+        }
+        model("root", nodes, edges)
+    }
+
+    /// Plays `plies` seeded uniformly random moves from the initial position,
+    /// stopping early if the game ends.
+    fn random_position(seed: u64, plies: usize) -> GameState {
+        let mut rng = StdRng::seed_from_u64(seed);
+        let mut state = GameState::initial();
+        for _ in 0..plies {
+            let legal = legal_moves(&state);
+            if game_result(&state).is_some() || legal.is_empty() {
+                break;
+            }
+            state = apply_move(&state, legal[rng.gen_range(0..legal.len())]);
+        }
+        state
+    }
 
     fn assert_legal(state: &GameState, mv: Move) {
         assert!(legal_moves(state).contains(&mv), "illegal move {mv:?}");
@@ -612,24 +1284,6 @@ mod tests {
         state
     }
 
-    fn win_or_block_over(fallback: IrNodeKind) -> IrModel {
-        model(
-            "root",
-            vec![node("root", IrNodeKind::WinOrBlock), node("fb", fallback)],
-            vec![edge("fb", "root", "fallback")],
-        )
-    }
-
-    /// `win_or_block` whose fallback is a `best_scored` over `scorers`.
-    fn win_or_block_over_best_scored(scorers: Vec<(&str, IrNodeKind)>) -> IrModel {
-        let mut nodes = vec![node("root", IrNodeKind::WinOrBlock), node("pick", IrNodeKind::BestScored)];
-        let mut edges = vec![edge("pick", "root", "fallback")];
-        for (id, kind) in scorers {
-            edges.push(edge(id, "pick", "scorers"));
-            nodes.push(node(id, kind));
-        }
-        model("root", nodes, edges)
-    }
 
     // ── Each node type ──
 
@@ -637,16 +1291,18 @@ mod tests {
     fn every_selector_returns_a_legal_move() {
         let models = vec![
             single(IrNodeKind::RandomMove),
-            single(IrNodeKind::Minimax { depth: 1 }),
-            single(IrNodeKind::Minimax { depth: 3 }),
-            single(IrNodeKind::FlatMonteCarlo { playouts: 5 }),
-            win_or_block_over(IrNodeKind::RandomMove),
+            chain(0, 0, hard_eval()),
+            chain(2, 0, hard_eval()),
+            chain(0, 0, vec![("mc", IrNodeKind::EvalRollouts { points: 100, playouts: 5 })]),
+            guard_sieve(None),
+            single(IrNodeKind::PriorityList),
             scored(vec![("c", IrNodeKind::PreferCenter { weight: 1.0 })]),
         ];
         let mut state = GameState::initial();
         state.sb[0].cells[4] = Some(Player::X);
         state.active_sb = Some(0);
         for (i, m) in models.into_iter().enumerate() {
+            assert_eq!(m.validate(), Ok(()), "model {i}");
             let mv = agent(m, i as u64).next_move(&state, BUDGET).unwrap();
             assert_legal(&state, mv);
         }
@@ -663,14 +1319,14 @@ mod tests {
     }
 
     #[test]
-    fn minimax_node_takes_an_immediate_win() {
+    fn search_chain_takes_an_immediate_win() {
         let state = winning_state();
-        let mv = agent(single(IrNodeKind::Minimax { depth: 2 }), 1).next_move(&state, BUDGET).unwrap();
+        let mv = agent(chain(1, 0, hard_eval()), 1).next_move(&state, BUDGET).unwrap();
         assert_eq!(mv, Move { sb: 0, cell: 2 });
     }
 
     #[test]
-    fn flat_monte_carlo_node_takes_the_only_move() {
+    fn rollouts_chain_takes_the_only_move() {
         let mut state = GameState::initial();
         for i in 0..9 {
             if i != 2 {
@@ -678,7 +1334,8 @@ mod tests {
             }
         }
         state.active_sb = Some(0);
-        let mv = agent(single(IrNodeKind::FlatMonteCarlo { playouts: 5 }), 1).next_move(&state, BUDGET).unwrap();
+        let m = chain(0, 0, vec![("mc", IrNodeKind::EvalRollouts { points: 100, playouts: 5 })]);
+        let mv = agent(m, 1).next_move(&state, BUDGET).unwrap();
         assert_eq!(mv, Move { sb: 0, cell: 2 });
     }
 
@@ -735,16 +1392,16 @@ mod tests {
     // ── Composition ──
 
     #[test]
-    fn win_or_block_takes_an_immediate_win_over_its_fallback() {
+    fn guard_sieve_takes_an_immediate_win() {
         let state = winning_state();
         for seed in 0..30 {
-            let mv = agent(win_or_block_over(IrNodeKind::RandomMove), seed).next_move(&state, BUDGET).unwrap();
+            let mv = agent(guard_sieve(None), seed).next_move(&state, BUDGET).unwrap();
             assert_eq!(mv, Move { sb: 0, cell: 2 });
         }
     }
 
     #[test]
-    fn win_or_block_never_hands_the_opponent_an_immediate_win() {
+    fn guard_sieve_never_hands_the_opponent_an_immediate_win() {
         let state = threat_state();
         let legal = legal_moves(&state);
         let unsafe_count = legal.iter().filter(|&&mv| opponent_can_win(&apply_move(&state, mv))).count();
@@ -752,7 +1409,7 @@ mod tests {
 
         let mut bare_random_blundered = false;
         for seed in 0..200 {
-            let guarded = agent(win_or_block_over(IrNodeKind::RandomMove), seed).next_move(&state, BUDGET).unwrap();
+            let guarded = agent(guard_sieve(None), seed).next_move(&state, BUDGET).unwrap();
             assert!(!opponent_can_win(&apply_move(&state, guarded)), "seed {seed} blundered: {guarded:?}");
 
             let bare = agent(single(IrNodeKind::RandomMove), seed).next_move(&state, BUDGET).unwrap();
@@ -761,28 +1418,42 @@ mod tests {
         assert!(bare_random_blundered, "test is only meaningful if unguarded random blunders");
     }
 
+    /// Spec scenario "Win or Block rebuilt": with no win, the Sieve plays
+    /// among the moves that do not hand the opponent a game win, preferring
+    /// centers (first in legal order on ties).
     #[test]
-    fn win_or_block_keeps_a_safe_fallback_move() {
-        // No threat: the fallback's (deterministic) choice is returned as-is.
-        let fallback = scored(vec![("c", IrNodeKind::PreferCenter { weight: 1.0 })]);
-        let state = GameState::initial();
-        let expected = agent(fallback, 1).next_move(&state, BUDGET).unwrap();
+    fn guard_sieve_prefers_centers_among_safe_moves() {
+        let mut state = threat_state();
+        state.active_sb = Some(0);
+        state.sb[0].cells[3] = Some(Player::X); // cell 3 would send O into its winning sub-board 3
+        let m = guard_sieve(Some(IrNodeKind::PreferCenter { weight: 1.0 }));
+        let mv = agent(m, 2).next_move(&state, BUDGET).unwrap();
+        assert!(!opponent_can_win(&apply_move(&state, mv)));
+        // Cell 4 sends O to its won sub-board 4, a free move into sub-board 3:
+        // unsafe, so no center is left and the first safe move wins the tie.
+        let safe: Vec<Move> =
+            legal_moves(&state).into_iter().filter(|&m| !opponent_can_win(&apply_move(&state, m))).collect();
+        assert!(safe.iter().all(|m| m.cell != CENTER_CELL));
+        assert_eq!(mv, safe[0]);
 
-        let composed = model(
-            "root",
-            vec![
-                node("root", IrNodeKind::WinOrBlock),
-                node("pick", IrNodeKind::BestScored),
-                node("c", IrNodeKind::PreferCenter { weight: 1.0 }),
-            ],
-            vec![edge("pick", "root", "fallback"), edge("c", "pick", "scorers")],
-        );
-        assert_eq!(agent(composed, 2).next_move(&state, BUDGET).unwrap(), expected);
+        // Once sub-board 4 is live again, the center is safe and preferred.
+        let mut state = GameState::initial();
+        state.active_sb = Some(0);
+        let m = guard_sieve(Some(IrNodeKind::PreferCenter { weight: 1.0 }));
+        assert_eq!(agent(m, 2).next_move(&state, BUDGET).unwrap(), Move { sb: 0, cell: 4 });
     }
 
     #[test]
-    fn win_or_block_over_minimax_composes() {
-        let m = win_or_block_over(IrNodeKind::Minimax { depth: 2 });
+    fn sieve_with_a_search_tiebreak_composes() {
+        let mut m = chain(1, 0, hard_eval());
+        // Wrap the chain's scorer as the tie-break of a win-or-block Sieve.
+        m.nodes.retain(|n| n.id != "root");
+        m.edges.retain(|e| e.to != "root");
+        let sieve = guard_sieve(None);
+        m.nodes.extend(sieve.nodes);
+        m.edges.extend(sieve.edges);
+        m.edges.push(edge("after", "root", "tiebreak"));
+        assert_eq!(m.validate(), Ok(()));
         assert_eq!(agent(m.clone(), 1).next_move(&winning_state(), BUDGET).unwrap(), Move { sb: 0, cell: 2 });
         let state = threat_state();
         let mv = agent(m, 1).next_move(&state, BUDGET).unwrap();
@@ -791,21 +1462,18 @@ mod tests {
 
     #[test]
     fn deepest_valid_chain_evaluates() {
-        // 31 win_or_block nodes over a random_move leaf: 32 nodes, the maximum.
-        let mut nodes = vec![];
-        let mut edges = vec![];
-        for i in 0..31 {
-            nodes.push(node(&format!("w{i}"), IrNodeKind::WinOrBlock));
-            let next = if i == 30 { "leaf".to_string() } else { format!("w{}", i + 1) };
-            edges.push(edge(&next, &format!("w{i}"), "fallback"));
+        // A Sieve over 30 nested move_not blocks and a move_wins_board leaf: 32 nodes, the maximum.
+        let mut nodes = vec![node("root", IrNodeKind::PriorityList)];
+        let mut edges = vec![edge("n0", "root", "rule_1")];
+        for i in 0..30 {
+            nodes.push(node(&format!("n{i}"), IrNodeKind::MoveNot));
+            let next = if i == 29 { "leaf".to_string() } else { format!("n{}", i + 1) };
+            edges.push(edge(&next, &format!("n{i}"), "check"));
         }
-        nodes.push(node("leaf", IrNodeKind::RandomMove));
-        let m = model("w0", nodes, edges);
+        nodes.push(node("leaf", IrNodeKind::MoveWinsBoard));
+        let m = model("root", nodes, edges);
         assert_eq!(m.validate(), Ok(()));
-
-        let mut rng = StdRng::seed_from_u64(1);
-        let mut interpreter = Interpreter { model: &m, rng: &mut rng, deadline_at: Instant::now() + BUDGET };
-        assert!(interpreter.select("w0", &GameState::initial(), 0).is_ok());
+        assert!(with_interp(&m, &GameState::initial(), |i| i.select("root", &GameState::initial(), 0)).is_ok());
     }
 
     // ── Safety ──
@@ -813,23 +1481,32 @@ mod tests {
     #[test]
     fn cyclic_unvalidated_graph_hits_the_depth_limit_and_falls_back() {
         let m = model(
-            "a",
-            vec![node("a", IrNodeKind::WinOrBlock), node("b", IrNodeKind::WinOrBlock)],
-            vec![edge("b", "a", "fallback"), edge("a", "b", "fallback")],
+            "root",
+            vec![
+                node("root", IrNodeKind::BestScored),
+                node("after", IrNodeKind::AfterMyMove),
+                node("a", IrNodeKind::EvalSum),
+                node("b", IrNodeKind::EvalSum),
+            ],
+            vec![
+                edge("after", "root", "scorers"),
+                edge("a", "after", "evaluator"),
+                edge("b", "a", "evaluators"),
+                edge("a", "b", "evaluators"),
+            ],
         );
         let state = GameState::initial();
+        let result = with_interp(&m, &state, |i| i.select("root", &state, 0));
+        assert!(matches!(result, Err(EvalError::DepthExceeded)));
 
         let mut rng = StdRng::seed_from_u64(1);
-        let mut interpreter = Interpreter { model: &m, rng: &mut rng, deadline_at: Instant::now() + BUDGET };
-        assert!(matches!(interpreter.select("a", &state, 0), Err(EvalError::DepthExceeded)));
-
         let mv = choose_move(&m, &mut rng, &state, BUDGET).unwrap();
         assert_legal(&state, mv);
     }
 
     #[test]
     fn malformed_graph_falls_back_to_a_legal_move() {
-        let missing_input = single(IrNodeKind::WinOrBlock);
+        let missing_input = single(IrNodeKind::IfThenElse);
         let scorer_root = single(IrNodeKind::PreferCenter { weight: 1.0 });
         let dangling = model("ghost", vec![node("a", IrNodeKind::RandomMove)], vec![]);
         let state = GameState::initial();
@@ -843,7 +1520,7 @@ mod tests {
     #[test]
     fn exhausted_budget_still_returns_a_legal_move() {
         let state = GameState::initial();
-        for m in [single(IrNodeKind::Minimax { depth: 5 }), single(IrNodeKind::FlatMonteCarlo { playouts: 200 })] {
+        for m in [chain(4, 0, hard_eval()), chain(0, 0, vec![("mc", IrNodeKind::EvalRollouts { points: 1, playouts: 200 })])] {
             let mv = agent(m, 1).next_move(&state, Duration::ZERO).unwrap();
             assert_legal(&state, mv);
         }
@@ -853,7 +1530,7 @@ mod tests {
     fn heavy_nodes_respect_a_short_deadline() {
         let state = GameState::initial();
         let deadline = Duration::from_millis(150);
-        for m in [single(IrNodeKind::Minimax { depth: 5 }), single(IrNodeKind::FlatMonteCarlo { playouts: 200 })] {
+        for m in [chain(4, 0, hard_eval()), chain(0, 0, vec![("mc", IrNodeKind::EvalRollouts { points: 1, playouts: 200 })])] {
             let start = Instant::now();
             let mv = agent(m, 1).next_move(&state, deadline).unwrap();
             assert_legal(&state, mv);
@@ -864,7 +1541,7 @@ mod tests {
     #[test]
     fn caller_deadline_above_the_cap_is_clamped() {
         let start = Instant::now();
-        let mut a = agent(single(IrNodeKind::Minimax { depth: 5 }), 1);
+        let mut a = agent(chain(4, 0, hard_eval()), 1);
         let mv = a.next_move(&GameState::initial(), Duration::from_secs(3600)).unwrap();
         assert_legal(&GameState::initial(), mv);
         assert!(start.elapsed() < MOVE_TIMEOUT + Duration::from_secs(1));
@@ -891,8 +1568,8 @@ mod tests {
                     ("c", IrNodeKind::PreferCenter { weight: 2.0 }),
                     ("n", IrNodeKind::RandomNoise { weight: 3.0 }),
                 ]),
-                win_or_block_over(IrNodeKind::FlatMonteCarlo { playouts: 2 }),
-                win_or_block_over(IrNodeKind::Minimax { depth: 1 }),
+                guard_sieve(Some(IrNodeKind::BoardValue { weight: 2.0 })),
+                chain(1, 3, hard_eval()),
             ]
         };
         for (i, x) in models().into_iter().enumerate() {
@@ -936,14 +1613,23 @@ mod tests {
     fn new_rejects_invalid_models() {
         let cyclic = model(
             "a",
-            vec![node("a", IrNodeKind::WinOrBlock), node("b", IrNodeKind::WinOrBlock)],
-            vec![edge("b", "a", "fallback"), edge("a", "b", "fallback")],
+            vec![node("a", IrNodeKind::IfThenElse), node("q", IrNodeKind::NotThis), node("p", IrNodeKind::NotThis)],
+            vec![edge("q", "a", "test"), edge("p", "q", "condition"), edge("q", "p", "condition"), edge("a", "a", "then")],
         );
-        assert!(matches!(CustomModelAgent::new(cyclic), Err(IrError::Cycle)));
-        assert!(CustomModelAgent::new(single(IrNodeKind::Minimax { depth: 9 })).is_err());
-        assert!(CustomModelAgent::new(single(IrNodeKind::WinOrBlock)).is_err());
-        let json_out_of_range = r#"{"version":1,"name":"m","root":"a","nodes":[{"id":"a","type":"flat_monte_carlo","playouts":0}],"edges":[]}"#;
+        assert!(CustomModelAgent::new(cyclic).is_err());
+        assert!(CustomModelAgent::new(single(IrNodeKind::IfThenElse)).is_err());
+        let mut not_alternating = chain(2, 0, hard_eval());
+        if let Some(n) = not_alternating.nodes.iter_mut().find(|n| n.id == "r1") {
+            n.kind = IrNodeKind::TheirBestReply { consider: 0 };
+        }
+        assert!(matches!(CustomModelAgent::new(not_alternating), Err(IrError::ReplyAlternation { .. })));
+        let json_out_of_range = r#"{"version":3,"name":"m","root":"a","nodes":[{"id":"a","type":"priority_list"},{"id":"b","type":"score_if","weight":11}],"edges":[]}"#;
         assert!(matches!(CustomModelAgent::from_json(json_out_of_range), Err(CustomModelError::Invalid(_))));
+        let removed = r#"{"version":1,"name":"m","root":"a","nodes":[{"id":"a","type":"minimax","depth":3}],"edges":[]}"#;
+        assert!(matches!(
+            CustomModelAgent::from_json(removed),
+            Err(CustomModelError::Invalid(IrError::RemovedNodeKind { node, .. })) if node == "a"
+        ));
     }
 
     // ═══════════════════════════════════════════════════════════════════════
@@ -972,15 +1658,15 @@ mod tests {
     }
 
     #[test]
-    fn minimax_avoids_handing_the_opponent_an_immediate_win_when_a_safe_move_exists() {
+    fn search_chain_avoids_handing_the_opponent_an_immediate_win_when_a_safe_move_exists() {
         let state = threat_state();
         let legal = legal_moves(&state);
         let unsafe_count = legal.iter().filter(|&&mv| opponent_can_win(&apply_move(&state, mv))).count();
         assert!(unsafe_count > 0 && unsafe_count < legal.len(), "fixture must contain a real threat with a safe alternative");
 
-        for depth in [2u32, 3, 5] {
-            let mv = agent(single(IrNodeKind::Minimax { depth }), 1).next_move(&state, BUDGET).unwrap();
-            assert!(!opponent_can_win(&apply_move(&state, mv)), "minimax depth {depth} blundered: {mv:?}");
+        for replies in [1usize, 2, 4] {
+            let mv = agent(chain(replies, 0, hard_eval()), 1).next_move(&state, BUDGET).unwrap();
+            assert!(!opponent_can_win(&apply_move(&state, mv)), "chain of {replies} replies blundered: {mv:?}");
         }
     }
 
@@ -991,10 +1677,10 @@ mod tests {
     /// completes it and, since O already owns sub-boards 5 and 8, that also
     /// completes the meta-column [2, 5, 8] — O wins the whole game.
     ///
-    /// depth=1 evaluates only the static heuristic right after its own move
-    /// (no adversary lookahead at all), so the huge local-win bonus dominates
-    /// and it walks straight into the trap. depth>=2 explores at least one
-    /// ply of the opponent's best reply and sees the resulting loss.
+    /// `after_my_move` over the bare evaluation (one ply) sees only the
+    /// position right after its own move, so the huge local-win bonus
+    /// dominates and it walks straight into the trap. Adding a
+    /// `their_best_reply` explores the opponent's best reply and sees the loss.
     fn minimax_depth_trap_state() -> GameState {
         let mut state = GameState::initial();
         state.sb[0].cells[0] = Some(Player::X);
@@ -1008,63 +1694,43 @@ mod tests {
     }
 
     #[test]
-    fn minimax_depth_matters_shallow_search_falls_for_a_trap_deeper_search_avoids_it() {
+    fn search_depth_matters_shallow_chain_falls_for_a_trap_deeper_chain_avoids_it() {
         let state = minimax_depth_trap_state();
         let trap = Move { sb: 0, cell: 2 };
         assert!(opponent_can_win(&apply_move(&state, trap)), "fixture's trap move must actually lose the game");
 
-        let shallow = agent(single(IrNodeKind::Minimax { depth: 1 }), 1).next_move(&state, BUDGET).unwrap();
-        assert_eq!(shallow, trap, "depth 1 (no adversary lookahead) is expected to walk into the trap");
+        let shallow = agent(chain(0, 0, hard_eval()), 1).next_move(&state, BUDGET).unwrap();
+        assert_eq!(shallow, trap, "one ply (no adversary lookahead) is expected to walk into the trap");
 
-        for depth in [2u32, 3, 5] {
-            let deep = agent(single(IrNodeKind::Minimax { depth }), 1).next_move(&state, BUDGET).unwrap();
-            assert_ne!(deep, trap, "depth {depth} should see the opponent's forced reply and avoid the trap");
-            assert!(!opponent_can_win(&apply_move(&state, deep)), "depth {depth} still picked a losing move: {deep:?}");
+        for replies in [1usize, 2, 4] {
+            let deep = agent(chain(replies, 0, hard_eval()), 1).next_move(&state, BUDGET).unwrap();
+            assert_ne!(deep, trap, "{replies} replies should see the opponent's forced reply and avoid the trap");
+            assert!(!opponent_can_win(&apply_move(&state, deep)), "{replies} replies still picked a losing move: {deep:?}");
         }
     }
 
     #[test]
-    fn flat_monte_carlo_reliably_finds_the_winning_move_among_several_options() {
+    fn rollouts_chain_reliably_finds_the_winning_move_among_several_options() {
         // `winning_state()`: active_sb forces play into sub-board 0, which has
         // 7 empty cells; exactly one (cell 2) wins the whole game.
         let state = winning_state();
         let winning = Move { sb: 0, cell: 2 };
+        let m = chain(0, 0, vec![("mc", IrNodeKind::EvalRollouts { points: 100, playouts: 40 })]);
         const TRIALS: u64 = 20;
         let hits = (0..TRIALS)
-            .filter(|&seed| agent(single(IrNodeKind::FlatMonteCarlo { playouts: 40 }), seed).next_move(&state, BUDGET).unwrap() == winning)
+            .filter(|&seed| agent(m.clone(), seed).next_move(&state, BUDGET).unwrap() == winning)
             .count();
-        assert!(hits as f64 / TRIALS as f64 >= 0.85, "flat_monte_carlo only found the winning move {hits}/{TRIALS} times");
+        assert!(hits as f64 / TRIALS as f64 >= 0.85, "eval_rollouts only found the winning move {hits}/{TRIALS} times");
     }
 
     #[test]
-    fn flat_monte_carlo_is_reproducible_for_a_fixed_seed() {
+    fn rollouts_chain_is_reproducible_for_a_fixed_seed() {
         let state = GameState::initial();
-        let m = single(IrNodeKind::FlatMonteCarlo { playouts: 30 });
+        let m = chain(0, 0, vec![("mc", IrNodeKind::EvalRollouts { points: 100, playouts: 30 })]);
         assert_eq!(
             agent(m.clone(), 7).next_move(&state, BUDGET).unwrap(),
             agent(m, 7).next_move(&state, BUDGET).unwrap(),
         );
-    }
-
-    #[test]
-    fn win_or_block_returns_exactly_its_fallbacks_move_when_there_is_no_threat_or_win() {
-        // Neutral midgame: no immediate win for X anywhere, no immediate
-        // threat from O anywhere. `win_or_block` must return precisely what
-        // the fallback alone would have chosen (not just "a similar" move).
-        let mut state = GameState::initial();
-        state.sb[0].cells[0] = Some(Player::X);
-        state.sb[0].cells[4] = Some(Player::O);
-        state.active_sb = Some(4);
-
-        let scored_fallback = scored(vec![("c", IrNodeKind::PreferCenter { weight: 1.0 })]);
-        let expected_scored = agent(scored_fallback, 3).next_move(&state, BUDGET).unwrap();
-        let composed_scored = win_or_block_over_best_scored(vec![("c", IrNodeKind::PreferCenter { weight: 1.0 })]);
-        assert_eq!(agent(composed_scored, 3).next_move(&state, BUDGET).unwrap(), expected_scored);
-
-        let minimax_fallback = single(IrNodeKind::Minimax { depth: 3 });
-        let expected_minimax = agent(minimax_fallback, 3).next_move(&state, BUDGET).unwrap();
-        let composed_minimax = win_or_block_over(IrNodeKind::Minimax { depth: 3 });
-        assert_eq!(agent(composed_minimax, 3).next_move(&state, BUDGET).unwrap(), expected_minimax);
     }
 
     #[test]
@@ -1102,17 +1768,16 @@ mod tests {
         // (same white-box `Interpreter::score` the interpreter itself calls),
         // apply the same "first strictly-greater move wins" tie rule, and
         // check the interpreter's actual pick matches the hand-computed argmax.
-        let mut rng = StdRng::seed_from_u64(1);
-        let mut interp = Interpreter { model: &m, rng: &mut rng, deadline_at: Instant::now() + BUDGET };
-        let mut hand_best: Option<(Move, f64)> = None;
-        for mv in legal_moves(&state) {
-            let total = interp.score(&IrNodeKind::PreferCenter { weight: 3.0 }, mv).unwrap()
-                + interp.score(&IrNodeKind::PreferCorner { weight: 1.0 }, mv).unwrap();
-            if hand_best.is_none_or(|(_, best)| total > best) {
-                hand_best = Some((mv, total));
+        let expected = with_interp(&m, &state, |interp| {
+            let mut hand_best: Option<(Move, f64)> = None;
+            for mv in legal_moves(&state) {
+                let total = interp.score("c", &state, mv, 0).unwrap() + interp.score("k", &state, mv, 0).unwrap();
+                if hand_best.is_none_or(|(_, best)| total > best) {
+                    hand_best = Some((mv, total));
+                }
             }
-        }
-        let expected = hand_best.unwrap().0;
+            hand_best.unwrap().0
+        });
         assert_eq!(agent(m, 1).next_move(&state, BUDGET).unwrap(), expected);
         assert_eq!(expected, Move { sb: 0, cell: 4 }, "center (weight 3) should outscore any single corner (weight 1)");
     }
@@ -1120,40 +1785,44 @@ mod tests {
     #[test]
     fn prefer_center_scores_exactly_the_center_cell_of_each_sub_board() {
         let dummy = scored(vec![("c", IrNodeKind::PreferCenter { weight: 3.0 })]);
-        let mut rng = StdRng::seed_from_u64(1);
-        let mut interp = Interpreter { model: &dummy, rng: &mut rng, deadline_at: Instant::now() + BUDGET };
-        for sb in 0..9 {
-            for cell in 0..9 {
-                let s = interp.score(&IrNodeKind::PreferCenter { weight: 3.0 }, Move { sb, cell }).unwrap();
-                assert_eq!(s, if cell == CENTER_CELL { 3.0 } else { 0.0 }, "sb={sb} cell={cell}");
+        let state = GameState::initial();
+        with_interp(&dummy, &state, |interp| {
+            for sb in 0..9 {
+                for cell in 0..9 {
+                    let s = interp.score("c", &state, Move { sb, cell }, 0).unwrap();
+                    assert_eq!(s, if cell == CENTER_CELL { 3.0 } else { 0.0 }, "sb={sb} cell={cell}");
+                }
             }
-        }
+        });
     }
 
     #[test]
     fn prefer_corner_scores_exactly_the_four_corner_cells_of_each_sub_board() {
         let dummy = scored(vec![("k", IrNodeKind::PreferCorner { weight: 2.5 })]);
-        let mut rng = StdRng::seed_from_u64(1);
-        let mut interp = Interpreter { model: &dummy, rng: &mut rng, deadline_at: Instant::now() + BUDGET };
-        for sb in 0..9 {
-            for cell in 0..9 {
-                let s = interp.score(&IrNodeKind::PreferCorner { weight: 2.5 }, Move { sb, cell }).unwrap();
-                assert_eq!(s, if CORNER_CELLS.contains(&cell) { 2.5 } else { 0.0 }, "sb={sb} cell={cell}");
+        let state = GameState::initial();
+        with_interp(&dummy, &state, |interp| {
+            for sb in 0..9 {
+                for cell in 0..9 {
+                    let s = interp.score("k", &state, Move { sb, cell }, 0).unwrap();
+                    assert_eq!(s, if CORNER_CELLS.contains(&cell) { 2.5 } else { 0.0 }, "sb={sb} cell={cell}");
+                }
             }
-        }
+        });
     }
 
     #[test]
     fn random_noise_score_is_bounded_and_reaches_close_to_its_weight_ceiling() {
         let dummy = scored(vec![("n", IrNodeKind::RandomNoise { weight: 4.0 })]);
-        let mut rng = StdRng::seed_from_u64(1);
-        let mut interp = Interpreter { model: &dummy, rng: &mut rng, deadline_at: Instant::now() + BUDGET };
-        let mut max_seen = 0.0f64;
-        for _ in 0..500 {
-            let s = interp.score(&IrNodeKind::RandomNoise { weight: 4.0 }, Move { sb: 0, cell: 0 }).unwrap();
-            assert!((0.0..4.0).contains(&s), "noise score {s} out of [0, weight)");
-            max_seen = max_seen.max(s);
-        }
+        let state = GameState::initial();
+        let max_seen = with_interp(&dummy, &state, |interp| {
+            let mut max_seen = 0.0f64;
+            for _ in 0..500 {
+                let s = interp.score("n", &state, Move { sb: 0, cell: 0 }, 0).unwrap();
+                assert!((0.0..4.0).contains(&s), "noise score {s} out of [0, weight)");
+                max_seen = max_seen.max(s);
+            }
+            max_seen
+        });
         assert!(max_seen > 3.0, "500 draws never got close to the weight ceiling: max {max_seen}");
     }
 
@@ -1243,10 +1912,10 @@ mod tests {
     fn head_to_head_strength_table() {
         let models: Vec<(&str, IrModel)> = vec![
             ("random", single(IrNodeKind::RandomMove)),
-            ("mc50", single(IrNodeKind::FlatMonteCarlo { playouts: 50 })),
-            ("mm1", single(IrNodeKind::Minimax { depth: 1 })),
-            ("mm3", single(IrNodeKind::Minimax { depth: 3 })),
-            ("guard_random", win_or_block_over(IrNodeKind::RandomMove)),
+            ("mc50", chain(0, 0, vec![("mc", IrNodeKind::EvalRollouts { points: 100, playouts: 50 })])),
+            ("mm1", chain(0, 0, hard_eval())),
+            ("mm3", chain(2, 0, hard_eval())),
+            ("guard_random", guard_sieve(None)),
             ("center", scored(vec![("c", IrNodeKind::PreferCenter { weight: 1.0 })])),
             (
                 "corner_noisy",
@@ -1362,9 +2031,7 @@ mod tests {
     // ═══════════════════════════════════════════════════════════════════════
 
     fn condition_of(model: &IrModel, node_id: &str, state: &GameState) -> bool {
-        let mut rng = StdRng::seed_from_u64(1);
-        let mut interp = Interpreter { model, rng: &mut rng, deadline_at: Instant::now() + BUDGET };
-        interp.condition(node_id, state, 0).unwrap()
+        with_interp(model, state, |interp| interp.condition(node_id, state, 0).unwrap())
     }
 
     /// `if_then_else(test, then, otherwise?)`, all wired with the standard port names.
@@ -1597,10 +2264,6 @@ mod tests {
         assert!(!condition_of(&m, "root", &winning_state())); // can_win_now true -> not_this false
     }
 
-    /// `bad` is a selector-output node: if `all_of` evaluated it as a
-    /// condition, `Interpreter::condition` would return `WrongNodeType` and
-    /// `.unwrap()` below would panic. Reaching `Ok(false)` proves the second
-    /// input was never evaluated once the first settled the AND to false.
     #[test]
     fn all_of_short_circuits_and_never_evaluates_later_inputs_once_false() {
         let m = model(
@@ -1612,12 +2275,10 @@ mod tests {
             ],
             vec![edge("false_cond", "root", "conditions"), edge("bad", "root", "conditions")],
         );
-        let mut rng = StdRng::seed_from_u64(1);
-        let mut interp = Interpreter { model: &m, rng: &mut rng, deadline_at: Instant::now() + BUDGET };
-        assert_eq!(interp.condition("root", &GameState::initial(), 0).unwrap(), false);
+        let state = GameState::initial();
+        assert!(!with_interp(&m, &state, |i| i.condition("root", &state, 0).unwrap()));
     }
 
-    /// Same short-circuit guarantee for `any_of`, mirrored for `true`.
     #[test]
     fn any_of_short_circuits_and_never_evaluates_later_inputs_once_true() {
         let m = model(
@@ -1629,9 +2290,8 @@ mod tests {
             ],
             vec![edge("true_cond", "root", "conditions"), edge("bad", "root", "conditions")],
         );
-        let mut rng = StdRng::seed_from_u64(1);
-        let mut interp = Interpreter { model: &m, rng: &mut rng, deadline_at: Instant::now() + BUDGET };
-        assert_eq!(interp.condition("root", &GameState::initial(), 0).unwrap(), true);
+        let state = GameState::initial();
+        assert!(with_interp(&m, &state, |i| i.condition("root", &state, 0).unwrap()));
     }
 
     // ── Rule: if_then_else ──
@@ -1639,16 +2299,16 @@ mod tests {
     #[test]
     fn if_then_else_takes_the_then_branch_when_test_is_true() {
         let state = winning_state();
-        let m = if_then_else(IrNodeKind::CanWinNow, IrNodeKind::Minimax { depth: 2 }, Some(IrNodeKind::RandomMove));
+        let m = if_then_else(IrNodeKind::CanWinNow, IrNodeKind::PlayCorner, Some(IrNodeKind::RandomMove));
         assert_eq!(m.validate(), Ok(()));
         let mv = agent(m, 1).next_move(&state, BUDGET).unwrap();
-        assert_eq!(mv, Move { sb: 0, cell: 2 });
+        assert_eq!(mv, Move { sb: 0, cell: 2 }, "the first corner of the forced sub-board");
     }
 
     #[test]
     fn if_then_else_takes_the_otherwise_branch_when_test_is_false_and_connected() {
         let state = GameState::initial();
-        let m = if_then_else(IrNodeKind::CanWinNow, IrNodeKind::Minimax { depth: 1 }, Some(IrNodeKind::PlayCenter));
+        let m = if_then_else(IrNodeKind::CanWinNow, IrNodeKind::PlayCorner, Some(IrNodeKind::PlayCenter));
         assert_eq!(m.validate(), Ok(()));
         let mv = agent(m, 1).next_move(&state, BUDGET).unwrap();
         assert_eq!(mv, Move { sb: 0, cell: 4 });
@@ -1657,7 +2317,7 @@ mod tests {
     #[test]
     fn if_then_else_falls_back_to_a_random_legal_move_when_otherwise_is_unconnected() {
         let state = GameState::initial();
-        let m = if_then_else(IrNodeKind::CanWinNow, IrNodeKind::Minimax { depth: 1 }, None);
+        let m = if_then_else(IrNodeKind::CanWinNow, IrNodeKind::PlayCorner, None);
         assert_eq!(m.validate(), Ok(())); // `otherwise` optional: 0 edges is valid.
         for seed in 0..10 {
             let mv = agent(m.clone(), seed).next_move(&state, BUDGET).unwrap();
@@ -1727,8 +2387,8 @@ mod tests {
 
     /// Exercises sensors, logic, rule and actions together: take an immediate
     /// win or stall for a long game via a move count sensor by playing the
-    /// center; otherwise guard against a hand-me-down loss with `win_or_block`
-    /// when threatened, else play a corner.
+    /// center; otherwise guard against a hand-me-down loss with a Sieve when
+    /// threatened, else play a corner.
     fn rule_model() -> IrModel {
         IrModel {
             version: IR_VERSION,
@@ -1746,8 +2406,9 @@ mod tests {
                 node("then1", IrNodeKind::PlayCenter),
                 node("inner", IrNodeKind::IfThenElse),
                 node("test2", IrNodeKind::OpponentCanWinNow),
-                node("guard", IrNodeKind::WinOrBlock),
-                node("fb", IrNodeKind::RandomMove),
+                node("guard", IrNodeKind::PriorityList),
+                node("safe", IrNodeKind::MoveNot),
+                node("threat", IrNodeKind::MoveSendsToGameThreat),
                 node("corner", IrNodeKind::PlayCorner),
             ],
             edges: vec![
@@ -1758,7 +2419,8 @@ mod tests {
                 edge("inner", "outer", "otherwise"),
                 edge("test2", "inner", "test"),
                 edge("guard", "inner", "then"),
-                edge("fb", "guard", "fallback"),
+                edge("safe", "guard", "rule_1"),
+                edge("threat", "safe", "check"),
                 edge("corner", "inner", "otherwise"),
             ],
         }
@@ -1800,9 +2462,6 @@ mod tests {
         assert_legal(&state, mv);
     }
 
-    /// Adversarial: an unvalidated cycle through `all_of` conditions. Must hit
-    /// the depth cap (never panic, never hang) and `choose_move` must still
-    /// fall back to a legal move.
     #[test]
     fn cyclic_condition_graph_hits_the_depth_limit_and_falls_back() {
         let m = model(
@@ -1821,12 +2480,615 @@ mod tests {
             ],
         );
         let state = GameState::initial();
+        let result = with_interp(&m, &state, |i| i.condition("a", &state, 0));
+        assert!(matches!(result, Err(EvalError::DepthExceeded)));
 
         let mut rng = StdRng::seed_from_u64(1);
-        let mut interp = Interpreter { model: &m, rng: &mut rng, deadline_at: Instant::now() + BUDGET };
-        assert!(matches!(interp.condition("a", &state, 0), Err(EvalError::DepthExceeded)));
-
         let mv = choose_move(&m, &mut rng, &state, BUDGET).unwrap();
         assert_legal(&state, mv);
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // Part D — IR v3 glass-box blocks (openspec change
+    // `ai-builder-glass-box-strategy`): Evaluators, search blocks, Move
+    // Checks, new Move Scorers and Questions, the Sieve, and the search
+    // guarantees (pruning, deepening, parity with the built-in minimax).
+    // ═══════════════════════════════════════════════════════════════════════
+
+    /// Value of Evaluator `node_id` of `m` on `state`, from `me`'s side, with
+    /// every deepening level enabled.
+    fn eval_of(m: &IrModel, node_id: &str, me: Player, state: &GameState) -> f64 {
+        let index = GraphIndex::new(m);
+        let mut rng = StdRng::seed_from_u64(1);
+        let mut interp = Interpreter {
+            index: &index,
+            rng: &mut rng,
+            deadline_at: Instant::now() + BUDGET,
+            me,
+            level: usize::MAX,
+            prune: true,
+            root_order: HashMap::new(),
+        };
+        interp.evaluate(node_id, state, SearchCtx::exact(1), 0).unwrap()
+    }
+
+    fn leaf_value(kind: IrNodeKind, me: Player, state: &GameState) -> f64 {
+        eval_of(&single(kind), "a", me, state)
+    }
+
+    fn check_of(kind: IrNodeKind, state: &GameState, mv: Move) -> bool {
+        let m = single(kind);
+        with_interp(&m, state, |i| i.check("a", state, mv, 0).unwrap())
+    }
+
+    fn score_of(m: &IrModel, node_id: &str, state: &GameState, mv: Move) -> f64 {
+        with_interp(m, state, |i| i.score(node_id, state, mv, 0).unwrap())
+    }
+
+    /// Spec "Hard-equivalent evaluation": X (me) won 2 sub-boards, O won 1;
+    /// across live sub-boards X has 3 open two-in-a-rows and O 1; X holds 2
+    /// live centers and O 1.
+    fn hard_eval_fixture() -> GameState {
+        let mut state = GameState::initial();
+        state.sb[0].winner = Some(SubBoardResult::X);
+        state.sb[8].winner = Some(SubBoardResult::X);
+        state.sb[4].winner = Some(SubBoardResult::O);
+        // Sub-board 1: X two-in-a-row on 0,1 (2 empty) and X center.
+        state.sb[1].cells[0] = Some(Player::X);
+        state.sb[1].cells[1] = Some(Player::X);
+        state.sb[1].cells[4] = Some(Player::X);
+        // ... which also opens 0-4-8 and 1-4-7: 3 X two-in-a-rows in total.
+        // Sub-board 2: O two-in-a-row on 3,5 around an O-free center held by X.
+        state.sb[2].cells[4] = Some(Player::X);
+        state.sb[2].cells[0] = Some(Player::O);
+        state.sb[2].cells[6] = Some(Player::O);
+        // Sub-board 3: O center.
+        state.sb[3].cells[4] = Some(Player::O);
+        state
+    }
+
+    #[test]
+    fn hard_equivalent_evaluation_matches_the_spec_scenario() {
+        let state = hard_eval_fixture();
+        assert_eq!(leaf_value(IrNodeKind::EvalBoardsWon { points: 1 }, Player::X, &state), 1.0);
+        assert_eq!(leaf_value(IrNodeKind::EvalTwoInRow { points: 1 }, Player::X, &state), 2.0);
+        assert_eq!(leaf_value(IrNodeKind::EvalCenters { points: 1 }, Player::X, &state), 1.0);
+        let m = chain(0, 0, hard_eval());
+        assert_eq!(eval_of(&m, "sum", Player::X, &state), 125.0);
+        // Same as the built-in Hard heuristic at depth 0.
+        assert_eq!(minimax::reference_value(&state, 0, Player::X), 125);
+        // From O's side every leaf flips sign.
+        assert_eq!(eval_of(&m, "sum", Player::O, &state), -125.0);
+    }
+
+    #[test]
+    fn finished_position_scores_exactly_the_game_over_points() {
+        let won = apply_move(&winning_state(), Move { sb: 0, cell: 2 });
+        assert!(game_result(&won).is_some());
+        let m = chain(0, 0, hard_eval());
+        assert_eq!(eval_of(&m, "sum", Player::X, &won), 10_000.0);
+        assert_eq!(eval_of(&m, "sum", Player::O, &won), -10_000.0);
+        for kind in [
+            IrNodeKind::EvalBoardsWon { points: 100 },
+            IrNodeKind::EvalMetaLines { points: 100 },
+            IrNodeKind::EvalKeyBoards { points: 100 },
+            IrNodeKind::EvalTempo { points: 100 },
+        ] {
+            assert_eq!(leaf_value(kind.clone(), Player::X, &won), 0.0, "{kind:?} must be 0 on a finished position");
+        }
+        assert_eq!(leaf_value(IrNodeKind::EvalRollouts { points: 7, playouts: 3 }, Player::X, &won), 7.0);
+    }
+
+    #[test]
+    fn tempo_from_the_movers_side() {
+        // O to move with a free move (sent to a closed sub-board) and a
+        // sub-board win available: from X's side that is -(1 + 2) x 25.
+        let mut state = GameState::initial();
+        state.turn = Player::O;
+        state.sb[6].winner = Some(SubBoardResult::X);
+        state.active_sb = None;
+        state.sb[2].cells[0] = Some(Player::O);
+        state.sb[2].cells[1] = Some(Player::O);
+        assert_eq!(leaf_value(IrNodeKind::EvalTempo { points: 25 }, Player::X, &state), -75.0);
+        assert_eq!(leaf_value(IrNodeKind::EvalTempo { points: 25 }, Player::O, &state), 75.0);
+    }
+
+    #[test]
+    fn meta_lines_and_key_boards_count_the_macroboard() {
+        let mut state = GameState::initial();
+        // X: 0 and 4 won (line 0-4-8 open), O: 2 and 5 won (line 2-5-8 open).
+        state.sb[0].winner = Some(SubBoardResult::X);
+        state.sb[4].winner = Some(SubBoardResult::X);
+        state.sb[2].winner = Some(SubBoardResult::O);
+        state.sb[5].winner = Some(SubBoardResult::O);
+        // X also has 0-4 inside line... 0-4-8 is the only X line with two won and a live third.
+        assert_eq!(leaf_value(IrNodeKind::EvalMetaLines { points: 1 }, Player::X, &state), 0.0);
+        state.sb[1].winner = Some(SubBoardResult::X); // X: 0-1-2 blocked by O, 1-4-7 open -> 2 lines
+        assert_eq!(leaf_value(IrNodeKind::EvalMetaLines { points: 1 }, Player::X, &state), 1.0);
+        // Key boards: X 0(2) + 4(3) + 1(1) = 6, O 2(2) + 5(1) = 3.
+        assert_eq!(leaf_value(IrNodeKind::EvalKeyBoards { points: 10 }, Player::X, &state), 30.0);
+    }
+
+    #[test]
+    fn eval_sum_adds_its_inputs() {
+        let state = hard_eval_fixture();
+        let m = chain(
+            0,
+            0,
+            vec![("a", IrNodeKind::EvalBoardsWon { points: 40 }), ("b", IrNodeKind::EvalCenters { points: 0 })],
+        );
+        assert_eq!(eval_of(&m, "sum", Player::X, &state), 40.0);
+        let m = chain(
+            0,
+            0,
+            vec![("a", IrNodeKind::EvalBoardsWon { points: 40 }), ("b", IrNodeKind::EvalBoardsWon { points: 15 })],
+        );
+        assert_eq!(eval_of(&m, "sum", Player::O, &state), -55.0);
+    }
+
+    #[test]
+    fn eval_rollouts_is_bounded_by_its_points() {
+        let state = random_position(3, 20);
+        for seed in 0..5 {
+            let m = single(IrNodeKind::EvalRollouts { points: 50, playouts: 10 });
+            let index = GraphIndex::new(&m);
+            let mut rng = StdRng::seed_from_u64(seed);
+            let mut interp = Interpreter {
+                index: &index,
+                rng: &mut rng,
+                deadline_at: Instant::now() + BUDGET,
+                me: Player::X,
+                level: 0,
+                prune: true,
+                root_order: HashMap::new(),
+            };
+            let v = interp.evaluate("a", &state, SearchCtx::exact(1), 0).unwrap();
+            assert!((-50.0..=50.0).contains(&v), "{v}");
+        }
+    }
+
+    // ── Search blocks ──
+
+    /// Spec "Two-ply trap avoided": `after_my_move <- their_best_reply <- leaf`
+    /// scores each candidate by the opponent's best (minimum) reply, and the
+    /// model plays the best of those minimums — even when a candidate also
+    /// has a tempting reply for us.
+    #[test]
+    fn two_ply_trap_avoided() {
+        let state = minimax_depth_trap_state();
+        let m = chain(1, 0, hard_eval());
+        let leaf = chain(0, 0, hard_eval());
+        let legal = legal_moves(&state);
+        let hand: Vec<f64> = legal
+            .iter()
+            .map(|&mv| {
+                let after = apply_move(&state, mv);
+                if game_result(&after).is_some() {
+                    return eval_of(&leaf, "sum", Player::X, &after);
+                }
+                legal_moves(&after)
+                    .into_iter()
+                    .map(|r| eval_of(&leaf, "sum", Player::X, &apply_move(&after, r)))
+                    .fold(f64::INFINITY, f64::min)
+            })
+            .collect();
+        for (i, &mv) in legal.iter().enumerate() {
+            assert_eq!(score_of(&m, "after", &state, mv), hand[i], "{mv:?}");
+        }
+        let best = hand.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+        let expected = legal[hand.iter().position(|&v| v == best).unwrap()];
+        assert_eq!(agent(m, 1).next_move(&state, BUDGET).unwrap(), expected);
+    }
+
+    /// Spec "Forward pruning": with `consider` 3 and a `quick_look`, only the
+    /// 3 replies with the lowest `quick_look` values are searched.
+    #[test]
+    fn top_k_searches_only_the_best_ranked_replies() {
+        let mut m = chain(1, 3, hard_eval());
+        m.nodes.push(node("peek", IrNodeKind::EvalCenters { points: 1 }));
+        m.edges.push(edge("peek", "r0", "quick_look"));
+        assert_eq!(m.validate(), Ok(()));
+        let leaf = chain(0, 0, hard_eval());
+        let peek = single(IrNodeKind::EvalCenters { points: 1 });
+
+        let mut state = GameState::initial();
+        state.sb[0].cells[4] = Some(Player::X);
+        state.turn = Player::O;
+        state.active_sb = Some(0); // O has 8 replies
+        let replies = legal_moves(&state);
+        assert!(replies.len() > 3);
+        let mut ranked: Vec<(Move, f64)> =
+            replies.iter().map(|&r| (r, eval_of(&peek, "a", Player::X, &apply_move(&state, r)))).collect();
+        ranked.sort_by(|a, b| a.1.total_cmp(&b.1));
+        let expected = ranked[..3]
+            .iter()
+            .map(|(r, _)| eval_of(&leaf, "sum", Player::X, &apply_move(&state, *r)))
+            .fold(f64::INFINITY, f64::min);
+        assert_eq!(eval_of(&m, "r0", Player::X, &state), expected);
+
+        // Without quick_look the leaf Evaluator ranks, so top-3 of the min is
+        // the plain min.
+        let plain = chain(1, 3, hard_eval());
+        let full = legal_moves(&state)
+            .into_iter()
+            .map(|r| eval_of(&leaf, "sum", Player::X, &apply_move(&state, r)))
+            .fold(f64::INFINITY, f64::min);
+        assert_eq!(eval_of(&plain, "r0", Player::X, &state), full);
+    }
+
+    #[test]
+    fn reply_block_on_a_finished_position_returns_its_input() {
+        let won = apply_move(&winning_state(), Move { sb: 0, cell: 2 });
+        let m = chain(2, 0, hard_eval());
+        assert_eq!(eval_of(&m, "r0", Player::X, &won), 10_000.0);
+    }
+
+    #[test]
+    fn deepening_truncates_reply_blocks_beyond_the_level_to_their_leaf() {
+        let state = random_position(11, 30);
+        let m = chain(2, 0, hard_eval());
+        let index = GraphIndex::new(&m);
+        assert_eq!(index.max_chain, 2);
+        assert_eq!(index.leaves.get("r0"), Some(&"sum"));
+        let mut rng = StdRng::seed_from_u64(1);
+        let mut interp = Interpreter {
+            index: &index,
+            rng: &mut rng,
+            deadline_at: Instant::now() + BUDGET,
+            me: state.turn,
+            level: 0,
+            prune: true,
+            root_order: HashMap::new(),
+        };
+        let truncated = interp.evaluate("r0", &state, SearchCtx::exact(1), 0).unwrap();
+        assert_eq!(truncated, eval_of(&m, "sum", state.turn, &state));
+    }
+
+    /// Spec "Pruning does not change the choice": over >= 200 random
+    /// positions, models with search blocks pick the same move with pruning
+    /// (and root reordering) on and off.
+    #[test]
+    fn pruning_does_not_change_the_choice() {
+        let mut with_quick_look = chain(2, 4, hard_eval());
+        with_quick_look.nodes.push(node("peek", IrNodeKind::EvalTwoInRow { points: 1 }));
+        with_quick_look.edges.push(edge("peek", "r0", "quick_look"));
+        let mut two_scorers = chain(2, 0, hard_eval());
+        two_scorers.nodes.push(node("c", IrNodeKind::PreferCenter { weight: 3.0 }));
+        two_scorers.edges.push(edge("c", "root", "scorers"));
+        let models = [chain(2, 0, hard_eval()), with_quick_look, two_scorers];
+
+        let far = Instant::now() + Duration::from_secs(3600);
+        let mut positions = 0;
+        let mut seed = 0;
+        while positions < 210 {
+            seed += 1;
+            let state = random_position(seed, 10 + (seed as usize * 7) % 50);
+            if game_result(&state).is_some() || legal_moves(&state).len() > 20 {
+                continue;
+            }
+            positions += 1;
+            let m = &models[positions % models.len()];
+            let pruned = run_levels(m, &mut StdRng::seed_from_u64(1), &state, far, true);
+            let plain = run_levels(m, &mut StdRng::seed_from_u64(1), &state, far, false);
+            assert_eq!(pruned.completed, pruned.levels);
+            assert_eq!(pruned.chosen, plain.chosen, "seed {seed}");
+        }
+    }
+
+    /// Reference suite for the parity test: late, non-finished positions
+    /// reached by seeded random play, where a full-depth search is cheap.
+    fn parity_positions(count: usize, max_branching: usize) -> Vec<GameState> {
+        let mut out = vec![minimax_depth_trap_state(), threat_state()];
+        let mut seed = 100;
+        while out.len() < count {
+            seed += 1;
+            let state = random_position(seed, 40 + (seed as usize % 20));
+            if game_result(&state).is_none() && legal_moves(&state).len() <= max_branching {
+                out.push(state);
+            }
+        }
+        out
+    }
+
+    /// Asserts the chain with `replies` reply blocks over the Hard evaluation
+    /// picks a move with the same `replies + 1`-ply minimax value as the
+    /// built-in agent searching that depth.
+    fn assert_parity(replies: usize, reference: &mut MinimaxAgent, positions: &[GameState]) {
+        let m = chain(replies, 0, hard_eval());
+        let far = Instant::now() + Duration::from_secs(3600);
+        for (i, state) in positions.iter().enumerate() {
+            let run = run_levels(&m, &mut StdRng::seed_from_u64(1), state, far, true);
+            assert_eq!(run.completed, run.levels, "position {i} did not complete");
+            let ours = run.chosen.unwrap();
+            let theirs = reference.next_move(state, Duration::from_secs(3600)).unwrap();
+            let me = state.turn;
+            let value = |mv: Move| minimax::reference_value(&apply_move(state, mv), replies as u32, me);
+            assert_eq!(value(ours), value(theirs), "position {i}: {ours:?} vs built-in {theirs:?}");
+        }
+    }
+
+    /// Spec "Hard reproduced from blocks" (and the depth-3 Medium analogue).
+    #[test]
+    fn parity_depth_3_chain_matches_medium() {
+        assert_parity(2, &mut MinimaxAgent::medium(), &parity_positions(12, 20));
+    }
+
+    #[test]
+    fn parity_depth_5_chain_matches_hard() {
+        assert_parity(4, &mut MinimaxAgent::hard(), &parity_positions(6, 9));
+    }
+
+    /// Spec "Deep chain on the opening": a depth-5 chain on the empty board
+    /// (81 legal moves) returns a legal move within the 5 s budget plus a
+    /// small tolerance, from the deepest completed level.
+    #[test]
+    fn deep_chain_on_the_opening_respects_the_budget() {
+        let state = GameState::initial();
+        let start = Instant::now();
+        let mv = agent(chain(4, 0, hard_eval()), 1).next_move(&state, MOVE_TIMEOUT).unwrap();
+        assert_legal(&state, mv);
+        assert!(start.elapsed() < MOVE_TIMEOUT + Duration::from_millis(500), "took {:?}", start.elapsed());
+    }
+
+    // ── Move Checks ──
+
+    #[test]
+    fn sending_to_a_closed_subboard_gives_a_free_move() {
+        let mut state = GameState::initial();
+        state.sb[2].winner = Some(SubBoardResult::O);
+        state.active_sb = Some(0);
+        assert!(check_of(IrNodeKind::MoveGivesFreeMove, &state, Move { sb: 0, cell: 2 }));
+        assert!(!check_of(IrNodeKind::MoveGivesFreeMove, &state, Move { sb: 0, cell: 3 }));
+    }
+
+    #[test]
+    fn blocking_a_local_threat() {
+        let mut state = GameState::initial();
+        state.sb[5].cells[0] = Some(Player::O);
+        state.sb[5].cells[1] = Some(Player::O);
+        state.active_sb = Some(5);
+        for mv in legal_moves(&state) {
+            assert_eq!(check_of(IrNodeKind::MoveBlocksBoard, &state, mv), mv.cell == 2, "{mv:?}");
+        }
+    }
+
+    #[test]
+    fn win_checks_and_threat_checks() {
+        let state = winning_state();
+        assert!(check_of(IrNodeKind::MoveWinsGame, &state, Move { sb: 0, cell: 2 }));
+        assert!(check_of(IrNodeKind::MoveWinsBoard, &state, Move { sb: 0, cell: 2 }));
+        assert!(!check_of(IrNodeKind::MoveWinsBoard, &state, Move { sb: 0, cell: 3 }));
+
+        let state = threat_state();
+        // Cell 3 sends O into sub-board 3, where O wins the game.
+        assert!(check_of(IrNodeKind::MoveSendsToGameThreat, &state, Move { sb: 0, cell: 3 }));
+        assert!(check_of(IrNodeKind::MoveSendsToBoardThreat, &state, Move { sb: 0, cell: 3 }));
+        assert!(!check_of(IrNodeKind::MoveSendsToGameThreat, &state, Move { sb: 0, cell: 0 }));
+        assert!(!check_of(IrNodeKind::MoveSendsToBoardThreat, &state, Move { sb: 0, cell: 0 }));
+    }
+
+    #[test]
+    fn spot_checks_read_the_played_and_the_target_sub_board() {
+        let state = GameState::initial();
+        let mv = Move { sb: 4, cell: 2 };
+        assert!(check_of(IrNodeKind::MoveBoardIs { spot: IrSpot::Center }, &state, mv));
+        assert!(!check_of(IrNodeKind::MoveBoardIs { spot: IrSpot::Corner }, &state, mv));
+        assert!(check_of(IrNodeKind::MoveSendsTo { spot: IrSpot::Corner }, &state, mv));
+        assert!(check_of(IrNodeKind::MoveSendsTo { spot: IrSpot::Edge }, &state, Move { sb: 0, cell: 7 }));
+    }
+
+    #[test]
+    fn move_logic_combinators() {
+        let m = model(
+            "any",
+            vec![
+                node("any", IrNodeKind::MoveAnyOf),
+                node("all", IrNodeKind::MoveAllOf),
+                node("not", IrNodeKind::MoveNot),
+                node("center", IrNodeKind::MoveBoardIs { spot: IrSpot::Center }),
+                node("corner", IrNodeKind::MoveSendsTo { spot: IrSpot::Corner }),
+            ],
+            vec![
+                edge("center", "all", "checks"),
+                edge("corner", "all", "checks"),
+                edge("all", "not", "check"),
+                edge("not", "any", "checks"),
+            ],
+        );
+        let state = GameState::initial();
+        let check = |id: &str, mv: Move| with_interp(&m, &state, |i| i.check(id, &state, mv, 0).unwrap());
+        assert!(check("all", Move { sb: 4, cell: 0 }));
+        assert!(!check("all", Move { sb: 4, cell: 1 }));
+        assert!(!check("any", Move { sb: 4, cell: 0 }));
+        assert!(check("any", Move { sb: 3, cell: 0 }));
+    }
+
+    // ── New Move Scorers and Questions ──
+
+    #[test]
+    fn conditional_points() {
+        let m = model(
+            "root",
+            vec![
+                node("root", IrNodeKind::BestScored),
+                node("if", IrNodeKind::ScoreIf { weight: 5.0 }),
+                node("wins", IrNodeKind::MoveWinsBoard),
+            ],
+            vec![edge("if", "root", "scorers"), edge("wins", "if", "check")],
+        );
+        let state = winning_state();
+        assert_eq!(score_of(&m, "if", &state, Move { sb: 0, cell: 2 }), 5.0);
+        assert_eq!(score_of(&m, "if", &state, Move { sb: 0, cell: 5 }), 0.0);
+    }
+
+    /// Spec "Zugzwang pressure": after X plays (4, 0), O is sent to sub-board
+    /// 0 with 4 replies; three send X to a won board (free move) or to a board
+    /// X can win, one is safe.
+    #[test]
+    fn zugzwang_pressure() {
+        let mut state = GameState::initial();
+        state.active_sb = Some(4);
+        for (cell, p) in [(0, Player::X), (4, Player::O), (6, Player::O), (7, Player::X), (8, Player::X)] {
+            state.sb[0].cells[cell] = Some(p);
+        }
+        state.sb[1].winner = Some(SubBoardResult::O); // reply cell 1: free move
+        state.sb[2].cells[0] = Some(Player::X); // reply cell 2: X wins sub-board 2
+        state.sb[2].cells[1] = Some(Player::X);
+        state.sb[3].cells[3] = Some(Player::X); // reply cell 3: X wins sub-board 3
+        state.sb[3].cells[4] = Some(Player::X);
+        // Reply cell 5: sub-board 5 is empty, safe for O.
+        let mv = Move { sb: 4, cell: 0 };
+        assert_eq!(legal_moves(&apply_move(&state, mv)).len(), 4);
+        let m = single(IrNodeKind::Squeeze { weight: 8.0 });
+        assert_eq!(score_of(&m, "a", &state, mv), 6.0);
+
+        // A move that ends the game scores 0.
+        let m = single(IrNodeKind::Squeeze { weight: 8.0 });
+        assert_eq!(score_of(&m, "a", &winning_state(), Move { sb: 0, cell: 2 }), 0.0);
+    }
+
+    #[test]
+    fn board_value_rates_the_entered_sub_board() {
+        let mut state = GameState::initial();
+        state.sb[0].winner = Some(SubBoardResult::X);
+        state.sb[8].winner = Some(SubBoardResult::X);
+        state.sb[2].winner = Some(SubBoardResult::O);
+        state.sb[6].winner = Some(SubBoardResult::O);
+        let m = single(IrNodeKind::BoardValue { weight: 10.0 });
+        // Center 3, +4 (0-4-8: both others mine), +2 (2-4-6: both others theirs).
+        assert_eq!(score_of(&m, "a", &state, Move { sb: 4, cell: 0 }), 9.0);
+        // Edge 1: 0-1-2 has a mine and a theirs, 1-4-7 is empty: 1.
+        assert_eq!(score_of(&m, "a", &state, Move { sb: 1, cell: 0 }), 1.0);
+
+        let mut state = GameState::initial();
+        state.sb[0].winner = Some(SubBoardResult::X);
+        // Edge 1: 0-1-2 has one mine and the third (2) live: 1 + 2 = 3, scaled by weight / 10.
+        let m = single(IrNodeKind::BoardValue { weight: 5.0 });
+        assert_eq!(score_of(&m, "a", &state, Move { sb: 1, cell: 0 }), 1.5);
+    }
+
+    #[test]
+    fn free_move_detection() {
+        let mut state = GameState::initial();
+        state.sb[2].winner = Some(SubBoardResult::X);
+        state.active_sb = Some(0);
+        let sent_to_closed = apply_move(&state, Move { sb: 0, cell: 2 });
+        assert_eq!(sent_to_closed.active_sb, None);
+        assert!(condition_of(&single(IrNodeKind::IHaveFreeMove), "a", &sent_to_closed));
+        assert!(!condition_of(&single(IrNodeKind::IHaveFreeMove), "a", &apply_move(&state, Move { sb: 0, cell: 3 })));
+    }
+
+    #[test]
+    fn can_win_board_now_sees_a_local_win() {
+        let mut state = GameState::initial();
+        state.sb[3].cells[0] = Some(Player::X);
+        state.sb[3].cells[4] = Some(Player::X);
+        state.active_sb = Some(3);
+        assert!(condition_of(&single(IrNodeKind::CanWinBoardNow), "a", &state));
+        state.active_sb = Some(5);
+        assert!(!condition_of(&single(IrNodeKind::CanWinBoardNow), "a", &state));
+    }
+
+    // ── Sieve ──
+
+    #[test]
+    fn sieve_skips_a_rule_nobody_passes() {
+        let m = model(
+            "root",
+            vec![
+                node("root", IrNodeKind::PriorityList),
+                node("wins", IrNodeKind::MoveWinsBoard),
+                node("corner", IrNodeKind::MoveSendsTo { spot: IrSpot::Corner }),
+            ],
+            vec![edge("wins", "root", "rule_1"), edge("corner", "root", "rule_2")],
+        );
+        let state = GameState::initial();
+        let mut seen = std::collections::HashSet::new();
+        for seed in 0..40 {
+            let mv = agent(m.clone(), seed).next_move(&state, BUDGET).unwrap();
+            assert!(CORNER_CELLS.contains(&mv.cell), "{mv:?}");
+            seen.insert((mv.sb, mv.cell));
+        }
+        assert!(seen.len() > 1, "no tie-break: the survivors are chosen at random");
+    }
+
+    #[test]
+    fn sieve_without_rules_or_tiebreak_plays_a_random_legal_move() {
+        let state = GameState::initial();
+        for seed in 0..5 {
+            let mv = agent(single(IrNodeKind::PriorityList), seed).next_move(&state, BUDGET).unwrap();
+            assert_legal(&state, mv);
+        }
+    }
+
+    #[test]
+    fn sieve_tiebreak_goes_to_the_first_legal_move_on_ties() {
+        let m = model(
+            "root",
+            vec![node("root", IrNodeKind::PriorityList), node("k", IrNodeKind::PreferCorner { weight: 1.0 })],
+            vec![edge("k", "root", "tiebreak")],
+        );
+        assert_eq!(agent(m, 3).next_move(&GameState::initial(), BUDGET).unwrap(), Move { sb: 0, cell: 0 });
+    }
+
+    // ── Reference models (`/docs/reference-models/`) ──
+
+    fn reference_models() -> Vec<(String, IrModel)> {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../docs/reference-models");
+        let mut out: Vec<(String, IrModel)> = std::fs::read_dir(&dir)
+            .unwrap()
+            .map(|e| e.unwrap().path())
+            .filter(|p| p.extension().and_then(|x| x.to_str()) == Some("json"))
+            .map(|p| (p.display().to_string(), parse_ir(&std::fs::read_to_string(&p).unwrap()).unwrap()))
+            .collect();
+        out.sort_by(|a, b| a.0.cmp(&b.0));
+        out
+    }
+
+    #[test]
+    fn reference_models_validate_and_play_legal_moves() {
+        let models = reference_models();
+        assert_eq!(models.len(), 6);
+        let state = random_position(5, 12);
+        for (name, m) in models {
+            let mv = agent(m, 1).next_move(&state, Duration::from_millis(300)).unwrap();
+            assert!(legal_moves(&state).contains(&mv), "{name}");
+        }
+    }
+
+    /// Spec task 8.3: each reference model against the built-in Hard, once
+    /// with each color, same per-move budget for both. Slow; run with
+    /// `cargo test --release reference_models_vs_hard -- --ignored --nocapture`.
+    #[test]
+    #[ignore = "plays full games against the built-in Hard; run explicitly"]
+    fn reference_models_vs_hard() {
+        let budget = Duration::from_millis(
+            std::env::var("REF_BUDGET_MS").ok().and_then(|v| v.parse().ok()).unwrap_or(1000),
+        );
+        for (name, m) in reference_models() {
+            let mut record = Vec::new();
+            for model_is_x in [true, false] {
+                let mut ours = agent(m.clone(), 7);
+                let mut hard = MinimaxAgent::hard();
+                let mut state = GameState::initial();
+                while game_result(&state).is_none() {
+                    let ours_to_move = (state.turn == Player::X) == model_is_x;
+                    let mv = if ours_to_move {
+                        ours.next_move(&state, budget).unwrap()
+                    } else {
+                        hard.next_move(&state, budget).unwrap()
+                    };
+                    state = apply_move(&state, mv);
+                }
+                let ours_player = if model_is_x { Player::X } else { Player::O };
+                record.push(match game_result(&state).and_then(sub_board_owner) {
+                    Some(p) if p == ours_player => "W",
+                    Some(_) => "L",
+                    None => "D",
+                });
+            }
+            let short = name.rsplit('/').next().unwrap_or(&name);
+            println!("{short:<32} as X: {}  as O: {}", record[0], record[1]);
+        }
     }
 }

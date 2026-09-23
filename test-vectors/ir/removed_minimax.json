@@ -1,0 +1,22 @@
+{
+  "description": "The black-box minimax kind was removed from every IR version.",
+  "ir": {
+    "version": 1,
+    "name": "Single",
+    "signed_by": null,
+    "root": "mm",
+    "nodes": [
+      {
+        "id": "mm",
+        "type": "minimax",
+        "depth": 3
+      }
+    ],
+    "edges": []
+  },
+  "expect": {
+    "valid": false,
+    "code": "unknown_node",
+    "node": "mm"
+  }
+}

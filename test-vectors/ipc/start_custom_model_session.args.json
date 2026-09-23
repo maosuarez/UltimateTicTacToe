@@ -1,6 +1,6 @@
 {
   "$schema": "Shared IPC contract fixture consumed by apps/desktop/src-tauri/src/ipc_tests/contract.rs (Rust) and apps/desktop/src/services/native/__tests__/ipcContract.test.ts (TS). Arguments the frontend sends to start_custom_model_session: irJson is a serialized IrModel (packages/types/src/ir.ts).",
   "sample": {
-    "irJson": "{\"version\":1,\"name\":\"Corner Hawk\",\"signed_by\":null,\"root\":\"guard\",\"nodes\":[{\"id\":\"corners\",\"type\":\"prefer_corner\",\"weight\":2},{\"id\":\"guard\",\"type\":\"win_or_block\"},{\"id\":\"luck\",\"type\":\"random_noise\",\"weight\":1},{\"id\":\"pick\",\"type\":\"best_scored\"}],\"edges\":[{\"from\":\"corners\",\"to\":\"pick\",\"to_port\":\"scorers\"},{\"from\":\"luck\",\"to\":\"pick\",\"to_port\":\"scorers\"},{\"from\":\"pick\",\"to\":\"guard\",\"to_port\":\"fallback\"}]}"
+    "irJson": "{\"version\":3,\"name\":\"Corner Hawk\",\"signed_by\":null,\"root\":\"guard\",\"nodes\":[{\"id\":\"corners\",\"type\":\"prefer_corner\",\"weight\":2},{\"id\":\"guard\",\"type\":\"priority_list\"},{\"id\":\"luck\",\"type\":\"random_noise\",\"weight\":1},{\"id\":\"safe\",\"type\":\"move_not\"},{\"id\":\"threat\",\"type\":\"move_sends_to_game_threat\"},{\"id\":\"win\",\"type\":\"move_wins_game\"}],\"edges\":[{\"from\":\"corners\",\"to\":\"guard\",\"to_port\":\"tiebreak\"},{\"from\":\"luck\",\"to\":\"guard\",\"to_port\":\"tiebreak\"},{\"from\":\"safe\",\"to\":\"guard\",\"to_port\":\"rule_2\"},{\"from\":\"threat\",\"to\":\"safe\",\"to_port\":\"check\"},{\"from\":\"win\",\"to\":\"guard\",\"to_port\":\"rule_1\"}]}"
   }
 }

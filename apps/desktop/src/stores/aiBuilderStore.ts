@@ -56,6 +56,11 @@ function applyClampedParams(kind: IrNodeType, params: NodeParams, patch: NodePar
       if (value === undefined) continue;
       const clamped = clampParam(kind, spec.key, value);
       if (typeof clamped === 'string' && isOneOf(clamped, spec.options)) next.counter = clamped;
+    } else if (spec.key === 'spot') {
+      const value = patch.spot;
+      if (value === undefined) continue;
+      const clamped = clampParam(kind, spec.key, value);
+      if (typeof clamped === 'string' && isOneOf(clamped, spec.options)) next.spot = clamped;
     } else {
       const value = patch.comparison;
       if (value === undefined) continue;
@@ -72,7 +77,7 @@ interface AiBuilderState {
   nodes: BuilderNode[];
   edges: BuilderEdge[];
   viewport: BuilderViewport;
-  /** Counter used to generate readable, unique block ids (`minimax_3`). */
+  /** Counter used to generate readable, unique block ids (`eval_sum_3`). */
   nextNodeSeq: number;
 }
 

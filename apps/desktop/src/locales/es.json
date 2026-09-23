@@ -196,11 +196,14 @@
     "paletteSubtitle": "Arrastra un bloque al lienzo o haz clic. {{count}}/{{max}} en uso.",
     "categories": {
       "events": "Eventos",
-      "sensors": "Sensores",
+      "sensors": "Preguntas",
       "logic": "Lógica",
+      "move_checks": "Chequeos de jugada",
       "actions": "Acciones",
       "deciders": "Decisores",
-      "scorers": "Puntuadores"
+      "scorers": "Puntuadores de jugada",
+      "evaluators": "Evaluadores",
+      "search": "Búsqueda"
     },
     "blocks": {
       "model_output": {
@@ -210,18 +213,6 @@
       "random_move": {
         "label": "Movimiento Aleatorio",
         "description": "Juega cualquier movimiento válido al azar."
-      },
-      "minimax": {
-        "label": "Pensar a Futuro",
-        "description": "Imagina los próximos turnos de ambos jugadores y elige la jugada más segura."
-      },
-      "flat_monte_carlo": {
-        "label": "Partidas de Práctica",
-        "description": "Juega partidas de práctica aleatorias desde cada movimiento y elige el que más victorias obtenga."
-      },
-      "win_or_block": {
-        "label": "Ganar o Bloquear",
-        "description": "Gana la partida si es posible y evita darle la victoria al rival. Si no, sigue su plan de respaldo."
       },
       "best_scored": {
         "label": "Mejor Puntuación",
@@ -282,16 +273,128 @@
       "play_cell": {
         "label": "Jugar Casilla Específica",
         "description": "Juega en la casilla que elijas cuando esté libre; si no, juega en cualquier lugar."
+      },
+      "i_have_free_move": {
+        "label": "¿Tengo jugada libre?",
+        "description": "Verifica si puedes jugar en cualquier tablero pequeño abierto en este turno."
+      },
+      "can_win_board_now": {
+        "label": "¿Puedo ganar un tablero pequeño?",
+        "description": "Verifica si alguna jugada permitida gana un tablero pequeño ahora mismo."
+      },
+      "priority_list": {
+        "label": "Tamiz",
+        "description": "Conserva las jugadas que pasan cada Regla, en orden (una Regla que ninguna jugada pasa se omite). Luego juega la mejor según sus Puntuadores de desempate, o una al azar."
+      },
+      "eval_game_over": {
+        "label": "Resultado de la partida",
+        "description": "Puntos si ganaste la partida completa, puntos en contra si la perdiste."
+      },
+      "eval_boards_won": {
+        "label": "Tableros pequeños ganados",
+        "description": "Puntos por cada tablero pequeño que ganaste, menos los que ganó el oponente."
+      },
+      "eval_two_in_row": {
+        "label": "Dos en línea",
+        "description": "Puntos por cada dos en línea abierto en los tableros pequeños en juego, menos los del oponente."
+      },
+      "eval_centers": {
+        "label": "Centros ocupados",
+        "description": "Puntos por cada casilla central que ocupas en los tableros pequeños en juego, menos las del oponente."
+      },
+      "eval_meta_lines": {
+        "label": "Líneas del tablero grande",
+        "description": "Puntos por cada línea del tablero grande donde ganaste dos tableros pequeños y el tercero sigue abierto, menos las del oponente."
+      },
+      "eval_key_boards": {
+        "label": "Tableros clave",
+        "description": "Puntos por los tableros pequeños que ganaste según su posición (centro 3, esquina 2, borde 1), menos los del oponente."
+      },
+      "eval_tempo": {
+        "label": "Tempo",
+        "description": "Puntos cuando el jugador en turno tiene jugada libre (1) o puede ganar un tablero pequeño de inmediato (2). Cuenta en tu contra en el turno del oponente."
+      },
+      "eval_rollouts": {
+        "label": "Partidas al azar",
+        "description": "Juega partidas al azar hasta el final desde la posición. Puntos por tus victorias menos tus derrotas, en promedio."
+      },
+      "eval_sum": {
+        "label": "Sumar evaluadores",
+        "description": "Suma los Evaluadores conectados."
+      },
+      "after_my_move": {
+        "label": "Después de mi jugada",
+        "description": "Puntúa cada jugada con el Evaluador conectado, sobre el tablero justo después de la jugada."
+      },
+      "their_best_reply": {
+        "label": "Su mejor respuesta",
+        "description": "Prueba cada respuesta del oponente y se queda con el peor resultado para ti (el puntaje más bajo del Evaluador)."
+      },
+      "my_best_reply": {
+        "label": "Mi mejor respuesta",
+        "description": "Prueba cada respuesta tuya y se queda con el mejor resultado (el puntaje más alto del Evaluador)."
+      },
+      "move_wins_game": {
+        "label": "Gana la partida",
+        "description": "Verdadero si la jugada gana la partida completa."
+      },
+      "move_wins_board": {
+        "label": "Gana un tablero pequeño",
+        "description": "Verdadero si la jugada gana el tablero pequeño donde se juega."
+      },
+      "move_blocks_board": {
+        "label": "Bloquea un tablero pequeño",
+        "description": "Verdadero si la jugada llena el hueco de un dos en línea del oponente."
+      },
+      "move_gives_free_move": {
+        "label": "Da jugada libre",
+        "description": "Verdadero si la jugada deja al oponente jugar en cualquier tablero pequeño."
+      },
+      "move_sends_to_board_threat": {
+        "label": "Envía a un tablero que puede ganar",
+        "description": "Verdadero si, tras la jugada, el oponente puede ganar un tablero pequeño de inmediato."
+      },
+      "move_sends_to_game_threat": {
+        "label": "Envía a una victoria del oponente",
+        "description": "Verdadero si, tras la jugada, el oponente puede ganar la partida de inmediato."
+      },
+      "move_board_is": {
+        "label": "Jugada en posición de tablero",
+        "description": "Verdadero si la jugada se hace en un tablero pequeño en la posición que elijas del tablero grande."
+      },
+      "move_sends_to": {
+        "label": "Envía a posición de tablero",
+        "description": "Verdadero si la jugada envía al oponente a un tablero pequeño en la posición que elijas."
+      },
+      "move_all_of": {
+        "label": "Todos estos chequeos",
+        "description": "Verdadero solo cuando todos los Chequeos de jugada conectados son verdaderos para la jugada."
+      },
+      "move_any_of": {
+        "label": "Alguno de estos chequeos",
+        "description": "Verdadero cuando al menos un Chequeo de jugada conectado es verdadero para la jugada."
+      },
+      "move_not": {
+        "label": "Negar chequeo",
+        "description": "Invierte un Chequeo de jugada: verdadero pasa a falso y falso a verdadero."
+      },
+      "score_if": {
+        "label": "Puntos si",
+        "description": "Da puntos a las jugadas que pasan el Chequeo de jugada conectado."
+      },
+      "squeeze": {
+        "label": "Asfixia",
+        "description": "Da puntos a las jugadas que dejan al oponente pocas respuestas seguras, donde la mayoría te da jugada libre o un tablero pequeño."
+      },
+      "board_value": {
+        "label": "Valor del tablero",
+        "description": "Da puntos por jugar en un tablero pequeño valioso: buena posición y líneas del tablero grande."
       }
     },
     "params": {
-      "depth": {
-        "label": "Turnos hacia adelante",
-        "hint": "Más turnos aumenta la dificultad pero es más lento."
-      },
       "playouts": {
-        "label": "Partidas de práctica por jugada",
-        "hint": "Más partidas aumenta la precisión pero es más lento."
+        "label": "Partidas al azar",
+        "hint": "Más partidas es más estable pero más lento."
       },
       "weight": {
         "label": "Fuerza / Puntos",
@@ -313,7 +416,19 @@
         "label": "Número",
         "hint": "El número contra el cual comparar el conteo."
       },
-      "cellOption": "Casilla {{n}}"
+      "cellOption": "Casilla {{n}}",
+      "points": {
+        "label": "Puntos",
+        "hint": "Cuántos puntos vale cada unidad."
+      },
+      "consider": {
+        "label": "Respuestas a considerar",
+        "hint": "Solo busca entre esta cantidad de respuestas más prometedoras (0 = todas). Menos es más rápido pero puede pasar cosas por alto."
+      },
+      "spot": {
+        "label": "Posición del tablero",
+        "hint": "Dónde está el tablero pequeño dentro del tablero grande."
+      }
     },
     "counters": {
       "empty_cells_in_board": "Casillas vacías en el tablero pequeño",
@@ -331,6 +446,11 @@
       "lt": "es menor que",
       "lte": "es como máximo"
     },
+    "spots": {
+      "center": "Tablero central",
+      "corner": "Un tablero de esquina",
+      "edge": "Un tablero de borde"
+    },
     "ports": {
       "selector": "Decisor",
       "selectorPlural": "Decisores",
@@ -344,7 +464,6 @@
       "conditions": "Preguntas",
       "question": "Pregunta",
       "questions": "Preguntas",
-      "fallback": "Plan de respaldo",
       "test": "Pregunta a evaluar",
       "then": "Si es sí, hacer esto",
       "otherwise": "Si es no, hacer esto",
@@ -362,7 +481,23 @@
       "outputHeading": "Salida",
       "connectsTo": "Se conecta a: {{targets}}",
       "inShort": "ENTRA",
-      "outShort": "SALE"
+      "outShort": "SALE",
+      "evaluator": "Evaluador",
+      "evaluatorPlural": "Evaluadores",
+      "evaluators": "Evaluadores",
+      "move_check": "Chequeo de jugada",
+      "move_checkPlural": "Chequeos de jugada",
+      "checks": "Chequeos de jugada",
+      "check": "Chequeo de jugada",
+      "quick_look": "Vistazo rápido",
+      "rule_1": "Regla 1",
+      "rule_2": "Regla 2",
+      "rule_3": "Regla 3",
+      "rule_4": "Regla 4",
+      "rule_5": "Regla 5",
+      "rule_6": "Regla 6",
+      "tiebreak": "Desempate",
+      "arityOptionalMulti": "Opcional · 0-{{count}} {{type}}"
     },
     "lab": {
       "title": "Laboratorio de pruebas",
@@ -426,20 +561,24 @@
       "open": "Guía del modelo",
       "close": "Cerrar",
       "title": "Cómo funciona un modelo de IA",
-      "intro": "Un modelo es una cadena de bloques que se lee de izquierda a derecha: las Preguntas y los Puntuadores alimentan a los Decisores, y el Decisor final se conecta a la Salida del Modelo, que juega tu movimiento.",
+      "intro": "Un modelo es una cadena de bloques que se lee de izquierda a derecha: las Preguntas, los Chequeos de jugada y los Puntuadores alimentan a los Decisores, y el Decisor final se conecta a la Salida del Modelo, que juega tu movimiento. Nada está oculto: cada idea de tu modelo sale de un bloque que conectaste.",
       "roles": {
         "selector": "Elige qué jugada hacer. Exactamente un Decisor debe conectarse a la Salida del Modelo.",
         "scorer": "Da puntos a las jugadas. Conecta los Puntuadores a un bloque Mejor Puntuación.",
-        "condition": "Responde sí o no sobre la partida. Conecta las Preguntas a bloques de Lógica o a Si / Entonces / Si no."
+        "condition": "Responde sí o no sobre la partida. Conecta las Preguntas a bloques de Lógica o a Si / Entonces / Si no.",
+        "evaluator": "Puntúa una posición del tablero a tu favor. Conéctalo a Después de mi jugada, a un bloque de respuesta o a Sumar evaluadores.",
+        "move_check": "Responde sí o no sobre una jugada. Conéctalo a una regla del Tamiz, a Puntos si o a los bloques de lógica de jugada."
       },
       "rulesTitle": "Reglas de conexión",
       "rules": {
-        "shapes": "Las formas deben coincidir: círculo con círculo, rombo con rombo, triángulo con triángulo.",
+        "shapes": "Las formas y colores deben coincidir: cada salida solo se conecta a una entrada del mismo tipo.",
         "arity": "Cada entrada indica cuántos bloques acepta: Requerido (1), Opcional (0-1) o Múltiple (varios).",
         "targets": "El pie de cada bloque (Salida) indica a qué bloques se puede conectar."
       },
       "exampleTitle": "Ejemplo: Heurística Inteligente",
-      "exampleDesc": "Ganar o Bloquear gana de inmediato si puede o bloquea al oponente. Si no, sigue su Plan de respaldo: Mejor Puntuación, que califica cada jugada con los Puntuadores conectados.",
+      "exampleDesc": "El Tamiz se queda con una jugada que gana la partida (Regla 1) y luego solo con jugadas que no le dan la victoria al oponente (Regla 2). Sus Puntuadores de desempate eligen entre las jugadas restantes.",
+      "searchTitle": "Pensar a futuro",
+      "searchDesc": "Después de mi jugada puntúa cada jugada con un Evaluador. Pon Su mejor respuesta y Mi mejor respuesta en medio, alternando, y cada bloque mira una jugada más adelante. Cuatro bloques de respuesta buscan como el oponente Difícil integrado.",
       "demoName": "Heurística Inteligente",
       "loadDemo": "Cargar modelo de ejemplo",
       "confirmReplace": "Haz clic de nuevo para reemplazar",

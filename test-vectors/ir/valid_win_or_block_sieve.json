@@ -1,0 +1,57 @@
+{
+  "description": "Win or Block rebuilt as a Sieve with a center tie-break.",
+  "ir": {
+    "version": 3,
+    "name": "Win or Block Sieve",
+    "signed_by": null,
+    "root": "sieve",
+    "nodes": [
+      {
+        "id": "sieve",
+        "type": "priority_list"
+      },
+      {
+        "id": "win",
+        "type": "move_wins_game"
+      },
+      {
+        "id": "safe",
+        "type": "move_not"
+      },
+      {
+        "id": "threat",
+        "type": "move_sends_to_game_threat"
+      },
+      {
+        "id": "center",
+        "type": "prefer_center",
+        "weight": 1
+      }
+    ],
+    "edges": [
+      {
+        "from": "win",
+        "to": "sieve",
+        "to_port": "rule_1"
+      },
+      {
+        "from": "safe",
+        "to": "sieve",
+        "to_port": "rule_2"
+      },
+      {
+        "from": "threat",
+        "to": "safe",
+        "to_port": "check"
+      },
+      {
+        "from": "center",
+        "to": "sieve",
+        "to_port": "tiebreak"
+      }
+    ]
+  },
+  "expect": {
+    "valid": true
+  }
+}

@@ -49,6 +49,22 @@ describe('localModels service', () => {
     expect(localModelsService.get('zzz')).toBeNull();
   });
 
+  it('purges models that use a removed black-box block (spec "Local library purge")', () => {
+    const withIr = (id: string, nodes: unknown[]) => ({
+      ...entry(id, '2026-01-01T00:00:00.000Z'),
+      irJson: JSON.stringify({ version: 1, name: id, signed_by: null, root: 'r', nodes, edges: [] }),
+    });
+    localModelsService.save(withIr('keep1', [{ id: 'r', type: 'random_move' }]));
+    localModelsService.save(withIr('old', [{ id: 'r', type: 'minimax', depth: 3 }]));
+    localModelsService.save(withIr('keep2', [{ id: 'r', type: 'play_center' }]));
+
+    expect(localModelsService.purgeUnsupported()).toBe(1);
+    expect(localModelsService.list().map((m) => m.id).sort()).toEqual(['keep1', 'keep2']);
+    // Storage itself was rewritten, and a second pass has nothing left to drop.
+    expect(memory.get('tricki-local-models')).not.toContain('minimax');
+    expect(localModelsService.purgeUnsupported()).toBe(0);
+  });
+
   it('deletes by id', () => {
     localModelsService.save(entry('a', '2026-01-01T00:00:00.000Z'));
     localModelsService.delete('a');

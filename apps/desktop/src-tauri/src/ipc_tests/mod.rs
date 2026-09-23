@@ -136,8 +136,8 @@ fn edge(from: &str, to: &str, port: &str) -> IrEdge {
     IrEdge { from: from.into(), to: to.into(), to_port: port.into() }
 }
 
-/// A trivially valid model: a single `random_move` root. Fast (no
-/// minimax/MC), used everywhere this suite only cares about IPC plumbing.
+/// A trivially valid model: a single `random_move` root. Fast (no search or
+/// rollouts), used everywhere this suite only cares about IPC plumbing.
 fn random_move_model(name: &str, signed_by: Option<SignedBy>) -> IrModel {
     IrModel {
         version: IR_VERSION,
@@ -158,20 +158,30 @@ fn cyclic_model() -> IrModel {
         version: IR_VERSION,
         name: "cyclic".into(),
         signed_by: None,
-        root: "a".into(),
-        nodes: vec![node("a", IrNodeKind::WinOrBlock), node("b", IrNodeKind::WinOrBlock)],
-        edges: vec![edge("b", "a", "fallback"), edge("a", "b", "fallback")],
+        root: "root".into(),
+        nodes: vec![
+            node("root", IrNodeKind::IfThenElse),
+            node("then", IrNodeKind::RandomMove),
+            node("a", IrNodeKind::NotThis),
+            node("b", IrNodeKind::NotThis),
+        ],
+        edges: vec![
+            edge("a", "root", "test"),
+            edge("then", "root", "then"),
+            edge("b", "a", "condition"),
+            edge("a", "b", "condition"),
+        ],
     }
 }
 
 fn out_of_range_model() -> IrModel {
-    // minimax depth is validated to 1..=5.
+    // Evaluator points are validated to 0..=10000.
     IrModel {
         version: IR_VERSION,
-        name: "too deep".into(),
+        name: "too many points".into(),
         signed_by: None,
         root: "a".into(),
-        nodes: vec![node("a", IrNodeKind::Minimax { depth: 9 })],
+        nodes: vec![node("a", IrNodeKind::PriorityList), node("b", IrNodeKind::EvalCenters { points: 99_999 })],
         edges: vec![],
     }
 }

@@ -218,6 +218,13 @@ impl<C: Clock> Throttle<C> {
         }
         self.last = Some(self.clock.now());
     }
+
+    /// Restarts the gap from now. Called once the throttled event has been
+    /// fully emitted, so the gap separates the end of one emission from the
+    /// start of the next — slow emissions cannot bunch the deliveries.
+    pub fn mark(&mut self) {
+        self.last = Some(self.clock.now());
+    }
 }
 
 // ─── Host (event sink + persistence) ──────────────────────────────────────────
@@ -356,11 +363,13 @@ struct Shared {
 
 impl Shared {
     /// Waits for the throttle and emits while holding it, so the gap holds
-    /// across all workers.
+    /// across all workers. The gap is measured from the end of the previous
+    /// emission, so listeners never see two moves less than the gap apart.
     fn emit_move(&self, event: &TournamentMove) {
         let mut throttle = self.move_throttle.lock().unwrap_or_else(PoisonError::into_inner);
         throttle.wait();
         self.host.emit_move(event);
+        throttle.mark();
     }
 
     fn progress(
@@ -698,6 +707,17 @@ mod tests {
     }
 
     #[test]
+    fn mark_restarts_the_gap_after_a_slow_emission() {
+        let clock = FakeClock::new();
+        let mut throttle = Throttle::new(&clock, GAP);
+        throttle.wait();
+        clock.advance(Duration::from_millis(5)); // the emission itself took 5 ms
+        throttle.mark();
+        throttle.wait();
+        assert_eq!(clock.slept.get(), GAP, "the full gap must follow the end of the emission");
+    }
+
+    #[test]
     fn zero_gap_never_sleeps() {
         let clock = FakeClock::new();
         let mut throttle = Throttle::new(&clock, Duration::ZERO);
@@ -711,7 +731,8 @@ mod tests {
 
     const RANDOM_IR: &str = r#"{"version":1,"name":"Rnd","signed_by":{"user_id":"u1","display_name":"Ada"},"root":"a","nodes":[{"id":"a","type":"random_move"}],"edges":[]}"#;
     const CENTER_IR: &str = r#"{"version":1,"name":"Center","signed_by":{"user_id":"u2","display_name":"Bob"},"root":"r","nodes":[{"id":"r","type":"best_scored"},{"id":"c","type":"prefer_center","weight":2},{"id":"n","type":"random_noise","weight":1}],"edges":[{"from":"c","to":"r","to_port":"scorers"},{"from":"n","to":"r","to_port":"scorers"}]}"#;
-    const GUARDED_IR: &str = r#"{"version":1,"name":"Guarded","root":"w","nodes":[{"id":"w","type":"win_or_block"},{"id":"a","type":"random_move"}],"edges":[{"from":"a","to":"w","to_port":"fallback"}]}"#;
+    /// A Sieve: take a game win, never hand the opponent one, else random.
+    const GUARDED_IR: &str = r#"{"version":3,"name":"Guarded","root":"w","nodes":[{"id":"w","type":"priority_list"},{"id":"win","type":"move_wins_game"},{"id":"safe","type":"move_not"},{"id":"threat","type":"move_sends_to_game_threat"}],"edges":[{"from":"win","to":"w","to_port":"rule_1"},{"from":"safe","to":"w","to_port":"rule_2"},{"from":"threat","to":"safe","to_port":"check"}]}"#;
 
     fn input(id: &str, ir_json: &str) -> TournamentModelInput {
         TournamentModelInput { id: id.into(), ir_json: ir_json.into() }
@@ -782,7 +803,7 @@ mod tests {
 
     #[test]
     fn load_models_rejects_invalid_ir_and_bad_ids() {
-        let invalid = r#"{"version":1,"name":"x","root":"a","nodes":[{"id":"a","type":"minimax","depth":99}],"edges":[]}"#;
+        let invalid = r#"{"version":3,"name":"x","root":"a","nodes":[{"id":"a","type":"priority_list"},{"id":"b","type":"eval_centers","points":99999}],"edges":[]}"#;
         let err = load_models(vec![input("a", RANDOM_IR), input("bad", invalid)]).unwrap_err();
         assert!(matches!(err, TournamentError::InvalidModel { ref id, .. } if id == "bad"));
 

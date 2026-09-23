@@ -63,7 +63,7 @@ impl Agent for FlatMcAgent {
 }
 
 /// Picks the legal move with the best simulated win rate (`sims_per_move`
-/// random rollouts per candidate). Shared with the custom-model interpreter.
+/// random rollouts per candidate).
 ///
 /// If `stop_at` passes mid-search, returns the best move among the candidates
 /// evaluated so far (the first candidate is always evaluated).
@@ -113,7 +113,9 @@ fn evaluate(state: &GameState, player: Player, n: u32, rng: &mut impl Rng) -> f3
 
 /// Plays a single random game from `state` to a terminal and returns the score
 /// from `player`'s perspective: 1.0 = win, 0.5 = draw, 0.0 = loss.
-fn rollout(state: &GameState, player: Player, rng: &mut impl Rng) -> f32 {
+/// Shared with the custom-model interpreter's `eval_rollouts` block (the
+/// playout primitive only; the move choice stays in the user's blocks).
+pub(crate) fn rollout(state: &GameState, player: Player, rng: &mut impl Rng) -> f32 {
     let mut state = state.clone();
 
     for _ in 0..MAX_ROLLOUT_DEPTH {

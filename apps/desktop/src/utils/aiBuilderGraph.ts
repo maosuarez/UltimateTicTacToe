@@ -2,7 +2,7 @@
 // parameter defaults/clamping, the initial graph and IR -> graph loading.
 
 import { IR_NODE_SPECS } from '@ultimate-tricki/types';
-import type { IrModel, IrNode, IrNodeType, IrPortSpec, IrPortType } from '@ultimate-tricki/types';
+import type { IrEdge, IrModel, IrNode, IrNodeType, IrPortSpec, IrPortType } from '@ultimate-tricki/types';
 import type {
   BuilderEdge,
   BuilderGraph,
@@ -42,9 +42,6 @@ export function edgeId(source: string, target: string, port: string): string {
 
 const DEFAULT_PARAMS: Record<IrNodeType, NodeParams> = {
   random_move: {},
-  minimax: { depth: 3 },
-  flat_monte_carlo: { playouts: 50 },
-  win_or_block: {},
   best_scored: {},
   prefer_center: { weight: 5 },
   prefer_corner: { weight: 5 },
@@ -60,6 +57,35 @@ const DEFAULT_PARAMS: Record<IrNodeType, NodeParams> = {
   play_center: {},
   play_corner: {},
   play_cell: { cell: 4 },
+  i_have_free_move: {},
+  can_win_board_now: {},
+  priority_list: {},
+  eval_game_over: { points: 10000 },
+  eval_boards_won: { points: 100 },
+  eval_two_in_row: { points: 10 },
+  eval_centers: { points: 5 },
+  eval_meta_lines: { points: 50 },
+  eval_key_boards: { points: 20 },
+  eval_tempo: { points: 10 },
+  eval_rollouts: { points: 100, playouts: 20 },
+  eval_sum: {},
+  after_my_move: {},
+  their_best_reply: { consider: 0 },
+  my_best_reply: { consider: 0 },
+  move_wins_game: {},
+  move_wins_board: {},
+  move_blocks_board: {},
+  move_gives_free_move: {},
+  move_sends_to_board_threat: {},
+  move_sends_to_game_threat: {},
+  move_board_is: { spot: 'center' },
+  move_sends_to: { spot: 'corner' },
+  move_all_of: {},
+  move_any_of: {},
+  move_not: {},
+  score_if: { weight: 5 },
+  squeeze: { weight: 5 },
+  board_value: { weight: 5 },
 };
 
 export function defaultParams(type: IrNodeType): NodeParams {
@@ -69,7 +95,7 @@ export function defaultParams(type: IrNodeType): NodeParams {
 /**
  * Clamps/validates `value` against the block's param spec: numeric params are
  * rounded (for integer-step params) and clamped to their min/max (NaN falls
- * back to the minimum); enum params (`counter`, `comparison`) are checked
+ * back to the minimum); enum params (`counter`, `comparison`, `spot`) are checked
  * against their allowed options, falling back to the block's default on an
  * unknown value. Returns `value` unchanged when `type` has no such param.
  */
@@ -104,14 +130,29 @@ export function createInitialGraph(): BuilderGraph {
 
 function paramsFromIr(node: IrNode): NodeParams {
   switch (node.type) {
-    case 'minimax':
-      return { depth: node.depth };
-    case 'flat_monte_carlo':
-      return { playouts: node.playouts };
     case 'prefer_center':
     case 'prefer_corner':
     case 'random_noise':
+    case 'score_if':
+    case 'squeeze':
+    case 'board_value':
       return { weight: node.weight };
+    case 'eval_game_over':
+    case 'eval_boards_won':
+    case 'eval_two_in_row':
+    case 'eval_centers':
+    case 'eval_meta_lines':
+    case 'eval_key_boards':
+    case 'eval_tempo':
+      return { points: node.points };
+    case 'eval_rollouts':
+      return { points: node.points, playouts: node.playouts };
+    case 'their_best_reply':
+    case 'my_best_reply':
+      return { consider: node.consider };
+    case 'move_board_is':
+    case 'move_sends_to':
+      return { spot: node.spot };
     case 'cell_is_empty':
     case 'play_cell':
       return { cell: node.cell };
@@ -176,29 +217,78 @@ export function irToBuilderGraph(ir: IrModel): BuilderGraph {
 export const DEMO_MODEL_NAME = 'Smart Heuristic';
 
 /**
- * Canonical example shown in the builder guide: "Win or Block" takes an
- * immediate win or blocks the opponent's, otherwise falls back to "Best Score",
- * which rates moves with Center, Corner and a little Luck.
+ * Canonical example shown in the builder guide, built only from glass-box
+ * blocks: a Sieve that takes an immediate game win (rule 1), then keeps the
+ * moves that do not hand the opponent one (rule 2), and breaks ties with
+ * Center, Corner and a little Luck. Nodes and edges are in canonical order.
  */
 export function createDemoModel(name: string = DEMO_MODEL_NAME): IrModel {
   return {
-    version: 1,
+    version: 3,
     name,
     signed_by: null,
-    root: 'win_or_block_1',
+    root: 'priority_list_1',
     nodes: [
-      { id: 'win_or_block_1', type: 'win_or_block' },
-      { id: 'best_scored_1', type: 'best_scored' },
+      { id: 'move_not_1', type: 'move_not' },
+      { id: 'move_sends_to_game_threat_1', type: 'move_sends_to_game_threat' },
+      { id: 'move_wins_game_1', type: 'move_wins_game' },
       { id: 'prefer_center_1', type: 'prefer_center', weight: 5 },
       { id: 'prefer_corner_1', type: 'prefer_corner', weight: 3 },
+      { id: 'priority_list_1', type: 'priority_list' },
       { id: 'random_noise_1', type: 'random_noise', weight: 1 },
     ],
     edges: [
-      { from: 'best_scored_1', to: 'win_or_block_1', to_port: 'fallback' },
-      { from: 'prefer_center_1', to: 'best_scored_1', to_port: 'scorers' },
-      { from: 'prefer_corner_1', to: 'best_scored_1', to_port: 'scorers' },
-      { from: 'random_noise_1', to: 'best_scored_1', to_port: 'scorers' },
+      { from: 'move_not_1', to: 'priority_list_1', to_port: 'rule_2' },
+      { from: 'move_sends_to_game_threat_1', to: 'move_not_1', to_port: 'check' },
+      { from: 'move_wins_game_1', to: 'priority_list_1', to_port: 'rule_1' },
+      { from: 'prefer_center_1', to: 'priority_list_1', to_port: 'tiebreak' },
+      { from: 'prefer_corner_1', to: 'priority_list_1', to_port: 'tiebreak' },
+      { from: 'random_noise_1', to: 'priority_list_1', to_port: 'tiebreak' },
     ],
+  };
+}
+
+/**
+ * Hand-built look-ahead from the guide's search section: After My Move over
+ * alternating Their / My Best Reply blocks over the Hard evaluation
+ * (`replies` reply blocks, so `replies + 1` moves ahead). With 4 replies it
+ * searches like the built-in Hard opponent.
+ */
+export function createSearchDemoModel(name: string, replies = 2): IrModel {
+  const leaves: IrNode[] = [
+    { id: 'eval_boards_won_1', type: 'eval_boards_won', points: 100 },
+    { id: 'eval_centers_1', type: 'eval_centers', points: 5 },
+    { id: 'eval_game_over_1', type: 'eval_game_over', points: 10000 },
+    { id: 'eval_two_in_row_1', type: 'eval_two_in_row', points: 10 },
+  ];
+  const replyNodes: IrNode[] = Array.from({ length: replies }, (_, i): IrNode =>
+    i % 2 === 0
+      ? { id: `reply_${i + 1}`, type: 'their_best_reply', consider: 0 }
+      : { id: `reply_${i + 1}`, type: 'my_best_reply', consider: 0 },
+  );
+  const chain = ['after_my_move_1', ...replyNodes.map((n) => n.id), 'eval_sum_1'];
+  const nodes: IrNode[] = [
+    { id: 'after_my_move_1', type: 'after_my_move' },
+    { id: 'best_scored_1', type: 'best_scored' },
+    ...leaves,
+    { id: 'eval_sum_1', type: 'eval_sum' },
+    ...replyNodes,
+  ];
+  const edges: IrEdge[] = [
+    { from: 'after_my_move_1', to: 'best_scored_1', to_port: 'scorers' },
+    ...leaves.map((l): IrEdge => ({ from: l.id, to: 'eval_sum_1', to_port: 'evaluators' })),
+    ...chain.slice(1).map((from, i): IrEdge => ({ from, to: chain[i], to_port: 'evaluator' })),
+  ];
+  const byId = (a: { id: string }, b: { id: string }): number => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  const edgeOrder = (a: IrEdge, b: IrEdge): number =>
+    a.from < b.from ? -1 : a.from > b.from ? 1 : a.to < b.to ? -1 : a.to > b.to ? 1 : 0;
+  return {
+    version: 3,
+    name,
+    signed_by: null,
+    root: 'best_scored_1',
+    nodes: nodes.sort(byId),
+    edges: edges.sort(edgeOrder),
   };
 }
 

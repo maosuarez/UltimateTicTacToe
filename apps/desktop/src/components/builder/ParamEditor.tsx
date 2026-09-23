@@ -1,12 +1,15 @@
 import { useId } from 'react';
 import type { FC } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { IrComparison, IrCounter } from '@ultimate-tricki/types';
+import type { IrComparison, IrCounter, IrSpot } from '@ultimate-tricki/types';
 import type { ParamSpec } from '@/config/aiBlocks';
 import { CellPicker } from './CellPicker';
 
-/** A param's editable value: a plain number, or one of the string enums a `count_check` param can hold. */
-export type ParamValue = number | IrCounter | IrComparison;
+/** A param's editable value: a plain number, or one of the string enum params (`counter`, `comparison`, `spot`). */
+export type ParamValue = number | IrCounter | IrComparison | IrSpot;
+
+/** Locale namespace (`builder.<ns>.<value>`) of each enum param's option labels. */
+const OPTION_NAMESPACE = { counter: 'counters', comparison: 'comparisons', spot: 'spots' } as const;
 
 export interface ParamEditorProps {
   spec: ParamSpec;
@@ -53,7 +56,7 @@ export const ParamEditor: FC<ParamEditorProps> = ({ spec, value, onChange }) => 
 
   // spec.kind === 'enum': spec.options carries both the value domain and its display label.
   const current = typeof value === 'string' ? value : (spec.options[0]?.value ?? '');
-  const optNamespace = spec.key === 'counter' ? 'counters' : 'comparisons';
+  const optNamespace = OPTION_NAMESPACE[spec.key];
 
   return (
     <div className="block-param nodrag nopan">

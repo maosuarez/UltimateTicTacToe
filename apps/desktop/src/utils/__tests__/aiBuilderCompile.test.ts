@@ -2,9 +2,10 @@ import { describe, it, expect } from 'vitest';
 import { IR_LIMITS, IR_NODE_SPECS, irNodeMinVersion } from '@ultimate-tricki/types';
 import type { IrComparison, IrCounter, IrModel, IrNodeType } from '@ultimate-tricki/types';
 import type { BuilderGraph, BuilderIssueCode, CompileResult } from '@/types/aiBuilder.types';
-import { compileGraphToIr } from '@/utils/aiBuilderCompile';
-import { OUTPUT_NODE_ID, createDemoModel, irToBuilderGraph } from '@/utils/aiBuilderGraph';
-import { composedGraph, edge, graph, node, ruleGraph, toOutput } from './aiBuilderFixtures';
+import type { BuilderNode } from '@/types/aiBuilder.types';
+import { compileGraphToIr, unknownKindIssues } from '@/utils/aiBuilderCompile';
+import { OUTPUT_NODE_ID, createDemoModel, createSearchDemoModel, irToBuilderGraph } from '@/utils/aiBuilderGraph';
+import { chainGraph, composedGraph, edge, graph, node, ruleGraph, scoredGraph, toOutput } from './aiBuilderFixtures';
 
 const META = { name: 'Test AI', signedBy: null };
 const compile = (g: BuilderGraph, name = META.name): CompileResult => compileGraphToIr(g, { ...META, name });
@@ -32,7 +33,11 @@ function specViolations(ir: IrModel): string[] {
   if (byId.size !== ir.nodes.length) out.push('duplicate ids');
   for (const n of ir.nodes) {
     if (n.id.length < 1 || n.id.length > IR_LIMITS.maxIdLength) out.push(`id ${n.id}`);
-    if ('depth' in n && !(Number.isInteger(n.depth) && n.depth >= IR_LIMITS.depth.min && n.depth <= IR_LIMITS.depth.max)) out.push(`depth ${n.id}`);
+    if ('points' in n && !(Number.isInteger(n.points) && n.points >= IR_LIMITS.points.min && n.points <= IR_LIMITS.points.max)) out.push(`points ${n.id}`);
+    if ('consider' in n && !(Number.isInteger(n.consider) && n.consider >= IR_LIMITS.consider.min && n.consider <= IR_LIMITS.consider.max)) {
+      out.push(`consider ${n.id}`);
+    }
+    if ('spot' in n && !['center', 'corner', 'edge'].includes(n.spot)) out.push(`spot ${n.id}`);
     if ('playouts' in n && !(Number.isInteger(n.playouts) && n.playouts >= IR_LIMITS.playouts.min && n.playouts <= IR_LIMITS.playouts.max)) out.push(`playouts ${n.id}`);
     if ('weight' in n && !(n.weight >= IR_LIMITS.weight.min && n.weight <= IR_LIMITS.weight.max)) out.push(`weight ${n.id}`);
     if ('cell' in n && !(Number.isInteger(n.cell) && n.cell >= IR_LIMITS.cell.min && n.cell <= IR_LIMITS.cell.max)) out.push(`cell ${n.id}`);
@@ -65,7 +70,7 @@ function specViolations(ir: IrModel): string[] {
   for (const n of ir.nodes) {
     for (const p of IR_NODE_SPECS[n.type].inputs) {
       const count = incoming.get(`${n.id}|${p.name}`) ?? 0;
-      // An optional single port (if_then_else.otherwise) accepts 0 or 1 edge.
+      // An optional port (if_then_else.otherwise, a Sieve's rules and tie-break) accepts 0 edges.
       const min = p.optional === true ? 0 : 1;
       if (count < min || count > (p.multi ? IR_LIMITS.maxMultiInputs : 1)) out.push(`arity ${n.id}.${p.name}`);
     }
@@ -100,27 +105,45 @@ describe('compileGraphToIr: valid models', () => {
     });
   });
 
-  it('compiles a composed model: win_or_block -> best_scored -> scorers', () => {
+  it('compiles a composed model: Sieve <- rule + tie-break scorers', () => {
     const ir = expectOk(compile(composedGraph()));
     expect(ir.root).toBe('root');
-    expect(ir.nodes.map((n) => n.id)).toEqual(['c', 'k', 'n', 'pick', 'root']);
+    expect(ir.version).toBe(3);
+    expect(ir.nodes.map((n) => n.id)).toEqual(['c', 'k', 'n', 'root', 'w']);
     expect(ir.edges).toEqual([
-      { from: 'c', to: 'pick', to_port: 'scorers' },
-      { from: 'k', to: 'pick', to_port: 'scorers' },
-      { from: 'n', to: 'pick', to_port: 'scorers' },
-      { from: 'pick', to: 'root', to_port: 'fallback' },
+      { from: 'c', to: 'root', to_port: 'tiebreak' },
+      { from: 'k', to: 'root', to_port: 'tiebreak' },
+      { from: 'n', to: 'root', to_port: 'tiebreak' },
+      { from: 'w', to: 'root', to_port: 'rule_1' },
     ]);
     expect(ir.nodes.find((n) => n.id === 'k')).toEqual({ id: 'k', type: 'prefer_corner', weight: 3 });
     expect(specViolations(ir)).toEqual([]);
   });
 
+  it('compiles a hand-built search chain', () => {
+    const ir = expectOk(compile(chainGraph(['their', 'my', 'their', 'my'])));
+    expect(ir.version).toBe(3);
+    expect(ir.nodes.find((n) => n.id === 'r0')).toEqual({ id: 'r0', type: 'their_best_reply', consider: 0 });
+    expect(ir.edges).toContainEqual({ from: 'sum', to: 'r3', to_port: 'evaluator' });
+    expect(specViolations(ir)).toEqual([]);
+  });
+
   it('accepts every parameter at its limits', () => {
-    const cases = [
-      node('a', 'minimax', { depth: IR_LIMITS.depth.min }),
-      node('b', 'minimax', { depth: IR_LIMITS.depth.max }),
-      node('c', 'flat_monte_carlo', { playouts: IR_LIMITS.playouts.max }),
-    ];
-    for (const n of cases) expectOk(compile(graph([n], [toOutput(n.id)])));
+    const inChain = (leaf: BuilderNode): BuilderGraph => {
+      const g = chainGraph([]);
+      return { nodes: [...g.nodes, leaf], edges: [...g.edges, edge(leaf.id, 'sum', 'evaluators')] };
+    };
+    for (const points of [IR_LIMITS.points.min, IR_LIMITS.points.max]) {
+      expectOk(compile(inChain(node('x', 'eval_key_boards', { points }))));
+    }
+    for (const playouts of [IR_LIMITS.playouts.min, IR_LIMITS.playouts.max]) {
+      expectOk(compile(inChain(node('x', 'eval_rollouts', { points: 1, playouts }))));
+    }
+    for (const consider of [IR_LIMITS.consider.min, IR_LIMITS.consider.max]) {
+      const g = chainGraph(['their']);
+      g.nodes = g.nodes.map((n) => (n.id === 'r0' ? { ...n, params: { consider } } : n));
+      expectOk(compile(g));
+    }
     for (const weight of [IR_LIMITS.weight.min, IR_LIMITS.weight.max, 2.5]) {
       const g = graph([node('p', 'best_scored'), node('w', 'prefer_center', { weight })], [edge('w', 'p', 'scorers'), toOutput('p')]);
       expectOk(compile(g));
@@ -142,7 +165,7 @@ describe('compileGraphToIr: valid models', () => {
   });
 
   it('warns about, and leaves out, blocks not connected to Model Output', () => {
-    const g = graph([node('r', 'random_move'), node('orphan', 'minimax')], [toOutput('r')]);
+    const g = graph([node('r', 'random_move'), node('orphan', 'move_wins_game')], [toOutput('r')]);
     const result = compile(g);
     const ir = expectOk(result);
     expect(ir.nodes.map((n) => n.id)).toEqual(['r']);
@@ -163,9 +186,14 @@ describe('compileGraphToIr: determinism', () => {
   });
 
   it('emits keys in the same order as the Rust serializer', () => {
-    const ir = expectOk(compile(graph([node('m', 'minimax', { depth: 2 })], [toOutput('m')])));
+    const g = chainGraph([]);
+    g.nodes.push(node('m', 'eval_rollouts', { points: 100, playouts: 20 }));
+    g.edges.push(edge('m', 'sum', 'evaluators'));
+    const ir = expectOk(compile(g));
     expect(Object.keys(ir)).toEqual(['version', 'name', 'signed_by', 'root', 'nodes', 'edges']);
-    expect(JSON.stringify(ir.nodes[0])).toBe('{"id":"m","type":"minimax","depth":2}');
+    expect(JSON.stringify(ir.nodes.find((n) => n.id === 'm'))).toBe('{"id":"m","type":"eval_rollouts","points":100,"playouts":20}');
+    const spot = expectOk(compile(graph([node('s', 'priority_list'), node('b', 'move_board_is')], [edge('b', 's', 'rule_1'), toOutput('s')])));
+    expect(JSON.stringify(spot.nodes.find((n) => n.id === 'b'))).toBe('{"id":"b","type":"move_board_is","spot":"center"}');
   });
 });
 
@@ -272,9 +300,11 @@ describe('compileGraphToIr: IR v2', () => {
     expect(errorCodes(compile(build(2)))).toContain('port_connections');
   });
 
-  it('emits version 1 for an all-v1 graph and version 2 as soon as a v2 kind is used', () => {
-    expect(expectOk(compile(composedGraph())).version).toBe(1);
+  it('emits the lowest version that fits: 1 for v1 kinds, 2 with a v2 kind, 3 with a glass-box kind', () => {
+    expect(expectOk(compile(scoredGraph())).version).toBe(1);
     expect(expectOk(compile(ruleGraph())).version).toBe(2);
+    expect(expectOk(compile(composedGraph())).version).toBe(3);
+    expect(expectOk(compile(chainGraph())).version).toBe(3);
   });
 
   it('produces identical JSON for the same v2 graph compiled twice', () => {
@@ -313,24 +343,42 @@ describe('compileGraphToIr: rule violations', () => {
     expect(errorCodes(compile(g))).toContain('duplicate_node_id');
   });
 
-  it.each<[string, IrNodeType, Record<string, number>]>([
-    ['depth 0', 'minimax', { depth: 0 }],
-    ['depth 6', 'minimax', { depth: 6 }],
-    ['fractional depth', 'minimax', { depth: 2.5 }],
-    ['missing depth', 'minimax', {}],
-    ['playouts 0', 'flat_monte_carlo', { playouts: 0 }],
-    ['playouts 201', 'flat_monte_carlo', { playouts: 201 }],
-    ['fractional playouts', 'flat_monte_carlo', { playouts: 10.5 }],
+  /** A valid graph that consumes block `x` by its output type (and feeds its required inputs). */
+  function inContext(x: BuilderNode): BuilderGraph {
+    const type = IR_NODE_SPECS[x.kind as IrNodeType].output;
+    if (type === 'scorer') return graph([node('p', 'best_scored'), x], [edge('x', 'p', 'scorers'), toOutput('p')]);
+    if (type === 'move_check') return graph([node('p', 'priority_list'), x], [edge('x', 'p', 'rule_1'), toOutput('p')]);
+    if (type === 'evaluator') {
+      const g = chainGraph([]);
+      g.nodes.push(x);
+      g.edges.push(edge('x', 'sum', 'evaluators'));
+      if (x.kind === 'their_best_reply') {
+        g.nodes.push(node('leaf', 'eval_centers'));
+        g.edges.push(edge('leaf', 'x', 'evaluator'));
+      }
+      return g;
+    }
+    return one(x);
+  }
+
+  it.each<[string, IrNodeType, Record<string, number | string>]>([
+    ['points above 10000', 'eval_boards_won', { points: 20000 }],
+    ['negative points', 'eval_centers', { points: -1 }],
+    ['fractional points', 'eval_tempo', { points: 2.5 }],
+    ['missing points', 'eval_game_over', {}],
+    ['playouts 0', 'eval_rollouts', { points: 1, playouts: 0 }],
+    ['playouts 201', 'eval_rollouts', { points: 1, playouts: 201 }],
+    ['fractional playouts', 'eval_rollouts', { points: 1, playouts: 10.5 }],
+    ['consider 82', 'their_best_reply', { consider: 82 }],
+    ['unknown spot', 'move_board_is', { spot: 'middle' }],
     ['negative weight', 'random_noise', { weight: -0.5 }],
     ['weight above 10', 'prefer_center', { weight: 10.5 }],
     ['NaN weight', 'prefer_corner', { weight: Number.NaN }],
-    ['Infinity weight', 'prefer_corner', { weight: Number.POSITIVE_INFINITY }],
+    ['Infinity weight', 'squeeze', { weight: Number.POSITIVE_INFINITY }],
   ])('rejects out-of-range parameter: %s', (_label, kind, params) => {
-    const scorer = kind === 'random_noise' || kind === 'prefer_center' || kind === 'prefer_corner';
-    const g = scorer
-      ? graph([node('p', 'best_scored'), node('x', kind, params)], [edge('x', 'p', 'scorers'), toOutput('p')])
-      : one(node('x', kind, params));
-    expect(errorCodes(compile(g))).toContain('param_out_of_range');
+    const result = compile(inContext(node('x', kind, params)));
+    expect(errorCodes(result)).toContain('param_out_of_range');
+    expect(!result.ok && result.errors.find((e) => e.code === 'param_out_of_range')?.nodeId).toBe('x');
   });
 
   it('rejects edges that reference unknown nodes', () => {
@@ -343,24 +391,28 @@ describe('compileGraphToIr: rule violations', () => {
   it('rejects edges to ports that do not exist', () => {
     const g = graph([node('a', 'random_move'), node('b', 'random_move')], [toOutput('a'), edge('b', 'a', 'fallback')]);
     expect(errorCodes(compile(g))).toContain('unknown_port');
-    const h = graph([node('w', 'win_or_block'), node('a', 'random_move')], [toOutput('w'), edge('a', 'w', 'scorers')]);
+    const h = graph([node('w', 'priority_list'), node('a', 'random_move')], [toOutput('w'), edge('a', 'w', 'scorers')]);
     expect(errorCodes(compile(h))).toContain('unknown_port');
   });
 
   it('rejects duplicate edges', () => {
     const g = graph(
-      [node('w', 'win_or_block'), node('a', 'random_move')],
-      [toOutput('w'), edge('a', 'w', 'fallback'), edge('a', 'w', 'fallback')],
+      [node('w', 'priority_list'), node('a', 'move_wins_game')],
+      [toOutput('w'), edge('a', 'w', 'rule_1'), edge('a', 'w', 'rule_1')],
     );
     expect(errorCodes(compile(g))).toContain('duplicate_edge');
   });
 
-  it('rejects selector/scorer type mismatches', () => {
-    const scorerIntoFallback = graph(
-      [node('w', 'win_or_block'), node('c', 'prefer_center')],
-      [toOutput('w'), edge('c', 'w', 'fallback')],
+  it('rejects port type mismatches', () => {
+    const scorerIntoRule = graph(
+      [node('w', 'priority_list'), node('c', 'prefer_center')],
+      [toOutput('w'), edge('c', 'w', 'rule_1')],
     );
-    expect(errorCodes(compile(scorerIntoFallback))).toContain('type_mismatch');
+    expect(errorCodes(compile(scorerIntoRule))).toContain('type_mismatch');
+    const evaluatorIntoMoveCheck = chainGraph([]);
+    evaluatorIntoMoveCheck.nodes.push(node('not', 'move_not'));
+    evaluatorIntoMoveCheck.edges.push(edge('won', 'not', 'check'));
+    expect(errorCodes(compile(evaluatorIntoMoveCheck))).toContain('type_mismatch');
     const selectorIntoScorers = graph(
       [node('p', 'best_scored'), node('a', 'random_move')],
       [toOutput('p'), edge('a', 'p', 'scorers')],
@@ -371,21 +423,29 @@ describe('compileGraphToIr: rule violations', () => {
   });
 
   it('rejects an edge coming out of Model Output', () => {
-    const g = graph([node('w', 'win_or_block')], [toOutput('w'), edge(OUTPUT_NODE_ID, 'w', 'fallback')]);
+    const g = graph([node('w', 'priority_list')], [toOutput('w'), edge(OUTPUT_NODE_ID, 'w', 'rule_1')]);
     expect(errorCodes(compile(g))).toContain('type_mismatch');
   });
 
-  it('enforces input arity: fallback needs exactly one, scorers 1..=8', () => {
-    const noFallback = graph([node('w', 'win_or_block')], [toOutput('w')]);
-    expect(errorCodes(compile(noFallback))).toContain('port_connections');
+  it('enforces input arity: evaluator needs exactly one, scorers 1..=8, tie-break 0..=8', () => {
+    const noEvaluator = chainGraph([]);
+    noEvaluator.edges = noEvaluator.edges.filter((e) => e.target !== 'after');
+    expect(errorCodes(compile(noEvaluator))).toContain('port_connections');
     const noScorers = graph([node('p', 'best_scored')], [toOutput('p')]);
     expect(errorCodes(compile(noScorers))).toContain('port_connections');
 
-    const twoFallbacks = graph(
-      [node('w', 'win_or_block'), node('a', 'random_move'), node('b', 'random_move')],
-      [toOutput('w'), edge('a', 'w', 'fallback'), edge('b', 'w', 'fallback')],
-    );
-    expect(errorCodes(compile(twoFallbacks))).toContain('port_connections');
+    const twoEvaluators = chainGraph([]);
+    twoEvaluators.edges.push(edge('won', 'after', 'evaluator'));
+    expect(errorCodes(compile(twoEvaluators))).toContain('port_connections');
+
+    const tiebreak = (count: number): BuilderGraph =>
+      graph(
+        [node('s', 'priority_list'), ...Array.from({ length: count }, (_, i) => node(`t${i}`, 'prefer_center'))],
+        [toOutput('s'), ...Array.from({ length: count }, (_, i) => edge(`t${i}`, 's', 'tiebreak'))],
+      );
+    expect(compile(tiebreak(0)).ok).toBe(true);
+    expect(compile(tiebreak(IR_LIMITS.maxMultiInputs)).ok).toBe(true);
+    expect(errorCodes(compile(tiebreak(IR_LIMITS.maxMultiInputs + 1)))).toContain('port_connections');
 
     const scorers = (count: number): BuilderGraph =>
       graph(
@@ -403,20 +463,20 @@ describe('compileGraphToIr: rule violations', () => {
   });
 
   it('rejects cycles', () => {
-    const g = graph(
-      [node('root', 'win_or_block'), node('w1', 'win_or_block'), node('w2', 'win_or_block')],
-      [toOutput('root'), edge('w1', 'root', 'fallback'), edge('w2', 'w1', 'fallback'), edge('w1', 'w2', 'fallback')],
-    );
+    const g = chainGraph([]);
+    g.nodes.push(node('s2', 'eval_sum'));
+    g.edges.push(edge('s2', 'sum', 'evaluators'), edge('sum', 's2', 'evaluators'));
     expect(errorCodes(compile(g))).toContain('cycle');
   });
 
   it('rejects a self loop', () => {
-    const g = graph([node('w', 'win_or_block')], [toOutput('w'), edge('w', 'w', 'fallback')]);
+    const g = chainGraph([]);
+    g.edges.push(edge('sum', 'sum', 'evaluators'));
     expect(errorCodes(compile(g))).toContain('cycle');
   });
 
   it('reports all problems at once and points at the offending block', () => {
-    const g = graph([node('p', 'best_scored'), node('m', 'minimax', { depth: 9 })], [toOutput('p')]);
+    const g = graph([node('p', 'best_scored'), node('m', 'eval_boards_won', { points: 99999 })], [toOutput('p')]);
     const result = compile(g);
     expect(errorCodes(result)).toEqual(expect.arrayContaining(['param_out_of_range', 'port_connections']));
     expect(!result.ok && result.errors.map((e) => e.nodeId)).toEqual(expect.arrayContaining(['p', 'm']));
@@ -445,9 +505,11 @@ describe('compileGraphToIr: compiled output matches the IR contract', () => {
       const nodes = Array.from({ length: 1 + Math.floor(rand() * 7) }, (_, k) => {
         const kind = pick(KINDS);
         return node(`n${k}`, kind, {
-          depth: bad() ? 9 : 1 + Math.floor(rand() * 5),
           playouts: bad() ? 0 : 1 + Math.floor(rand() * 200),
           weight: bad() ? -1 : Math.floor(rand() * 11),
+          points: bad() ? 20000 : Math.floor(rand() * 10001),
+          consider: bad() ? 90 : Math.floor(rand() * 82),
+          spot: 'edge',
         });
       });
       // Nodes here are never `model_output`, so `kind` is an IrNodeType (hence the casts below).
@@ -472,20 +534,70 @@ describe('compileGraphToIr: compiled output matches the IR contract', () => {
   });
 
   it('a hand-broken IR is caught by the spec checker (sanity check of the checker itself)', () => {
-    const ir = expectOk(compile(composedGraph()));
-    const broken: IrModel = { ...ir, edges: ir.edges.filter((e) => e.to_port !== 'fallback') };
+    const ir = expectOk(compile(scoredGraph()));
+    const broken: IrModel = { ...ir, edges: ir.edges.filter((e) => e.to_port !== 'scorers') };
     expect(specViolations(broken)).not.toEqual([]);
   });
 });
 
-describe('demo model template', () => {
-  it('round-trips through the canvas graph and compiles to a valid model', () => {
-    const demo = createDemoModel();
-    const ir = expectOk(compile(irToBuilderGraph(demo), demo.name));
+describe('compileGraphToIr: glass-box rules', () => {
+  it('accepts an alternating chain and rejects two opponent replies in a row, naming the second', () => {
+    expect(compile(chainGraph(['their', 'my', 'their'])).ok).toBe(true);
+    const result = compile(chainGraph(['their', 'their']));
+    expect(errorCodes(result)).toEqual(['reply_alternation']);
+    const issue = !result.ok ? result.errors[0] : undefined;
+    expect(issue?.nodeId).toBe('r1');
+    expect(issue?.message).toMatch(/your turn/);
+  });
+
+  it('rejects My Best Reply directly after After My Move', () => {
+    const result = compile(chainGraph(['my']));
+    expect(errorCodes(result)).toEqual(['reply_alternation']);
+    expect(!result.ok && result.errors[0].nodeId).toBe('r0');
+  });
+
+  it('flips the side through quick_look too', () => {
+    const g = chainGraph(['their']);
+    g.nodes.push(node('peek', 'their_best_reply'), node('leaf', 'eval_centers'));
+    g.edges.push(edge('peek', 'r0', 'quick_look'), edge('leaf', 'peek', 'evaluator'));
+    expect(errorCodes(compile(g))).toEqual(['reply_alternation']);
+  });
+
+  it('warns about a Sieve with no rules and no tie-break, but compiles it', () => {
+    const result = compile(graph([node('s', 'priority_list')], [toOutput('s')]));
+    expect(result.ok).toBe(true);
+    expect(result.ok && result.warnings).toEqual([expect.objectContaining({ code: 'empty_sieve', severity: 'warning', nodeId: 's' })]);
+    expect(compile(composedGraph()).ok && (compile(composedGraph()) as { warnings: unknown[] }).warnings).toEqual([]);
+  });
+
+  it('names removed black-box blocks as unknown_node with a dedicated message', () => {
+    const issues = unknownKindIssues([
+      { id: 'a', type: 'minimax', depth: 3 },
+      { id: 'b', type: 'prefer_center', weight: 1 },
+      { id: 'c', type: 'win_or_block' },
+      { id: 'd', type: 'teleport' },
+    ]);
+    expect(issues.map((i) => [i.code, i.nodeId])).toEqual([
+      ['unknown_node', 'a'],
+      ['unknown_node', 'c'],
+      ['unknown_node', 'd'],
+    ]);
+    expect(issues[0].message).toMatch(/removed \(black box\)/);
+    expect(issues[2].message).not.toMatch(/black box/);
+  });
+});
+
+describe('demo model templates', () => {
+  it.each([
+    ['guide demo', createDemoModel()],
+    ['search demo (depth 3)', createSearchDemoModel('Think Ahead')],
+    ['search demo (depth 5)', createSearchDemoModel('Think Ahead', 4)],
+  ])('%s round-trips through the canvas graph and compiles to the same valid model', (_label, demo) => {
+    const result = compile(irToBuilderGraph(demo), demo.name);
+    const ir = expectOk(result);
+    expect(result.ok && result.warnings).toEqual([]);
     expect(specViolations(ir)).toEqual([]);
-    expect(ir.root).toBe(demo.root);
-    expect([...ir.nodes].sort((a, b) => a.id.localeCompare(b.id))).toEqual(
-      [...demo.nodes].sort((a, b) => a.id.localeCompare(b.id)),
-    );
+    expect(ir).toEqual(demo);
+    expect(JSON.stringify(ir)).not.toMatch(/minimax|flat_monte_carlo|win_or_block/);
   });
 });

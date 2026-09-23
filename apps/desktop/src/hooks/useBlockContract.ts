@@ -48,9 +48,12 @@ export function useBlockContract(kind: IrNodeType): BlockContract {
     const type = port.multi
       ? t(`builder.ports.${port.type}Plural`, { defaultValue: PORT_INFO[port.type].plural })
       : typeLabel(port.type);
+    const count = IR_LIMITS.maxMultiInputs;
     const arityText =
       arity === 'multi'
-        ? t('builder.ports.arityMulti', { count: IR_LIMITS.maxMultiInputs, type, defaultValue: `Multi · 1-${IR_LIMITS.maxMultiInputs} ${type}` })
+        ? port.optional
+          ? t('builder.ports.arityOptionalMulti', { count, type, defaultValue: `Optional · 0-${count} ${type}` })
+          : t('builder.ports.arityMulti', { count, type, defaultValue: `Multi · 1-${count} ${type}` })
         : arity === 'optional'
           ? t('builder.ports.arityOptional', { type, defaultValue: `Optional · 0-1 ${type}` })
           : t('builder.ports.arityRequired', { type, defaultValue: `Required · 1 ${type}` });

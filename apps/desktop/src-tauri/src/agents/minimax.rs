@@ -64,22 +64,6 @@ impl MinimaxAgent {
         }
     }
 
-    /// Search depth chosen by a custom model's `minimax` block; the
-    /// difficulty label is not meaningful for custom models.
-    pub fn with_depth(max_depth: u32) -> Self {
-        Self {
-            meta: AgentMeta {
-                id: "builtin.minimax.custom".into(),
-                name: "Custom minimax".into(),
-                version: env!("CARGO_PKG_VERSION").into(),
-                author: "Tricki Core".into(),
-                difficulty: Difficulty::Medium,
-                description: format!("Minimax with alpha-beta pruning, {max_depth} moves ahead."),
-            },
-            max_depth,
-        }
-    }
-
     pub fn hard() -> Self {
         Self {
             meta: AgentMeta {
@@ -210,6 +194,14 @@ fn minimax(
         }
         best
     }
+}
+
+/// Exact value of `state` searched `plies` more plies from `me`'s side, with
+/// no time limit. Test reference for the custom-model parity tests
+/// (`custom_model.rs`); the agent itself is unchanged.
+#[cfg(test)]
+pub(crate) fn reference_value(state: &GameState, plies: u32, me: Player) -> i32 {
+    minimax(state, plies, me, i32::MIN, i32::MAX, Instant::now(), Duration::MAX)
 }
 
 fn terminal_score(result: SubBoardResult, me: Player) -> i32 {
