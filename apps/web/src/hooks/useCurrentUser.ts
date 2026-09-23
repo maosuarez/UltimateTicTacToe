@@ -8,6 +8,7 @@
 // guest-mode handling (dropped; web's local play flow never needs an account).
 
 import { useEffect, useState } from 'react';
+import { useUserStore } from '@/stores/userStore';
 import { useAuthSession } from '@/hooks/useAuthSession';
 import { supabaseService } from '@/services/supabase.service';
 import type { UserProfile, UserStats } from '@/types/user.types';
@@ -26,6 +27,8 @@ interface CurrentUserResult {
 
 export function useCurrentUser(): CurrentUserResult {
   const { session } = useAuthSession();
+  // Re-fetch everything when a match is saved or the profile is edited.
+  const profileVersion = useUserStore((s) => s.profileVersion);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [stats, setStats] = useState<UserStats | null>(null);
   const [globalRanking, setGlobalRanking] = useState<RankingEntry[]>([]);
@@ -77,7 +80,7 @@ export function useCurrentUser(): CurrentUserResult {
     return () => {
       cancelled = true;
     };
-  }, [session?.userId]);
+  }, [session?.userId, profileVersion]);
 
   useEffect(() => {
     let cancelled = false;
@@ -92,7 +95,7 @@ export function useCurrentUser(): CurrentUserResult {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [profileVersion]);
 
   return { profile, stats, globalRanking, recentMatches, weeklyPlaySeconds, loading, error };
 }

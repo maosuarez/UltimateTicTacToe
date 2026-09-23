@@ -10,6 +10,8 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Icon } from '@/components/ui';
 import { useSettingsStore } from '@/stores/settingsStore';
+import { useUserStore } from '@/stores/userStore';
+import { UsernameEditor } from '@/components/profile/UsernameEditor';
 import { useAuthSession } from '@/hooks/useAuthSession';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useLatestRelease, detectPlatform } from '@/hooks/useLatestRelease';
@@ -278,6 +280,7 @@ function SettingsAccount(): React.ReactElement {
   const router = useRouter();
   const { session, isGuest, guestName, signOut } = useAuthSession();
   const { profile } = useCurrentUser();
+  const updateUsername = useUserStore((s) => s.updateUsername);
 
   const handleSignOut = (): void => {
     void signOut();
@@ -318,6 +321,13 @@ function SettingsAccount(): React.ReactElement {
           desc={`${email} · verified`}
           control={<span className="t-mono" style={{ color: 'var(--fg-muted)' }}>{email}</span>}
         />
+        {profile && (
+          <SettingsRow
+            label="Username"
+            desc="Unique handle. You can also sign in with it."
+            control={<UsernameEditor username={profile.username} onSave={(name) => updateUsername(profile, name)} />}
+          />
+        )}
         <SettingsRow label="Display Name" control={<span className="t-mono">{displayName}</span>} />
         <SettingsRow label="ELO Rating" last control={<span className="t-mono">{rating}</span>} />
       </SettingsGroup>

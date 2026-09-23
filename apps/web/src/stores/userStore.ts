@@ -7,7 +7,9 @@
 
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
+import type { UserProfile } from '@/types/user.types';
 import { supabaseService, isSupabaseConfigured, type AuthSession, type SupabaseError } from '@/services/supabase.service';
+import { isUniqueViolation, validateUsername } from '@/utils/username';
 
 interface UserStoreState {
   session: AuthSession | null;
@@ -25,6 +27,15 @@ interface UserStoreState {
   enterAsGuest: () => Promise<void>;
   resetPasswordForEmail: (email: string) => Promise<void>;
   updatePassword: (newPassword: string) => Promise<void>;
+
+  /**
+   * Bumped whenever server-side profile data (profile, stats, matches, ranking)
+   * is known to have changed; useCurrentUser re-fetches when it moves.
+   */
+  profileVersion: number;
+  invalidateProfile: () => void;
+  /** Rejects with a user-facing message when the name is invalid or taken. */
+  updateUsername: (profile: UserProfile, username: string) => Promise<void>;
 }
 
 function extractErrorMessage(err: unknown): string {
@@ -36,6 +47,7 @@ let initStarted = false;
 export const useUserStore = create<UserStoreState>()(
   devtools(
     (set) => ({
+      profileVersion: 0,
       session: null,
       authChecked: false,
       isGuest: false,
@@ -76,6 +88,25 @@ export const useUserStore = create<UserStoreState>()(
       },
 
       setSession: (session) => set({ session }),
+
+      invalidateProfile: () => set((state) => ({ profileVersion: state.profileVersion + 1 })),
+
+      updateUsername: async (profile, raw) => {
+        const username = raw.trim();
+        if (username === profile.username) return;
+        const invalid = validateUsername(username);
+        if (invalid) throw new Error(invalid);
+        if (!(await supabaseService.profile.checkUsernameAvailable(username))) {
+          throw new Error('Username is already taken');
+        }
+        try {
+          await supabaseService.profile.updateProfile(profile.id, { username });
+        } catch (err) {
+          // The UNIQUE constraint still wins a race against the check above.
+          throw new Error(isUniqueViolation(err) ? 'Username is already taken' : extractErrorMessage(err));
+        }
+        set((state) => ({ profileVersion: state.profileVersion + 1 }));
+      },
 
       signIn: async (email, password, rememberMe = true) => {
         set({ error: null });

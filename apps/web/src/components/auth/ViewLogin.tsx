@@ -80,15 +80,18 @@ export function ViewLogin({ onSignIn, onSignUp, onGuest, onForgotPassword }: Vie
     setErrorMsg(null);
     setIsSubmitting(true);
 
-    if (!email.includes('@') || !email.includes('.')) {
-      setErrorMsg('Invalid email address'); setIsSubmitting(false); return;
+    // The login tab accepts an email or a username; the service resolves a
+    // username to its account email.
+    const identifier = email.trim();
+    if (identifier.includes('@') ? !identifier.includes('.') : identifier.length < 3) {
+      setErrorMsg('Enter a valid email address or username'); setIsSubmitting(false); return;
     }
     if (password.length < 6) {
       setErrorMsg('Password must be at least 6 characters'); setIsSubmitting(false); return;
     }
 
     try {
-      await onSignIn(email, password, rememberMe);
+      await onSignIn(identifier, password, rememberMe);
     } catch (err) {
       setErrorMsg(err !== null && typeof err === 'object' && 'message' in err ? (err as { message: string }).message : String(err));
     } finally {
@@ -116,6 +119,11 @@ export function ViewLogin({ onSignIn, onSignUp, onGuest, onForgotPassword }: Vie
     }
 
     try {
+      // Re-check at submit time — the debounced check may be stale or pending.
+      if (!(await supabaseService.profile.checkUsernameAvailable(username))) {
+        setUsernameAvailable(false);
+        setErrorMsg('Username is already taken'); return;
+      }
       const signedIn = await onSignUp(email, password, username);
       if (!signedIn) {
         setInfoMsg('Account created. Check your email to confirm it before signing in.');
@@ -231,8 +239,15 @@ export function ViewLogin({ onSignIn, onSignUp, onGuest, onForgotPassword }: Vie
         ) : (
           <form onSubmit={(e) => void (tab === 'login' ? handleSignIn(e) : handleSignUp(e))}>
             <div style={{ marginBottom: 12 }}>
-              <label className="t-cap" style={{ marginBottom: 4, display: 'block' }}>Email address</label>
-              <input className="input" placeholder="player@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+              <label className="t-cap" style={{ marginBottom: 4, display: 'block' }}>
+                {tab === 'login' && !forgotPasswordMode ? 'Email or username' : 'Email address'}
+              </label>
+              <input
+                className="input"
+                placeholder={tab === 'login' && !forgotPasswordMode ? 'player@example.com or player' : 'player@example.com'}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
             </div>
             {tab === 'register' && (
               <div style={{ marginBottom: 12 }}>

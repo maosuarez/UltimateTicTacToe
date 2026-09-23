@@ -8,6 +8,7 @@ import type { UserProfile, UserStats, AuthSession } from '@/types/user.types';
 import type { RankingEntry, SupabaseError } from '@/types/api.types';
 import type { RemoteMatch } from '@/types/match.types';
 import { supabaseService } from '@/services/supabase.service';
+import { isUniqueViolation, validateUsername } from '@/utils/username';
 
 interface UserStoreState {
   // Auth state
@@ -38,6 +39,10 @@ interface UserStoreState {
   fetchProfile: (userId: string) => Promise<void>;
   fetchGlobalRanking: () => Promise<void>;
   fetchRecentMatches: (userId: string) => Promise<void>;
+  /** Re-fetches profile/stats, recent matches, and ranking after a match is persisted. */
+  refreshAfterMatch: (userId: string) => Promise<void>;
+  /** Rejects with a user-facing message when the name is invalid or taken. */
+  updateUsername: (username: string) => Promise<void>;
   clearUser: () => void;
 }
 
@@ -160,6 +165,30 @@ export const useUserStore = create<UserStoreState>()(
           set({ recentMatches });
         } catch {
           // silent — recentMatches stays empty on failure
+        }
+      },
+
+      refreshAfterMatch: async (userId) => {
+        const { fetchProfile, fetchRecentMatches, fetchGlobalRanking } = get();
+        await Promise.all([fetchProfile(userId), fetchRecentMatches(userId), fetchGlobalRanking()]);
+      },
+
+      updateUsername: async (raw) => {
+        const { profile } = get();
+        if (!profile) throw new Error('Not signed in');
+        const username = raw.trim();
+        if (username === profile.username) return;
+        const invalid = validateUsername(username);
+        if (invalid) throw new Error(invalid);
+        if (!(await supabaseService.profile.checkUsernameAvailable(username))) {
+          throw new Error('Username is already taken');
+        }
+        try {
+          const updated = await supabaseService.profile.updateProfile(profile.id, { username });
+          set({ profile: updated });
+        } catch (err) {
+          // The UNIQUE constraint still wins a race against the check above.
+          throw new Error(isUniqueViolation(err) ? 'Username is already taken' : extractErrorMessage(err));
         }
       },
 

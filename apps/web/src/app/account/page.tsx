@@ -109,8 +109,14 @@ export default function AccountPage() {
     e.preventDefault();
     setFormError(null);
 
-    if (!email.includes('@') || !email.includes('.')) {
-      setFormError('Invalid email address');
+    // Sign-in accepts an email or a username; the service resolves a username
+    // to its account email. Sign-up always needs a real email.
+    const identifier = email.trim();
+    const validIdentifier = identifier.includes('@')
+      ? identifier.includes('.')
+      : mode === 'signIn' && identifier.length >= 3;
+    if (!validIdentifier) {
+      setFormError(mode === 'signIn' ? 'Enter a valid email address or username' : 'Invalid email address');
       return;
     }
     if (mode === 'signUp') {
@@ -134,9 +140,15 @@ export default function AccountPage() {
     setIsSubmitting(true);
     try {
       if (mode === 'signIn') {
-        await signIn(email, password);
+        await signIn(identifier, password);
       } else {
-        await signUp(email, password, username);
+        // Re-check at submit time — the debounced check may be stale or pending.
+        if (!(await supabaseService.profile.checkUsernameAvailable(username))) {
+          setUsernameAvailable(false);
+          setFormError('Username is already taken');
+          return;
+        }
+        await signUp(identifier, password, username);
       }
     } catch {
       // useAuthSession already surfaces the failure via `error`.
@@ -184,8 +196,14 @@ export default function AccountPage() {
 
         <form onSubmit={(e) => void submit(e)}>
           <div style={{ marginBottom: 12 }}>
-            <label className="t-cap" style={{ marginBottom: 4, display: 'block' }}>Email address</label>
-            <input className="input" placeholder="player@example.com" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <label className="t-cap" style={{ marginBottom: 4, display: 'block' }}>{mode === 'signIn' ? 'Email or username' : 'Email address'}</label>
+            <input
+              className="input"
+              placeholder={mode === 'signIn' ? 'player@example.com or player' : 'player@example.com'}
+              type={mode === 'signIn' ? 'text' : 'email'}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
           </div>
 
           {mode === 'signUp' && (

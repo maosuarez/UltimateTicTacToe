@@ -4,6 +4,7 @@ import { Icon } from '../components/ui';
 import type { ScreenName } from '@ultimate-tricki/types';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useUserStore } from '../stores/userStore';
+import { UsernameEditor } from '@/components/settings/UsernameEditor';
 import { useAppUpdater } from '@/hooks/useAppUpdater';
 
 export interface ViewSettingsProps {
@@ -342,7 +343,7 @@ interface SettingsAccountProps {
 
 function SettingsAccount({ navigate }: SettingsAccountProps): React.ReactElement {
   const { t } = useTranslation();
-  const { session, profile, isGuest, guestName, signOut } = useUserStore();
+  const { session, profile, isGuest, guestName, signOut, updateUsername } = useUserStore();
 
   const handleSignOut = () => {
     void signOut();
@@ -383,6 +384,13 @@ function SettingsAccount({ navigate }: SettingsAccountProps): React.ReactElement
           desc={`${email} · verified`}
           control={<span className="t-mono" style={{ color: 'var(--fg-muted)' }}>{email}</span>}
         />
+        {profile && (
+          <SettingsRow
+            label={t('settings.account.username')}
+            desc={t('settings.account.usernameDesc')}
+            control={<UsernameEditor username={profile.username} onSave={updateUsername} />}
+          />
+        )}
         <SettingsRow
           label={t('settings.account.displayName')}
           control={<span className="t-mono">{displayName}</span>}

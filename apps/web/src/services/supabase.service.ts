@@ -249,6 +249,21 @@ function sessionToAuthSession(session: Session): AuthSession {
 
 // ─── Service object ───────────────────────────────────────────────────────────
 
+// Emails always contain '@' and usernames never do, so that alone decides
+// whether a lookup is needed. get_email_for_credentials only returns the email
+// for a correct password (and is throttled per username), so any miss fails
+// with the same message Supabase returns for a wrong password.
+async function resolveSignInEmail(identifier: string, password: string): Promise<string> {
+  const trimmed = identifier.trim();
+  if (trimmed.includes('@')) return trimmed;
+  const { data, error } = await getClient().rpc('get_email_for_credentials', { p_username: trimmed, p_password: password });
+  if (error) throwAs(error);
+  if (typeof data !== 'string' || data === '') {
+    throwAs({ code: 'invalid_credentials', message: 'Invalid login credentials' });
+  }
+  return data;
+}
+
 export const supabaseService = {
   auth: {
     // Returns `null` (not an error) when Supabase's project requires email
@@ -270,13 +285,16 @@ export const supabaseService = {
       }
     },
 
-    async signIn(email: string, password: string, rememberMe: boolean = true): Promise<AuthSession> {
+    // `identifier` is an email or a username; a username is resolved to its
+    // account email via the get_email_for_credentials RPC first.
+    async signIn(identifier: string, password: string, rememberMe: boolean = true): Promise<AuthSession> {
       try {
         if (rememberMe) {
           localStorage.removeItem('tricki_no_remember');
         } else {
           localStorage.setItem('tricki_no_remember', '1');
         }
+        const email = await resolveSignInEmail(identifier, password);
         const { data, error } = await getClient().auth.signInWithPassword({ email, password });
         if (error) throwAs(error);
         if (!data.session) throwAs({ code: 'NO_SESSION', message: 'No session returned after sign-in' });
@@ -365,6 +383,37 @@ export const supabaseService = {
         const { data, error } = await getClient().from('matches').insert(dbRow).select().single();
         if (error) throwAs(error);
         return rowToRemoteMatch(data as Record<string, unknown>);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    async saveMatchMoves(
+      matchId: string,
+      moves: Array<{
+        moveNumber: number;
+        player: 'x' | 'o';
+        macroRow: number;
+        macroCol: number;
+        microRow: number;
+        microCol: number;
+        timestampMs: number;
+      }>,
+    ): Promise<void> {
+      if (moves.length === 0) return;
+      try {
+        const rows = moves.map((m) => ({
+          match_id: matchId,
+          move_number: m.moveNumber,
+          player: m.player,
+          macro_row: m.macroRow,
+          macro_col: m.macroCol,
+          micro_row: m.microRow,
+          micro_col: m.microCol,
+          timestamp_ms: m.timestampMs,
+        }));
+        const { error } = await getClient().from('match_moves').insert(rows);
+        if (error) throwAs(error);
       } catch (err) {
         throwAs(err);
       }
@@ -757,19 +806,53 @@ export const supabaseService = {
 
     async sendRequest(requesterId: string, addresseeUsername: string): Promise<void> {
       try {
-        const { data: profileData, error: profileError } = await getClient()
+        // Case-insensitive, trimmed lookup. LIKE metacharacters are escaped so
+        // an underscore in a username matches only itself.
+        const username = addresseeUsername.trim();
+        const pattern = username.replace(/[\\%_]/g, (c) => `\\${c}`);
+        const { data: profileRows, error: profileError } = await getClient()
           .from('profiles')
-          .select('id')
-          .eq('username', addresseeUsername)
-          .single();
+          .select('id, username')
+          .ilike('username', pattern)
+          .limit(5);
         if (profileError) throwAs(profileError);
-        const addresseeId = (profileData as Record<string, unknown>).id as string;
+        const rows = (profileRows ?? []) as Array<{ id: string; username: string }>;
+        // Usernames are unique only case-sensitively, so prefer the exact match.
+        const addressee = rows.find((r) => r.username === username) ?? (rows.length === 1 ? rows[0] : undefined);
+        if (!addressee) throwAs({ code: 'USER_NOT_FOUND', message: `No player named "${username}"` });
+        const addresseeId = addressee.id;
 
         const { error } = await getClient().from('friendships').insert({ requester_id: requesterId, addressee_id: addresseeId });
         if (error) throwAs(error);
       } catch (err) {
         throwAs(err);
       }
+    },
+
+    // Calls onChange with the friendship id on any change touching userId.
+    // INSERT/UPDATE are filtered per side (RLS already limits them to the
+    // user's own rows). DELETE payloads carry only the primary key under RLS,
+    // so they can't be filtered by user — the caller decides by id whether a
+    // deletion concerns it. Returns an unsubscribe function.
+    subscribeToChanges(
+      userId: string,
+      onChange: (friendshipId: string, event: 'INSERT' | 'UPDATE' | 'DELETE') => void,
+    ): () => void {
+      const handle = (payload: { eventType: 'INSERT' | 'UPDATE' | 'DELETE'; new: unknown; old: unknown }): void => {
+        const row = (payload.eventType === 'DELETE' ? payload.old : payload.new) as Record<string, unknown>;
+        if (typeof row.id === 'string') onChange(row.id, payload.eventType);
+      };
+      const channel = getClient()
+        .channel(`friendships:${userId}`)
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'friendships', filter: `requester_id=eq.${userId}` }, handle)
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'friendships', filter: `addressee_id=eq.${userId}` }, handle)
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'friendships', filter: `requester_id=eq.${userId}` }, handle)
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'friendships', filter: `addressee_id=eq.${userId}` }, handle)
+        .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'friendships' }, handle)
+        .subscribe();
+      return () => {
+        void getClient().removeChannel(channel);
+      };
     },
 
     async sendRequestById(requesterId: string, addresseeId: string): Promise<void> {
@@ -909,9 +992,12 @@ export const supabaseService = {
       }
     },
 
+    // onDelete receives the room id: with RLS enabled, Realtime DELETE (and
+    // UPDATE old) payloads carry only the primary key, whatever the replica
+    // identity.
     subscribeToWaiting(
       onInsert: (r: RoomListing) => void,
-      onDelete: (code: string) => void,
+      onDelete: (id: string) => void,
       onUpdate: (r: RoomListing) => void,
     ): () => void {
       const channel = getClient()
@@ -931,8 +1017,8 @@ export const supabaseService = {
           { event: 'DELETE', schema: 'public', table: 'rooms' },
           (payload) => {
             const row = payload.old as Record<string, unknown>;
-            if (typeof row.code === 'string') {
-              onDelete(row.code);
+            if (typeof row.id === 'string') {
+              onDelete(row.id);
             }
           },
         )
@@ -942,8 +1028,8 @@ export const supabaseService = {
           (payload) => {
             const row = payload.new as Record<string, unknown>;
             if (row.status !== 'waiting') {
-              if (typeof row.code === 'string') {
-                onDelete(row.code);
+              if (typeof row.id === 'string') {
+                onDelete(row.id);
               }
             } else {
               onUpdate(rowToRoomListing(row));

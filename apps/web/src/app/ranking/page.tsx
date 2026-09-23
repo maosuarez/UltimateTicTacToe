@@ -16,18 +16,20 @@ function winRate(entry: RankingEntry): number {
   return totalMatches > 0 ? Math.round((wins / totalMatches) * 100) : 0;
 }
 
-function PodiumCard({ entry }: { entry: RankingEntry }): React.ReactElement {
+function PodiumCard({ entry, isMe }: { entry: RankingEntry; isMe: boolean }): React.ReactElement {
   const s = PODIUM_STYLE[entry.rank];
   const wr = winRate(entry);
   return (
     <div className="card" style={{
       padding: '20px 16px',
       background: s.bg,
-      border: `1px solid ${s.border}`,
+      border: `1px solid ${isMe ? 'var(--blue)' : s.border}`,
+      boxShadow: isMe ? '0 0 0 1px var(--blue), 0 0 18px rgba(59,130,246,.35)' : undefined,
       display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10,
       position: 'relative',
     }}>
       <Icon name={s.iconName} size={18} style={{ color: s.iconColor, position: 'absolute', top: 12, right: 12 }} />
+      {isMe && <span className="chip blue" style={{ position: 'absolute', top: 10, left: 10, fontSize: 10 }}>YOU</span>}
       <div className="t-mono" style={{ fontSize: 11, color: s.iconColor, fontWeight: 700 }}>#{entry.rank}</div>
       <Avatar name={entry.profile.displayName || entry.profile.username} size={52} status="online" />
       <div style={{ textAlign: 'center' }}>
@@ -71,7 +73,7 @@ export default function RankingPage(): React.ReactElement {
         <>
           {podium.length > 0 && (
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12, marginBottom: 20 }}>
-              {podium.map((e) => <PodiumCard key={e.rank} entry={e} />)}
+              {podium.map((e) => <PodiumCard key={e.rank} entry={e} isMe={e.profile.id === myEntry?.profile.id} />)}
             </div>
           )}
 
@@ -104,7 +106,8 @@ export default function RankingPage(): React.ReactElement {
             </div>
           )}
 
-          {myEntry && (
+          {/* My position — skipped when already highlighted on the podium */}
+          {myEntry && myEntry.rank > 3 && (
             <div style={{
               display: 'grid',
               gridTemplateColumns: '40px 36px 1fr 100px 80px 90px',

@@ -37,7 +37,7 @@ function resolveResult(winner: Player | 'draw'): MatchResult {
 export function useSaveCompletedMatch(gameWinner: Player | 'draw' | null): void {
   const { game, playerX, playerO, aiAgentId, customModelIr, mode, initialTime, timeX, timeO } =
     useGameStore();
-  const { session, profile, isGuest } = useUserStore();
+  const { session, profile, isGuest, refreshAfterMatch } = useUserStore();
   const agentName = useMatchStore((s) => s.agentName);
 
   // Guards against double-saves on StrictMode double-invocation or modal re-renders.
@@ -105,7 +105,10 @@ export function useSaveCompletedMatch(gameWinner: Player | 'draw' | null): void 
       createdAt:       now,
     };
 
+    const userId = session.userId;
     supabaseService.matches.saveMatch(matchData).then((saved) => {
+      // The match insert trigger has already updated user_stats and rating.
+      void refreshAfterMatch(userId);
       // Persist move history so replays work.
       const moveRows = historySnapshot.map((m: MoveHistory, i) => ({
         moveNumber:  i + 1,
@@ -114,7 +117,9 @@ export function useSaveCompletedMatch(gameWinner: Player | 'draw' | null): void 
         macroCol:    m.sb % 3,
         microRow:    Math.floor(m.cell / 3),
         microCol:    m.cell % 3,
-        timestampMs: Date.now(), // wall-clock approximation; per-move timing not tracked
+        // ms since match start (an int4 column — never a wall-clock epoch).
+        // Per-move timing isn't tracked, so moves are spread evenly.
+        timestampMs: Math.round((durationSeconds * 1000 * (i + 1)) / historySnapshot.length),
       }));
       supabaseService.matches.saveMatchMoves(saved.id, moveRows).catch((err: unknown) => {
         console.error('[useSaveCompletedMatch] Failed to persist moves:', err);
