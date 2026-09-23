@@ -109,7 +109,8 @@ export async function fetchAssetText(assetId: number): Promise<string> {
 // release produced by an updated CI run and adjust here if Tauri's actual
 // output differs.
 const PLATFORM_PATTERNS: { platform: string; test: (name: string) => boolean }[] = [
-  { platform: 'windows-x86_64', test: (n) => /\.nsis\.zip$/i.test(n) },
+  // Tauri v2 signs the NSIS `setup.exe` directly (no `.nsis.zip`), so match both.
+  { platform: 'windows-x86_64', test: (n) => /(?:\.nsis\.zip|\.exe)$/i.test(n) },
   { platform: 'darwin-aarch64', test: (n) => /\.app\.tar\.gz$/i.test(n) },
   { platform: 'linux-x86_64', test: (n) => /\.AppImage$/i.test(n) },
 ];

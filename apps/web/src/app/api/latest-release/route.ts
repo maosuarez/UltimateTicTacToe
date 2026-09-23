@@ -4,13 +4,14 @@
 // updater manifest itself — see /api/updater-manifest for that exact shape.
 import { NextResponse } from 'next/server';
 import { getLatestRelease } from '@/services/github.service';
+import { guessDirectDownloadPlatform, preferCompressedDownloads } from '@/utils/desktopRelease';
 
 export async function GET(): Promise<NextResponse> {
   try {
     const release = await getLatestRelease();
     const version = release.tag_name.replace(/^v/, '');
 
-    const downloads = release.assets
+    const candidates = release.assets
       .map((a) => ({
         name: a.name,
         size: a.size,
@@ -18,6 +19,7 @@ export async function GET(): Promise<NextResponse> {
         url: `/api/download-release/${encodeURIComponent(release.tag_name)}/${encodeURIComponent(a.name)}`,
       }))
       .filter((d): d is typeof d & { platform: string } => d.platform !== null);
+    const downloads = preferCompressedDownloads(candidates);
 
     return NextResponse.json({
       version,
@@ -30,15 +32,4 @@ export async function GET(): Promise<NextResponse> {
     console.error('[api/latest-release] failed:', err);
     return NextResponse.json({ error: 'Failed to fetch the latest release' }, { status: 502 });
   }
-}
-
-// Classifies the plain, unsigned installers (setup.exe/.dmg/.deb) shown as
-// direct-download links on the web page — separate from classifyPlatform,
-// which only matches the updater's signed bundle formats.
-function guessDirectDownloadPlatform(name: string): string | null {
-  if (/setup\.exe$/i.test(name)) return 'windows-x86_64';
-  if (/\.dmg$/i.test(name)) return 'darwin-aarch64';
-  if (/\.deb$/i.test(name)) return 'linux-x86_64';
-  if (/\.AppImage$/i.test(name)) return 'linux-x86_64';
-  return null;
 }

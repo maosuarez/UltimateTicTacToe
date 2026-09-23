@@ -17,3 +17,34 @@ export function downloadForPlatform(release: LatestRelease | null, platform: str
   if (release === null || platform === null) return null;
   return release.downloads.find((d) => d.platform === platform) ?? null;
 }
+
+// ─── Direct-download classification (used by /api/latest-release) ─────────────
+//
+// Browsers block or flag direct downloads of unsigned installers (.exe, .dmg,
+// .deb, .AppImage), so the release also ships compressed copies (`*-setup.zip`,
+// `*.dmg.zip`, `*.deb.tar.gz`, `*.AppImage.tar.gz`) and the web offers those
+// instead. The raw files stay in the release for tauri-plugin-updater.
+
+const ARCHIVE_EXT = /\.(?:zip|tar\.gz)$/i;
+/** Updater-only bundles (see classifyPlatform), never offered as direct downloads. */
+const UPDATER_BUNDLE = /\.(?:nsis\.zip|app\.tar\.gz)$/i;
+
+/** Platform key of a direct-download installer (raw or compressed), or null for any other asset. */
+export function guessDirectDownloadPlatform(name: string): string | null {
+  if (UPDATER_BUNDLE.test(name)) return null;
+  const inner = name.replace(ARCHIVE_EXT, '');
+  if (/setup(?:\.exe)?$/i.test(inner)) return 'windows-x86_64';
+  if (/\.dmg$/i.test(inner)) return 'darwin-aarch64';
+  if (/\.(?:deb|AppImage)$/i.test(inner)) return 'linux-x86_64';
+  return null;
+}
+
+// `X-setup.exe` pairs with `X-setup.zip`; every other installer keeps its
+// extension inside the archive name (`X.dmg` ↔ `X.dmg.zip`).
+const installerKey = (name: string): string => name.replace(ARCHIVE_EXT, '').replace(/\.exe$/i, '');
+
+/** Drops each raw installer that also has a compressed copy in the list. */
+export function preferCompressedDownloads<T extends { name: string }>(downloads: T[]): T[] {
+  const compressed = new Set(downloads.filter((d) => ARCHIVE_EXT.test(d.name)).map((d) => installerKey(d.name)));
+  return downloads.filter((d) => ARCHIVE_EXT.test(d.name) || !compressed.has(installerKey(d.name)));
+}

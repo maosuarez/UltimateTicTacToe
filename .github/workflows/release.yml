@@ -211,8 +211,8 @@ jobs:
       - name: Flatten release assets
         run: |
           mkdir -p release
-          # Windows: plain installer for direct download, plus the signed
-          # .nsis.zip + .sig pair tauri-plugin-updater consumes.
+          # Windows: plain installer, plus the signed .exe/.nsis.zip + .sig
+          # pair tauri-plugin-updater consumes.
           find dist/windows -name "*.exe" -o -name "*.nsis.zip" -o -name "*.sig" | xargs -I{} cp {} release/
           # macOS: plain .dmg for direct download, plus the signed
           # .app.tar.gz + .sig pair for the updater.
@@ -221,6 +221,16 @@ jobs:
           # direct-download artifact and the updater's signed target (paired
           # with its own .sig).
           find dist/linux -name "*.deb" -o -name "*.AppImage" -o -name "*.sig" | xargs -I{} cp {} release/
+          # Browsers block or flag direct downloads of unsigned installers, so
+          # the web serves compressed copies; the raw files stay for the updater.
+          shopt -s nullglob
+          for f in release/*-setup.exe; do zip -j "${f%.exe}.zip" "$f"; done
+          for f in release/*.dmg; do zip -j "$f.zip" "$f"; done
+          # tar keeps the AppImage executable bit (lost by upload-artifact).
+          chmod +x release/*.AppImage 2>/dev/null || true
+          for f in release/*.AppImage release/*.deb; do
+            tar -czf "$f.tar.gz" -C release "$(basename "$f")"
+          done
           echo "--- release assets ---"
           ls -lh release/
 
@@ -233,17 +243,26 @@ jobs:
             ## Installation
 
             ### Windows
-            Download the `*-setup.exe` installer and run it.
+            Download the `*-setup.zip` archive, extract it (right-click → "Extract All…"),
+            and run the `*-setup.exe` installer inside. The installer is not code-signed,
+            so Windows SmartScreen may warn you: choose "More info" → "Run anyway".
 
             ### macOS
-            Download the `.dmg`, open it, and drag Tricki to Applications.
+            Download the `.dmg.zip`, double-click it to extract the `.dmg`, open it, and
+            drag the app to Applications. The app is not notarized: the first time,
+            right-click it → "Open" (or run `xattr -dr com.apple.quarantine "/Applications/Ultimate Tic Tac Toe.app"`).
 
             ### Linux
-            Download the `.deb` package and install with:
+            Download the `.deb.tar.gz`, extract it, and install the package:
             ```
-            sudo dpkg -i tricki_*_amd64.deb
+            tar -xzf Ultimate.Tic.Tac.Toe_*_amd64.deb.tar.gz
+            sudo apt install ./Ultimate.Tic.Tac.Toe_*_amd64.deb
             ```
-            Or use the `.AppImage` — make it executable and run it directly.
+            Or use the `.AppImage.tar.gz` — extract it and run the `.AppImage` directly:
+            ```
+            tar -xzf Ultimate.Tic.Tac.Toe_*_amd64.AppImage.tar.gz
+            ./Ultimate.Tic.Tac.Toe_*_amd64.AppImage
+            ```
 
             Track the build progress at: https://github.com/maosuarez/ultimate-tricki-app/actions
           files: release/*
