@@ -38,6 +38,13 @@
     "friendsSection": "Amigos",
     "noFriendsOnline": "No hay amigos conectados"
   },
+  "shortcuts": {
+    "pill": "atajos",
+    "title": "Atajos de teclado",
+    "or": "o",
+    "toggleGuide": "Mostrar / ocultar esta guía",
+    "autoClose": "Se cierra en {{seconds}}s · Esc para cerrar"
+  },
   "settings": {
     "title": "Ajustes",
     "sections": {
@@ -80,6 +87,8 @@
     },
     "audio": {
       "title": "Audio",
+      "statusChip": "Audio procedural · En desarrollo",
+      "statusNote": "Los sonidos se sintetizan en tiempo real como provisionales. La música y los efectos grabados llegarán en una próxima actualización; los niveles de volumen que configures ahora se conservarán.",
       "mixGroup": "Mezcla",
       "muteAll": "Silenciar todo",
       "muteAllDesc": "Desactivar todo el audio sin alterar niveles guardados",

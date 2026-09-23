@@ -1,5 +1,7 @@
-import { useState, useEffect, type FC } from 'react';
+import { useState, useEffect, useCallback, type FC } from 'react';
 import { useTranslation } from 'react-i18next';
+import { getVersion } from '@tauri-apps/api/app';
+import { version as packageVersion } from '../package.json';
 import { useSettingsStore } from './stores/settingsStore';
 import { Icon, Avatar, Kbd, ProgressBar, ErrorBoundary } from './components/ui';
 import { useGameStore } from './stores/gameStore';
@@ -12,6 +14,8 @@ import { useResumeActiveMatch } from './hooks/useActiveMatchGuard';
 import { useFriends } from './hooks/useFriends';
 import { useAchievements } from './hooks/useAchievements';
 import { useReplays } from './hooks/useReplays';
+import { useGlobalShortcuts } from './hooks/useGlobalShortcuts';
+import { ShortcutsGuideOverlay } from './components/navigation/ShortcutsGuideOverlay';
 import * as audioService from '@/services/audio.service';
 import type { ScreenName, ModalName, Player, TerminationReason } from '@ultimate-tricki/types';
 import type { RemoteMatch } from './types/match.types';
@@ -33,6 +37,7 @@ import { ViewDeveloperAgents } from './pages/DeveloperAgentsPage';
 import { AiBuilderScreen, TournamentPage, AILaboratoryPage } from './pages';
 import { MetaBoard } from './components/game/MetaBoard';
 import { buildSampleGame } from '@ultimate-tricki/game-core';
+import { buildAccentVars } from '@ultimate-tricki/ui';
 import { useDeveloperMode } from './config/features';
 
 const NAV = [
@@ -635,6 +640,8 @@ function App() {
   const [replayMatch, setReplayMatch] = useState<RemoteMatch | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [showSignOutDialog, setShowSignOutDialog] = useState(false);
+  const [showShortcuts, setShowShortcuts] = useState(false);
+  const [appVersion, setAppVersion] = useState<string>(packageVersion);
   const { game, playerX, playerO, timeX, timeO, initialTime, mode, gameWinner, terminationReason } = useGameStore();
   const isGameActive = useGameStore((s) => s.isActive);
   const startLocalGame = useGameStore((s) => s.startLocalGame);
@@ -687,8 +694,16 @@ function App() {
   }, []);
 
   useEffect(() => {
-    document.documentElement.style.setProperty('--blue', accentColor);
-    document.documentElement.style.setProperty('--red', oColor);
+    // Outside Tauri (browser dev/tests) the IPC call rejects; keep the package.json version.
+    void getVersion()
+      .then((ver) => { if (ver) setAppVersion(ver); })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    const rootStyle = document.documentElement.style;
+    for (const [name, value] of Object.entries(buildAccentVars(accentColor))) rootStyle.setProperty(name, value);
+    rootStyle.setProperty('--red', oColor);
   }, [accentColor, oColor]);
 
   useEffect(() => {
@@ -704,8 +719,7 @@ function App() {
   }, [theme]);
 
   useEffect(() => {
-    document.documentElement.style.setProperty('--duration-fast', reduceMotion ? '0ms' : '150ms');
-    document.documentElement.style.setProperty('--duration-normal', reduceMotion ? '0ms' : '250ms');
+    document.documentElement.setAttribute('data-reduce-motion', String(reduceMotion));
   }, [reduceMotion]);
 
   const navigate = (s: ScreenName) => {
@@ -749,6 +763,14 @@ function App() {
 
   const showTabs = screen === 'profile';
 
+  const isAuthenticated = !!session || isGuest;
+  const closeShortcuts = useCallback(() => setShowShortcuts(false), []);
+  useGlobalShortcuts({
+    enabled: authChecked && !resuming && isAuthenticated && modal === null && !showSignOutDialog,
+    onNavigate: (s) => { setShowShortcuts(false); navigate(s); },
+    onToggleGuide: () => setShowShortcuts((open) => !open),
+  });
+
   if (!authChecked || resuming) {
     return (
       <div className="app is-fullscreen" style={{ display: 'grid', placeItems: 'center' }}>
@@ -766,8 +788,6 @@ function App() {
       </div>
     );
   }
-
-  const isAuthenticated = !!session || isGuest;
 
   if (!isAuthenticated) {
     return (
@@ -910,7 +930,8 @@ function App() {
                 }}
               >
                 <span
-                  style={{ fontSize: 22, display: 'inline-block', animation: 'mosquito-fly 3s ease-in-out infinite' }}
+                  className="anim-mosquito"
+                  style={{ fontSize: 22 }}
                   title={t('nav.noFriendsOnline')}
                 >
                   🦟
@@ -1174,15 +1195,22 @@ function App() {
         <div className="pill">
           <span>ELO {profile?.rating ?? '—'}</span>
         </div>
-        <div className="pill">
+        <button
+          type="button"
+          className="pill"
+          onClick={() => setShowShortcuts((open) => !open)}
+          aria-expanded={showShortcuts}
+          style={{ background: 'none', border: 'none', padding: 0, font: 'inherit', color: 'inherit', cursor: 'pointer' }}
+        >
           <Icon name="kbd" size={11} />
           <Kbd>?</Kbd>
-          <span style={{ marginLeft: 4 }}>shortcuts</span>
-        </div>
+          <span style={{ marginLeft: 4 }}>{t('shortcuts.pill', { defaultValue: 'shortcuts' })}</span>
+        </button>
         <div className="pill">
-          <span>v0.3.0</span>
+          <span>v{appVersion}</span>
         </div>
       </div>
+      {showShortcuts && <ShortcutsGuideOverlay onClose={closeShortcuts} />}
     </div>
   );
 }

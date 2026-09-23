@@ -38,6 +38,13 @@
     "friendsSection": "Friends",
     "noFriendsOnline": "No friends online"
   },
+  "shortcuts": {
+    "pill": "shortcuts",
+    "title": "Keyboard shortcuts",
+    "or": "or",
+    "toggleGuide": "Show / hide this guide",
+    "autoClose": "Closes in {{seconds}}s · Esc to close"
+  },
   "settings": {
     "title": "Settings",
     "sections": {
@@ -80,6 +87,8 @@
     },
     "audio": {
       "title": "Audio",
+      "statusChip": "Procedural audio · In development",
+      "statusNote": "Sounds are synthesized in real time as placeholders. Recorded music and effects are coming in a future update; volume levels you set now will carry over.",
       "mixGroup": "Mix",
       "muteAll": "Mute all",
       "muteAllDesc": "Disable all audio without changing saved levels",

@@ -183,7 +183,14 @@ function SettingsAudio(): React.ReactElement {
 
   return (
     <div>
-      <div className="t-h1" style={{ marginBottom: 18 }}>Audio</div>
+      <div className="t-h1" style={{ marginBottom: 10 }}>Audio</div>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 6, marginBottom: 18 }}>
+        <span className="chip amber">Procedural audio · In development</span>
+        <span className="t-cap">
+          Sounds are synthesized in real time as placeholders. Recorded music and effects are coming in a future update;
+          volume levels you set now will carry over.
+        </span>
+      </div>
       <SettingsGroup title="Mix">
         <SettingsRow
           label="Mute all"

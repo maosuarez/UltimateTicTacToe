@@ -226,7 +226,11 @@ function SettingsAudio(): React.ReactElement {
 
   return (
     <div>
-      <div className="t-h1" style={{ marginBottom: 18 }}>{t('settings.audio.title')}</div>
+      <div className="t-h1" style={{ marginBottom: 10 }}>{t('settings.audio.title')}</div>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 6, marginBottom: 18 }}>
+        <span className="chip amber"><Icon name="info" size={11} /> {t('settings.audio.statusChip')}</span>
+        <span className="t-cap">{t('settings.audio.statusNote')}</span>
+      </div>
       <SettingsGroup title={t('settings.audio.mixGroup')}>
         <SettingsRow
           label={t('settings.audio.muteAll')}

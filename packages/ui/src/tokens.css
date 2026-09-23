@@ -18,6 +18,10 @@
   --blue:       #3B82F6;
   --blue-hi:    #60A5FA;
   --blue-dim:   rgba(59,130,246,.14);
+  /* Master accent. Apps override these (and the --blue aliases) at runtime from the Player X color. */
+  --primary:     var(--blue);
+  --primary-hi:  var(--blue-hi);
+  --primary-dim: var(--blue-dim);
   --red:        #EF4444;
   --red-hi:     #F87171;
   --red-dim:    rgba(239,68,68,.14);
@@ -33,4 +37,23 @@
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
   --t-fast: 100ms; --t-base: 180ms; --t-slow: 280ms;
   --ease: cubic-bezier(.22,.61,.36,1);
+  /* Density scale (comfortable defaults) — overridden by [data-density] on <html>. */
+  --density-gap: 10px;
+  --density-pad: 12px;
+  --density-item-py: 7px;
+  --density-btn-py: 9px;
+}
+
+[data-density="compact"] {
+  --density-gap: 6px;
+  --density-pad: 8px;
+  --density-item-py: 4px;
+  --density-btn-py: 6px;
+}
+
+[data-density="spacious"] {
+  --density-gap: 18px;
+  --density-pad: 18px;
+  --density-item-py: 10px;
+  --density-btn-py: 12px;
 }

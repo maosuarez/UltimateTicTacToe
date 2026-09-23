@@ -10,7 +10,7 @@ The interface SHALL default to a dark theme designed for focus and low visual fa
 - Primary Background: `#0f0f10` (`--color-bg-base`)
 - Surface / Cards: `#18181b` (`--color-bg-surface`)
 - Board Background: `#1c1c1f` (`--color-board-bg`)
-- Player X Accent: `#ef4444` / `#3B82F6` (configurable)
+- Player X Accent: `#ef4444` / `#3B82F6` (configurable and drives the master UI primary color)
 - Player O Accent: `#3b82f6` / `#EF4444` (configurable)
 
 #### Scenario: Sub-board and Cell States
@@ -216,7 +216,7 @@ The match creation interface across desktop and web SHALL dynamically detect the
 - **THEN** the primary action shortcut displays `Ctrl` + `Enter`.
 
 ### Requirement: Interactive Shortcut Controls and Key Navigation
-The match creation view SHALL provide functional and accessible shortcut controls that execute actions via keyboard combinations or direct click interactions.
+The application SHALL provide functional and accessible shortcut controls that execute actions and screen navigation via keyboard combinations or direct click interactions.
 
 #### Scenario: Triggering match creation via shortcut
 - **GIVEN** the match creation view with valid configuration parameters
@@ -285,4 +285,64 @@ All visual UI surfaces displaying user identity—including the navigation heade
 - **WHEN** user identity is rendered
 - **THEN** their username is displayed as the primary name label across all views.
 
+### Requirement: Application Master Accent Theming Driven by Player X
+The application primary theme tokens (`--primary`, `--primary-hi`, `--primary-dim`, `--blue`, and associated interaction highlights) SHALL dynamically update to match the user's selected Player X color (`colorX`), propagating across primary action buttons (`.btn.primary`), active sidebar items, focus rings, hover borders, and accent gradients.
 
+#### Scenario: Changing Player X accent color
+- **GIVEN** a user opens Settings > Appearance
+- **WHEN** they select a new color for Player X
+- **THEN** the CSS root properties `--primary`, `--primary-hi`, `--primary-dim`, `--blue`, and `--blue-hi` update immediately to reflect the chosen color.
+- **AND** all primary buttons, active navigation indicators, and input focus rings adopt the new hue without requiring an application reload.
+
+### Requirement: Functional Interface Spacing Density
+The application SHALL provide functional UI density modes (`compact`, `comfortable`, `spacious`) applied through the root `data-density` attribute, adjusting padding, gaps, row heights, and layout spacing across components.
+
+#### Scenario: Applying compact density
+- **GIVEN** the user selects "Compact" density in Settings > Appearance
+- **WHEN** the view updates
+- **THEN** navigation item heights, table row paddings, and card gaps reduce to maximize screen information density.
+
+#### Scenario: Applying spacious density
+- **GIVEN** the user selects "Spacious" density in Settings > Appearance
+- **WHEN** the view updates
+- **THEN** padding and element margins expand to provide a more relaxed layout with increased whitespace.
+
+### Requirement: Accessibility Motion Suppression and Linear Simplification
+When the user enables the `reduceMotion` setting or when the system detects `prefers-reduced-motion: reduce`, the application SHALL suppress all continuous looping animations (including the floating mosquito in the friends list), disable pulsing rings and spin effects, and eliminate transformation hops on hover.
+
+#### Scenario: Disabling decorative animations in friends list
+- **GIVEN** a user with zero online friends and `reduceMotion` enabled
+- **WHEN** the friends section in the sidebar is rendered
+- **THEN** the placeholder mosquito icon is displayed statically without running the `mosquito-fly` continuous animation.
+
+#### Scenario: Eliminating button and card motion
+- **GIVEN** `reduceMotion` is active
+- **WHEN** hovering over interactive mode cards, buttons, or board elements
+- **THEN** translate offsets and scale transitions are bypassed immediately.
+
+### Requirement: Application Statusbar Version and Shortcuts Discovery
+The desktop application statusbar footer SHALL dynamically render the installed application version from the runtime package and environment rather than a static string, and SHALL provide an interactive keyboard shortcuts pill that displays an on-screen guide overlay for 10 seconds.
+
+#### Scenario: Dynamic version display in statusbar
+- **GIVEN** the desktop application is running version 0.4.0
+- **WHEN** inspecting the statusbar footer
+- **THEN** the version badge displays `v0.4.0` dynamically retrieved from `@tauri-apps/api/app`.
+
+#### Scenario: Triggering shortcuts guide overlay
+- **GIVEN** the user is viewing any screen
+- **WHEN** the user clicks the statusbar `? shortcuts` pill or presses `?` (Shift + /)
+- **THEN** a floating shortcut cheat-sheet appears showing navigation hotkeys.
+- **AND** the guide automatically dismisses after 10 seconds of inactivity, or immediately upon pressing `Escape` or executing a shortcut.
+
+### Requirement: Global Screen Navigation Shortcuts
+The application SHALL provide global keyboard shortcuts to quickly navigate between primary views when keyboard focus is outside text inputs and form fields.
+
+#### Scenario: Navigating between screens with hotkeys
+- **GIVEN** the user is on the Home screen and focus is not inside an input
+- **WHEN** the user presses `P` or `Alt+2`
+- **THEN** the application navigates immediately to the Play screen.
+
+#### Scenario: Shortcuts suppressed inside text inputs
+- **GIVEN** the user is typing in a room code or username input
+- **WHEN** they type characters assigned to shortcuts (such as `h`, `p`, `c`)
+- **THEN** the characters are entered into the input field and no screen navigation occurs.

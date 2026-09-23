@@ -47,3 +47,5 @@ export const motion = {
   slow: 280,
   ease: 'cubic-bezier(.22,.61,.36,1)',
 } as const;
+
+export { buildAccentVars } from './accent';

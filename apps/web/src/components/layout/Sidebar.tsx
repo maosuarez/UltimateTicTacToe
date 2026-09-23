@@ -157,7 +157,7 @@ export function Sidebar(): React.ReactElement {
             <div style={{ padding: '8px 10px', color: 'var(--text-3)', fontSize: 11.5 }}>Loading…</div>
           ) : friends.length === 0 ? (
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '12px 8px', gap: 6, color: 'var(--text-3)' }}>
-              <span style={{ fontSize: 22, display: 'inline-block', animation: 'mosquito-fly 3s ease-in-out infinite' }} title="No friends online">
+              <span className="anim-mosquito" style={{ fontSize: 22 }} title="No friends online">
                 🦟
               </span>
               <span style={{ fontSize: 10.5, textAlign: 'center', lineHeight: 1.3 }}>No friends online</span>
