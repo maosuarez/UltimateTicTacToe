@@ -63,6 +63,9 @@ jobs:
 
       - name: Run TypeScript unit tests
         run: pnpm -r test
+        env:
+          VITE_SUPABASE_URL: http://localhost:54321
+          VITE_SUPABASE_ANON_KEY: test-anon-key
 
       - name: Run Rust tests
         run: cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml

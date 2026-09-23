@@ -33,8 +33,9 @@ import {
 
 // ─── Client initialisation (singleton) ───────────────────────────────────────
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string;
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
+const isTestEnv = import.meta.env.MODE === 'test' || process.env.NODE_ENV === 'test';
+const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL as string) || (isTestEnv ? 'http://localhost:54321' : '');
+const supabaseAnonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY as string) || (isTestEnv ? 'test-anon-key' : '');
 // Desktop has no HTTP server of its own to receive email links, so auth emails
 // (sign-up confirmation, password reset) point at the web app instead, opened
 // in the system's default browser.
