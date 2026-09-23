@@ -34,7 +34,7 @@ import { ViewRanking } from './pages/RankingPage';
 import { ViewFriends } from './pages/FriendsPage';
 import { ViewReplays } from './pages/ReplaysPage';
 import { ViewDeveloperAgents } from './pages/DeveloperAgentsPage';
-import { AiBuilderScreen, TournamentPage, AILaboratoryPage } from './pages';
+import { AiBuilderScreen, TournamentPage } from './pages';
 import { MetaBoard } from './components/game/MetaBoard';
 import { buildSampleGame } from '@ultimate-tricki/game-core';
 import { buildAccentVars } from '@ultimate-tricki/ui';
@@ -56,7 +56,6 @@ const NAV_SUB_BASE: Array<{ k: string; icon: string; labelKey: string; screen: S
   { k: 'friends', icon: 'users', labelKey: 'nav.friends', screen: 'friends' },
   { k: 'replays', icon: 'replay', labelKey: 'nav.replays', screen: 'replays' },
   { k: 'ai-builder', icon: 'cpu', labelKey: 'nav.aiBuilder', screen: 'ai-builder' },
-  { k: 'ai-lab', icon: 'bolt', labelKey: 'nav.aiLab', screen: 'ai-lab' },
   { k: 'tournament', icon: 'trophy', labelKey: 'nav.tournament', screen: 'tournament' },
 ];
 
@@ -91,7 +90,6 @@ function getScreenTitle(s: ScreenName): string {
     'developer-agents': 'Python Agents',
     'ai-builder': 'AI Builder',
     tournament: 'Tournament',
-    'ai-lab': 'AI Laboratory',
   };
   return map[s];
 }
@@ -115,7 +113,6 @@ function getScreenIcon(s: ScreenName): string {
     'developer-agents': 'cpu',
     'ai-builder': 'cpu',
     tournament: 'trophy',
-    'ai-lab': 'bolt',
   };
   return map[s];
 }
@@ -1109,8 +1106,7 @@ function App() {
           {screen === 'developer-agents' && isDeveloperMode && (
             <ViewDeveloperAgents navigate={navigate} />
           )}
-          {screen === 'ai-builder' && <AiBuilderScreen navigate={navigate} />}
-          {screen === 'ai-lab' && <AILaboratoryPage navigate={navigate} blueColor={accentColor} redColor={oColor} />}
+          {screen === 'ai-builder' && <AiBuilderScreen navigate={navigate} blueColor={accentColor} redColor={oColor} />}
           {screen === 'tournament' && <TournamentPage navigate={navigate} blueColor={accentColor} redColor={oColor} />}
 
           {(modal === 'victory' || modal === 'defeat' || modal === 'draw') && (

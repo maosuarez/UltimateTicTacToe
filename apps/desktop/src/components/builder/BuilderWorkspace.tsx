@@ -23,10 +23,12 @@ export interface BuilderWorkspaceProps {
   onSave?: (ir: IrModel) => void;
   /** Extra toolbar actions (e.g. "Play against this model"). */
   toolbarActions?: ReactNode;
+  /** Toolbar actions rendered after Save (e.g. the test-lab toggle). */
+  toolbarTrailing?: ReactNode;
 }
 
 /** Palette + canvas + validation. Must be rendered under <ReactFlowProvider>. */
-export const BuilderWorkspace: FC<BuilderWorkspaceProps> = ({ onBack, navigate, onSave, toolbarActions }) => {
+export const BuilderWorkspace: FC<BuilderWorkspaceProps> = ({ onBack, navigate, onSave, toolbarActions, toolbarTrailing }) => {
   const { t } = useTranslation();
   const { fitView } = useReactFlow();
   const canvasRef = useRef<HTMLDivElement>(null);
@@ -51,6 +53,7 @@ export const BuilderWorkspace: FC<BuilderWorkspaceProps> = ({ onBack, navigate, 
         onBack={onBack}
         onOpenLibrary={() => setLibraryOpen(true)}
         hasBlocks={blockCount > 0}
+        trailing={toolbarTrailing}
         onLoadDemo={() => {
           loadFromIr(createDemoModel(t('builder.guide.demoName', { defaultValue: DEMO_MODEL_NAME })));
           // Auto-layout places leaves left of the origin; frame them once xyflow has measured the nodes.

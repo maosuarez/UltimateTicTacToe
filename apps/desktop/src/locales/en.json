@@ -28,7 +28,6 @@
     "friends": "Friends",
     "replays": "Saved Replays",
     "aiBuilder": "AI Builder",
-    "aiLab": "AI Laboratory",
     "tournament": "Tournament",
     "developerAgents": "Developer Agents",
     "settings": "Settings",
@@ -364,6 +363,10 @@
       "connectsTo": "Plugs into: {{targets}}",
       "inShort": "IN",
       "outShort": "OUT"
+    },
+    "lab": {
+      "title": "Test lab",
+      "open": "Open test lab"
     },
     "library": {
       "title": "My models",

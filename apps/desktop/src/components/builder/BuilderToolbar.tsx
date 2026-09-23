@@ -20,6 +20,8 @@ export interface BuilderToolbarProps {
   onLoadDemo: () => void;
   /** Extra actions rendered before Save (e.g. "Play against this model"). */
   children?: ReactNode;
+  /** Actions rendered after Save (e.g. the test-lab toggle). */
+  trailing?: ReactNode;
 }
 
 export const BuilderToolbar: FC<BuilderToolbarProps> = ({
@@ -33,6 +35,7 @@ export const BuilderToolbar: FC<BuilderToolbarProps> = ({
   hasBlocks,
   onLoadDemo,
   children,
+  trailing,
 }) => {
   const { t } = useTranslation();
   const [confirmClear, setConfirmClear] = useState(false);
@@ -96,6 +99,7 @@ export const BuilderToolbar: FC<BuilderToolbarProps> = ({
       >
         <Icon name="download" size={14} /> {t('builder.actions.save', { defaultValue: 'Save' })}
       </button>
+      {trailing}
     </div>
   );
 };

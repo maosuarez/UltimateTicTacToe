@@ -28,7 +28,6 @@
     "friends": "Amigos",
     "replays": "Repeticiones Guardadas",
     "aiBuilder": "Creador de IA",
-    "aiLab": "Laboratorio de IA",
     "tournament": "Torneo",
     "developerAgents": "Agentes Desarrollador",
     "settings": "Ajustes",
@@ -364,6 +363,10 @@
       "connectsTo": "Se conecta a: {{targets}}",
       "inShort": "ENTRA",
       "outShort": "SALE"
+    },
+    "lab": {
+      "title": "Laboratorio de pruebas",
+      "open": "Abrir laboratorio de pruebas"
     },
     "library": {
       "title": "Mis modelos",
