@@ -1,15 +1,16 @@
 'use client';
 
 // Ported from apps/desktop/src/pages/CreatePage.tsx (ViewCreate) — same
-// step-based Game Mode / Time Control cards, sticky Summary panel, keyboard
-// shortcuts and saved templates. AI is desktop-only (see the ai-engine spec's
+// step-based Game Mode / Time Control cards, sticky Summary panel and keyboard
+// shortcuts. AI is desktop-only (see the ai-engine spec's
 // non-goal), so that mode card is shown but disabled here instead of the
 // difficulty step desktop renders for it. Online and Private Room are fully
 // wired to web's real room service, same as desktop's.
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { Icon, Kbd } from '@/components/ui';
+import { Icon } from '@/components/ui';
+import { CreateShortcutsCard } from '@/components/create/CreateShortcutsCard';
 import { useGameStore } from '@/stores/gameStore';
 import { useOnlineGame } from '@/hooks/useOnlineGame';
 import { useAuthSession } from '@/hooks/useAuthSession';
@@ -19,29 +20,8 @@ import { ActiveMatchBlockedModal } from '@/components/ui/ActiveMatchBlockedModal
 type GameMode = 'local' | 'ai' | 'online' | 'private';
 type TimeControl = 'none' | 'blitz' | 'rapid' | 'custom';
 
-type GameTemplate = {
-  id: string;
-  name: string;
-  mode: GameMode;
-  time: TimeControl;
-  createdAt: number;
-};
-
-const TEMPLATES_KEY = 'tricki_web_templates';
-
-function loadTemplates(): GameTemplate[] {
-  try {
-    const raw = localStorage.getItem(TEMPLATES_KEY);
-    if (!raw) return [];
-    return JSON.parse(raw) as GameTemplate[];
-  } catch {
-    return [];
-  }
-}
-
-function saveTemplates(templates: GameTemplate[]): void {
-  localStorage.setItem(TEMPLATES_KEY, JSON.stringify(templates));
-}
+// Saved templates were removed; drop what earlier versions left behind.
+const LEGACY_TEMPLATE_KEYS = ['tricki_templates', 'tricki_web_templates'];
 
 function Section({ title, step, children }: { title: string; step: number; children: React.ReactNode }): React.ReactElement {
   return (
@@ -115,21 +95,14 @@ export default function CreatePage(): React.ReactElement {
   const [time, setTime] = useState<TimeControl>('blitz');
   const [customMinutes, setCustomMinutes] = useState(7);
   const [customIncrement, setCustomIncrement] = useState(4);
-  const [templateSaved, setTemplateSaved] = useState(false);
-  const [templates, setTemplates] = useState<GameTemplate[]>(() => loadTemplates());
 
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent): void => {
-      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-        void handleCreate();
-      } else if (e.key === 'Escape') {
-        router.push('/');
-      }
-    };
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, time, playerName]);
+    try {
+      for (const key of LEGACY_TEMPLATE_KEYS) localStorage.removeItem(key);
+    } catch {
+      // Storage unavailable — nothing to clean up.
+    }
+  }, []);
 
   function timeToSeconds(t: TimeControl): number {
     if (t === 'none') return 9999;
@@ -164,22 +137,29 @@ export default function CreatePage(): React.ReactElement {
   const modeLabel = mode === 'online' ? 'Online · Public' : mode === 'local' ? 'Local' : mode === 'private' ? 'Private' : 'vs AI';
   const timeLabel = time === 'blitz' ? '5+3' : time === 'rapid' ? '10+5' : time === 'none' ? 'No limit' : `${customMinutes}+${customIncrement}`;
 
-  const handleSaveTemplate = (): void => {
-    const name = `${modeLabel} · ${timeLabel}`;
-    const newTemplate: GameTemplate = { id: Date.now().toString(), name, mode, time, createdAt: Date.now() };
-    const updated = [...loadTemplates(), newTemplate];
-    saveTemplates(updated);
-    setTemplates(updated);
-    setTemplateSaved(true);
-    setTimeout(() => setTemplateSaved(false), 1500);
-  };
+  const isDisabled = !playerName.trim();
+  const handleCancel = (): void => router.push('/');
 
-  const handleApplyTemplate = (t: GameTemplate): void => {
-    setMode(t.mode);
-    setTime(t.time);
-  };
-
-  const visibleTemplates = [...templates].sort((a, b) => b.createdAt - a.createdAt).slice(0, 5);
+  // The listener reads the latest render's handlers through a ref, so it never
+  // acts on stale mode/time/custom settings. While the blocked-match modal is
+  // open it owns the keyboard (its own Esc closes it).
+  const shortcutsRef = useRef({ handleCreate, handleCancel, isDisabled, isBlocked });
+  shortcutsRef.current = { handleCreate, handleCancel, isDisabled, isBlocked };
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent): void => {
+      const current = shortcutsRef.current;
+      if (current.isBlocked) return;
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        if (!current.isDisabled) void current.handleCreate();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        current.handleCancel();
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   return (
     <div className="fade-in" style={{ padding: 28, overflow: 'auto', height: '100%', position: 'relative' }}>
@@ -234,39 +214,13 @@ export default function CreatePage(): React.ReactElement {
                 <SummaryRow k="Rating Impact" v={mode === 'online' ? 'Yes, ±18' : 'No'} />
                 <SummaryRow k="Spectators" v="Allowed" />
               </div>
-              <button className="btn primary lg" style={{ width: '100%', marginBottom: 8 }} onClick={handleCreate} disabled={!playerName.trim()}>
+              <button className="btn primary lg" style={{ width: '100%' }} onClick={handleCreate} disabled={isDisabled}>
                 <Icon name="play" size={14} />
                 {mode === 'online' ? 'Create Public Room' : mode === 'private' ? 'Create Private Room' : 'Start Local Game'}
               </button>
-              <button className="btn ghost" style={{ width: '100%' }} onClick={handleSaveTemplate}>
-                {templateSaved ? 'Saved!' : 'Save as template'}
-              </button>
             </div>
 
-            <div className="card" style={{ padding: 14, marginTop: 12 }}>
-              <div className="t-tag" style={{ marginBottom: 6 }}>Keyboard Shortcuts</div>
-              <div className="row" style={{ marginBottom: 4, fontSize: 12 }}>
-                <span className="muted">Create game</span><div className="spacer" /><Kbd>Ctrl</Kbd><Kbd>Enter</Kbd>
-              </div>
-              <div className="row" style={{ fontSize: 12 }}>
-                <span className="muted">Cancel</span><div className="spacer" /><Kbd>Esc</Kbd>
-              </div>
-            </div>
-
-            <div className="card" style={{ padding: 14, marginTop: 12 }}>
-              <div className="t-tag" style={{ marginBottom: 8 }}>My Templates</div>
-              {visibleTemplates.length === 0 ? (
-                <span className="muted" style={{ fontSize: 12 }}>No saved templates</span>
-              ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  {visibleTemplates.map((t) => (
-                    <button key={t.id} className="btn ghost sm" style={{ width: '100%', textAlign: 'left', justifyContent: 'flex-start' }} onClick={() => handleApplyTemplate(t)}>
-                      {t.name}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+            <CreateShortcutsCard onCreate={() => void handleCreate()} onCancel={handleCancel} createDisabled={isDisabled} />
           </div>
         </div>
       </div>

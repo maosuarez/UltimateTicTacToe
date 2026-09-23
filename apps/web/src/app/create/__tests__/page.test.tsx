@@ -1,0 +1,112 @@
+import '@testing-library/jest-dom/vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+
+const push = vi.fn();
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
+
+let isBlocked = false;
+vi.mock('@/hooks/useActiveMatchGuard', () => ({
+  useActiveMatchGuard: () => ({ isBlocked, closeBlockedModal: vi.fn() }),
+  resumeIfActiveMatchExists: vi.fn(async () => false),
+}));
+vi.mock('@/components/ui/ActiveMatchBlockedModal', () => ({ ActiveMatchBlockedModal: () => null }));
+
+let authSession: { session: { email: string } | null; isGuest: boolean; guestName: string | null } = {
+  session: { email: 'mao@x.com' }, isGuest: false, guestName: null,
+};
+vi.mock('@/hooks/useAuthSession', () => ({ useAuthSession: () => authSession }));
+vi.mock('@/hooks/useOnlineGame', () => ({ useOnlineGame: () => ({ createRoom: vi.fn() }) }));
+
+const startLocalGame = vi.fn();
+vi.mock('@/stores/gameStore', () => ({
+  useGameStore: (selector: (s: { startLocalGame: typeof startLocalGame }) => unknown) => selector({ startLocalGame }),
+}));
+
+import CreatePage from '../page';
+
+function setPlatform(platform: string): void {
+  Object.defineProperty(window.navigator, 'platform', { value: platform, configurable: true });
+}
+
+beforeEach(() => {
+  isBlocked = false;
+  authSession = { session: { email: 'mao@x.com' }, isGuest: false, guestName: null };
+  setPlatform('Linux x86_64');
+});
+
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+  localStorage.clear();
+});
+
+describe('CreatePage (web)', () => {
+  it('renders no template UI and clears legacy template storage', () => {
+    localStorage.setItem('tricki_web_templates', '[]');
+    localStorage.setItem('tricki_templates', '[]');
+
+    render(<CreatePage />);
+
+    expect(screen.queryByText(/template/i)).not.toBeInTheDocument();
+    expect(localStorage.getItem('tricki_web_templates')).toBeNull();
+    expect(localStorage.getItem('tricki_templates')).toBeNull();
+  });
+
+  it('shows Ctrl on Windows/Linux and ⌘ on macOS', () => {
+    render(<CreatePage />);
+    expect(screen.getByText('Ctrl')).toBeInTheDocument();
+    cleanup();
+
+    setPlatform('MacIntel');
+    render(<CreatePage />);
+    expect(screen.getByText('⌘')).toBeInTheDocument();
+  });
+
+  it('creates the game on Cmd/Ctrl+Enter and prevents the default', () => {
+    render(<CreatePage />);
+
+    expect(fireEvent.keyDown(document, { key: 'Enter', metaKey: true })).toBe(false);
+    expect(startLocalGame).toHaveBeenCalledWith('mao', 'Player 2', 300);
+    expect(push).toHaveBeenCalledWith('/play');
+  });
+
+  it('returns home on Escape or the Cancel row', () => {
+    render(<CreatePage />);
+
+    expect(fireEvent.keyDown(document, { key: 'Escape' })).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: /cancel/i }));
+
+    expect(push).toHaveBeenCalledTimes(2);
+    expect(push).toHaveBeenCalledWith('/');
+  });
+
+  it('creates the game when the shortcut row is clicked', () => {
+    render(<CreatePage />);
+
+    fireEvent.click(screen.getByRole('button', { name: /create game/i }));
+
+    expect(startLocalGame).toHaveBeenCalledTimes(1);
+  });
+
+  it('does nothing when the player name is empty', () => {
+    authSession = { session: null, isGuest: true, guestName: '  ' };
+    render(<CreatePage />);
+
+    fireEvent.keyDown(document, { key: 'Enter', ctrlKey: true });
+
+    expect(screen.getByRole('button', { name: /create game/i })).toBeDisabled();
+    expect(startLocalGame).not.toHaveBeenCalled();
+  });
+
+  it('ignores shortcuts while the active-match modal is open', () => {
+    isBlocked = true;
+    render(<CreatePage />);
+
+    fireEvent.keyDown(document, { key: 'Enter', ctrlKey: true });
+    fireEvent.keyDown(document, { key: 'Escape' });
+
+    expect(startLocalGame).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+  });
+});

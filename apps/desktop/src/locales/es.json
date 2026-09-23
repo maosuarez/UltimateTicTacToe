@@ -111,6 +111,8 @@
       "email": "Correo Electrónico",
       "emailVerified": "{{email}} · verificado",
       "displayName": "Nombre Visible",
+      "username": "Nombre de usuario",
+      "usernameDesc": "Identificador único. También puedes iniciar sesión con él.",
       "eloRating": "Clasificación ELO",
       "session": "Sesión",
       "signOut": "Cerrar Sesión",

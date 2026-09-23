@@ -111,6 +111,8 @@
       "email": "Email",
       "emailVerified": "{{email}} · verified",
       "displayName": "Display Name",
+      "username": "Username",
+      "usernameDesc": "Unique handle. You can also sign in with it.",
       "eloRating": "ELO Rating",
       "session": "Session",
       "signOut": "Sign Out",
