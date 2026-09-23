@@ -180,3 +180,76 @@ The design system SHALL specify a responsive desktop promotion banner component 
 - **GIVEN** desktop, tablet, or mobile browser viewports on the web Home page
 - **WHEN** the desktop promotion banner is rendered
 - **THEN** it formats the headline, feature list (Visual AI Builder, Local AI, Offline Tournaments), and CTA download button in a responsive layout adhering to dark-first color tokens without layout shifting or horizontal overflow.
+
+### Requirement: Authentic Match Filter Taxonomy
+The match discovery interface across desktop and web SHALL provide filter controls restricted to legitimate game parameters (`All`, `Blitz`, `Rapid`, `Ranked`), excluding non-existent regional categories.
+
+#### Scenario: Inspecting filter chips on Join Game
+- **GIVEN** the user opens the Join Game screen on desktop
+- **WHEN** inspecting the available filter buttons
+- **THEN** only `All`, `Blitz`, `Rapid`, and `Ranked` chips are rendered.
+
+### Requirement: Deduplicated Leaderboard Placement
+The global leaderboard view SHALL avoid duplicate personal rankings by displaying the authenticated user's pinned position footer only when their rank is not already visible within the top 3 podium cards.
+
+#### Scenario: Current user is in the top 3 podium
+- **GIVEN** an authenticated user whose global rank is 3
+- **WHEN** viewing the Global Ranking page
+- **THEN** the user's card in the top 3 podium displays a "YOU" badge, and the pinned footer row below the podium is suppressed.
+
+#### Scenario: Current user is ranked outside the podium
+- **GIVEN** an authenticated user whose global rank is 15
+- **WHEN** viewing the Global Ranking page
+- **THEN** the top 3 podium displays the top 3 players, and the pinned footer row displays the user's #15 standing.
+
+### Requirement: Operating System Adaptive Keyboard Shortcuts
+The match creation interface across desktop and web SHALL dynamically detect the client's host operating system to render platform-specific modifier symbols (`⌘` or `Cmd` on macOS; `Ctrl` on Windows and Linux).
+
+#### Scenario: Rendering on macOS
+- **GIVEN** a user running the application on macOS
+- **WHEN** the match creation view is mounted
+- **THEN** the primary action shortcut displays `⌘` / `Cmd` + `Enter`.
+
+#### Scenario: Rendering on Windows or Linux
+- **GIVEN** a user running the application on Windows or Linux
+- **WHEN** the match creation view is mounted
+- **THEN** the primary action shortcut displays `Ctrl` + `Enter`.
+
+### Requirement: Interactive Shortcut Controls and Key Navigation
+The match creation view SHALL provide functional and accessible shortcut controls that execute actions via keyboard combinations or direct click interactions.
+
+#### Scenario: Triggering match creation via shortcut
+- **GIVEN** the match creation view with valid configuration parameters
+- **WHEN** the user presses `Ctrl+Enter` (or `Cmd+Enter` on macOS) or clicks the shortcut badge in the panel
+- **THEN** default browser event handling is prevented and the match is started or room created.
+
+#### Scenario: Canceling match creation
+- **GIVEN** the match creation view
+- **WHEN** the user presses `Escape` or clicks the cancel shortcut badge
+- **THEN** navigation returns to the home view.
+
+#### Scenario: Suppressed shortcut when disabled
+- **GIVEN** the match creation view where room creation is disabled (e.g. empty player name or blocked active match)
+- **WHEN** the user presses the creation shortcut
+- **THEN** no match or room is initiated.
+
+### Requirement: Streamlined Creation View Without Legacy Templates
+The match creation view SHALL exclude the legacy match template system ("My Templates" list, "Save as template" action, and related local storage items), maintaining a focused interface consisting only of Game Mode, AI Difficulty (desktop only), and Time Control settings.
+
+#### Scenario: Viewing creation options
+- **GIVEN** the user opens the Create Game view on web or desktop
+- **WHEN** inspecting the sidebar and summary panel
+- **THEN** only the configuration summary, action button, and functional shortcuts are rendered without any template cards or save-template controls.
+
+### Requirement: Match Replay Visual Macroboard Previews
+The saved replays view across desktop and web SHALL render a graphical macroboard (`MetaBoard`) preview on each match replay card, displaying the 3×3 grid of captured sub-boards (X, O, drawn, or active) representing the outcome of the match instead of a static text or gradient placeholder.
+
+#### Scenario: Rendering replay card with completed macroboard
+- **GIVEN** a recorded match where Player X captured 3 sub-boards and Player O captured 2
+- **WHEN** the user views the Saved Replays page
+- **THEN** the replay card displays a miniature 3×3 macroboard illustrating the captured sub-boards in respective player accent colors.
+
+#### Scenario: Responsive fallback while moves are loading
+- **GIVEN** a replay list where move logs are loading or unavailable
+- **WHEN** the replay card is rendered
+- **THEN** a styled neutral macroboard outline is displayed without visual clipping or distorted aspect ratios.
