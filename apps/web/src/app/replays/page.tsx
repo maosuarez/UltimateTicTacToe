@@ -1,7 +1,7 @@
 // Ported from apps/desktop/src/pages/ReplaysPage.tsx.
 // navigate('replay') + onSelectReplay(match) callback-nav replaced with
-// router.push(`/replays/${match.id}`). No `ai` mode in web's RemoteMatch,
-// so the AI-specific thumbnail branch is dropped.
+// router.push(`/replays/${match.id}`). The thumbnail is the match's final
+// macroboard (ReplayThumbnail).
 'use client';
 
 import React from 'react';
@@ -10,6 +10,7 @@ import { useRouter } from 'next/navigation';
 import { Icon } from '@/components/ui';
 import { useReplays } from '@/hooks/useReplays';
 import { useAuthSession } from '@/hooks/useAuthSession';
+import { ReplayThumbnail } from '@/components/replay/ReplayThumbnail';
 import type { RemoteMatch } from '@/types/match.types';
 
 type LocalResult = 'win' | 'loss' | 'draw';
@@ -57,22 +58,7 @@ function ReplayCard({ match, userId, onView }: ReplayCardProps): React.ReactElem
   return (
     <div className="card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div className="row" style={{ gap: 14, alignItems: 'flex-start' }}>
-        <div
-          style={{
-            width: 60,
-            height: 60,
-            borderRadius: 8,
-            flexShrink: 0,
-            background: 'linear-gradient(140deg, #1D4ED8, #7C3AED)',
-            display: 'grid',
-            placeItems: 'center',
-            border: '1px solid var(--border)',
-          }}
-        >
-          <span style={{ fontSize: 10, color: 'rgba(255,255,255,.5)', fontFamily: 'monospace', letterSpacing: 1 }}>
-            9×9
-          </span>
-        </div>
+        <ReplayThumbnail matchId={match.id} blueColor="var(--blue)" redColor="var(--red)" />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {title}

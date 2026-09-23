@@ -4,6 +4,7 @@ import type { ScreenName } from '@ultimate-tricki/types';
 import { useReplays } from '@/hooks/useReplays';
 import type { RemoteMatch, MatchResult } from '@/types/match.types';
 import { useUserStore } from '@/stores/userStore';
+import { ReplayThumbnail } from '@/components/replay/ReplayThumbnail';
 
 interface ViewReplaysProps {
   navigate: (screen: ScreenName) => void;
@@ -48,10 +49,11 @@ interface ReplayCardProps {
   match: RemoteMatch;
   userId: string;
   onView: (match: RemoteMatch) => void;
+  blueColor: string;
+  redColor: string;
 }
 
-function ReplayCard({ match, userId, onView }: ReplayCardProps): React.ReactElement {
-  const isAI = match.mode === 'ai';
+function ReplayCard({ match, userId, onView, blueColor, redColor }: ReplayCardProps): React.ReactElement {
   const opponentName = match.playerXId === userId ? match.playerOName : match.playerXName;
   const localResult = toLocalResult(match.result, userId, match);
   const title = `vs ${opponentName}`;
@@ -60,18 +62,7 @@ function ReplayCard({ match, userId, onView }: ReplayCardProps): React.ReactElem
     <div className="card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
       {/* Thumbnail + title */}
       <div className="row" style={{ gap: 14, alignItems: 'flex-start' }}>
-        <div style={{
-          width: 60, height: 60, borderRadius: 8, flexShrink: 0,
-          background: isAI
-            ? 'linear-gradient(140deg, #52525B, #27272A)'
-            : 'linear-gradient(140deg, #1D4ED8, #7C3AED)',
-          display: 'grid', placeItems: 'center',
-          border: '1px solid var(--border)',
-        }}>
-          <span style={{ fontSize: 10, color: 'rgba(255,255,255,.5)', fontFamily: 'monospace', letterSpacing: 1 }}>
-            9×9
-          </span>
-        </div>
+        <ReplayThumbnail matchId={match.id} blueColor={blueColor} redColor={redColor} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {title}
@@ -104,7 +95,7 @@ function ReplayCard({ match, userId, onView }: ReplayCardProps): React.ReactElem
   );
 }
 
-export function ViewReplays({ navigate, blueColor: _blueColor, redColor: _redColor, onSelectReplay }: ViewReplaysProps): React.ReactElement {
+export function ViewReplays({ navigate, blueColor, redColor, onSelectReplay }: ViewReplaysProps): React.ReactElement {
   const { replays, loading, error } = useReplays();
   const session = useUserStore((s) => s.session);
   const userId = session?.userId ?? '';
@@ -152,6 +143,8 @@ export function ViewReplays({ navigate, blueColor: _blueColor, redColor: _redCol
                   key={r.id}
                   match={r}
                   userId={userId}
+                  blueColor={blueColor}
+                  redColor={redColor}
                   onView={(match) => { onSelectReplay(match); navigate('replay'); }}
                 />
               ))}

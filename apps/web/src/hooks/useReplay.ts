@@ -15,7 +15,7 @@ import type { MoveHistory } from '@ultimate-tricki/types';
  * sb   = macroRow * 3 + macroCol   (which of the 9 sub-boards)
  * cell = microRow * 3 + microCol   (which cell inside that sub-board)
  */
-function remoteMovesToHistory(
+export function remoteMovesToHistory(
   remoteMoves: Awaited<ReturnType<typeof supabaseService.matches.getMatchMoves>>
 ): MoveHistory[] {
   return remoteMoves.map((m, idx) => ({

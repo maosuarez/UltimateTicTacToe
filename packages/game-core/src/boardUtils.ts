@@ -45,35 +45,43 @@ export function initGame(): GameState {
 /**
  * Reconstructs the GameState by replaying all moves from index 0 up to and
  * including `upToIndex`. Pass -1 to get an empty board.
- * Pure function — no side effects.
+ *
+ * Recorded moves are authoritative: each is applied as played by `move.by`,
+ * with no live-game turn or active-sub-board validation — a single rejected
+ * move would otherwise flip every later turn and desynchronise the replay.
+ * Only moves that cannot be placed at all (out of range, or onto an occupied
+ * cell in a corrupt log) are skipped. Pure function — no side effects.
  */
 export function reconstructBoardState(moves: MoveHistory[], upToIndex: number): GameState {
   let state = initGame();
   const limit = Math.min(upToIndex, moves.length - 1);
   for (let i = 0; i <= limit; i++) {
     const move = moves[i];
-    const { sb: sbIdx, cell } = move;
+    const { sb: sbIdx, cell, by } = move;
 
-    // Skip invalid moves silently to avoid crashing the replay
+    if (!Number.isInteger(sbIdx) || sbIdx < 0 || sbIdx > 8) continue;
+    if (!Number.isInteger(cell) || cell < 0 || cell > 8) continue;
     if (state.sb[sbIdx].cells[cell] !== null) continue;
-    if (state.sb[sbIdx].winner !== null) continue;
-    if (state.activeSb !== null && state.activeSb !== sbIdx) continue;
 
     const next: GameState = JSON.parse(JSON.stringify(state)) as GameState;
-    next.sb[sbIdx].cells[cell] = next.turn;
+    const board = next.sb[sbIdx];
+    board.cells[cell] = by;
 
-    const subResult = checkWin(next.sb[sbIdx].cells);
-    if (subResult.winner) {
-      next.sb[sbIdx].winner = subResult.winner;
-      next.sb[sbIdx].winLine = subResult.line;
+    // A decided sub-board keeps its first outcome.
+    if (board.winner === null) {
+      const subResult = checkWin(board.cells);
+      board.winner = subResult.winner;
+      board.winLine = subResult.line;
     }
 
-    const targetSb = next.sb[cell];
-    next.activeSb = targetSb.winner ? null : cell;
+    // Won or full (drawn) destination → free choice.
+    const target = next.sb[cell];
+    const targetDecided = target.winner !== null || target.cells.every((c) => c !== null);
+    next.activeSb = targetDecided ? null : cell;
 
     next.history = [...next.history, move];
     next.lastMove = { sb: sbIdx, cell };
-    next.turn = next.turn === 'X' ? 'O' : 'X';
+    next.turn = by === 'X' ? 'O' : 'X';
 
     state = next;
   }
