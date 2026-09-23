@@ -9,7 +9,11 @@
     "open": "Abrir",
     "check": "Comprobar",
     "error": "Error",
-    "success": "Éxito"
+    "success": "Éxito",
+    "errorTitle": "Algo salió mal",
+    "errorBody": "Esta vista encontró un error inesperado. El resto de la aplicación sigue funcionando.",
+    "retry": "Reintentar",
+    "goHome": "Ir al inicio"
   },
   "nav": {
     "home": "Inicio",

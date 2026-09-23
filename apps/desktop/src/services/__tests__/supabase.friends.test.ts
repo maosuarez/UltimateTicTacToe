@@ -14,12 +14,13 @@ const channel = {
   subscribe: () => channel,
 };
 const removeChannel = vi.fn();
+const channelTopics: string[] = [];
 const profilesQuery = { select: () => profilesQuery, ilike: (...a: unknown[]) => { ilike(...a); return profilesQuery; }, limit };
 
 vi.mock('@supabase/supabase-js', () => ({
   createClient: () => ({
     from: (table: string) => (table === 'profiles' ? profilesQuery : { insert }),
-    channel: () => channel,
+    channel: (topic: string) => { channelTopics.push(topic); return channel; },
     removeChannel,
   }),
 }));
@@ -86,5 +87,18 @@ describe('supabaseService.friends.subscribeToChanges', () => {
 
     unsubscribe();
     expect(removeChannel).toHaveBeenCalledWith(channel);
+  });
+
+  it('opens each subscription on its own channel topic so a joined channel is never reused', () => {
+    channelTopics.length = 0;
+    const first = supabaseService.friends.subscribeToChanges('u1', vi.fn());
+    const second = supabaseService.friends.subscribeToChanges('u1', vi.fn());
+
+    expect(channelTopics).toHaveLength(2);
+    expect(channelTopics[0]).toMatch(/^friendships:u1:/);
+    expect(channelTopics[0]).not.toBe(channelTopics[1]);
+
+    first();
+    second();
   });
 });

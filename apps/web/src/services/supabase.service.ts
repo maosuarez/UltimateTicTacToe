@@ -46,6 +46,9 @@ const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 let client: SupabaseClient | null = null;
 
+/** Suffix that makes each friendships Realtime channel topic unique. */
+let friendshipChannelSeq = 0;
+
 /** Lazily creates the Supabase client. Throws only when actually used without config. */
 function getClient(): SupabaseClient {
   if (client) return client;
@@ -842,8 +845,13 @@ export const supabaseService = {
         const row = (payload.eventType === 'DELETE' ? payload.old : payload.new) as Record<string, unknown>;
         if (typeof row.id === 'string') onChange(row.id, payload.eventType);
       };
+      // client.channel() returns an existing channel with the same topic, and
+      // adding listeners to one that already joined throws. A unique topic per
+      // call keeps every subscription on a fresh channel, even while a previous
+      // one is still tearing down asynchronously.
+      friendshipChannelSeq += 1;
       const channel = getClient()
-        .channel(`friendships:${userId}`)
+        .channel(`friendships:${userId}:${friendshipChannelSeq}`)
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'friendships', filter: `requester_id=eq.${userId}` }, handle)
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'friendships', filter: `addressee_id=eq.${userId}` }, handle)
         .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'friendships', filter: `requester_id=eq.${userId}` }, handle)

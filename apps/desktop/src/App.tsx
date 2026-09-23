@@ -1,7 +1,7 @@
 import { useState, useEffect, type FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSettingsStore } from './stores/settingsStore';
-import { Icon, Avatar, Kbd, ProgressBar } from './components/ui';
+import { Icon, Avatar, Kbd, ProgressBar, ErrorBoundary } from './components/ui';
 import { useGameStore } from './stores/gameStore';
 import { useNetworkStore } from './stores/network.store';
 import { useUserStore } from './stores/userStore';
@@ -999,6 +999,7 @@ function App() {
             <div className="spacer" />
           </div>
         )}
+        <ErrorBoundary resetKey={screen} onHome={() => navigate('home')}>
         <div style={{ flex: 1, overflow: 'hidden', position: 'relative' }}>
           {screen === 'home' && (
             <ViewDashboard navigate={navigate} blueColor={accentColor} redColor={oColor} />
@@ -1124,6 +1125,7 @@ function App() {
             <DisconnectedView onBack={() => setModal(null)} navigate={navigate} />
           )}
         </div>
+        </ErrorBoundary>
       </main>
 
       {/* Sign-out confirmation dialog */}

@@ -13,6 +13,8 @@ interface FriendsStore {
   suggested: UserProfile[];
   loading: boolean;
   error: string | null;
+  /** Consumers currently sharing the friendships Realtime channel. */
+  subscribersCount: number;
 
   fetchFriends: (userId: string) => Promise<void>;
   fetchRequests: (userId: string) => Promise<void>;
@@ -21,9 +23,17 @@ interface FriendsStore {
   sendRequestById: (requesterId: string, addresseeId: string) => Promise<void>;
   acceptRequest: (friendshipId: string, userId: string) => Promise<void>;
   rejectRequest: (friendshipId: string, userId: string) => Promise<void>;
-  /** Live-refreshes friends and requests on friendship changes; returns an unsubscribe. */
+  /**
+   * Live-refreshes friends and requests on friendship changes; returns an unsubscribe.
+   * Reference-counted: concurrent callers share one channel, torn down by the last release.
+   */
   subscribe: (userId: string) => () => void;
 }
+
+// The shared channel's teardown and owner. Kept outside the store state
+// because a teardown function is not serializable.
+let releaseChannel: (() => void) | null = null;
+let channelUserId: string | null = null;
 
 function extractMessage(err: unknown): string {
   if (err !== null && typeof err === 'object' && 'message' in err) {
@@ -40,6 +50,7 @@ export const useFriendsStore = create<FriendsStore>()(
       suggested: [],
       loading: false,
       error: null,
+      subscribersCount: 0,
 
       fetchFriends: async (userId) => {
         set({ loading: true, error: null });
@@ -114,18 +125,40 @@ export const useFriendsStore = create<FriendsStore>()(
         }
       },
 
-      subscribe: (userId) =>
-        supabaseService.friends.subscribeToChanges(userId, (friendshipId, event) => {
-          const { friends, requests, fetchFriends, fetchRequests } = get();
-          // A deletion is broadcast for every friendship; only refetch for ours.
-          if (event === 'DELETE'
-              && !friends.some((f) => f.friendship.id === friendshipId)
-              && !requests.some((r) => r.friendship.id === friendshipId)) {
-            return;
+      subscribe: (userId) => {
+        if (channelUserId !== userId) {
+          // First consumer, or the user changed: (re)open the channel for this user.
+          releaseChannel?.();
+          releaseChannel = supabaseService.friends.subscribeToChanges(userId, (friendshipId, event) => {
+            const { friends, requests, fetchFriends, fetchRequests } = get();
+            // A deletion is broadcast for every friendship; only refetch for ours.
+            if (event === 'DELETE'
+                && !friends.some((f) => f.friendship.id === friendshipId)
+                && !requests.some((r) => r.friendship.id === friendshipId)) {
+              return;
+            }
+            void fetchFriends(userId);
+            void fetchRequests(userId);
+          });
+          channelUserId = userId;
+          set({ subscribersCount: 0 });
+        }
+        set((s) => ({ subscribersCount: s.subscribersCount + 1 }));
+
+        let released = false;
+        return () => {
+          // Ignore double releases and releases of a channel already replaced.
+          if (released || channelUserId !== userId) return;
+          released = true;
+          const remaining = Math.max(get().subscribersCount - 1, 0);
+          set({ subscribersCount: remaining });
+          if (remaining === 0) {
+            releaseChannel?.();
+            releaseChannel = null;
+            channelUserId = null;
           }
-          void fetchFriends(userId);
-          void fetchRequests(userId);
-        }),
+        };
+      },
     }),
     { name: 'FriendsStore' }
   )

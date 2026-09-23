@@ -67,6 +67,9 @@ const fetchWithTimeout: typeof fetch = (input, init) => {
 
 const client: SupabaseClient = createClient(supabaseUrl, supabaseAnonKey, { global: { fetch: fetchWithTimeout } });
 
+/** Suffix that makes each friendships Realtime channel topic unique. */
+let friendshipChannelSeq = 0;
+
 // ─── Error normalisation ──────────────────────────────────────────────────────
 
 function toSupabaseError(raw: unknown): SupabaseError {
@@ -1390,8 +1393,13 @@ export const supabaseService = {
         const row = (payload.eventType === 'DELETE' ? payload.old : payload.new) as Record<string, unknown>;
         if (typeof row.id === 'string') onChange(row.id, payload.eventType);
       };
+      // client.channel() returns an existing channel with the same topic, and
+      // adding listeners to one that already joined throws. A unique topic per
+      // call keeps every subscription on a fresh channel, even while a previous
+      // one is still tearing down asynchronously.
+      friendshipChannelSeq += 1;
       const channel = client
-        .channel(`friendships:${userId}`)
+        .channel(`friendships:${userId}:${friendshipChannelSeq}`)
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'friendships', filter: `requester_id=eq.${userId}` }, handle)
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'friendships', filter: `addressee_id=eq.${userId}` }, handle)
         .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'friendships', filter: `requester_id=eq.${userId}` }, handle)

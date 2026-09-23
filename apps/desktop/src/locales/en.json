@@ -9,7 +9,11 @@
     "open": "Open",
     "check": "Check",
     "error": "Error",
-    "success": "Success"
+    "success": "Success",
+    "errorTitle": "Something went wrong",
+    "errorBody": "This view hit an unexpected error. The rest of the app is still working.",
+    "retry": "Retry",
+    "goHome": "Go to home"
   },
   "nav": {
     "home": "Home",
