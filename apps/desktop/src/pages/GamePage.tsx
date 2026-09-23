@@ -180,7 +180,7 @@ export function ViewGame({
   const { mySide, isHost, pendingRemoteMove, setPendingRemoteMove, wasAuthoritative } = useNetworkStore();
   const agentSessionId = useMatchStore((s) => s.agentSessionId);
   const clearAgentSession = useMatchStore((s) => s.clearAgentSession);
-  const { session, isGuest } = useUserStore();
+  const { session, isGuest, refreshAfterMatch } = useUserStore();
 
   const chatRef = React.useRef<HTMLDivElement>(null);
   const [activeTab, setActiveTab] = React.useState<'Events' | 'Moves'>('Moves');
@@ -263,8 +263,13 @@ export function ViewGame({
     if (gameWinner === null) { onlineSavedRef.current = false; return; }
     if (onlineSavedRef.current) return;
     if (isGuest || !session) return;
+    if (wasAuthoritative) {
+      // Already archived server-side; its insert trigger updated stats/rating.
+      onlineSavedRef.current = true;
+      void refreshAfterMatch(session.userId);
+      return;
+    }
     if (!isHost) return;
-    if (wasAuthoritative) return;
 
     onlineSavedRef.current = true;
 
@@ -289,7 +294,9 @@ export function ViewGame({
       createdAt:       now,
     };
 
+    const userId = session.userId;
     supabaseService.matches.saveMatch(matchData).then((saved) => {
+      void refreshAfterMatch(userId);
       const moveRows = historySnapshot.map((m: MoveHistory, i) => ({
         moveNumber:  i + 1,
         player:      m.by === 'X' ? ('x' as const) : ('o' as const),
@@ -297,7 +304,9 @@ export function ViewGame({
         macroCol:    m.sb % 3,
         microRow:    Math.floor(m.cell / 3),
         microCol:    m.cell % 3,
-        timestampMs: Date.now(),
+        // ms since match start (an int4 column — never a wall-clock epoch);
+        // this path has no timing, so every move is stamped 0.
+        timestampMs: 0,
       }));
       supabaseService.matches.saveMatchMoves(saved.id, moveRows).catch((err: unknown) => {
         console.error('[GamePage] Failed to persist online match moves:', err);

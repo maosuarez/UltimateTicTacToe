@@ -47,7 +47,7 @@ export default function HomePage(): React.ReactElement {
 
   const signedIn = configured && !!session;
   const displayName = profile?.displayName ?? 'Player';
-  const eloDisplay = stats && stats.totalMatches > 0 ? String(profile?.rating ?? 0) : '—';
+  const eloDisplay = profile ? profile.rating.toLocaleString() : '—';
   const winsDisplay = stats ? String(stats.wins) : '—';
   const winrate = stats && stats.totalMatches > 0 ? Math.round((stats.wins / stats.totalMatches) * 100) : null;
   const winrateSub = winrate !== null ? `${winrate}% winrate` : 'no matches';

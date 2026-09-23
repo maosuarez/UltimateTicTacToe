@@ -21,6 +21,8 @@ interface FriendsStore {
   sendRequestById: (requesterId: string, addresseeId: string) => Promise<void>;
   acceptRequest: (friendshipId: string, userId: string) => Promise<void>;
   rejectRequest: (friendshipId: string, userId: string) => Promise<void>;
+  /** Live-refreshes friends and requests on friendship changes; returns an unsubscribe. */
+  subscribe: (userId: string) => () => void;
 }
 
 function extractMessage(err: unknown): string {
@@ -111,6 +113,19 @@ export const useFriendsStore = create<FriendsStore>()(
           set({ error: extractMessage(err) });
         }
       },
+
+      subscribe: (userId) =>
+        supabaseService.friends.subscribeToChanges(userId, (friendshipId, event) => {
+          const { friends, requests, fetchFriends, fetchRequests } = get();
+          // A deletion is broadcast for every friendship; only refetch for ours.
+          if (event === 'DELETE'
+              && !friends.some((f) => f.friendship.id === friendshipId)
+              && !requests.some((r) => r.friendship.id === friendshipId)) {
+            return;
+          }
+          void fetchFriends(userId);
+          void fetchRequests(userId);
+        }),
     }),
     { name: 'FriendsStore' }
   )

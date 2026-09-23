@@ -45,8 +45,7 @@ export function ViewDashboard({ navigate, blueColor, redColor }: ViewDashboardPr
   const { profile, stats, globalRanking, recentMatches, isLoading } = useCurrentUser();
 
   const displayName = profile?.displayName ?? 'Player';
-  const elo = stats ? stats.wins + stats.losses + stats.draws > 0 ? profile?.rating ?? 0 : 0 : null;
-  const eloDisplay = elo !== null ? elo.toLocaleString() : '—';
+  const eloDisplay = profile ? profile.rating.toLocaleString() : '—';
   const winsDisplay = stats ? String(stats.wins) : '—';
   const winrate = stats && stats.totalMatches > 0
     ? Math.round((stats.wins / stats.totalMatches) * 100)

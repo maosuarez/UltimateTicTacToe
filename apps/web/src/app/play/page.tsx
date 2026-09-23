@@ -15,6 +15,7 @@ import { MetaBoard } from '@/components/game/MetaBoard';
 import { useGameStore } from '@/stores/gameStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { useNetworkStore } from '@/stores/network.store';
+import { useUserStore } from '@/stores/userStore';
 import { useOnlineGame } from '@/hooks/useOnlineGame';
 import { useAuthSession } from '@/hooks/useAuthSession';
 import { supabaseService, isSupabaseConfigured } from '@/services/supabase.service';
@@ -220,8 +221,12 @@ export default function PlayPage(): React.ReactElement {
   const handleSaveMatch = async (): Promise<void> => {
     if (!session || gameWinner === null) return;
     setSaveState('saving');
+    // Snapshot now — the store may reset while the saves are in flight.
+    const historySnapshot: MoveHistory[] = [...game.history];
+    const startedAtMs = Date.parse(useGameStore.getState().startedAt ?? '') || Date.now();
+    const elapsedMs = Math.max(0, Date.now() - startedAtMs);
     try {
-      await supabaseService.matches.saveMatch({
+      const saved = await supabaseService.matches.saveMatch({
         id: crypto.randomUUID(),
         mode,
         playerXId: session.userId,
@@ -229,13 +234,27 @@ export default function PlayPage(): React.ReactElement {
         playerXName: playerX,
         playerOName: playerO,
         result: gameWinner === 'draw' ? 'draw' : gameWinner === 'X' ? 'x_wins' : 'o_wins',
-        totalMoves: game.history.length,
+        totalMoves: historySnapshot.length,
         durationSeconds: 0,
         startedAt: useGameStore.getState().startedAt ?? new Date().toISOString(),
         endedAt: new Date().toISOString(),
         createdAt: new Date().toISOString(),
       });
+      // Move log for replays. timestamp_ms is ms since match start (int4);
+      // per-move timing isn't tracked, so moves are spread evenly.
+      await supabaseService.matches.saveMatchMoves(saved.id, historySnapshot.map((m, i) => ({
+        moveNumber: i + 1,
+        player: m.by === 'X' ? 'x' : 'o',
+        macroRow: Math.floor(m.sb / 3),
+        macroCol: m.sb % 3,
+        microRow: Math.floor(m.cell / 3),
+        microCol: m.cell % 3,
+        timestampMs: Math.round((elapsedMs * (i + 1)) / historySnapshot.length),
+      })));
       setSaveState('saved');
+      // The match insert trigger has updated stats/rating — re-fetch profile,
+      // recent matches, and ranking everywhere useCurrentUser is mounted.
+      useUserStore.getState().invalidateProfile();
     } catch (err) {
       console.error('[matches] saveMatch failed:', err);
       setSaveState('error');

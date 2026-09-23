@@ -35,6 +35,7 @@ export function useFriends(): UseFriendsResult {
     sendRequest: storeSendRequest,
     acceptRequest: storeAcceptRequest,
     rejectRequest: storeRejectRequest,
+    subscribe,
   } = useFriendsStore();
 
   useEffect(() => {
@@ -45,6 +46,12 @@ export function useFriends(): UseFriendsResult {
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session?.userId]);
+
+  // Incoming requests, acceptances and removals show up without a reload.
+  useEffect(() => {
+    if (!session?.userId) return;
+    return subscribe(session.userId);
+  }, [session?.userId, subscribe]);
 
   const sendRequest = useCallback(
     async (username: string): Promise<void> => {

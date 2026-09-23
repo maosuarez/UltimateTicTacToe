@@ -154,15 +154,13 @@ interface ViewJoinProps {
   onJoinRoom?: (code: string, playerName: string) => void;
 }
 
-type FilterKey = 'all' | 'blitz' | 'rapid' | 'ranked' | 'eu' | 'na';
+type FilterKey = 'all' | 'blitz' | 'rapid' | 'ranked';
 
 const FILTERS: [FilterKey, string][] = [
   ['all', 'All'],
   ['blitz', 'Blitz'],
   ['rapid', 'Rapid'],
   ['ranked', 'Ranked'],
-  ['eu', 'EU'],
-  ['na', 'NA'],
 ];
 
 const TIME_CONTROL_LABEL: Record<RoomListing['timeControl'], string> = {
@@ -190,16 +188,21 @@ export function ViewJoin({ navigate, blueColor: _blueColor, redColor: _redColor,
 
   React.useEffect(() => {
     void supabaseService.rooms.listWaiting().then((data) => {
-      setRooms(data);
+      // Keep rooms realtime delivered before the initial fetch resolved.
+      setRooms((prev) => [...prev.filter((r) => !data.some((d) => d.id === r.id)), ...data]);
       setLoading(false);
     }).catch(() => {
       setLoading(false);
     });
 
+    // Upsert by id: an insert can race the initial listWaiting, and an update
+    // can arrive for a room this client never listed.
+    const upsert = (r: RoomListing): void =>
+      setRooms((prev) => [r, ...prev.filter((x) => x.id !== r.id)]);
     const unsub = supabaseService.rooms.subscribeToWaiting(
-      (r) => setRooms((prev) => [r, ...prev]),
-      (code) => setRooms((prev) => prev.filter((r) => r.code !== code)),
-      (r) => setRooms((prev) => prev.map((x) => (x.code === r.code ? r : x))),
+      upsert,
+      (id) => setRooms((prev) => prev.filter((r) => r.id !== id)),
+      (r) => setRooms((prev) => (prev.some((x) => x.id === r.id) ? prev.map((x) => (x.id === r.id ? r : x)) : [r, ...prev])),
     );
 
     return unsub;
@@ -208,6 +211,7 @@ export function ViewJoin({ navigate, blueColor: _blueColor, redColor: _redColor,
   const filtered = rooms.filter((r) => {
     if (filter === 'blitz' && r.timeControl !== 'blitz') return false;
     if (filter === 'rapid' && r.timeControl !== 'rapid') return false;
+    if (filter === 'ranked' && !r.isPublic) return false;
     if (search) {
       return r.hostName.toLowerCase().includes(search.toLowerCase());
     }
