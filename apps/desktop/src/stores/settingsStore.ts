@@ -4,11 +4,13 @@
 
 import { create } from 'zustand';
 import { devtools, persist } from 'zustand/middleware';
+import { setAppLanguage } from '../services/i18n';
 
 interface SettingsState {
   // Apariencia
   theme: 'dark' | 'light' | 'system';
   density: 'compact' | 'comfortable' | 'spacious';
+  language: 'en' | 'es';
   colorX: string;
   colorO: string;
 
@@ -32,6 +34,7 @@ interface SettingsState {
   // Acciones
   setTheme: (v: SettingsState['theme']) => void;
   setDensity: (v: SettingsState['density']) => void;
+  setLanguage: (v: SettingsState['language']) => void;
   setColorX: (v: string) => void;
   setColorO: (v: string) => void;
   setVolumeMaster: (v: number) => void;
@@ -52,6 +55,7 @@ export const useSettingsStore = create<SettingsState>()(
         // Defaults
         theme: 'dark',
         density: 'comfortable',
+        language: 'en',
         colorX: '#3B82F6',
         colorO: '#EF4444',
 
@@ -71,6 +75,10 @@ export const useSettingsStore = create<SettingsState>()(
         // Setters
         setTheme: (theme) => set({ theme }),
         setDensity: (density) => set({ density }),
+        setLanguage: (language) => {
+          set({ language });
+          void setAppLanguage(language);
+        },
         setColorX: (colorX) => set({ colorX }),
         setColorO: (colorO) => set({ colorO }),
         setVolumeMaster: (volumeMaster) => set({ volumeMaster }),
@@ -83,8 +91,16 @@ export const useSettingsStore = create<SettingsState>()(
         setReduceMotion: (reduceMotion) => set({ reduceMotion }),
         setDeveloperMode: (developerMode) => set({ developerMode }),
       }),
-      { name: 'tricki-settings' }
+      {
+        name: 'tricki-settings',
+        onRehydrateStorage: () => (state) => {
+          if (state?.language) {
+            void setAppLanguage(state.language);
+          }
+        },
+      }
     ),
     { name: 'SettingsStore' }
   )
 );
+

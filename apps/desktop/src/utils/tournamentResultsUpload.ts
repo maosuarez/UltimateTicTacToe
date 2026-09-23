@@ -2,7 +2,9 @@
 // turn a TournamentSummary into the server payload, refuse summaries that can
 // never pass server validation (unsigned or not-yet-registered models), and
 // word errors for the user. The server stays authoritative
-// (submit_tournament_results, supabase/migrations/20260921000002_tournament_results.sql).
+// (submit_tournament_results, supabase/migrations/20260921000002_tournament_results.sql
+// and 20260924000001_tournament_series.sql: totals are checked against a
+// round-robin of series of `gamesPerPairing` games).
 
 import type { TournamentResultsUpload, TournamentStandingUpload, TournamentSummary } from '@ultimate-tricki/types';
 
@@ -48,7 +50,15 @@ export function buildResultsUpload(
 
   if (unsigned.length > 0) return { ok: false, error: { kind: 'unsigned_models', names: unsigned } };
   if (unregistered.length > 0) return { ok: false, error: { kind: 'unregistered_models', names: unregistered } };
-  return { ok: true, payload: { tournamentId: summary.tournamentId, totalMatches: summary.totalMatches, standings } };
+  return {
+    ok: true,
+    payload: {
+      tournamentId: summary.tournamentId,
+      gamesPerPairing: summary.gamesPerPairing,
+      totalMatches: summary.totalMatches,
+      standings,
+    },
+  };
 }
 
 export function describeBuildError(error: BuildResultsUploadError): string {

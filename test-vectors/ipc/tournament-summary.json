@@ -1,8 +1,9 @@
 {
-  "$schema": "Shared IPC contract fixture consumed by apps/desktop/src-tauri/src/ipc_tests/contract.rs (Rust) and apps/desktop/src/services/native/__tests__/ipcContract.test.ts (TS). Return value of run_local_tournament (TournamentSummary). Arrays are templates: every element must look like the first. Null fields (signedBy) may be null or an object.",
+  "$schema": "Shared IPC contract fixture consumed by apps/desktop/src-tauri/src/ipc_tests/contract.rs (Rust) and apps/desktop/src/services/native/__tests__/ipcContract.test.ts (TS). Return value of run_local_tournament (TournamentSummary): a round-robin of 10-game series. Arrays are templates: every element must look like the first. Null fields (signedBy) may be null or an object.",
   "sample": {
     "tournamentId": "3f2b8c1e-9a47-4d6b-8e15-2c7a90b1d4f0",
-    "totalMatches": 6,
+    "gamesPerPairing": 10,
+    "totalMatches": 30,
     "standings": [
       {
         "modelId": "rnd",
@@ -11,24 +12,24 @@
           "user_id": "u-ada",
           "display_name": "Ada"
         },
-        "wins": 1,
-        "losses": 3,
+        "wins": 5,
+        "losses": 15,
         "draws": 0
       },
       {
         "modelId": "center",
         "name": "Center",
         "signedBy": null,
-        "wins": 3,
-        "losses": 1,
+        "wins": 15,
+        "losses": 5,
         "draws": 0
       },
       {
         "modelId": "guarded",
         "name": "Guarded",
         "signedBy": null,
-        "wins": 2,
-        "losses": 2,
+        "wins": 10,
+        "losses": 10,
         "draws": 0
       }
     ],
@@ -37,12 +38,14 @@
         "matchId": "a91d6e42-5b03-4f78-b2c9-70e8d3a15c66",
         "modelXId": "rnd",
         "modelOId": "center",
+        "gameIndex": 0,
         "result": "o_wins"
       },
       {
         "matchId": "0c5e7f19-d842-4a3b-9f60-b1e2a7c4d853",
         "modelXId": "center",
         "modelOId": "rnd",
+        "gameIndex": 1,
         "result": "draw"
       }
     ]

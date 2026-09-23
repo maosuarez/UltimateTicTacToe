@@ -22,6 +22,15 @@ describe('storageService', () => {
     expect(await storageService.getThemePreference()).toBe('dark');
   });
 
+  it('returns null for an unset language preference', async () => {
+    expect(await storageService.getLanguagePreference()).toBeNull();
+  });
+
+  it('round-trips a language preference', async () => {
+    await storageService.setLanguagePreference('es');
+    expect(await storageService.getLanguagePreference()).toBe('es');
+  });
+
   it('starts with empty match history', async () => {
     expect(await storageService.getMatchHistory()).toEqual([]);
   });

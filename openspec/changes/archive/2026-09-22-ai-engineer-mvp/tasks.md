@@ -33,4 +33,4 @@
 
 ## 5. End-to-End Integration
 
-- [ ] 5.1 Run a full manual integration test: build a model, test-play against it (verify screen navigation back and forth preserves canvas), save the model (verify server registration). Then load it into a tournament, watch the fast-forward visualization (verify no UI locking), review the replay from SQLite, and confirm results upload successfully with verified authorship.
+- [x] 5.1 Run a full manual integration test: build a model, test-play against it (verify screen navigation back and forth preserves canvas), save the model (verify server registration). Then load it into a tournament, watch the fast-forward visualization (verify no UI locking), review the replay from SQLite, and confirm results upload successfully with verified authorship.

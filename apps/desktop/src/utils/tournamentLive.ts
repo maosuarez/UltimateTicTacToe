@@ -13,6 +13,8 @@ export interface LiveMatch {
   matchId: string;
   modelXId: string;
   modelOId: string;
+  /** 0-based index of this game within its series. */
+  gameIndex: number;
   status: 'running' | 'ended';
   /** null while running. */
   result: TournamentMatchResult | null;
@@ -106,6 +108,7 @@ export function applyProgressEvent(live: LiveTournament, ev: TournamentProgressE
       matchId: ev.matchId,
       modelXId: ev.modelXId,
       modelOId: ev.modelOId,
+      gameIndex: ev.gameIndex,
       status: 'running',
       result: null,
     };
@@ -116,6 +119,7 @@ export function applyProgressEvent(live: LiveTournament, ev: TournamentProgressE
     matchId: ev.matchId,
     modelXId: ev.modelXId,
     modelOId: ev.modelOId,
+    gameIndex: ev.gameIndex,
     status: 'ended',
     result: ev.result,
   };
@@ -136,6 +140,7 @@ export function applySummary(live: LiveTournament, summary: TournamentSummary): 
       matchId: m.matchId,
       modelXId: m.modelXId,
       modelOId: m.modelOId,
+      gameIndex: m.gameIndex,
       status: 'ended',
       result: m.result,
     })),

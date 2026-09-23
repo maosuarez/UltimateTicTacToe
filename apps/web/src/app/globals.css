@@ -197,3 +197,13 @@ a { color: inherit; }
   80%  { transform: translate(-6px, -2px) rotate(-8deg); }
   100% { transform: translate(0, 0) rotate(0deg); }
 }
+
+/* Desktop app promotion on Home (web-desktop-install-promo) */
+.desktop-banner { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 18px 28px; padding: 20px 56px 20px 24px; margin-bottom: 22px; border: 1px solid var(--border); border-radius: var(--r-xl); background: radial-gradient(600px 160px at 0% 0%, rgba(139,92,246,.14), transparent 60%), var(--card); }
+.desktop-banner-body { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.desktop-banner-features { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.desktop-banner-features .chip, .desktop-banner-actions .btn, .desktop-banner-actions .chip { max-width: 100%; white-space: normal; }
+.desktop-banner-actions { min-width: 0; }
+.desktop-banner-actions { flex: 0 1 auto; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.desktop-banner-close { position: absolute; top: 10px; right: 10px; }
+@media (max-width: 640px) { .desktop-banner { padding: 18px 16px; } .desktop-banner-close { top: 6px; right: 6px; } .desktop-banner-actions { width: 100%; } .desktop-banner-actions .btn.primary { width: 100%; justify-content: center; } }

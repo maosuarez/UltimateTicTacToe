@@ -3,7 +3,7 @@ import { IR_LIMITS, IR_NODE_SPECS, irNodeMinVersion } from '@ultimate-tricki/typ
 import type { IrComparison, IrCounter, IrModel, IrNodeType } from '@ultimate-tricki/types';
 import type { BuilderGraph, BuilderIssueCode, CompileResult } from '@/types/aiBuilder.types';
 import { compileGraphToIr } from '@/utils/aiBuilderCompile';
-import { OUTPUT_NODE_ID, irToBuilderGraph } from '@/utils/aiBuilderGraph';
+import { OUTPUT_NODE_ID, createDemoModel, irToBuilderGraph } from '@/utils/aiBuilderGraph';
 import { composedGraph, edge, graph, node, ruleGraph, toOutput } from './aiBuilderFixtures';
 
 const META = { name: 'Test AI', signedBy: null };
@@ -475,5 +475,17 @@ describe('compileGraphToIr: compiled output matches the IR contract', () => {
     const ir = expectOk(compile(composedGraph()));
     const broken: IrModel = { ...ir, edges: ir.edges.filter((e) => e.to_port !== 'fallback') };
     expect(specViolations(broken)).not.toEqual([]);
+  });
+});
+
+describe('demo model template', () => {
+  it('round-trips through the canvas graph and compiles to a valid model', () => {
+    const demo = createDemoModel();
+    const ir = expectOk(compile(irToBuilderGraph(demo), demo.name));
+    expect(specViolations(ir)).toEqual([]);
+    expect(ir.root).toBe(demo.root);
+    expect([...ir.nodes].sort((a, b) => a.id.localeCompare(b.id))).toEqual(
+      [...demo.nodes].sort((a, b) => a.id.localeCompare(b.id)),
+    );
   });
 });

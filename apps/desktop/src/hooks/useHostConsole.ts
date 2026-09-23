@@ -1,0 +1,77 @@
+// useHostConsole.ts — per-participant progress of the open online tournament
+// for the host console (openspec/changes/tournament-series-and-host-console,
+// design.md Decision 3): assigned games with their state and executor, last
+// activity, absence, and the host-only manual takeover. The clock ticks while
+// the tournament runs so the takeover action appears once the timeout passes.
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useOnlineTournamentStore, runningGameKeys } from '@/stores/tournamentStore';
+import { participantProgress } from '@/utils/onlineTournamentSchedule';
+import type { ParticipantProgress } from '@/utils/onlineTournamentSchedule';
+
+/** How often absence is re-evaluated on screen. */
+const CONSOLE_TICK_MS = 5_000;
+
+export interface HostConsoleView {
+  rows: ParticipantProgress[];
+  isHost: boolean;
+  myUserId: string | null;
+  /** Users whose pending games this node runs. */
+  adopted: readonly string[];
+  now: number;
+  /** Model name of an entry. */
+  entryName: (participantId: string) => string;
+  /** Display name of a reporting account (entrant or host). */
+  accountName: (userId: string) => string;
+  takeOver: (userId: string) => void;
+}
+
+export function useHostConsole(): HostConsoleView {
+  const tournament = useOnlineTournamentStore((s) => s.tournament);
+  const participants = useOnlineTournamentStore((s) => s.participants);
+  const matches = useOnlineTournamentStore((s) => s.matches);
+  const live = useOnlineTournamentStore((s) => s.live);
+  const myUserId = useOnlineTournamentStore((s) => s.myUserId);
+  const adopted = useOnlineTournamentStore((s) => s.adopted);
+  const takeOver = useOnlineTournamentStore((s) => s.takeOver);
+  const [now, setNow] = useState(() => Date.now());
+
+  const inProgress = tournament?.status === 'in_progress';
+  useEffect(() => {
+    if (!inProgress) return;
+    const timer = setInterval(() => setNow(Date.now()), CONSOLE_TICK_MS);
+    return () => clearInterval(timer);
+  }, [inProgress]);
+
+  const rows = useMemo(
+    () =>
+      tournament === null || tournament.startedAt === null
+        ? []
+        : participantProgress({ tournament, participants, reported: matches, runningElsewhere: runningGameKeys(live, now), now }),
+    [tournament, participants, matches, live, now],
+  );
+
+  const entryName = useCallback(
+    (participantId: string) => participants.find((p) => p.participantId === participantId)?.modelName ?? 'Unknown',
+    [participants],
+  );
+  const accountName = useCallback(
+    (userId: string) => {
+      const entrant = participants.find((p) => p.userId === userId);
+      if (entrant !== undefined) return entrant.signedBy.display_name;
+      return tournament?.hostId === userId ? 'Host' : 'Unknown';
+    },
+    [participants, tournament],
+  );
+
+  return {
+    rows,
+    isHost: tournament !== null && myUserId !== null && tournament.hostId === myUserId,
+    myUserId,
+    adopted,
+    now,
+    entryName,
+    accountName,
+    takeOver,
+  };
+}

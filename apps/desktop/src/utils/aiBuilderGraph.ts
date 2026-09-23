@@ -122,8 +122,8 @@ function paramsFromIr(node: IrNode): NodeParams {
   }
 }
 
-const COLUMN_WIDTH = 290;
-const ROW_HEIGHT = 190;
+const COLUMN_WIDTH = 310;
+const ROW_HEIGHT = 260;
 
 /**
  * Builds a canvas graph from an IR model. The IR has no layout data, so blocks
@@ -169,6 +169,37 @@ export function irToBuilderGraph(ir: IrModel): BuilderGraph {
 
   const rootRow = nodes.find((n) => n.id === ir.root)?.position.y ?? OUTPUT_POSITION.y;
   return { nodes: [...nodes, outputNode(rootRow)], edges };
+}
+
+// ─── Demo template ───────────────────────────────────────────────────────────
+
+export const DEMO_MODEL_NAME = 'Smart Heuristic';
+
+/**
+ * Canonical example shown in the builder guide: "Win or Block" takes an
+ * immediate win or blocks the opponent's, otherwise falls back to "Best Score",
+ * which rates moves with Center, Corner and a little Luck.
+ */
+export function createDemoModel(name: string = DEMO_MODEL_NAME): IrModel {
+  return {
+    version: 1,
+    name,
+    signed_by: null,
+    root: 'win_or_block_1',
+    nodes: [
+      { id: 'win_or_block_1', type: 'win_or_block' },
+      { id: 'best_scored_1', type: 'best_scored' },
+      { id: 'prefer_center_1', type: 'prefer_center', weight: 5 },
+      { id: 'prefer_corner_1', type: 'prefer_corner', weight: 3 },
+      { id: 'random_noise_1', type: 'random_noise', weight: 1 },
+    ],
+    edges: [
+      { from: 'best_scored_1', to: 'win_or_block_1', to_port: 'fallback' },
+      { from: 'prefer_center_1', to: 'best_scored_1', to_port: 'scorers' },
+      { from: 'prefer_corner_1', to: 'best_scored_1', to_port: 'scorers' },
+      { from: 'random_noise_1', to: 'best_scored_1', to_port: 'scorers' },
+    ],
+  };
 }
 
 export interface FlowArea {

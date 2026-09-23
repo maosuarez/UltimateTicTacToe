@@ -20,6 +20,7 @@ const paths: Record<string, React.ReactNode> = {
   chat:          <path d="M21 12a8 8 0 11-3.5-6.6L21 4l-1.4 3.5A8 8 0 0121 12z"/>,
   send:          <path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/>,
   search:        <><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></>,
+  info:          <><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></>,
   globe:         <><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/></>,
   wifi:          <path d="M5 13a11 11 0 0114 0M8.5 16.5a6 6 0 017 0M12 20h.01M2 9a16 16 0 0120 0"/>,
   lock:          <><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></>,

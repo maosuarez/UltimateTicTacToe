@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { TournamentProgressEvent, TournamentSummary } from '@ultimate-tricki/types';
+import type { TournamentMoveEvent, TournamentProgressEvent, TournamentSummary } from '@ultimate-tricki/types';
 
 const subscribe = vi.fn();
 const run = vi.fn();
@@ -11,6 +11,7 @@ vi.mock('@/services/native/tournament.service', () => ({
 }));
 
 import { tournamentFrameBuffer } from '@/services/tournamentFrameBuffer';
+import { useMetricsStore } from '@/stores/metricsStore';
 import { useTournamentStore } from '@/stores/tournamentStore';
 
 const store = () => useTournamentStore.getState();
@@ -21,11 +22,12 @@ const models = [
 
 const summary: TournamentSummary = {
   tournamentId: 't1',
+  gamesPerPairing: 10,
   totalMatches: 2,
   standings: [],
   matches: [
-    { matchId: 'm1', modelXId: 'a', modelOId: 'b', result: 'x_wins' },
-    { matchId: 'm2', modelXId: 'b', modelOId: 'a', result: 'draw' },
+    { matchId: 'm1', modelXId: 'a', modelOId: 'b', gameIndex: 0, result: 'x_wins' },
+    { matchId: 'm2', modelXId: 'b', modelOId: 'a', gameIndex: 1, result: 'draw' },
   ],
 };
 
@@ -34,19 +36,22 @@ const progress = (
   status: 'started' | 'ended',
   result: TournamentProgressEvent['result'] = null,
   completed = 0,
+  gameIndex = 0,
 ): TournamentProgressEvent => ({
-  tournamentId: 't1', matchId, status, modelXId: 'a', modelOId: 'b', result, completed, total: 2,
+  tournamentId: 't1', matchId, status, modelXId: 'a', modelOId: 'b', gameIndex, result, completed, total: 2,
 });
 
-/** subscribe() resolves with a spy `detach`; the captured handler feeds progress events in. */
+/** subscribe() resolves with a spy `detach`; the captured handlers feed progress and move events in. */
 function wireService() {
   const detach = vi.fn();
   let handler: (ev: TournamentProgressEvent) => void = () => undefined;
-  subscribe.mockImplementation(async (h: typeof handler) => {
+  let moveHandler: (ev: TournamentMoveEvent) => void = () => undefined;
+  subscribe.mockImplementation(async (h: typeof handler, m: typeof moveHandler) => {
     handler = h;
+    moveHandler = m;
     return detach;
   });
-  return { detach, emit: (ev: TournamentProgressEvent) => handler(ev) };
+  return { detach, emit: (ev: TournamentProgressEvent) => handler(ev), emitMove: (ev: TournamentMoveEvent) => moveHandler(ev) };
 }
 
 beforeEach(() => {
@@ -67,9 +72,55 @@ describe('tournamentStore.start', () => {
     await store().start(models);
 
     expect(order).toEqual(['subscribe', 'run']);
-    expect(run).toHaveBeenCalledWith([{ id: 'a', irJson: '{"a":1}' }, { id: 'b', irJson: '{"b":1}' }]);
+    expect(run).toHaveBeenCalledWith([{ id: 'a', irJson: '{"a":1}' }, { id: 'b', irJson: '{"b":1}' }], 10);
     expect(detach).toHaveBeenCalledTimes(1);
     expect(store()).toMatchObject({ status: 'finished', summary, completed: 2, total: 2, followedMatchId: null, error: null });
+  });
+
+  it('passes the chosen series length and keeps the game index of every match', async () => {
+    const { emit } = wireService();
+    let finish: (s: TournamentSummary) => void = () => undefined;
+    run.mockReturnValue(new Promise<TournamentSummary>((resolve) => { finish = resolve; }));
+    const done = store().start(models, 12);
+    await vi.waitFor(() => expect(subscribe).toHaveBeenCalled());
+
+    expect(run).toHaveBeenCalledWith(expect.any(Array), 12);
+    expect(store().gamesPerPairing).toBe(12);
+    emit(progress('m7', 'started', null, 0, 7));
+    expect(store().matches).toEqual([expect.objectContaining({ matchId: 'm7', gameIndex: 7, status: 'running' })]);
+
+    finish(summary);
+    await done;
+    expect(store().matches.map((m) => m.gameIndex)).toEqual([0, 1]);
+  });
+
+  it('feeds per-move times and game durations to the engine metrics of a fresh scope', async () => {
+    const { emit, emitMove } = wireService();
+    let finish: (s: TournamentSummary) => void = () => undefined;
+    run.mockReturnValue(new Promise<TournamentSummary>((resolve) => { finish = resolve; }));
+    const done = store().start(models);
+    await vi.waitFor(() => expect(subscribe).toHaveBeenCalled());
+    const scope = useMetricsStore.getState().scope;
+    expect(scope).toMatch(/^local:/);
+
+    const board = { sb: [], turn: 'O' as const, activeSb: 0, lastMove: null, history: [] };
+    emit(progress('m1', 'started'));
+    emitMove({ tournamentId: 't1', matchId: 'm1', gameIndex: 0, moveNumber: 1, player: 'X', move: { sb: 0, cell: 0 }, board, elapsedMs: 8 });
+    emitMove({ tournamentId: 't1', matchId: 'm1', gameIndex: 0, moveNumber: 2, player: 'O', move: { sb: 0, cell: 1 }, board, elapsedMs: 4 });
+    emit(progress('m1', 'ended', 'x_wins', 1));
+
+    finish(summary);
+    await done;
+    const { engine } = useMetricsStore.getState();
+    expect(engine.agents.a).toMatchObject({ moves: 1, totalMoveMs: 8, games: 1 });
+    expect(engine.agents.b).toMatchObject({ moves: 1, totalMoveMs: 4, games: 1 });
+
+    // The next run starts a new scope with empty metrics.
+    wireService();
+    run.mockResolvedValue(summary);
+    await store().start(models);
+    expect(useMetricsStore.getState().scope).not.toBe(scope);
+    expect(useMetricsStore.getState().engine.gamesFinished).toBe(0);
   });
 
   it('is running immediately, with zeroed standings for every model', async () => {
@@ -105,7 +156,7 @@ describe('tournamentStore.start', () => {
     expect(store()).toMatchObject({ followedMatchId: 'm1', total: 2, completed: 0 });
 
     tournamentFrameBuffer.push({
-      tournamentId: 't1', matchId: 'm1', moveNumber: 1, player: 'X', move: { sb: 0, cell: 0 },
+      tournamentId: 't1', matchId: 'm1', gameIndex: 0, moveNumber: 1, player: 'X', move: { sb: 0, cell: 0 },
       board: { sb: [], turn: 'O', activeSb: 0, lastMove: null, history: [] },
     });
     emit(progress('m1', 'ended', 'x_wins', 1));

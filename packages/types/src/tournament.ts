@@ -17,6 +17,17 @@ export const TOURNAMENT_LIMITS = {
   minMoveGapMs: 16,
 } as const;
 
+/**
+ * Games per pairing of a round-robin of series (local and online): every
+ * unordered pair of agents plays `gamesPerPairing` games, X alternating game
+ * by game starting with the agent entered first.
+ */
+export const SERIES_LIMITS = {
+  min: 10,
+  default: 10,
+  max: 100,
+} as const;
+
 /** Tauri event names emitted by Rust while a tournament runs. */
 export const TOURNAMENT_EVENTS = {
   progress: 'tournament-progress',
@@ -57,12 +68,15 @@ export interface TournamentModelInput {
 }
 
 /**
- * `invoke<TournamentSummary>('run_local_tournament', { models })`.
+ * `invoke<TournamentSummary>('run_local_tournament', { models, gamesPerPairing })`.
  * Resolves once every match is played and persisted; rejects with a string
- * (invalid/duplicate models, model count outside TOURNAMENT_LIMITS, DB error).
+ * (invalid/duplicate models, model count outside TOURNAMENT_LIMITS, series
+ * length outside SERIES_LIMITS, DB error).
  */
 export interface RunLocalTournamentArgs {
   models: TournamentModelInput[];
+  /** SERIES_LIMITS.min..=max; Rust uses SERIES_LIMITS.default when omitted. */
+  gamesPerPairing?: number;
 }
 
 /** `invoke<TournamentMatchReplay>('get_match_replay', { matchId })`; rejects with a string if unknown. */
@@ -102,6 +116,8 @@ export interface TournamentProgressEvent {
   status: TournamentMatchStatus;
   modelXId: string;
   modelOId: string;
+  /** 0-based index of this game within its series. */
+  gameIndex: number;
   /** null while the match is running. */
   result: TournamentMatchResult | null;
   /** Matches finished so far (includes this one when `status` is 'ended'). */
@@ -118,12 +134,16 @@ export interface TournamentProgressEvent {
 export interface TournamentMoveEvent {
   tournamentId: string;
   matchId: string;
+  /** 0-based index of this game within its series. */
+  gameIndex: number;
   /** 1-based index of this move within the match. */
   moveNumber: number;
   player: Player;
   move: { sb: number; cell: number };
   /** Full board after the move. */
   board: GameState;
+  /** Time the moving agent took to choose this move. */
+  elapsedMs?: number;
 }
 
 // ─── Result ──────────────────────────────────────────────────────────────────
@@ -143,16 +163,228 @@ export interface TournamentMatchSummary {
   matchId: string;
   modelXId: string;
   modelOId: string;
+  /** 0-based index of this game within its series. */
+  gameIndex: number;
   result: TournamentMatchResult;
 }
 
 /** Return value of `run_local_tournament`. */
 export interface TournamentSummary {
   tournamentId: string;
-  /** n * (n - 1): every ordered pair of models plays once. */
+  /** Length of every series. */
+  gamesPerPairing: number;
+  /** gamesPerPairing * n * (n - 1) / 2. */
   totalMatches: number;
   /** In the order the models were given. */
   standings: TournamentModelStanding[];
   /** In schedule order. */
   matches: TournamentMatchSummary[];
+}
+
+// ─── Online tournaments ──────────────────────────────────────────────────────
+// Wire types for supabase/migrations/20260923000001_online_tournaments.sql and
+// 20260924000001_tournament_series.sql (create/join/start_online_tournament,
+// report_tournament_match) and the Supabase Realtime result bus. See
+// openspec/changes/online-tournament-system and
+// openspec/changes/tournament-series-and-host-console. The cloud never plays a
+// match: every game is evaluated on a participant device and reported when
+// finished.
+
+export const ONLINE_TOURNAMENT_LIMITS = {
+  minParticipants: 2,
+  maxParticipants: 16,
+  titleMaxLength: 80,
+  /** Minutes of owner inactivity before the host may run that owner's games. */
+  absenceTimeoutMinutes: { min: 1, default: 5, max: 1440 },
+} as const;
+
+export type OnlineTournamentStatus = 'registering' | 'in_progress' | 'completed' | 'cancelled';
+
+export interface OnlineTournament {
+  id: string;
+  title: string;
+  hostId: string;
+  maxParticipants: number;
+  isPublic: boolean;
+  /** Series length, SERIES_LIMITS.min..=max, fixed at creation. */
+  gamesPerPairing: number;
+  /** ONLINE_TOURNAMENT_LIMITS.absenceTimeoutMinutes range, fixed at creation. */
+  absenceTimeoutMinutes: number;
+  status: OnlineTournamentStatus;
+  /** Set when the last pairing is reported. */
+  championParticipantId: string | null;
+  /** Entries registered so far. */
+  participantCount: number;
+  /** User ids of the entrants (at most 16), e.g. to tell whether the caller already entered. */
+  entrantUserIds: string[];
+  createdAt: string;
+  startedAt: string | null;
+  completedAt: string | null;
+}
+
+/** A signed entry: at most one per user per tournament ("1 agent per person"). */
+export interface OnlineTournamentParticipant {
+  /** Tournament-scoped id of this entry; pairings and reports refer to it. */
+  participantId: string;
+  tournamentId: string;
+  userId: string;
+  /** Registered model hash; the server checked `userId` registered it. */
+  modelHash: string;
+  modelName: string;
+  /** `signed_by` of the registered IR (always the entrant). */
+  signedBy: IrSignedBy;
+  wins: number;
+  losses: number;
+  draws: number;
+  registeredAt: string;
+}
+
+export interface CreateOnlineTournamentInput {
+  title: string;
+  /** ONLINE_TOURNAMENT_LIMITS.minParticipants..=maxParticipants. */
+  maxParticipants: number;
+  isPublic: boolean;
+  /** The host's own registered model to enter right away; null to only create the room. */
+  modelHash: string | null;
+  /** SERIES_LIMITS.min..=max. */
+  gamesPerPairing: number;
+  /** ONLINE_TOURNAMENT_LIMITS.absenceTimeoutMinutes range. */
+  absenceTimeoutMinutes: number;
+}
+
+export interface CreateOnlineTournamentResult {
+  tournament: OnlineTournament;
+  participant: OnlineTournamentParticipant | null;
+}
+
+export type OnlineMatchWinner = Player | 'draw';
+
+/**
+ * One game of the round-robin of series: every unordered pair of entries plays
+ * `gamesPerPairing` games, X alternating by `gameIndex` (the entry registered
+ * first is X at even indices).
+ */
+export interface OnlineTournamentPairing {
+  playerXId: string;
+  playerOId: string;
+  /** 0-based index within the series, 0..gamesPerPairing-1. */
+  gameIndex: number;
+}
+
+/** A reported match, as stored by `report_tournament_match`. */
+export interface OnlineTournamentMatch extends OnlineTournamentPairing {
+  matchId: string;
+  tournamentId: string;
+  winner: OnlineMatchWinner;
+  moveCount: number;
+  moveLog: { sb: number; cell: number }[];
+  reportedBy: string;
+  createdAt: string;
+}
+
+export interface ReportTournamentMatchInput extends OnlineTournamentPairing {
+  tournamentId: string;
+  /** Hashes of the models actually played; must equal the registered entries. */
+  modelXHash: string;
+  modelOHash: string;
+  winner: OnlineMatchWinner;
+  /** 0..=81 moves, X first (0 when X forfeited its first move). */
+  moveLog: { sb: number; cell: number }[];
+}
+
+export interface ReportTournamentMatchResult {
+  matchId: string;
+  /** True when this game had already been reported with the same outcome. */
+  duplicate: boolean;
+  /** True once every game of every series is reported. */
+  completed: boolean;
+  championParticipantId: string | null;
+}
+
+/** `error.message` values the online tournament RPCs raise (the message text is the code). */
+export type OnlineTournamentErrorCode =
+  | 'NOT_AUTHENTICATED'
+  | 'INVALID_TOURNAMENT'
+  | 'TOURNAMENT_NOT_FOUND'
+  | 'TOURNAMENT_NOT_OPEN'
+  | 'TOURNAMENT_FULL'
+  | 'DUPLICATE_PARTICIPANT'
+  | 'UNREGISTERED_MODEL'
+  | 'MODEL_NOT_OWNED'
+  | 'NOT_HOST'
+  | 'NOT_ENOUGH_PARTICIPANTS'
+  | 'TOURNAMENT_NOT_IN_PROGRESS'
+  | 'INVALID_PAIRING'
+  | 'SIGNATURE_MISMATCH'
+  | 'NOT_AUTHORIZED_REPORTER'
+  | 'INVALID_REPORT'
+  | 'MATCH_ALREADY_REPORTED'
+  | 'TOURNAMENT_FINISHED';
+
+// ─── Realtime result bus (`tournament:<id>` broadcast channel) ───────────────
+
+export const TOURNAMENT_BUS_EVENTS = {
+  started: 'match:started',
+  move: 'match:move',
+  finished: 'match:finished',
+  metrics: 'metrics:sample',
+} as const;
+
+/** Minimum spacing of one node's `metrics:sample` broadcasts (and the sampling period). */
+export const METRICS_SAMPLE_INTERVAL_MS = 2_000;
+
+export type TournamentBusEventName = (typeof TOURNAMENT_BUS_EVENTS)[keyof typeof TOURNAMENT_BUS_EVENTS];
+
+export interface TournamentBusMatchStarted extends OnlineTournamentPairing {
+  tournamentId: string;
+}
+
+/** Throttled to TOURNAMENT_LIMITS.minMoveGapMs by the publishing node. */
+export interface TournamentBusMatchMove extends OnlineTournamentPairing {
+  tournamentId: string;
+  /** 1-based. */
+  moveNumber: number;
+  player: Player;
+  move: { sb: number; cell: number };
+}
+
+export interface TournamentBusMatchFinished extends OnlineTournamentPairing {
+  tournamentId: string;
+  winner: OnlineMatchWinner;
+  moveCount: number;
+  /** Full move log, X first; spectators rebuild the final board from it. */
+  moves: { sb: number; cell: number }[];
+}
+
+/** One node's periodic device and engine sample. Never persisted. */
+export interface TournamentBusMetricsSample {
+  tournamentId: string;
+  /** The publishing node's entry. */
+  participantId: string;
+  cpuPercent: number;
+  memUsedBytes: number;
+  memTotalBytes: number;
+  /** Average time per move of the games this node played, 0 before its first move. */
+  avgMoveMs: number;
+  gamesPerMinute: number;
+  /** Epoch milliseconds. */
+  sampledAt: number;
+}
+
+export type TournamentBusEvent =
+  | { type: 'match:started'; payload: TournamentBusMatchStarted }
+  | { type: 'match:move'; payload: TournamentBusMatchMove }
+  | { type: 'match:finished'; payload: TournamentBusMatchFinished }
+  | { type: 'metrics:sample'; payload: TournamentBusMetricsSample };
+
+// ─── Device metrics (`system_metrics` command) ──────────────────────────────
+
+/** `invoke<DeviceMetricsSample>('system_metrics')`: this device's CPU and memory now. Desktop only. */
+export interface DeviceMetricsSample {
+  /** Total CPU usage across cores, 0..=100. */
+  cpuPercent: number;
+  memUsedBytes: number;
+  memTotalBytes: number;
+  /** Epoch milliseconds. */
+  sampledAt: number;
 }

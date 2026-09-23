@@ -1,0 +1,418 @@
+{
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "close": "Close",
+    "back": "Back",
+    "loading": "Loading...",
+    "open": "Open",
+    "check": "Check",
+    "error": "Error",
+    "success": "Success"
+  },
+  "nav": {
+    "home": "Home",
+    "play": "Play",
+    "createGame": "Create Game",
+    "joinGame": "Join Game",
+    "lobby": "Current Lobby",
+    "history": "History",
+    "profile": "My Profile",
+    "achievements": "Achievements",
+    "ranking": "Global Ranking",
+    "friends": "Friends",
+    "replays": "Saved Replays",
+    "aiBuilder": "AI Builder",
+    "aiLab": "AI Laboratory",
+    "tournament": "Tournament",
+    "developerAgents": "Developer Agents",
+    "settings": "Settings",
+    "signOut": "Sign Out",
+    "gameSection": "Game",
+    "accountSection": "Account",
+    "friendsSection": "Friends",
+    "noFriendsOnline": "No friends online"
+  },
+  "settings": {
+    "title": "Settings",
+    "sections": {
+      "appearance": "Appearance",
+      "audio": "Audio",
+      "gameplay": "Gameplay",
+      "a11y": "Accessibility",
+      "account": "Account",
+      "application": "Application",
+      "developer": "Developer"
+    },
+    "appearance": {
+      "title": "Appearance",
+      "themeGroup": "Theme",
+      "mode": "Mode",
+      "modeDesc": "Recommended: Dark",
+      "modes": {
+        "dark": "Dark",
+        "light": "Light",
+        "system": "System"
+      },
+      "density": "Density",
+      "densityDesc": "Spacing between UI elements",
+      "densities": {
+        "compact": "Compact",
+        "comfortable": "Comfortable",
+        "spacious": "Spacious"
+      },
+      "language": "Language",
+      "languageDesc": "Select your display language",
+      "languages": {
+        "en": "English",
+        "es": "Español"
+      },
+      "playerColors": "Player Colors",
+      "colorX": "X Color",
+      "colorXDesc": "Your piece color",
+      "colorO": "O Color",
+      "colorODesc": "Opponent piece color"
+    },
+    "audio": {
+      "title": "Audio",
+      "mixGroup": "Mix",
+      "muteAll": "Mute all",
+      "muteAllDesc": "Disable all audio without changing saved levels",
+      "masterVolume": "Master Volume",
+      "sfxVolume": "Game Sound Effects",
+      "sfxDesc": "Click, capture, victory, timer",
+      "musicVolume": "Ambient Music",
+      "musicDesc": "Lobby and menus"
+    },
+    "gameplay": {
+      "title": "Gameplay",
+      "behaviorGroup": "Behavior",
+      "showCoordinates": "Show coordinates",
+      "showCoordinatesDesc": "Row and column indices on board",
+      "highlightLastMove": "Highlight last move",
+      "highlightLastMoveDesc": "Visually mark the previous move",
+      "confirmResign": "Confirm resignation",
+      "confirmResignDesc": "Show confirmation dialog before resigning"
+    },
+    "a11y": {
+      "title": "Accessibility",
+      "visualGroup": "Visual",
+      "reduceMotion": "Reduce motion",
+      "reduceMotionDesc": "Disable complex animations and transitions"
+    },
+    "account": {
+      "title": "Account",
+      "currentSession": "Current Session",
+      "guestMode": "Guest Mode",
+      "guestPlayingAs": "Playing as {{name}}",
+      "signIn": "Sign In",
+      "profile": "Profile",
+      "email": "Email",
+      "emailVerified": "{{email}} · verified",
+      "displayName": "Display Name",
+      "eloRating": "ELO Rating",
+      "session": "Session",
+      "signOut": "Sign Out",
+      "signOutDesc": "Sign out of your account on this device"
+    },
+    "application": {
+      "title": "Application",
+      "version": "Version",
+      "installedVersion": "Installed version",
+      "reading": "Reading…",
+      "checking": "Checking…",
+      "upToDate": "Up to date",
+      "updateAvailable": "v{{version}} available",
+      "downloading": "Downloading",
+      "restarting": "Restarting…",
+      "checkFailed": "Check failed",
+      "updateTo": "Update to v{{version}}",
+      "newVersionReady": "A new version is ready to install.",
+      "installAndRestart": "Install & Restart",
+      "checkForUpdates": "Check for updates",
+      "runningLatest": "You're running the latest version.",
+      "checkAgain": "Check again"
+    },
+    "developer": {
+      "title": "Developer",
+      "devModeGroup": "Developer Mode",
+      "enableDevMode": "Enable Developer Mode",
+      "enableDevModeDesc": "Enables advanced tools: custom Python agents, debug logs, and experimental engine features.",
+      "warning": "Developer tools may impact runtime performance.",
+      "pythonAgents": "Python Agents",
+      "pythonAgentsEnabledDesc": "Load and test against external Python AI agents",
+      "pythonAgentsDisabledDesc": "Enable developer mode to access this tool"
+    }
+  },
+  "game": {
+    "macroboard": "Macroboard",
+    "turn": "Turn",
+    "xTurn": "X's Turn",
+    "oTurn": "O's Turn",
+    "draw": "Draw",
+    "winner": "Winner: {{player}}",
+    "resign": "Resign",
+    "confirmResignDialog": "Are you sure you want to resign?",
+    "restart": "Restart"
+  },
+  "auth": {
+    "signIn": "Sign In",
+    "createAccount": "Create Account",
+    "guest": "Guest",
+    "email": "Email",
+    "password": "Password",
+    "username": "Username",
+    "rememberMe": "Remember me",
+    "forgotPassword": "Forgot password?",
+    "playAsGuest": "Play as Guest",
+    "guestWarning": "Guest accounts are temporary and unranked."
+  },
+  "profile": {
+    "matches": "Matches",
+    "winrate": "Winrate",
+    "streak": "Streak",
+    "ratingProgression": "Rating Progression",
+    "comingSoon": "Coming Soon",
+    "backToHome": "Back to Home",
+    "editProfile": "Edit Profile"
+  },
+  "builder": {
+    "title": "AI Builder",
+    "paletteTitle": "Blocks",
+    "paletteSubtitle": "Drag a block onto the canvas, or click it. {{count}}/{{max}} used.",
+    "categories": {
+      "events": "Events",
+      "sensors": "Sensors",
+      "logic": "Logic",
+      "actions": "Actions",
+      "deciders": "Deciders",
+      "scorers": "Scorers"
+    },
+    "blocks": {
+      "model_output": {
+        "label": "Model Output",
+        "description": "Plug the Decider that should play your moves in here."
+      },
+      "random_move": {
+        "label": "Random Move",
+        "description": "Plays any allowed move at random."
+      },
+      "minimax": {
+        "label": "Think Ahead",
+        "description": "Imagines the next turns of both players and picks the safest move."
+      },
+      "flat_monte_carlo": {
+        "label": "Practice Games",
+        "description": "Plays random practice games from each move and picks the one that wins most."
+      },
+      "win_or_block": {
+        "label": "Win or Block",
+        "description": "Wins the game if it can and avoids handing the opponent a win. Otherwise follows its Backup plan."
+      },
+      "best_scored": {
+        "label": "Best Score",
+        "description": "Gives every allowed move points using the Scorers plugged in, then plays the highest."
+      },
+      "prefer_center": {
+        "label": "Likes the Center",
+        "description": "Gives points to the middle square of a small board."
+      },
+      "prefer_corner": {
+        "label": "Likes Corners",
+        "description": "Gives points to the four corner squares of a small board."
+      },
+      "random_noise": {
+        "label": "Add Some Luck",
+        "description": "Adds a random nudge to every score so the AI is less predictable."
+      },
+      "cell_is_empty": {
+        "label": "Is This Square Empty?",
+        "description": "Checks if a certain square in the small board is still open to play."
+      },
+      "count_check": {
+        "label": "Count Something",
+        "description": "Compares a number about the game right now, like how many marks you have, to a number you pick."
+      },
+      "can_win_now": {
+        "label": "Can I Win Right Now?",
+        "description": "Checks if any allowed move would win the whole game immediately."
+      },
+      "opponent_can_win_now": {
+        "label": "Would They Win Next?",
+        "description": "Checks if, after one of your moves, the opponent could win the whole game on their turn."
+      },
+      "all_of": {
+        "label": "All Of These",
+        "description": "True only when every Question plugged in is true."
+      },
+      "any_of": {
+        "label": "Any Of These",
+        "description": "True when at least one Question plugged in is true."
+      },
+      "not_this": {
+        "label": "Not This",
+        "description": "Flips a Question: true becomes false, false becomes true."
+      },
+      "if_then_else": {
+        "label": "If / Then / Else",
+        "description": "Checks a Question. If it's true, follows the Then plan. If it's false, follows the Else plan (or plays randomly if there's no Else plan)."
+      },
+      "play_center": {
+        "label": "Play the Middle",
+        "description": "Plays the middle square of a small board when it is open, otherwise plays anywhere it can."
+      },
+      "play_corner": {
+        "label": "Play a Corner",
+        "description": "Plays a corner square when one is open, otherwise plays anywhere it can."
+      },
+      "play_cell": {
+        "label": "Play a Specific Square",
+        "description": "Plays the square you pick when it is open, otherwise plays anywhere it can."
+      }
+    },
+    "params": {
+      "depth": {
+        "label": "Turns to look ahead",
+        "hint": "More turns is stronger but slower."
+      },
+      "playouts": {
+        "label": "Practice games per move",
+        "hint": "More games is stronger but slower."
+      },
+      "weight": {
+        "label": "Strength",
+        "hint": "How many points it is worth."
+      },
+      "cell": {
+        "label": "Square",
+        "hint": "Which square to check or play (0 is top-left, 8 is bottom-right)."
+      },
+      "counter": {
+        "label": "What to count",
+        "hint": "The thing this Question keeps track of."
+      },
+      "comparison": {
+        "label": "Compared to",
+        "hint": "How the count should relate to your number."
+      },
+      "value": {
+        "label": "Number",
+        "hint": "The number to compare the count against."
+      },
+      "cellOption": "Square {{n}}"
+    },
+    "counters": {
+      "empty_cells_in_board": "Open squares in the small board",
+      "my_marks_in_board": "My marks in the small board",
+      "opponent_marks_in_board": "Opponent's marks in the small board",
+      "moves_played": "Moves played so far",
+      "my_sub_boards": "Small boards I have won",
+      "opponent_sub_boards": "Small boards the opponent has won"
+    },
+    "comparisons": {
+      "eq": "is exactly",
+      "neq": "is not",
+      "gt": "is more than",
+      "gte": "is at least",
+      "lt": "is less than",
+      "lte": "is at most"
+    },
+    "ports": {
+      "selector": "Decider",
+      "selectorPlural": "Deciders",
+      "decider": "Decider",
+      "deciders": "Deciders",
+      "scorer": "Scorer",
+      "scorerPlural": "Scorers",
+      "scorers": "Scorers",
+      "condition": "Question",
+      "conditionPlural": "Questions",
+      "conditions": "Questions",
+      "question": "Question",
+      "questions": "Questions",
+      "fallback": "Backup plan",
+      "test": "Question to check",
+      "then": "If yes, do this",
+      "otherwise": "If no, do this",
+      "finalDecider": "Final Decider",
+      "inputArityUpTo": "up to {{count}} {{type}}",
+      "inputArityOptional": "an optional {{type}}",
+      "inputArityOne": "one {{type}}",
+      "inputTitle": "Input: {{arity}}",
+      "outputTitle": "Output: {{type}}",
+      "inputOneDecider": "Input: one Decider",
+      "arityRequired": "Required · 1 {{type}}",
+      "arityOptional": "Optional · 0-1 {{type}}",
+      "arityMulti": "Multi · 1-{{count}} {{type}}",
+      "inputsHeading": "Inputs",
+      "outputHeading": "Output",
+      "connectsTo": "Plugs into: {{targets}}",
+      "inShort": "IN",
+      "outShort": "OUT"
+    },
+    "actions": {
+      "save": "Save",
+      "saveModel": "Save Model",
+      "saveTitle": "Save this model",
+      "fixIssuesToSave": "Fix the issues below to save",
+      "test": "Test Brain",
+      "reset": "Clear Canvas",
+      "clearCanvas": "Clear canvas",
+      "clickAgainToClear": "Click again to clear",
+      "compile": "Compile",
+      "searchPlaceholder": "Search blocks...",
+      "saved": "Saved!",
+      "home": "Home",
+      "modelName": "Model name",
+      "nameYourModel": "Name your model",
+      "deleteBlock": "Delete {{label}}",
+      "deleteBlockTitle": "Delete block",
+      "playAgainstModel": "Play against this model",
+      "playAgainstModelDesc": "Play a game against the model on the canvas (no save needed)",
+      "saving": "Saving...",
+      "savedAndRegistered": "Saved and registered \"{{name}}\"",
+      "savedLocalOnly": "Saved on this device only, not registered: {{reason}}",
+      "retryRegistration": "Retry registration",
+      "couldNotSave": "Could not save: {{message}}"
+    },
+    "validation": {
+      "title": "Model validation",
+      "readyToSave": "Ready to save",
+      "thingsToFix_one": "1 thing to fix",
+      "thingsToFix_other": "{{count}} things to fix"
+    },
+    "palette": {
+      "filterAll": "All",
+      "filterByType": "Filter by output",
+      "noResults": "No blocks match.",
+      "expand": "Show blocks",
+      "collapse": "Hide blocks",
+      "resize": "Resize block palette",
+      "resizeHint": "Drag to resize · double-click to reset"
+    },
+    "guide": {
+      "open": "Model guide",
+      "close": "Close",
+      "title": "How AI models work",
+      "intro": "A model is a chain of blocks read from left to right: Questions and Scorers feed Deciders, and the final Decider plugs into Model Output, which plays your move.",
+      "roles": {
+        "selector": "Chooses which move to play. Exactly one Decider must plug into Model Output.",
+        "scorer": "Gives points to moves. Plug Scorers into a Best Score block.",
+        "condition": "Answers yes or no about the game. Plug Questions into Logic blocks or If / Then / Else."
+      },
+      "rulesTitle": "Connection rules",
+      "rules": {
+        "shapes": "Shapes must match: circle into circle, diamond into diamond, triangle into triangle.",
+        "arity": "Each input says how many blocks it takes: Required (1), Optional (0-1) or Multi (several).",
+        "targets": "The Output footer of every block lists where it can be plugged in."
+      },
+      "exampleTitle": "Example: Smart Heuristic",
+      "exampleDesc": "Win or Block takes an immediate win or blocks the opponent. Otherwise it follows its Backup plan: Best Score, which rates every move with the Scorers plugged into it.",
+      "demoName": "Smart Heuristic",
+      "loadDemo": "Load demo model",
+      "confirmReplace": "Click again to replace canvas",
+      "replaceWarning": "This replaces the blocks on the canvas."
+    }
+  }
+}

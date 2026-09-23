@@ -1,17 +1,20 @@
-//! Local round-robin tournament orchestrator (openspec change
-//! `ai-engineer-mvp`, design Decisions 4 and 5).
+//! Local round-robin tournament orchestrator (openspec changes
+//! `ai-engineer-mvp`, design Decisions 4 and 5, and
+//! `tournament-series-and-host-console`, design Decision 1).
 //!
-//! Every ordered pair of models plays once (the first model is X and moves
-//! first), so each model plays every other model twice, once starting and once
-//! replying: `n * (n - 1)` matches. Matches run headless, with no artificial
-//! response delay, on a bounded number of `tokio::task::spawn_blocking`
-//! workers pulling from a shared schedule.
+//! Every unordered pair of models plays a series of `games_per_pairing` games
+//! (10..=100, default 10). Within a series X alternates game by game, starting
+//! with the model listed first, so a tournament plays
+//! `games_per_pairing * n * (n - 1) / 2` matches. Matches run headless, with no
+//! artificial response delay, on a bounded number of
+//! `tokio::task::spawn_blocking` workers pulling from a shared schedule.
 //!
 //! Events, emitted through a `TournamentHost`:
 //! - `tournament-progress`: a match started / ended, with `completed`/`total`
 //!   match counters. `ended` is emitted after the replay is persisted, so the
 //!   match is already loadable with `get_match_replay`.
-//! - `tournament-move`: the full board after every move. Emissions from all
+//! - `tournament-move`: the full board after every move, with the time the
+//!   moving agent took (`elapsedMs`). Emissions from all
 //!   workers share one `Throttle`, so consecutive `tournament-move` events are
 //!   at least `MIN_MOVE_GAP` (16 ms) apart. With several workers, events of
 //!   different matches interleave; each event carries its `matchId`.
@@ -42,6 +45,10 @@ use super::types::{GameState, Move, Player, SubBoardResult};
 
 pub const MIN_MODELS: usize = 2;
 pub const MAX_MODELS: usize = 20;
+/// Bounds and default of the series length (mirrored as `SERIES_LIMITS`).
+pub const MIN_GAMES_PER_PAIRING: usize = 10;
+pub const MAX_GAMES_PER_PAIRING: usize = 100;
+pub const DEFAULT_GAMES_PER_PAIRING: usize = 10;
 /// One 60 fps animation frame; minimum spacing of `tournament-move` events.
 pub const MIN_MOVE_GAP: Duration = Duration::from_millis(16);
 /// Upper bound on concurrent match threads, so the OS stays responsive.
@@ -76,6 +83,8 @@ pub struct TournamentProgress {
     pub status: MatchStatus,
     pub model_x_id: String,
     pub model_o_id: String,
+    /// 0-based index of this game within its series.
+    pub game_index: usize,
     /// `None` while the match is running.
     pub result: Option<MatchResult>,
     /// Matches finished so far (including this one when `status` is `ended`).
@@ -88,6 +97,8 @@ pub struct TournamentProgress {
 pub struct TournamentMove {
     pub tournament_id: String,
     pub match_id: String,
+    /// 0-based index of this game within its series.
+    pub game_index: usize,
     /// 1-based index of this move within the match.
     pub move_number: usize,
     pub player: Player,
@@ -95,6 +106,8 @@ pub struct TournamentMove {
     pub mv: Move,
     /// Full board after the move.
     pub board: GameState,
+    /// Time the moving agent took to choose this move.
+    pub elapsed_ms: u64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -115,6 +128,7 @@ pub struct MatchSummary {
     pub match_id: String,
     pub model_x_id: String,
     pub model_o_id: String,
+    pub game_index: usize,
     pub result: MatchResult,
 }
 
@@ -122,6 +136,7 @@ pub struct MatchSummary {
 #[serde(rename_all = "camelCase")]
 pub struct TournamentSummary {
     pub tournament_id: String,
+    pub games_per_pairing: usize,
     pub total_matches: usize,
     /// In the order the models were given.
     pub standings: Vec<ModelStanding>,
@@ -135,6 +150,8 @@ pub struct TournamentSummary {
 pub enum TournamentError {
     #[error("a tournament needs between {MIN_MODELS} and {MAX_MODELS} models, got {0}")]
     ModelCount(usize),
+    #[error("games per pairing must be between {MIN_GAMES_PER_PAIRING} and {MAX_GAMES_PER_PAIRING}, got {0}")]
+    GamesPerPairing(usize),
     #[error("model id must not be empty")]
     EmptyModelId,
     #[error("duplicate model id: {0}")]
@@ -267,17 +284,39 @@ pub fn load_models(inputs: Vec<TournamentModelInput>) -> Result<Vec<ModelEntry>,
     Ok(models)
 }
 
-/// Every ordered pair `(x, o)` of distinct model indices; the two games of a
-/// pairing are adjacent.
-fn round_robin(model_count: usize) -> Vec<(usize, usize)> {
-    let mut schedule = Vec::with_capacity(model_count * model_count.saturating_sub(1));
+/// One scheduled game: model indices of X and O, and its index in the series.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ScheduledGame {
+    pub x: usize,
+    pub o: usize,
+    pub game_index: usize,
+}
+
+/// Every unordered pair `(a, b)` with `a` listed first plays
+/// `games_per_pairing` games, adjacent in the schedule: `a` is X at even game
+/// indices, `b` at odd ones.
+fn series_schedule(model_count: usize, games_per_pairing: usize) -> Vec<ScheduledGame> {
+    let pairs = model_count * model_count.saturating_sub(1) / 2;
+    let mut schedule = Vec::with_capacity(pairs * games_per_pairing);
     for a in 0..model_count {
         for b in (a + 1)..model_count {
-            schedule.push((a, b));
-            schedule.push((b, a));
+            for game_index in 0..games_per_pairing {
+                let (x, o) = if game_index % 2 == 0 { (a, b) } else { (b, a) };
+                schedule.push(ScheduledGame { x, o, game_index });
+            }
         }
     }
     schedule
+}
+
+/// The series length to play: `None` means the default; out-of-range values are rejected.
+pub fn resolve_games_per_pairing(requested: Option<usize>) -> Result<usize, TournamentError> {
+    let n = requested.unwrap_or(DEFAULT_GAMES_PER_PAIRING);
+    if (MIN_GAMES_PER_PAIRING..=MAX_GAMES_PER_PAIRING).contains(&n) {
+        Ok(n)
+    } else {
+        Err(TournamentError::GamesPerPairing(n))
+    }
 }
 
 // ─── Orchestration ────────────────────────────────────────────────────────────
@@ -308,7 +347,7 @@ struct Shared {
     host: Arc<dyn TournamentHost>,
     tournament_id: String,
     models: Vec<ModelEntry>,
-    schedule: Vec<(usize, usize)>,
+    schedule: Vec<ScheduledGame>,
     next_match: AtomicUsize,
     completed: AtomicUsize,
     aborted: AtomicBool,
@@ -327,7 +366,7 @@ impl Shared {
     fn progress(
         &self,
         match_id: &str,
-        (x, o): (&ModelEntry, &ModelEntry),
+        game: ScheduledGame,
         status: MatchStatus,
         result: Option<MatchResult>,
         completed: usize,
@@ -336,8 +375,9 @@ impl Shared {
             tournament_id: self.tournament_id.clone(),
             match_id: match_id.to_string(),
             status,
-            model_x_id: x.id.clone(),
-            model_o_id: o.id.clone(),
+            model_x_id: self.models[game.x].id.clone(),
+            model_o_id: self.models[game.o].id.clone(),
+            game_index: game.game_index,
             result,
             completed,
             total: self.schedule.len(),
@@ -345,14 +385,19 @@ impl Shared {
     }
 }
 
-/// Runs the whole round-robin and returns the aggregate. Matches execute on
-/// at most `config.workers` blocking threads.
+/// Runs the whole round-robin of series and returns the aggregate. Matches
+/// execute on at most `config.workers` blocking threads. An out-of-range
+/// `games_per_pairing` is rejected before any match starts.
 pub async fn run_tournament(
     host: Arc<dyn TournamentHost>,
     models: Vec<ModelEntry>,
+    games_per_pairing: usize,
     config: TournamentConfig,
 ) -> Result<TournamentSummary, TournamentError> {
-    let schedule = round_robin(models.len());
+    if !(MIN_GAMES_PER_PAIRING..=MAX_GAMES_PER_PAIRING).contains(&games_per_pairing) {
+        return Err(TournamentError::GamesPerPairing(games_per_pairing));
+    }
+    let schedule = series_schedule(models.len(), games_per_pairing);
     let workers = config.workers.clamp(1, schedule.len().max(1));
     let shared = Arc::new(Shared {
         host,
@@ -390,15 +435,15 @@ pub async fn run_tournament(
     }
 
     outcomes.sort_by_key(|o| o.index);
-    Ok(summarize(&shared, &outcomes))
+    Ok(summarize(&shared, games_per_pairing, &outcomes))
 }
 
 fn worker_loop(shared: &Shared) -> Result<Vec<MatchOutcome>, TournamentError> {
     let mut outcomes = Vec::new();
     while !shared.aborted.load(Ordering::Relaxed) {
         let index = shared.next_match.fetch_add(1, Ordering::Relaxed);
-        let Some(&pair) = shared.schedule.get(index) else { break };
-        match play_and_record(shared, index, pair) {
+        let Some(&game) = shared.schedule.get(index) else { break };
+        match play_and_record(shared, index, game) {
             Ok(outcome) => outcomes.push(outcome),
             Err(e) => {
                 shared.aborted.store(true, Ordering::Relaxed);
@@ -409,20 +454,16 @@ fn worker_loop(shared: &Shared) -> Result<Vec<MatchOutcome>, TournamentError> {
     Ok(outcomes)
 }
 
-fn play_and_record(
-    shared: &Shared,
-    index: usize,
-    (x_idx, o_idx): (usize, usize),
-) -> Result<MatchOutcome, TournamentError> {
-    let (x, o) = (&shared.models[x_idx], &shared.models[o_idx]);
+fn play_and_record(shared: &Shared, index: usize, game: ScheduledGame) -> Result<MatchOutcome, TournamentError> {
+    let (x, o) = (&shared.models[game.x], &shared.models[game.o]);
     let match_id = Uuid::new_v4().to_string();
 
     let so_far = shared.completed.load(Ordering::Relaxed);
     shared
         .host
-        .emit_progress(&shared.progress(&match_id, (x, o), MatchStatus::Started, None, so_far));
+        .emit_progress(&shared.progress(&match_id, game, MatchStatus::Started, None, so_far));
 
-    let (result, moves) = play_match(shared, &match_id, x, o)?;
+    let (result, moves) = play_match(shared, &match_id, game.game_index, x, o)?;
 
     shared.host.save_replay(&MatchReplay {
         id: match_id.clone(),
@@ -436,7 +477,7 @@ fn play_and_record(
     let completed = shared.completed.fetch_add(1, Ordering::Relaxed) + 1;
     shared
         .host
-        .emit_progress(&shared.progress(&match_id, (x, o), MatchStatus::Ended, Some(result), completed));
+        .emit_progress(&shared.progress(&match_id, game, MatchStatus::Ended, Some(result), completed));
 
     Ok(MatchOutcome { index, match_id, result })
 }
@@ -445,6 +486,7 @@ fn play_and_record(
 fn play_match(
     shared: &Shared,
     match_id: &str,
+    game_index: usize,
     x: &ModelEntry,
     o: &ModelEntry,
 ) -> Result<(MatchResult, Vec<ReplayMove>), TournamentError> {
@@ -461,17 +503,21 @@ fn play_match(
         };
         // Only fails with `NoLegalMoves`, impossible in an undecided game;
         // stop instead of looping if it ever happens.
+        let thinking = Instant::now();
         let Ok(mv) = agent.next_move(&state, MOVE_TIMEOUT) else { break };
+        let elapsed_ms = u64::try_from(thinking.elapsed().as_millis()).unwrap_or(u64::MAX);
 
         state = apply_move(&state, mv);
         moves.push(ReplayMove { sb: mv.sb, cell: mv.cell, player });
         shared.emit_move(&TournamentMove {
             tournament_id: shared.tournament_id.clone(),
             match_id: match_id.to_string(),
+            game_index,
             move_number: moves.len(),
             player,
             mv,
             board: state.clone(),
+            elapsed_ms,
         });
     }
 
@@ -488,7 +534,7 @@ fn result_of(result: Option<SubBoardResult>) -> MatchResult {
     }
 }
 
-fn summarize(shared: &Shared, outcomes: &[MatchOutcome]) -> TournamentSummary {
+fn summarize(shared: &Shared, games_per_pairing: usize, outcomes: &[MatchOutcome]) -> TournamentSummary {
     let mut standings: Vec<ModelStanding> = shared
         .models
         .iter()
@@ -504,7 +550,7 @@ fn summarize(shared: &Shared, outcomes: &[MatchOutcome]) -> TournamentSummary {
     let mut matches = Vec::with_capacity(outcomes.len());
 
     for outcome in outcomes {
-        let (x_idx, o_idx) = shared.schedule[outcome.index];
+        let ScheduledGame { x: x_idx, o: o_idx, game_index } = shared.schedule[outcome.index];
         match outcome.result {
             MatchResult::XWins => {
                 standings[x_idx].wins += 1;
@@ -523,12 +569,14 @@ fn summarize(shared: &Shared, outcomes: &[MatchOutcome]) -> TournamentSummary {
             match_id: outcome.match_id.clone(),
             model_x_id: shared.models[x_idx].id.clone(),
             model_o_id: shared.models[o_idx].id.clone(),
+            game_index,
             result: outcome.result,
         });
     }
 
     TournamentSummary {
         tournament_id: shared.tournament_id.clone(),
+        games_per_pairing,
         total_matches: shared.schedule.len(),
         standings,
         matches,
@@ -537,16 +585,21 @@ fn summarize(shared: &Shared, outcomes: &[MatchOutcome]) -> TournamentSummary {
 
 // ─── IPC commands ─────────────────────────────────────────────────────────────
 
-/// Runs a full local round-robin tournament (2 to 20 models). Emits
-/// `tournament-progress` / `tournament-move` while running and resolves with
-/// the aggregate once every match is played and persisted.
+/// Runs a full local round-robin of series (2 to 20 models, 10 to 100 games
+/// per pairing, 10 when omitted). Emits `tournament-progress` /
+/// `tournament-move` while running and resolves with the aggregate once every
+/// match is played and persisted.
+///
+/// Note: Tauri exposes `games_per_pairing` to JS as `gamesPerPairing`.
 #[tauri::command]
 pub async fn run_local_tournament<R: Runtime>(
     app: AppHandle<R>,
     models: Vec<TournamentModelInput>,
+    games_per_pairing: Option<usize>,
 ) -> Result<TournamentSummary, String> {
+    let games_per_pairing = resolve_games_per_pairing(games_per_pairing).map_err(|e| e.to_string())?;
     let models = load_models(models).map_err(|e| e.to_string())?;
-    run_tournament(Arc::new(TauriHost { app }), models, TournamentConfig::default())
+    run_tournament(Arc::new(TauriHost { app }), models, games_per_pairing, TournamentConfig::default())
         .await
         .map_err(|e| e.to_string())
 }
@@ -668,17 +721,53 @@ mod tests {
         vec![input("rnd", RANDOM_IR), input("center", CENTER_IR), input("guarded", GUARDED_IR)]
     }
 
+    fn xo(schedule: &[ScheduledGame]) -> Vec<(usize, usize, usize)> {
+        schedule.iter().map(|g| (g.x, g.o, g.game_index)).collect()
+    }
+
     #[test]
-    fn round_robin_schedules_every_ordered_pair_once() {
-        assert_eq!(round_robin(2), vec![(0, 1), (1, 0)]);
-        let three = round_robin(3);
-        assert_eq!(three.len(), 6);
-        for x in 0..3 {
-            for o in 0..3 {
-                assert_eq!(three.contains(&(x, o)), x != o);
+    fn series_schedule_two_models_alternates_x_starting_with_the_first() {
+        let two = series_schedule(2, 10);
+        assert_eq!(two.len(), 10);
+        for (i, g) in two.iter().enumerate() {
+            assert_eq!(g.game_index, i);
+            assert_eq!((g.x, g.o), if i % 2 == 0 { (0, 1) } else { (1, 0) }, "game {i}");
+        }
+    }
+
+    #[test]
+    fn series_schedule_three_models_plays_every_pair_n_times() {
+        let three = series_schedule(3, 12);
+        assert_eq!(three.len(), 36);
+        for model in 0..3 {
+            assert_eq!(three.iter().filter(|g| g.x == model || g.o == model).count(), 24);
+            assert_eq!(three.iter().filter(|g| g.x == model).count(), 12);
+        }
+        for (a, b) in [(0, 1), (0, 2), (1, 2)] {
+            let series: Vec<_> = xo(&three).into_iter().filter(|&(x, o, _)| (x, o) == (a, b) || (x, o) == (b, a)).collect();
+            assert_eq!(series.len(), 12);
+            // Adjacent in the schedule, indices 0..12, X alternating from `a`.
+            for (i, &(x, o, idx)) in series.iter().enumerate() {
+                assert_eq!(idx, i);
+                assert_eq!((x, o), if i % 2 == 0 { (a, b) } else { (b, a) });
             }
         }
-        assert_eq!(round_robin(MAX_MODELS).len(), MAX_MODELS * (MAX_MODELS - 1));
+        // An odd series gives the first model one extra X.
+        let odd = series_schedule(2, 11);
+        assert_eq!((odd.iter().filter(|g| g.x == 0).count(), odd.iter().filter(|g| g.x == 1).count()), (6, 5));
+        assert_eq!(series_schedule(MAX_MODELS, 100).len(), 100 * MAX_MODELS * (MAX_MODELS - 1) / 2);
+    }
+
+    #[test]
+    fn games_per_pairing_defaults_to_10_and_rejects_out_of_range() {
+        assert_eq!(resolve_games_per_pairing(None).unwrap(), 10);
+        assert_eq!(resolve_games_per_pairing(Some(12)).unwrap(), 12);
+        assert_eq!(resolve_games_per_pairing(Some(100)).unwrap(), 100);
+        let err = resolve_games_per_pairing(Some(9)).unwrap_err();
+        assert!(matches!(err, TournamentError::GamesPerPairing(9)));
+        assert!(err.to_string().contains("10"), "error must name the minimum: {err}");
+        assert!(matches!(resolve_games_per_pairing(Some(101)), Err(TournamentError::GamesPerPairing(101))));
+        assert!(matches!(resolve_games_per_pairing(Some(0)), Err(TournamentError::GamesPerPairing(0))));
     }
 
     #[test]
@@ -756,9 +845,19 @@ mod tests {
         min_move_gap: Duration,
         workers: usize,
     ) -> Result<TournamentSummary, TournamentError> {
+        run_series(host, models, DEFAULT_GAMES_PER_PAIRING, min_move_gap, workers)
+    }
+
+    fn run_series(
+        host: &Arc<TestHost>,
+        models: Vec<TournamentModelInput>,
+        games_per_pairing: usize,
+        min_move_gap: Duration,
+        workers: usize,
+    ) -> Result<TournamentSummary, TournamentError> {
         let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(1).build().unwrap();
         let models = load_models(models)?;
-        runtime.block_on(run_tournament(host.clone(), models, TournamentConfig { min_move_gap, workers }))
+        runtime.block_on(run_tournament(host.clone(), models, games_per_pairing, TournamentConfig { min_move_gap, workers }))
     }
 
     fn stored_replays(host: &TestHost) -> Vec<MatchReplay> {
@@ -778,29 +877,38 @@ mod tests {
         let host = TestHost::new(false);
         let summary = run(&host, three_models(), Duration::ZERO, 3).unwrap();
 
-        // n * (n - 1) matches, all distinct.
-        assert_eq!(summary.total_matches, 6);
-        assert_eq!(summary.matches.len(), 6);
+        // N * n * (n - 1) / 2 matches with the default N = 10, all distinct.
+        assert_eq!(summary.games_per_pairing, 10);
+        assert_eq!(summary.total_matches, 30);
+        assert_eq!(summary.matches.len(), 30);
         let mut ids: Vec<&str> = summary.matches.iter().map(|m| m.match_id.as_str()).collect();
         ids.sort_unstable();
         ids.dedup();
-        assert_eq!(ids.len(), 6);
+        assert_eq!(ids.len(), 30);
 
-        // Each model played every other model twice: once as X, once as O.
+        // Each model played a series of 10 against every other, X in half of them.
         for standing in &summary.standings {
-            assert_eq!(standing.wins + standing.losses + standing.draws, 4);
+            assert_eq!(standing.wins + standing.losses + standing.draws, 20);
         }
         for a in ["rnd", "center", "guarded"] {
             for b in ["rnd", "center", "guarded"].into_iter().filter(|&b| b != a) {
-                let played = summary.matches.iter().filter(|m| m.model_x_id == a && m.model_o_id == b).count();
-                assert_eq!(played, 1, "{a} as X vs {b}");
+                let played: Vec<usize> = summary
+                    .matches
+                    .iter()
+                    .filter(|m| m.model_x_id == a && m.model_o_id == b)
+                    .map(|m| m.game_index)
+                    .collect();
+                assert_eq!(played.len(), 5, "{a} as X vs {b}");
+                // The model listed first is X at even game indices.
+                let first = ["rnd", "center", "guarded"].iter().position(|&m| m == a) < ["rnd", "center", "guarded"].iter().position(|&m| m == b);
+                assert!(played.iter().all(|i| (i % 2 == 0) == first), "{a} vs {b}: {played:?}");
             }
         }
         let wins: usize = summary.standings.iter().map(|s| s.wins).sum();
         let losses: usize = summary.standings.iter().map(|s| s.losses).sum();
         let draws: usize = summary.standings.iter().map(|s| s.draws).sum();
         assert_eq!(wins, losses);
-        assert_eq!(wins + draws / 2, 6);
+        assert_eq!(wins + draws / 2, 30);
         assert_eq!(draws % 2, 0);
 
         // Authorship from `signed_by` is carried through; unsigned stays null.
@@ -810,7 +918,7 @@ mod tests {
 
         // DB rows match the summary.
         let replays = stored_replays(&host);
-        assert_eq!(replays.len(), 6);
+        assert_eq!(replays.len(), 30);
         for m in &summary.matches {
             let row = replays.iter().find(|r| r.id == m.match_id).unwrap();
             assert_eq!(row.tournament_id, summary.tournament_id);
@@ -842,16 +950,20 @@ mod tests {
         let summary = run(&host, three_models(), Duration::ZERO, 2).unwrap();
 
         let progress = host.progress.lock().unwrap();
-        assert_eq!(progress.len(), 12);
-        assert!(progress.iter().all(|p| p.tournament_id == summary.tournament_id && p.total == 6));
+        assert_eq!(progress.len(), 60);
+        assert!(progress.iter().all(|p| p.tournament_id == summary.tournament_id && p.total == 30));
         let started: Vec<_> = progress.iter().filter(|p| p.status == MatchStatus::Started).collect();
         let ended: Vec<_> = progress.iter().filter(|p| p.status == MatchStatus::Ended).collect();
-        assert_eq!((started.len(), ended.len()), (6, 6));
+        assert_eq!((started.len(), ended.len()), (30, 30));
         assert!(started.iter().all(|p| p.result.is_none()));
         assert!(ended.iter().all(|p| p.result.is_some()));
         let mut counters: Vec<usize> = ended.iter().map(|p| p.completed).collect();
         counters.sort_unstable();
-        assert_eq!(counters, vec![1, 2, 3, 4, 5, 6]);
+        assert_eq!(counters, (1..=30).collect::<Vec<_>>());
+        // Progress events carry the same game index as the summary.
+        for m in &summary.matches {
+            assert!(ended.iter().any(|p| p.match_id == m.match_id && p.game_index == m.game_index));
+        }
 
         // One tournament-move per recorded move, in order within each match.
         let replays = stored_replays(&host);
@@ -861,8 +973,12 @@ mod tests {
             let events: Vec<&TournamentMove> =
                 moves.iter().map(|(_, e)| e).filter(|e| e.match_id == replay.id).collect();
             assert_eq!(events.len(), replay.moves.len());
+            let game_index = summary.matches.iter().find(|m| m.match_id == replay.id).unwrap().game_index;
             for (i, (event, recorded)) in events.iter().zip(&replay.moves).enumerate() {
                 assert_eq!(event.move_number, i + 1);
+                assert_eq!(event.game_index, game_index);
+                // A headless custom model answers well within its move timeout.
+                assert!(event.elapsed_ms <= MOVE_TIMEOUT.as_millis() as u64 + 1_000, "elapsed {}", event.elapsed_ms);
                 assert_eq!((event.mv.sb, event.mv.cell, event.player), (recorded.sb, recorded.cell, recorded.player));
                 assert_eq!(event.board.sb[recorded.sb].cells[recorded.cell], Some(recorded.player));
             }
@@ -890,6 +1006,30 @@ mod tests {
     }
 
     #[test]
+    fn custom_series_length_is_played_and_reported() {
+        let host = TestHost::new(false);
+        let summary = run_series(&host, vec![input("a", RANDOM_IR), input("b", GUARDED_IR)], 12, Duration::ZERO, 2).unwrap();
+        assert_eq!((summary.games_per_pairing, summary.total_matches, summary.matches.len()), (12, 12, 12));
+        let indices: Vec<usize> = summary.matches.iter().map(|m| m.game_index).collect();
+        assert_eq!(indices, (0..12).collect::<Vec<_>>());
+        for m in &summary.matches {
+            let expected = if m.game_index % 2 == 0 { ("a", "b") } else { ("b", "a") };
+            assert_eq!((m.model_x_id.as_str(), m.model_o_id.as_str()), expected);
+        }
+    }
+
+    #[test]
+    fn series_below_the_minimum_plays_no_game() {
+        for bad in [9, 101] {
+            let host = TestHost::new(false);
+            let err = run_series(&host, vec![input("a", RANDOM_IR), input("b", GUARDED_IR)], bad, Duration::ZERO, 2).unwrap_err();
+            assert!(matches!(err, TournamentError::GamesPerPairing(n) if n == bad));
+            assert!(host.progress.lock().unwrap().is_empty());
+            assert!(stored_replays(&host).is_empty());
+        }
+    }
+
+    #[test]
     fn invalid_models_start_no_matches() {
         let host = TestHost::new(false);
         let err = run(&host, vec![input("a", RANDOM_IR), input("b", "{}")], Duration::ZERO, 2).unwrap_err();
@@ -905,6 +1045,7 @@ mod tests {
             status: MatchStatus::Started,
             model_x_id: "x".into(),
             model_o_id: "o".into(),
+            game_index: 3,
             result: None,
             completed: 0,
             total: 2,
@@ -912,19 +1053,24 @@ mod tests {
         let json = serde_json::to_value(&progress).unwrap();
         assert_eq!(json["status"], "started");
         assert_eq!(json["modelXId"], "x");
+        assert_eq!(json["gameIndex"], 3);
         assert!(json["result"].is_null());
 
         let event = TournamentMove {
             tournament_id: "t".into(),
             match_id: "m".into(),
+            game_index: 1,
             move_number: 1,
             player: Player::X,
             mv: Move { sb: 4, cell: 2 },
             board: GameState::initial(),
+            elapsed_ms: 7,
         };
         let json = serde_json::to_value(&event).unwrap();
         assert_eq!(json["move"], serde_json::json!({ "sb": 4, "cell": 2 }));
         assert_eq!(json["moveNumber"], 1);
+        assert_eq!(json["gameIndex"], 1);
+        assert_eq!(json["elapsedMs"], 7);
         assert_eq!(json["player"], "X");
         assert!(json["board"]["activeSb"].is_null());
 

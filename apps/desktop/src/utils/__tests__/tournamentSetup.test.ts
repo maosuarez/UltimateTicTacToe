@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { LocalModel } from '@/types/localModel.types';
-import { describeTournamentError, uploadEligibility, validateModelCount } from '@/utils/tournamentSetup';
+import {
+  describeTournamentError,
+  parseWholeNumber,
+  uploadEligibility,
+  validateAbsenceTimeout,
+  validateGamesPerPairing,
+  validateModelCount,
+} from '@/utils/tournamentSetup';
 
 const model = (irJson: string, registeredRemotely: boolean): LocalModel => ({
   id: 'h', name: 'M', hash: 'h', savedAt: '2026-01-01T00:00:00Z', irJson, registeredRemotely,
@@ -38,5 +45,24 @@ describe('describeTournamentError', () => {
   it('keeps the reason for other rejections, string or Error', () => {
     expect(describeTournamentError('database is unavailable')).toMatch(/database is unavailable/);
     expect(describeTournamentError(new Error('boom'))).toMatch(/boom/);
+  });
+});
+
+describe('series settings validation', () => {
+  it('parses only whole numbers', () => {
+    expect(parseWholeNumber(' 12 ')).toBe(12);
+    for (const raw of ['', '1.5', '-3', '1e2', 'ten']) expect(parseWholeNumber(raw)).toBeNull();
+  });
+
+  it('accepts 10 to 100 games per pairing', () => {
+    expect(validateGamesPerPairing('10')).toBeNull();
+    expect(validateGamesPerPairing('100')).toBeNull();
+    for (const raw of ['9', '101', '', '12.5']) expect(validateGamesPerPairing(raw)).toMatch(/from 10 to 100/);
+  });
+
+  it('accepts an absence timeout of 1 to 1440 minutes', () => {
+    expect(validateAbsenceTimeout('1')).toBeNull();
+    expect(validateAbsenceTimeout('1440')).toBeNull();
+    for (const raw of ['0', '1441', '']) expect(validateAbsenceTimeout(raw)).toMatch(/from 1 to 1440/);
   });
 });

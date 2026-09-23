@@ -4,7 +4,7 @@ import { gameEngineService } from '@/services/game-engine.service';
 import { createFrameBuffer } from '@/services/tournamentFrameBuffer';
 
 const frame = (matchId: string, moveNumber: number): TournamentMoveEvent => ({
-  tournamentId: 't', matchId, moveNumber, player: 'X', move: { sb: 0, cell: 0 }, board: gameEngineService.initGame(),
+  tournamentId: 't', matchId, gameIndex: 0, moveNumber, player: 'X', move: { sb: 0, cell: 0 }, board: gameEngineService.initGame(),
 });
 
 describe('frame buffer (latest state wins)', () => {

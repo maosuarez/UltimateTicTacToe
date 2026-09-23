@@ -13,11 +13,12 @@ const H2 = 'b'.repeat(64);
 
 const summary: TournamentSummary = {
   tournamentId: 't-1',
-  totalMatches: 2,
+  gamesPerPairing: 10,
+  totalMatches: 10,
   matches: [],
   standings: [
-    { modelId: H1, name: 'One', signedBy: { user_id: 'u1', display_name: 'U1' }, wins: 2, losses: 0, draws: 0 },
-    { modelId: H2, name: 'Two', signedBy: { user_id: 'u2', display_name: 'U2' }, wins: 0, losses: 2, draws: 0 },
+    { modelId: H1, name: 'One', signedBy: { user_id: 'u1', display_name: 'U1' }, wins: 10, losses: 0, draws: 0 },
+    { modelId: H2, name: 'Two', signedBy: { user_id: 'u2', display_name: 'U2' }, wins: 0, losses: 10, draws: 0 },
   ],
 };
 
@@ -34,6 +35,8 @@ describe('uploadTournamentSummary', () => {
     expect(outcome).toEqual({ ok: true });
     expect(submitResults).toHaveBeenCalledWith(expect.objectContaining({
       tournamentId: 't-1',
+      gamesPerPairing: 10,
+      totalMatches: 10,
       standings: [expect.objectContaining({ modelHash: H1, creatorUserId: 'u1' }), expect.objectContaining({ modelHash: H2, creatorUserId: 'u2' })],
     }));
   });

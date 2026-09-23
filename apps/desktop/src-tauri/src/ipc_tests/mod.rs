@@ -432,14 +432,16 @@ fn run_local_tournament_over_ipc_returns_a_well_shaped_summary() {
 
     let summary: Value = invoke_ok(&webview, "run_local_tournament", json!({ "models": models_json(&models) }));
 
-    for key in ["tournamentId", "totalMatches", "standings", "matches"] {
+    for key in ["tournamentId", "gamesPerPairing", "totalMatches", "standings", "matches"] {
         assert!(summary.get(key).is_some(), "TournamentSummary is missing {key}: {summary}");
     }
-    assert_eq!(summary["totalMatches"].as_u64().unwrap(), (n * (n - 1)) as u64);
+    // No gamesPerPairing sent: series of the default 10 games.
+    assert_eq!(summary["gamesPerPairing"].as_u64().unwrap(), 10);
+    assert_eq!(summary["totalMatches"].as_u64().unwrap(), (10 * n * (n - 1) / 2) as u64);
     let matches = summary["matches"].as_array().unwrap();
-    assert_eq!(matches.len(), n * (n - 1));
+    assert_eq!(matches.len(), 10 * n * (n - 1) / 2);
     for m in matches {
-        for key in ["matchId", "modelXId", "modelOId", "result"] {
+        for key in ["matchId", "modelXId", "modelOId", "gameIndex", "result"] {
             assert!(m.get(key).is_some(), "match summary missing {key}: {m}");
         }
         assert!(["x_wins", "o_wins", "draw"].contains(&m["result"].as_str().unwrap()));
@@ -456,7 +458,7 @@ fn run_local_tournament_over_ipc_returns_a_well_shaped_summary() {
         let w = s["wins"].as_u64().unwrap();
         let l = s["losses"].as_u64().unwrap();
         let d = s["draws"].as_u64().unwrap();
-        assert_eq!(w + l + d, 2 * (n as u64 - 1), "standing for {} doesn't sum to 2*(n-1): {s}", s["modelId"]);
+        assert_eq!(w + l + d, 10 * (n as u64 - 1), "standing for {} doesn't sum to N*(n-1): {s}", s["modelId"]);
         sum_wins += w;
         sum_losses += l;
     }
@@ -503,7 +505,7 @@ fn run_local_tournament_events_are_well_shaped_and_at_least_16ms_apart() {
     assert_eq!(started, total_matches);
     assert_eq!(ended, total_matches);
     for e in progress.iter() {
-        for key in ["tournamentId", "matchId", "status", "modelXId", "modelOId", "result", "completed", "total"] {
+        for key in ["tournamentId", "matchId", "status", "modelXId", "modelOId", "gameIndex", "result", "completed", "total"] {
             assert!(e.get(key).is_some(), "tournament-progress missing {key}: {e}");
         }
         assert_eq!(e["total"].as_u64().unwrap(), total_matches);
@@ -518,7 +520,7 @@ fn run_local_tournament_events_are_well_shaped_and_at_least_16ms_apart() {
     let moves = moves.lock().unwrap();
     assert!(!moves.is_empty(), "a 2-model tournament must play at least one move");
     for (payload, _) in moves.iter() {
-        for key in ["tournamentId", "matchId", "moveNumber", "player", "move", "board"] {
+        for key in ["tournamentId", "matchId", "gameIndex", "moveNumber", "player", "move", "board", "elapsedMs"] {
             assert!(payload.get(key).is_some(), "tournament-move missing {key}: {payload}");
         }
         assert!(payload["move"].get("sb").is_some() && payload["move"].get("cell").is_some());
@@ -553,6 +555,11 @@ fn run_local_tournament_rejects_bad_inputs_and_persists_nothing() {
 
     let invalid = [("a", random_move_model("A", None)), ("bad", cyclic_model())];
     assert!(!invoke_err(&webview, "run_local_tournament", json!({ "models": models_json(&invalid) })).is_empty());
+
+    let pair = [("a", random_move_model("A", None)), ("b", random_move_model("B", None))];
+    let err = invoke_err(&webview, "run_local_tournament", json!({ "models": models_json(&pair), "gamesPerPairing": 9 }));
+    assert!(err.contains("10"), "series below the minimum must name it: {err}");
+    assert!(!invoke_err(&webview, "run_local_tournament", json!({ "models": models_json(&pair), "gamesPerPairing": 101 })).is_empty());
 
     // None of the above should have started (let alone persisted) a match.
     let conn = app.state::<Mutex<Connection>>();
@@ -611,4 +618,54 @@ fn get_match_replay_over_ipc_on_an_unknown_id_errs() {
 fn player_serializes_as_plain_x_or_o() {
     assert_eq!(serde_json::to_value(Player::X).unwrap(), json!("X"));
     assert_eq!(serde_json::to_value(Player::O).unwrap(), json!("O"));
+}
+
+/// The ten seed models (apps/desktop/src/dev/tournamentSeedModels.ts) played as
+/// a full round robin of 10-game series through `run_local_tournament`. Slow (every move is paced
+/// by MIN_MOVE_GAP), so it is opt-in:
+/// `cargo test seed_models_tournament -- --ignored --nocapture`.
+#[test]
+#[ignore = "full 450-match tournament; run explicitly"]
+fn seed_models_tournament_runs_a_full_round_robin() {
+    let seeds: Vec<Value> =
+        serde_json::from_str(include_str!("../../tests/fixtures/tournament_seed_models.json")).unwrap();
+    let models: Vec<Value> = seeds
+        .iter()
+        .enumerate()
+        .map(|(i, ir)| json!({ "id": format!("seed_{i}"), "irJson": ir.to_string() }))
+        .collect();
+    let n = models.len();
+    assert_eq!(n, 10);
+
+    let app = build_app();
+    let webview = new_webview(&app);
+    let started = Instant::now();
+    let summary: Value = invoke_ok(&webview, "run_local_tournament", json!({ "models": models }));
+    let elapsed = started.elapsed();
+
+    assert_eq!(summary["totalMatches"].as_u64().unwrap(), (10 * n * (n - 1) / 2) as u64);
+    let mut standings = summary["standings"].as_array().unwrap().clone();
+    assert_eq!(standings.len(), n);
+    let (mut sum_wins, mut sum_losses) = (0, 0);
+    for s in &standings {
+        let (w, l, d) = (s["wins"].as_u64().unwrap(), s["losses"].as_u64().unwrap(), s["draws"].as_u64().unwrap());
+        assert_eq!(w + l + d, 10 * (n as u64 - 1), "standing does not sum to N*(n-1): {s}");
+        sum_wins += w;
+        sum_losses += l;
+    }
+    assert_eq!(sum_wins, sum_losses);
+
+    // Every match must have a stored, replayable move list.
+    for m in summary["matches"].as_array().unwrap() {
+        let replay: Value = invoke_ok(&webview, "get_match_replay", json!({ "matchId": m["matchId"] }));
+        assert!(!replay["moves"].as_array().unwrap().is_empty(), "empty replay for {m}");
+    }
+
+    standings.sort_by_key(|s| std::cmp::Reverse(3 * s["wins"].as_u64().unwrap() + s["draws"].as_u64().unwrap()));
+    println!("\n{:<24} {:>3} {:>3} {:>3} {:>4}", "model", "W", "L", "D", "pts");
+    for s in &standings {
+        let (w, l, d) = (s["wins"].as_u64().unwrap(), s["losses"].as_u64().unwrap(), s["draws"].as_u64().unwrap());
+        println!("{:<24} {:>3} {:>3} {:>3} {:>4}", s["name"].as_str().unwrap(), w, l, d, 3 * w + d);
+    }
+    println!("{} matches in {:.1}s", n * (n - 1), elapsed.as_secs_f64());
 }

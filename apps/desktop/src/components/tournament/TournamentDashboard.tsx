@@ -1,16 +1,20 @@
-import type { FC } from 'react';
+import { type FC, useState } from 'react';
 import { Icon } from '@/components/ui';
+import { useTournamentMetrics } from '@/hooks/useTournamentMetrics';
 import { useTournamentRun } from '@/hooks/useTournamentRun';
 import { FastForwardPanel } from './FastForwardPanel';
 import { MatchList } from './MatchList';
 import { ProgressHeader } from './ProgressHeader';
 import { ReplayBrowser } from './ReplayBrowser';
 import { StandingsTable } from './StandingsTable';
+import { TournamentInfoPanel } from './TournamentInfoPanel';
 import { UploadPanel } from './UploadPanel';
 
-/** Live view while running; standings, upload and replays once finished. */
+/** Live view while running; standings, upload and replays once finished. "View info" shows performance. */
 export const TournamentDashboard: FC<{ blueColor: string; redColor: string }> = ({ blueColor, redColor }) => {
   const run = useTournamentRun();
+  const metrics = useTournamentMetrics('local');
+  const [showInfo, setShowInfo] = useState(false);
   const finished = run.status === 'finished';
 
   return (
@@ -19,12 +23,24 @@ export const TournamentDashboard: FC<{ blueColor: string; redColor: string }> = 
         <div style={{ flex: 1 }}>
           <ProgressHeader status={run.status} completed={run.completed} total={run.total} />
         </div>
+        <button className="btn" aria-pressed={showInfo} onClick={() => setShowInfo((v) => !v)}>
+          View info
+        </button>
         {finished && (
           <button className="btn" onClick={run.reset}>
             <Icon name="plus" size={14} /> New tournament
           </button>
         )}
       </div>
+
+      {showInfo && (
+        <TournamentInfoPanel
+          metrics={metrics}
+          devices={[{ id: 'local', label: 'This device', points: metrics.device }]}
+          agentName={(id) => run.labels[id] ?? id}
+          onClose={() => setShowInfo(false)}
+        />
+      )}
 
       {finished && run.summary !== null && <UploadPanel summary={run.summary} />}
 

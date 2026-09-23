@@ -7,9 +7,10 @@
       "status": "started",
       "modelXId": "rnd",
       "modelOId": "center",
+      "gameIndex": 0,
       "result": null,
       "completed": 0,
-      "total": 6
+      "total": 30
     },
     "ended": {
       "tournamentId": "3f2b8c1e-9a47-4d6b-8e15-2c7a90b1d4f0",
@@ -17,9 +18,10 @@
       "status": "ended",
       "modelXId": "rnd",
       "modelOId": "center",
+      "gameIndex": 0,
       "result": "x_wins",
       "completed": 1,
-      "total": 6
+      "total": 30
     }
   }
 }

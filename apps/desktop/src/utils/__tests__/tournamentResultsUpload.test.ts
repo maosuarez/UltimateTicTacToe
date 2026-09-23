@@ -9,14 +9,16 @@ function standing(modelId: string, name: string, userId: string | null, wins: nu
   return { modelId, name, signedBy: userId === null ? null : { user_id: userId, display_name: `${name} owner` }, wins, losses, draws };
 }
 
+/** A round-robin of 10-game series. */
 function summary(standings: TournamentModelStanding[]): TournamentSummary {
-  return { tournamentId: 't-1', totalMatches: standings.length * (standings.length - 1), standings, matches: [] };
+  const n = standings.length;
+  return { tournamentId: 't-1', gamesPerPairing: 10, totalMatches: (10 * n * (n - 1)) / 2, standings, matches: [] };
 }
 
 describe('buildResultsUpload', () => {
   it('maps a summary of signed, registered models to the upload payload', () => {
     const result = buildResultsUpload(
-      summary([standing(H1, 'One', 'u1', 2, 0), standing(H2, 'Two', 'u2', 0, 2)]),
+      summary([standing(H1, 'One', 'u1', 10, 0), standing(H2, 'Two', 'u2', 0, 10)]),
       new Set([H1, H2]),
     );
 
@@ -24,10 +26,11 @@ describe('buildResultsUpload', () => {
       ok: true,
       payload: {
         tournamentId: 't-1',
-        totalMatches: 2,
+        gamesPerPairing: 10,
+        totalMatches: 10,
         standings: [
-          { modelHash: H1, creatorUserId: 'u1', name: 'One', wins: 2, losses: 0, draws: 0 },
-          { modelHash: H2, creatorUserId: 'u2', name: 'Two', wins: 0, losses: 2, draws: 0 },
+          { modelHash: H1, creatorUserId: 'u1', name: 'One', wins: 10, losses: 0, draws: 0 },
+          { modelHash: H2, creatorUserId: 'u2', name: 'Two', wins: 0, losses: 10, draws: 0 },
         ],
       },
     });
@@ -35,7 +38,7 @@ describe('buildResultsUpload', () => {
 
   it('rejects when any standing is unsigned and names the models', () => {
     const result = buildResultsUpload(
-      summary([standing(H1, 'One', 'u1', 2, 0), standing(H2, 'Anon', null, 0, 2)]),
+      summary([standing(H1, 'One', 'u1', 10, 0), standing(H2, 'Anon', null, 0, 10)]),
       new Set([H1, H2]),
     );
 
@@ -44,7 +47,7 @@ describe('buildResultsUpload', () => {
 
   it('rejects when a model is not registered online and names it', () => {
     const result = buildResultsUpload(
-      summary([standing(H1, 'One', 'u1', 2, 0), standing(H2, 'Local', 'u2', 0, 2)]),
+      summary([standing(H1, 'One', 'u1', 10, 0), standing(H2, 'Local', 'u2', 0, 10)]),
       new Set([H1]),
     );
 
@@ -53,7 +56,7 @@ describe('buildResultsUpload', () => {
 
   it('reports unsigned models before unregistered ones', () => {
     const result = buildResultsUpload(
-      summary([standing(H1, 'One', 'u1', 2, 0), standing(H2, 'Anon', null, 0, 2)]),
+      summary([standing(H1, 'One', 'u1', 10, 0), standing(H2, 'Anon', null, 0, 10)]),
       new Set<string>(),
     );
 

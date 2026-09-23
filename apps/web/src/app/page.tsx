@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { buildSampleGame } from '@ultimate-tricki/game-core';
 import { Icon, Avatar, Stat } from '@/components/ui';
 import { MetaBoard } from '@/components/game/MetaBoard';
+import { DesktopInstallBanner } from '@/components/home/DesktopInstallBanner';
 import { useAuthSession } from '@/hooks/useAuthSession';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import type { RemoteMatch } from '@/types/match.types';
@@ -107,6 +108,8 @@ export default function HomePage(): React.ReactElement {
           <div className="t-cap">Think. Place. Win.</div>
         </div>
       </div>
+
+      <DesktopInstallBanner />
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 22 }}>
         {showLoading ? (

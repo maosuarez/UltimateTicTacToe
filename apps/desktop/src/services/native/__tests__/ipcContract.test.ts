@@ -80,6 +80,7 @@ const progressShape: Shape<TournamentProgressEvent> = {
   status: oneOf('started', 'ended'),
   modelXId: isString,
   modelOId: isString,
+  gameIndex: isCount,
   result: nullable(result),
   completed: isCount,
   total: isCount,
@@ -88,14 +89,17 @@ const progressShape: Shape<TournamentProgressEvent> = {
 const moveEventShape: Shape<TournamentMoveEvent> = {
   tournamentId: isString,
   matchId: isString,
+  gameIndex: isCount,
   moveNumber: (v) => isCount(v) && typeof v === 'number' && v >= 1,
   player,
   move,
   board: object(gameStateShape),
+  elapsedMs: isCount,
 };
 
 const summaryShape: Shape<TournamentSummary> = {
   tournamentId: isString,
+  gamesPerPairing: isCount,
   totalMatches: isCount,
   standings: arrayOf(
     object<TournamentSummary['standings'][number]>({
@@ -108,7 +112,9 @@ const summaryShape: Shape<TournamentSummary> = {
     }),
   ),
   matches: arrayOf(
-    object<TournamentSummary['matches'][number]>({ matchId: isString, modelXId: isString, modelOId: isString, result }),
+    object<TournamentSummary['matches'][number]>({
+      matchId: isString, modelXId: isString, modelOId: isString, gameIndex: isCount, result,
+    }),
   ),
 };
 

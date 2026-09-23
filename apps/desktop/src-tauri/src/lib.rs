@@ -1,6 +1,7 @@
 mod agents;
 mod db;
 mod game;
+mod metrics;
 #[cfg(test)]
 mod ipc_tests;
 
@@ -13,6 +14,7 @@ use agents::commands::{
     start_custom_model_session, stop_agent_session,
 };
 use game::tournament::{get_match_replay, run_local_tournament};
+use metrics::{system_metrics, SystemMetricsState};
 use agents::python_commands::{
     copy_agent_template, end_python_agent_session, get_agents_dir_path, import_python_agent,
     list_python_agents, open_agents_folder, python_agent_make_move, save_agent_template,
@@ -29,6 +31,7 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .manage(AgentRegistry::new())
         .manage(PythonAgentRegistry::new())
+        .manage(SystemMetricsState::new())
         .setup(|app| {
             let app_data_dir = app.path().app_data_dir()?;
             app.manage(Mutex::new(db::init(&app_data_dir)?));
@@ -43,6 +46,7 @@ pub fn run() {
             execute_ast_turn,
             run_local_tournament,
             get_match_replay,
+            system_metrics,
             list_python_agents,
             start_python_agent_session,
             python_agent_make_move,

@@ -1,0 +1,418 @@
+{
+  "common": {
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "confirm": "Confirmar",
+    "close": "Cerrar",
+    "back": "Atrás",
+    "loading": "Cargando...",
+    "open": "Abrir",
+    "check": "Comprobar",
+    "error": "Error",
+    "success": "Éxito"
+  },
+  "nav": {
+    "home": "Inicio",
+    "play": "Jugar",
+    "createGame": "Crear Partida",
+    "joinGame": "Unirse a Partida",
+    "lobby": "Sala Actual",
+    "history": "Historial",
+    "profile": "Mi Perfil",
+    "achievements": "Logros",
+    "ranking": "Ranking Global",
+    "friends": "Amigos",
+    "replays": "Repeticiones Guardadas",
+    "aiBuilder": "Creador de IA",
+    "aiLab": "Laboratorio de IA",
+    "tournament": "Torneo",
+    "developerAgents": "Agentes Desarrollador",
+    "settings": "Ajustes",
+    "signOut": "Cerrar Sesión",
+    "gameSection": "Partida",
+    "accountSection": "Cuenta",
+    "friendsSection": "Amigos",
+    "noFriendsOnline": "No hay amigos conectados"
+  },
+  "settings": {
+    "title": "Ajustes",
+    "sections": {
+      "appearance": "Apariencia",
+      "audio": "Audio",
+      "gameplay": "Juego",
+      "a11y": "Accesibilidad",
+      "account": "Cuenta",
+      "application": "Aplicación",
+      "developer": "Desarrollador"
+    },
+    "appearance": {
+      "title": "Apariencia",
+      "themeGroup": "Tema",
+      "mode": "Modo",
+      "modeDesc": "Recomendado: Oscuro",
+      "modes": {
+        "dark": "Oscuro",
+        "light": "Claro",
+        "system": "Sistema"
+      },
+      "density": "Densidad",
+      "densityDesc": "Espaciado entre elementos de interfaz",
+      "densities": {
+        "compact": "Compacto",
+        "comfortable": "Cómodo",
+        "spacious": "Espacioso"
+      },
+      "language": "Idioma",
+      "languageDesc": "Selecciona el idioma de visualización",
+      "languages": {
+        "en": "English",
+        "es": "Español"
+      },
+      "playerColors": "Colores de Jugador",
+      "colorX": "Color X",
+      "colorXDesc": "Color de tu ficha",
+      "colorO": "Color O",
+      "colorODesc": "Color de la ficha rival"
+    },
+    "audio": {
+      "title": "Audio",
+      "mixGroup": "Mezcla",
+      "muteAll": "Silenciar todo",
+      "muteAllDesc": "Desactivar todo el audio sin alterar niveles guardados",
+      "masterVolume": "Volumen Principal",
+      "sfxVolume": "Efectos de Sonido",
+      "sfxDesc": "Clic, captura, victoria, temporizador",
+      "musicVolume": "Música Ambiental",
+      "musicDesc": "Salas y menús"
+    },
+    "gameplay": {
+      "title": "Juego",
+      "behaviorGroup": "Comportamiento",
+      "showCoordinates": "Mostrar coordenadas",
+      "showCoordinatesDesc": "Índices de fila y columna en el tablero",
+      "highlightLastMove": "Resaltar último movimiento",
+      "highlightLastMoveDesc": "Marcar visualmente el movimiento anterior",
+      "confirmResign": "Confirmar rendición",
+      "confirmResignDesc": "Mostrar diálogo de confirmación antes de rendirse"
+    },
+    "a11y": {
+      "title": "Accesibilidad",
+      "visualGroup": "Visual",
+      "reduceMotion": "Reducir movimiento",
+      "reduceMotionDesc": "Desactivar animaciones y transiciones complejas"
+    },
+    "account": {
+      "title": "Cuenta",
+      "currentSession": "Sesión Actual",
+      "guestMode": "Modo Invitado",
+      "guestPlayingAs": "Jugando como {{name}}",
+      "signIn": "Iniciar Sesión",
+      "profile": "Perfil",
+      "email": "Correo Electrónico",
+      "emailVerified": "{{email}} · verificado",
+      "displayName": "Nombre Visible",
+      "eloRating": "Clasificación ELO",
+      "session": "Sesión",
+      "signOut": "Cerrar Sesión",
+      "signOutDesc": "Cerrar la sesión de tu cuenta en este dispositivo"
+    },
+    "application": {
+      "title": "Aplicación",
+      "version": "Versión",
+      "installedVersion": "Versión instalada",
+      "reading": "Leyendo…",
+      "checking": "Comprobando…",
+      "upToDate": "Actualizado",
+      "updateAvailable": "v{{version}} disponible",
+      "downloading": "Descargando",
+      "restarting": "Reiniciando…",
+      "checkFailed": "Fallo al comprobar",
+      "updateTo": "Actualizar a v{{version}}",
+      "newVersionReady": "Hay una nueva versión lista para instalar.",
+      "installAndRestart": "Instalar y Reiniciar",
+      "checkForUpdates": "Buscar actualizaciones",
+      "runningLatest": "Estás utilizando la última versión.",
+      "checkAgain": "Comprobar de nuevo"
+    },
+    "developer": {
+      "title": "Desarrollador",
+      "devModeGroup": "Modo Desarrollador",
+      "enableDevMode": "Activar Modo Desarrollador",
+      "enableDevModeDesc": "Habilita herramientas avanzadas: agentes Python externos, registros de depuración y funciones experimentales.",
+      "warning": "Las herramientas de desarrollador pueden afectar el rendimiento.",
+      "pythonAgents": "Agentes Python",
+      "pythonAgentsEnabledDesc": "Cargar y probar contra agentes de IA externos en Python",
+      "pythonAgentsDisabledDesc": "Activa el modo desarrollador para acceder a esta herramienta"
+    }
+  },
+  "game": {
+    "macroboard": "Macrotablero",
+    "turn": "Turno",
+    "xTurn": "Turno de X",
+    "oTurn": "Turno de O",
+    "draw": "Empate",
+    "winner": "Ganador: {{player}}",
+    "resign": "Rendirse",
+    "confirmResignDialog": "¿Seguro que deseas rendirte?",
+    "restart": "Reiniciar"
+  },
+  "auth": {
+    "signIn": "Iniciar Sesión",
+    "createAccount": "Crear Cuenta",
+    "guest": "Invitado",
+    "email": "Correo Electrónico",
+    "password": "Contraseña",
+    "username": "Nombre de usuario",
+    "rememberMe": "Recordarme",
+    "forgotPassword": "¿Olvidaste tu contraseña?",
+    "playAsGuest": "Jugar como Invitado",
+    "guestWarning": "Las cuentas de invitado son temporales y no clasificadas."
+  },
+  "profile": {
+    "matches": "Partidas",
+    "winrate": "% Victorias",
+    "streak": "Racha",
+    "ratingProgression": "Progresión de ELO",
+    "comingSoon": "Próximamente",
+    "backToHome": "Volver al Inicio",
+    "editProfile": "Editar Perfil"
+  },
+  "builder": {
+    "title": "Creador de IA",
+    "paletteTitle": "Bloques",
+    "paletteSubtitle": "Arrastra un bloque al lienzo o haz clic. {{count}}/{{max}} en uso.",
+    "categories": {
+      "events": "Eventos",
+      "sensors": "Sensores",
+      "logic": "Lógica",
+      "actions": "Acciones",
+      "deciders": "Decisores",
+      "scorers": "Puntuadores"
+    },
+    "blocks": {
+      "model_output": {
+        "label": "Salida del Modelo",
+        "description": "Conecta aquí el Decisor que ejecutará tus movimientos."
+      },
+      "random_move": {
+        "label": "Movimiento Aleatorio",
+        "description": "Juega cualquier movimiento válido al azar."
+      },
+      "minimax": {
+        "label": "Pensar a Futuro",
+        "description": "Imagina los próximos turnos de ambos jugadores y elige la jugada más segura."
+      },
+      "flat_monte_carlo": {
+        "label": "Partidas de Práctica",
+        "description": "Juega partidas de práctica aleatorias desde cada movimiento y elige el que más victorias obtenga."
+      },
+      "win_or_block": {
+        "label": "Ganar o Bloquear",
+        "description": "Gana la partida si es posible y evita darle la victoria al rival. Si no, sigue su plan de respaldo."
+      },
+      "best_scored": {
+        "label": "Mejor Puntuación",
+        "description": "Asigna puntos a cada jugada válida usando los Puntuadores conectados y juega la de mayor puntaje."
+      },
+      "prefer_center": {
+        "label": "Prefiere el Centro",
+        "description": "Otorga puntos a la casilla central de un tablero pequeño."
+      },
+      "prefer_corner": {
+        "label": "Prefiere Esquinas",
+        "description": "Otorga puntos a las cuatro esquinas de un tablero pequeño."
+      },
+      "random_noise": {
+        "label": "Añadir Suerte",
+        "description": "Añade una variación aleatoria a cada puntuación para que la IA sea menos predecible."
+      },
+      "cell_is_empty": {
+        "label": "¿Casilla Vacía?",
+        "description": "Comprueba si una casilla específica del tablero pequeño sigue libre."
+      },
+      "count_check": {
+        "label": "Contar Algo",
+        "description": "Compara un dato numérico actual de la partida con el valor que elijas."
+      },
+      "can_win_now": {
+        "label": "¿Puedo Ganar Ya?",
+        "description": "Comprueba si algún movimiento permitido gana la partida completa de inmediato."
+      },
+      "opponent_can_win_now": {
+        "label": "¿Ganarían en su Turno?",
+        "description": "Comprueba si, tras uno de tus movimientos, el oponente podría ganar la partida en su siguiente turno."
+      },
+      "all_of": {
+        "label": "Todas Estas",
+        "description": "Verdadero solo cuando todas las Preguntas conectadas son verdaderas."
+      },
+      "any_of": {
+        "label": "Cualquiera de Estas",
+        "description": "Verdadero cuando al menos una Pregunta conectada es verdadera."
+      },
+      "not_this": {
+        "label": "Negar",
+        "description": "Invierte una Pregunta: verdadero se vuelve falso, falso se vuelve verdadero."
+      },
+      "if_then_else": {
+        "label": "Si / Entonces / Si no",
+        "description": "Evalúa una Pregunta. Si es verdadera, sigue el plan 'Entonces'. Si es falsa, sigue el plan 'Si no'."
+      },
+      "play_center": {
+        "label": "Jugar al Centro",
+        "description": "Juega en la casilla central de un tablero pequeño si está libre; si no, juega en cualquier lugar."
+      },
+      "play_corner": {
+        "label": "Jugar en Esquina",
+        "description": "Juega en una casilla de esquina si está libre; si no, juega en cualquier lugar."
+      },
+      "play_cell": {
+        "label": "Jugar Casilla Específica",
+        "description": "Juega en la casilla que elijas cuando esté libre; si no, juega en cualquier lugar."
+      }
+    },
+    "params": {
+      "depth": {
+        "label": "Turnos hacia adelante",
+        "hint": "Más turnos aumenta la dificultad pero es más lento."
+      },
+      "playouts": {
+        "label": "Partidas de práctica por jugada",
+        "hint": "Más partidas aumenta la precisión pero es más lento."
+      },
+      "weight": {
+        "label": "Fuerza / Puntos",
+        "hint": "Cuántos puntos vale."
+      },
+      "cell": {
+        "label": "Casilla",
+        "hint": "Qué casilla verificar o jugar (0 arriba a la izquierda, 8 abajo a la derecha)."
+      },
+      "counter": {
+        "label": "Qué contar",
+        "hint": "El elemento al que esta Pregunta da seguimiento."
+      },
+      "comparison": {
+        "label": "Comparado con",
+        "hint": "Cómo se relaciona el conteo con tu número."
+      },
+      "value": {
+        "label": "Número",
+        "hint": "El número contra el cual comparar el conteo."
+      },
+      "cellOption": "Casilla {{n}}"
+    },
+    "counters": {
+      "empty_cells_in_board": "Casillas vacías en el tablero pequeño",
+      "my_marks_in_board": "Mis marcas en el tablero pequeño",
+      "opponent_marks_in_board": "Marcas del rival en el tablero pequeño",
+      "moves_played": "Movimientos jugados hasta ahora",
+      "my_sub_boards": "Tableros pequeños ganados por mí",
+      "opponent_sub_boards": "Tableros pequeños ganados por el rival"
+    },
+    "comparisons": {
+      "eq": "es exactamente",
+      "neq": "no es",
+      "gt": "es mayor que",
+      "gte": "es al menos",
+      "lt": "es menor que",
+      "lte": "es como máximo"
+    },
+    "ports": {
+      "selector": "Decisor",
+      "selectorPlural": "Decisores",
+      "decider": "Decisor",
+      "deciders": "Decisores",
+      "scorer": "Puntuador",
+      "scorerPlural": "Puntuadores",
+      "scorers": "Puntuadores",
+      "condition": "Pregunta",
+      "conditionPlural": "Preguntas",
+      "conditions": "Preguntas",
+      "question": "Pregunta",
+      "questions": "Preguntas",
+      "fallback": "Plan de respaldo",
+      "test": "Pregunta a evaluar",
+      "then": "Si es sí, hacer esto",
+      "otherwise": "Si es no, hacer esto",
+      "finalDecider": "Decisor Final",
+      "inputArityUpTo": "hasta {{count}} {{type}}",
+      "inputArityOptional": "un {{type}} opcional",
+      "inputArityOne": "un {{type}}",
+      "inputTitle": "Entrada: {{arity}}",
+      "outputTitle": "Salida: {{type}}",
+      "inputOneDecider": "Entrada: un Decisor",
+      "arityRequired": "Requerido · 1 {{type}}",
+      "arityOptional": "Opcional · 0-1 {{type}}",
+      "arityMulti": "Múltiple · 1-{{count}} {{type}}",
+      "inputsHeading": "Entradas",
+      "outputHeading": "Salida",
+      "connectsTo": "Se conecta a: {{targets}}",
+      "inShort": "ENTRA",
+      "outShort": "SALE"
+    },
+    "actions": {
+      "save": "Guardar",
+      "saveModel": "Guardar Modelo",
+      "saveTitle": "Guardar este modelo",
+      "fixIssuesToSave": "Corrige los problemas debajo para guardar",
+      "test": "Probar Cerebro",
+      "reset": "Limpiar Lienzo",
+      "clearCanvas": "Limpiar lienzo",
+      "clickAgainToClear": "Haz clic de nuevo para limpiar",
+      "compile": "Compilar",
+      "searchPlaceholder": "Buscar bloques...",
+      "saved": "¡Guardado!",
+      "home": "Inicio",
+      "modelName": "Nombre del modelo",
+      "nameYourModel": "Nombra tu modelo",
+      "deleteBlock": "Eliminar {{label}}",
+      "deleteBlockTitle": "Eliminar bloque",
+      "playAgainstModel": "Jugar contra este modelo",
+      "playAgainstModelDesc": "Juega una partida contra el modelo en el lienzo (no requiere guardar)",
+      "saving": "Guardando...",
+      "savedAndRegistered": "Guardado y registrado \"{{name}}\"",
+      "savedLocalOnly": "Guardado solo en este dispositivo, no registrado: {{reason}}",
+      "retryRegistration": "Reintentar registro",
+      "couldNotSave": "No se pudo guardar: {{message}}"
+    },
+    "validation": {
+      "title": "Validación del modelo",
+      "readyToSave": "Listo para guardar",
+      "thingsToFix_one": "1 detalle por corregir",
+      "thingsToFix_other": "{{count}} detalles por corregir"
+    },
+    "palette": {
+      "filterAll": "Todos",
+      "filterByType": "Filtrar por salida",
+      "noResults": "Ningún bloque coincide.",
+      "expand": "Mostrar bloques",
+      "collapse": "Ocultar bloques",
+      "resize": "Cambiar tamaño de la paleta",
+      "resizeHint": "Arrastra para cambiar el tamaño · doble clic para restablecer"
+    },
+    "guide": {
+      "open": "Guía del modelo",
+      "close": "Cerrar",
+      "title": "Cómo funciona un modelo de IA",
+      "intro": "Un modelo es una cadena de bloques que se lee de izquierda a derecha: las Preguntas y los Puntuadores alimentan a los Decisores, y el Decisor final se conecta a la Salida del Modelo, que juega tu movimiento.",
+      "roles": {
+        "selector": "Elige qué jugada hacer. Exactamente un Decisor debe conectarse a la Salida del Modelo.",
+        "scorer": "Da puntos a las jugadas. Conecta los Puntuadores a un bloque Mejor Puntuación.",
+        "condition": "Responde sí o no sobre la partida. Conecta las Preguntas a bloques de Lógica o a Si / Entonces / Si no."
+      },
+      "rulesTitle": "Reglas de conexión",
+      "rules": {
+        "shapes": "Las formas deben coincidir: círculo con círculo, rombo con rombo, triángulo con triángulo.",
+        "arity": "Cada entrada indica cuántos bloques acepta: Requerido (1), Opcional (0-1) o Múltiple (varios).",
+        "targets": "El pie de cada bloque (Salida) indica a qué bloques se puede conectar."
+      },
+      "exampleTitle": "Ejemplo: Heurística Inteligente",
+      "exampleDesc": "Ganar o Bloquear gana de inmediato si puede o bloquea al oponente. Si no, sigue su Plan de respaldo: Mejor Puntuación, que califica cada jugada con los Puntuadores conectados.",
+      "demoName": "Heurística Inteligente",
+      "loadDemo": "Cargar modelo de ejemplo",
+      "confirmReplace": "Haz clic de nuevo para reemplazar",
+      "replaceWarning": "Esto reemplaza los bloques del lienzo."
+    }
+  }
+}

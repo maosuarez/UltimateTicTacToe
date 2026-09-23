@@ -10,20 +10,21 @@ const { supabaseService } = await import('@/services/supabase.service');
 
 const payload: TournamentResultsUpload = {
   tournamentId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-  totalMatches: 2,
+  gamesPerPairing: 10,
+  totalMatches: 10,
   standings: [
-    { modelHash: 'a'.repeat(64), creatorUserId: 'u1', name: 'One', wins: 2, losses: 0, draws: 0 },
-    { modelHash: 'b'.repeat(64), creatorUserId: 'u2', name: 'Two', wins: 0, losses: 2, draws: 0 },
+    { modelHash: 'a'.repeat(64), creatorUserId: 'u1', name: 'One', wins: 10, losses: 0, draws: 0 },
+    { modelHash: 'b'.repeat(64), creatorUserId: 'u2', name: 'Two', wins: 0, losses: 10, draws: 0 },
   ],
 };
 
 const serverRecord = {
   tournament_id: payload.tournamentId,
   submitted_at: '2026-09-21T10:00:00Z',
-  total_matches: 2,
+  total_matches: 10,
   standings: [
-    { model_hash: 'a'.repeat(64), creator_user_id: 'u1', name: 'One', wins: 2, losses: 0, draws: 0 },
-    { model_hash: 'b'.repeat(64), creator_user_id: 'u2', name: 'Two', wins: 0, losses: 2, draws: 0 },
+    { model_hash: 'a'.repeat(64), creator_user_id: 'u1', name: 'One', wins: 10, losses: 0, draws: 0 },
+    { model_hash: 'b'.repeat(64), creator_user_id: 'u2', name: 'Two', wins: 0, losses: 10, draws: 0 },
   ],
 };
 
@@ -40,17 +41,18 @@ describe('supabaseService.tournaments.submitResults', () => {
     expect(rpc).toHaveBeenCalledWith('submit_tournament_results', {
       p_payload: {
         tournament_id: payload.tournamentId,
-        total_matches: 2,
+        games_per_pairing: 10,
+        total_matches: 10,
         standings: [
-          { model_hash: 'a'.repeat(64), creator_user_id: 'u1', name: 'One', wins: 2, losses: 0, draws: 0 },
-          { model_hash: 'b'.repeat(64), creator_user_id: 'u2', name: 'Two', wins: 0, losses: 2, draws: 0 },
+          { model_hash: 'a'.repeat(64), creator_user_id: 'u1', name: 'One', wins: 10, losses: 0, draws: 0 },
+          { model_hash: 'b'.repeat(64), creator_user_id: 'u2', name: 'Two', wins: 0, losses: 10, draws: 0 },
         ],
       },
     });
     expect(result).toEqual({
       tournamentId: payload.tournamentId,
       submittedAt: '2026-09-21T10:00:00Z',
-      totalMatches: 2,
+      totalMatches: 10,
       standings: payload.standings,
     });
   });

@@ -1,5 +1,5 @@
 import { listen } from '@tauri-apps/api/event';
-import { TOURNAMENT_EVENTS } from '@ultimate-tricki/types';
+import { SERIES_LIMITS, TOURNAMENT_EVENTS } from '@ultimate-tricki/types';
 import type {
   TournamentMatchReplay,
   TournamentModelInput,
@@ -27,12 +27,16 @@ function quietly(unlisten: () => unknown): void {
  */
 export const tournamentService = {
   /**
-   * Runs the whole round-robin and resolves with the summary once every match
-   * is done. Rejects with a string (bad model count, invalid IR, DB failure).
-   * There is no cancellation.
+   * Runs the whole round-robin of series (`gamesPerPairing` games per pair of
+   * models) and resolves with the summary once every match is done. Rejects
+   * with a string (bad model count, series length outside SERIES_LIMITS,
+   * invalid IR, DB failure). There is no cancellation.
    */
-  async run(models: TournamentModelInput[]): Promise<TournamentSummary> {
-    const summary = await getLocalTransport().invoke<TournamentSummary | undefined>('run_local_tournament', { models });
+  async run(models: TournamentModelInput[], gamesPerPairing: number = SERIES_LIMITS.default): Promise<TournamentSummary> {
+    const summary = await getLocalTransport().invoke<TournamentSummary | undefined>('run_local_tournament', {
+      models,
+      gamesPerPairing,
+    });
     // The browser fallback transport answers unknown commands with `undefined`.
     if (summary === undefined) throw new Error(DESKTOP_ONLY);
     return summary;
@@ -51,16 +55,24 @@ export const tournamentService = {
    * lost, and call the result when `run` settles.
    * `tournament-progress` goes to `onProgress` (a few hundred events in total).
    * `tournament-move` goes straight into `tournamentFrameBuffer`, bypassing any
-   * React/Zustand state. The buffer is emptied on attach and on detach.
+   * React/Zustand state, and to the optional `onMove` (e.g. engine metrics;
+   * it must not write React state per move). The buffer is emptied on attach
+   * and on detach.
    */
-  async subscribe(onProgress: (event: TournamentProgressEvent) => void): Promise<() => void> {
+  async subscribe(
+    onProgress: (event: TournamentProgressEvent) => void,
+    onMove?: (event: TournamentMoveEvent) => void,
+  ): Promise<() => void> {
     if (!isTauri()) throw new Error(DESKTOP_ONLY);
     tournamentFrameBuffer.clear();
 
     const offProgress = await listen<TournamentProgressEvent>(TOURNAMENT_EVENTS.progress, (e) => onProgress(e.payload));
     let offMove: () => unknown;
     try {
-      offMove = await listen<TournamentMoveEvent>(TOURNAMENT_EVENTS.move, (e) => tournamentFrameBuffer.push(e.payload));
+      offMove = await listen<TournamentMoveEvent>(TOURNAMENT_EVENTS.move, (e) => {
+        tournamentFrameBuffer.push(e.payload);
+        onMove?.(e.payload);
+      });
     } catch (err) {
       quietly(offProgress);
       throw err;

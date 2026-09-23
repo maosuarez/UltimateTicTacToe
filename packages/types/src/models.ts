@@ -18,3 +18,26 @@ export type RegisterModelErrorCode =
   | 'INVALID_MODEL'
   | 'SIGNER_MISMATCH'
   | 'MODEL_ALREADY_REGISTERED';
+
+// ─── Community discovery ─────────────────────────────────────────────────────
+// Every registered model is readable by authenticated users
+// (supabase/migrations/20260923000002_ai_models_community_read.sql), so the
+// "Community Agents" tab and online tournament opponents can load it.
+// See openspec/changes/online-tournament-system (design.md, Decision 3).
+
+/** A registered model as listed in the community pool (no IR, to keep listings small). */
+export interface CommunityModel {
+  modelHash: string;
+  name: string;
+  creatorUserId: string;
+  /** `profiles.display_name` of the creator; null when the profile is missing. */
+  creatorName: string | null;
+  /** ISO timestamp of the registration. */
+  registeredAt: string;
+}
+
+/** A community model with the exact registered IR bytes, ready to hand to the native engine. */
+export interface CommunityModelDetail extends CommunityModel {
+  /** Serialized `IrModel`, byte-identical to what was hashed into `modelHash`. */
+  irJson: string;
+}

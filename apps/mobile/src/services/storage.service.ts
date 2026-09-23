@@ -14,10 +14,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const KEYS = {
   theme: '@ultimate-tricki/theme',
+  language: '@ultimate-tricki/language',
   matchHistory: '@ultimate-tricki/match-history',
 } as const;
 
 export type ThemePreference = 'dark' | 'light';
+export type LanguagePreference = 'en' | 'es';
 
 export interface LocalMatchRecord {
   id: string;
@@ -38,6 +40,15 @@ export const storageService = {
 
   async setThemePreference(theme: ThemePreference): Promise<void> {
     await AsyncStorage.setItem(KEYS.theme, theme);
+  },
+
+  async getLanguagePreference(): Promise<LanguagePreference | null> {
+    const raw = await AsyncStorage.getItem(KEYS.language);
+    return raw === 'en' || raw === 'es' ? raw : null;
+  },
+
+  async setLanguagePreference(language: LanguagePreference): Promise<void> {
+    await AsyncStorage.setItem(KEYS.language, language);
   },
 
   async getMatchHistory(): Promise<LocalMatchRecord[]> {

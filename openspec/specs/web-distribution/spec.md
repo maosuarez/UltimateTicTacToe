@@ -116,3 +116,24 @@ The web application SHALL provide a tabbed authentication component matching des
 - **GIVEN** a user on the Create Account tab in `apps/web`
 - **WHEN** they type a username of 3 or more valid characters
 - **THEN** a debounced check is sent to Supabase and visual availability feedback (available/taken) is displayed below the input.
+
+### Requirement: Web Language Persistence
+The web application SHALL persist the user's language preference using `localStorage` or another browser-native storage API.
+
+#### Scenario: Saving language preference on web
+- **GIVEN** the user selects a new language in the web app
+- **WHEN** the preference is saved
+- **THEN** it persists in the browser's storage, ensuring the selected language is restored when the user refreshes or reopens the web app.
+
+### Requirement: Desktop Installation Promotion and Feature Discovery Banner
+The web application Home view SHALL display a prominent promotion card showcasing the desktop application and its exclusive features (Visual AI Builder, local Minimax/MCTS AI opponents, zero-latency offline play, and local tournaments). The banner SHALL detect the visitor's operating system to offer a direct one-click download of the latest release artifact, with a secondary option to view all platforms.
+
+#### Scenario: Detected OS direct download on web home
+- **GIVEN** a visitor on a supported operating system (Windows, macOS, Linux) visiting the web Home page
+- **WHEN** the desktop promotion banner is displayed
+- **THEN** it highlights the visitor's detected OS with a direct download button for the latest release, along with the version number.
+
+#### Scenario: Desktop-exclusive feature discovery showcase
+- **GIVEN** a web user viewing the desktop promotion card
+- **WHEN** reviewing the banner
+- **THEN** it displays feature pills highlighting desktop capabilities (Visual AI Builder, Local AI Opponents, Zero-latency Offline Play) and provides a link to browse all download targets in `/settings`.

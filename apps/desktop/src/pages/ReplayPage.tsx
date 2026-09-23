@@ -217,14 +217,8 @@ export function ViewReplay({
       {/* CENTER — Board + transport controls */}
       <div style={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
         {/* Board */}
-        <div style={{ flex: 1, display: 'grid', placeItems: 'center', minHeight: 0 }}>
-          <div
-            style={{
-              width: 'min(100%, calc(100vh - 280px))',
-              aspectRatio: '1/1',
-              maxWidth: 680,
-            }}
-          >
+        <div className="board-host">
+          <div className="board-frame">
             <UltimateBoard
               game={currentBoardState}
               blueColor={blueColor}

@@ -3,8 +3,9 @@ import { TOURNAMENT_LIMITS } from '@ultimate-tricki/types';
 import { Icon } from '@/components/ui';
 import type { TournamentSetupModel } from '@/hooks/useTournamentSetup';
 import { ModelPicker } from './ModelPicker';
+import { SeriesLengthField } from './SeriesLengthField';
 
-/** Pick 2-20 saved models and start a local round-robin tournament. */
+/** Pick 2-20 saved models and a series length, and start a local round-robin of series. */
 export const TournamentSetup: FC<{ setup: TournamentSetupModel }> = ({ setup }) => {
   const { models, selected, notUploadable, blockedReason, error, registeringId, registerError, toggle, start, register } = setup;
   const { minModels, maxModels } = TOURNAMENT_LIMITS;
@@ -12,8 +13,8 @@ export const TournamentSetup: FC<{ setup: TournamentSetupModel }> = ({ setup }) 
   return (
     <div className="tournament-setup">
       <div className="muted">
-        Every model plays every other model twice (each one starts once). Models are saved per device: only the ones
-        listed here, saved on this computer, can enter. Select {minModels} to {maxModels}.
+        Every pair of models plays a series of games; the first player alternates from game to game. Models are saved
+        per device: only the ones listed here, saved on this computer, can enter. Select {minModels} to {maxModels}.
       </div>
 
       {error !== null && (
@@ -45,6 +46,13 @@ export const TournamentSetup: FC<{ setup: TournamentSetupModel }> = ({ setup }) 
           </span>
         </div>
       )}
+
+      <SeriesLengthField
+        value={setup.gamesPerPairing}
+        onChange={setup.setGamesPerPairing}
+        error={setup.seriesError}
+        preview={setup.totalGames === null ? null : `${setup.totalGames} games will be played`}
+      />
 
       <div className="row">
         <button className="btn primary" disabled={blockedReason !== null} onClick={start}>

@@ -1,0 +1,107 @@
+import { type FC, useMemo, useState } from 'react';
+import type { OnlineTournamentStatus } from '@ultimate-tricki/types';
+import { Icon } from '@/components/ui';
+import { useOnlineLobby } from '@/hooks/useOnlineLobby';
+import { useOnlineTournamentStore } from '@/stores/tournamentStore';
+import { CreateTournamentModal } from './CreateTournamentModal';
+import { JoinTournamentPanel } from './JoinTournamentPanel';
+import { LobbyRoomRow } from './LobbyRoomRow';
+
+export type LobbyFilter = 'all' | 'open' | 'running' | 'finished';
+
+const FILTER_STATUSES: Record<LobbyFilter, readonly OnlineTournamentStatus[] | null> = {
+  all: null,
+  open: ['registering'],
+  running: ['in_progress'],
+  finished: ['completed', 'cancelled'],
+};
+
+export interface OnlineTournamentLobbyProps {
+  currentUserId: string | null;
+}
+
+/** Public lobby of online tournaments: filter, join, create, or open one you're already in. */
+export const OnlineTournamentLobby: FC<OnlineTournamentLobbyProps> = ({ currentUserId }) => {
+  const { lobby, status, error } = useOnlineLobby();
+  const open = useOnlineTournamentStore((s) => s.open);
+  // Opening a room that fails leaves no tournament open, so the lobby must show why.
+  const actionError = useOnlineTournamentStore((s) => s.actionError);
+  const [opening, setOpening] = useState(false);
+  const [filter, setFilter] = useState<LobbyFilter>('all');
+  const [showCreate, setShowCreate] = useState(false);
+  const [joiningId, setJoiningId] = useState<string | null>(null);
+
+  const visible = useMemo(() => {
+    const statuses = FILTER_STATUSES[filter];
+    return statuses === null ? lobby : lobby.filter((t) => statuses.includes(t.status));
+  }, [lobby, filter]);
+
+  const canAct = currentUserId !== null;
+
+  const openTournament = (id: string): void => {
+    if (currentUserId === null || opening) return;
+    setOpening(true);
+    void open(id, currentUserId).finally(() => setOpening(false));
+  };
+
+  return (
+    <div className="online-lobby" data-testid="online-tournament-lobby">
+      {!canAct && (
+        <div className="tournament-alert warn" role="status">
+          <Icon name="lock" size={14} /> Sign in to create, join, or spectate online tournaments.
+        </div>
+      )}
+      {actionError !== null && !showCreate && joiningId === null && (
+        <div className="tournament-alert err" role="alert">
+          <Icon name="x" size={14} /> Could not open the tournament: {actionError}
+        </div>
+      )}
+      {opening && <div className="muted" role="status">Opening tournament...</div>}
+      {error !== null && (
+        <div className="tournament-alert err" role="alert">
+          <Icon name="x" size={14} /> {error}
+        </div>
+      )}
+
+      <div className="row online-lobby-toolbar">
+        <div className="row lobby-filters" role="tablist">
+          {(['all', 'open', 'running', 'finished'] as const).map((f) => (
+            <button
+              key={f}
+              type="button"
+              role="tab"
+              aria-selected={filter === f}
+              className={`btn sm${filter === f ? ' active' : ''}`}
+              onClick={() => setFilter(f)}
+            >
+              {f[0].toUpperCase() + f.slice(1)}
+            </button>
+          ))}
+        </div>
+        <button type="button" className="btn primary sm" disabled={!canAct} onClick={() => setShowCreate(true)}>
+          <Icon name="plus" size={14} /> Create Tournament
+        </button>
+      </div>
+
+      {status === 'loading' && <div className="muted">Loading tournaments...</div>}
+      {status === 'ready' && visible.length === 0 && (
+        <div className="card tournament-empty">
+          <div className="t-h3">No tournaments here yet</div>
+          <div className="muted">Create one to get the first room started.</div>
+        </div>
+      )}
+      {status === 'ready' && visible.length > 0 && (
+        <ul className="lobby-room-list" aria-label="Online tournaments">
+          {visible.map((t) => (
+            <LobbyRoomRow key={t.id} tournament={t} canAct={canAct} entered={currentUserId !== null && t.entrantUserIds.includes(currentUserId)} hosting={t.hostId === currentUserId} onJoin={() => setJoiningId(t.id)} onOpen={() => openTournament(t.id)} />
+          ))}
+        </ul>
+      )}
+
+      {showCreate && currentUserId !== null && <CreateTournamentModal currentUserId={currentUserId} onClose={() => setShowCreate(false)} />}
+      {joiningId !== null && currentUserId !== null && (
+        <JoinTournamentPanel tournamentId={joiningId} currentUserId={currentUserId} onClose={() => setJoiningId(null)} />
+      )}
+    </div>
+  );
+};

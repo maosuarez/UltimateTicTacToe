@@ -4,11 +4,32 @@
 
 import { createClient, type SupabaseClient, type AuthChangeEvent, type Session } from '@supabase/supabase-js';
 import type { Player, ActiveMatchSnapshot, OnlineMoveResult, MatchTerminationResult, RegisterModelResult, TournamentResultsUpload, SubmitTournamentResultsResult, VerifiedTournamentStanding } from '@ultimate-tricki/types';
+import { TOURNAMENT_BUS_EVENTS } from '@ultimate-tricki/types';
+import type {
+  CommunityModel,
+  CommunityModelDetail,
+  CreateOnlineTournamentInput,
+  CreateOnlineTournamentResult,
+  OnlineTournament,
+  OnlineTournamentMatch,
+  OnlineTournamentParticipant,
+  OnlineTournamentStatus,
+  ReportTournamentMatchInput,
+  ReportTournamentMatchResult,
+} from '@ultimate-tricki/types';
 import type { AuthSession, UserProfile, UserStats } from '@/types/user.types';
 import type { RemoteMatch, RemoteMatchMove, MatchFilter } from '@/types/match.types';
 import type { RankingEntry, RoomListing, SupabaseError } from '@/types/api.types';
 import type { Achievement, AchievementWithStatus, UserAchievement } from '@/types/achievement.types';
 import type { Friendship, FriendEntry, FriendRequest } from '@/types/friends.types';
+import {
+  parseAll,
+  parseCommunityModel,
+  parseMatch,
+  parseOnlineTournament,
+  parseParticipant,
+  parseReportResult,
+} from '@/services/onlineTournamentMappers';
 
 // ─── Client initialisation (singleton) ───────────────────────────────────────
 
@@ -26,7 +47,24 @@ if (!supabaseUrl || !supabaseAnonKey) {
   );
 }
 
-const client: SupabaseClient = createClient(supabaseUrl, supabaseAnonKey);
+// Every HTTP request (REST, RPC, auth refresh) gets a hard deadline: a dropped
+// connection otherwise leaves the promise pending forever and the UI stuck in
+// its loading state. Realtime uses WebSockets and is unaffected.
+const REQUEST_TIMEOUT_MS = 20_000;
+
+// Built by hand (not AbortSignal.timeout/any) so older WebKitGTK webviews work too.
+const fetchWithTimeout: typeof fetch = (input, init) => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(new DOMException('Request timed out', 'TimeoutError')), REQUEST_TIMEOUT_MS);
+  const outer = init?.signal;
+  if (outer) {
+    if (outer.aborted) controller.abort(outer.reason);
+    else outer.addEventListener('abort', () => controller.abort(outer.reason), { once: true });
+  }
+  return fetch(input, { ...init, signal: controller.signal }).finally(() => clearTimeout(timer));
+};
+
+const client: SupabaseClient = createClient(supabaseUrl, supabaseAnonKey, { global: { fetch: fetchWithTimeout } });
 
 // ─── Error normalisation ──────────────────────────────────────────────────────
 
@@ -204,6 +242,10 @@ function jsonToSubmitTournamentResult(json: unknown): SubmitTournamentResultsRes
     }
   }
   return throwAs({ code: 'INVALID_RESPONSE', message: 'submit_tournament_results returned an unexpected payload' });
+}
+
+function invalidResponse(source: string): never {
+  return throwAs({ code: 'INVALID_RESPONSE', message: `${source} returned an unexpected payload` });
 }
 
 function rowToRoomListing(row: Record<string, unknown>): RoomListing {
@@ -712,6 +754,7 @@ export const supabaseService = {
         const { data, error } = await client.rpc('submit_tournament_results', {
           p_payload: {
             tournament_id: payload.tournamentId,
+            games_per_pairing: payload.gamesPerPairing,
             total_matches: payload.totalMatches,
             standings: payload.standings.map((s) => ({
               model_hash:      s.modelHash,
@@ -728,6 +771,273 @@ export const supabaseService = {
       } catch (err) {
         throwAs(err);
       }
+    },
+  },
+
+  // ── Online tournaments ─────────────────────────────────────────────────────
+  // Ledger + event broker for multi-device tournaments (see
+  // supabase/migrations/20260923000001_online_tournaments.sql and
+  // 20260924000001_tournament_series.sql). Nothing here plays a match: games
+  // run on participant devices and are reported when finished. RPCs reject with a SupabaseError whose `message` is one of
+  // OnlineTournamentErrorCode.
+
+  onlineTournaments: {
+    // Registered models of every author, newest first, with the creator's
+    // display name (task 1.3 community read policy). No IR: use getModel().
+    async listCommunityModels(limit = 50): Promise<CommunityModel[]> {
+      try {
+        const { data, error } = await client
+          .from('ai_models')
+          .select('model_hash, name, creator_user_id, registered_at')
+          .order('registered_at', { ascending: false })
+          .limit(limit);
+        if (error) throwAs(error);
+        const rows = (data ?? []) as Record<string, unknown>[];
+        const creators = [...new Set(rows.map((r) => r.creator_user_id).filter((v): v is string => typeof v === 'string'))];
+        const names = new Map<string, string>();
+        if (creators.length > 0) {
+          const { data: profiles, error: profileError } = await client
+            .from('profiles')
+            .select('id, display_name')
+            .in('id', creators);
+          if (profileError) throwAs(profileError);
+          for (const p of (profiles ?? []) as Record<string, unknown>[]) {
+            if (typeof p.id === 'string' && typeof p.display_name === 'string') names.set(p.id, p.display_name);
+          }
+        }
+        return parseAll(rows, (r) => parseCommunityModel(r, names)) ?? invalidResponse('ai_models');
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    // One registered model with its exact IR bytes (what the native engine plays).
+    async getModel(modelHash: string): Promise<CommunityModelDetail> {
+      try {
+        const { data, error } = await client
+          .from('ai_models')
+          .select('model_hash, name, creator_user_id, registered_at, ir_json')
+          .eq('model_hash', modelHash)
+          .single();
+        if (error) throwAs(error);
+        const row = data as Record<string, unknown>;
+        const model = parseCommunityModel(row, new Map());
+        if (model === null || typeof row.ir_json !== 'string') return invalidResponse('ai_models');
+        return { ...model, irJson: row.ir_json };
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    // Tournaments visible to the caller (public ones plus their own), newest first.
+    async list(statuses?: readonly OnlineTournamentStatus[]): Promise<OnlineTournament[]> {
+      try {
+        let query = client
+          .from('online_tournaments')
+          .select('*, tournament_participants!tournament_participants_tournament_id_fkey(user_id)')
+          .order('created_at', { ascending: false })
+          .limit(100);
+        if (statuses !== undefined && statuses.length > 0) query = query.in('status', [...statuses]);
+        const { data, error } = await query;
+        if (error) throwAs(error);
+        return parseAll(data, (r) => parseOnlineTournament(r)) ?? invalidResponse('online_tournaments');
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    async get(tournamentId: string): Promise<OnlineTournament> {
+      try {
+        const { data, error } = await client
+          .from('online_tournaments')
+          .select('*, tournament_participants!tournament_participants_tournament_id_fkey(user_id)')
+          .eq('id', tournamentId)
+          .single();
+        if (error) throwAs(error);
+        return parseOnlineTournament(data) ?? invalidResponse('online_tournaments');
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    // Roster in entry order (the order every node derives the schedule from).
+    async listParticipants(tournamentId: string): Promise<OnlineTournamentParticipant[]> {
+      try {
+        const { data, error } = await client
+          .from('tournament_participants')
+          .select('*')
+          .eq('tournament_id', tournamentId)
+          .order('registered_at', { ascending: true })
+          .order('participant_id', { ascending: true });
+        if (error) throwAs(error);
+        return parseAll(data, parseParticipant) ?? invalidResponse('tournament_participants');
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    async listMatches(tournamentId: string): Promise<OnlineTournamentMatch[]> {
+      try {
+        const { data, error } = await client
+          .from('tournament_matches')
+          .select('*')
+          .eq('tournament_id', tournamentId)
+          .order('created_at', { ascending: true });
+        if (error) throwAs(error);
+        return parseAll(data, parseMatch) ?? invalidResponse('tournament_matches');
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    // Creates a room in `registering`; with a modelHash the host's agent is
+    // entered in the same transaction (a rejected entry creates nothing).
+    async create(input: CreateOnlineTournamentInput): Promise<CreateOnlineTournamentResult> {
+      try {
+        const { data, error } = await client.rpc('create_online_tournament', {
+          p_title: input.title,
+          p_max_participants: input.maxParticipants,
+          p_is_public: input.isPublic,
+          p_model_hash: input.modelHash,
+          p_games_per_pairing: input.gamesPerPairing,
+          p_absence_timeout_minutes: input.absenceTimeoutMinutes,
+        });
+        if (error) throwAs(error);
+        const json = (data ?? {}) as Record<string, unknown>;
+        const participant = json.participant === null ? null : parseParticipant(json.participant);
+        const tournament = parseOnlineTournament(json.tournament, participant === null ? [] : [participant.userId]);
+        if (tournament === null || (json.participant !== null && participant === null)) {
+          return invalidResponse('create_online_tournament');
+        }
+        return { tournament, participant };
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    // Enters the caller's registered model. The server checks the hash is
+    // registered by the caller and that they have no other entry.
+    async join(tournamentId: string, modelHash: string): Promise<OnlineTournamentParticipant> {
+      try {
+        const { data, error } = await client.rpc('join_online_tournament', {
+          p_tournament_id: tournamentId,
+          p_model_hash: modelHash,
+        });
+        if (error) throwAs(error);
+        return parseParticipant(data) ?? invalidResponse('join_online_tournament');
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    // Host only: ends a room that is not completed yet (recorded matches are kept).
+    async cancel(tournamentId: string): Promise<void> {
+      try {
+        const { error } = await client.rpc('cancel_online_tournament', { p_tournament_id: tournamentId });
+        if (error) throwAs(error);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    // Host only: closes registration and moves the room to `in_progress`.
+    async start(tournamentId: string): Promise<void> {
+      try {
+        const { error } = await client.rpc('start_online_tournament', { p_tournament_id: tournamentId });
+        if (error) throwAs(error);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    // Records one game of a series played on this device. Idempotent for an identical re-report.
+    async reportMatch(input: ReportTournamentMatchInput): Promise<ReportTournamentMatchResult> {
+      try {
+        const { data, error } = await client.rpc('report_tournament_match', {
+          p_tournament_id: input.tournamentId,
+          p_player_x_id: input.playerXId,
+          p_player_o_id: input.playerOId,
+          p_game_index: input.gameIndex,
+          p_model_x_hash: input.modelXHash,
+          p_model_o_hash: input.modelOHash,
+          p_winner: input.winner,
+          p_move_log: input.moveLog,
+        });
+        if (error) throwAs(error);
+        return parseReportResult(data) ?? invalidResponse('report_tournament_match');
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    // Any insert/update/delete on online_tournaments (lobby refresh signal).
+    subscribeToLobby(onChange: () => void): () => void {
+      const channel = client
+        .channel('online-tournaments-lobby')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'online_tournaments' }, () => onChange())
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'tournament_participants' }, () => onChange())
+        .subscribe();
+      return () => {
+        void client.removeChannel(channel);
+      };
+    },
+
+    // Row changes of one tournament: status, roster and reported matches.
+    subscribeToTournament(
+      tournamentId: string,
+      handlers: {
+        onTournamentChange: () => void;
+        onParticipant: (p: OnlineTournamentParticipant) => void;
+        onMatch: (m: OnlineTournamentMatch) => void;
+      },
+    ): () => void {
+      const filter = `tournament_id=eq.${tournamentId}`;
+      const channel = client
+        .channel(`online-tournament-rows:${tournamentId}`)
+        .on(
+          'postgres_changes',
+          { event: 'UPDATE', schema: 'public', table: 'online_tournaments', filter: `id=eq.${tournamentId}` },
+          () => handlers.onTournamentChange(),
+        )
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'tournament_participants', filter }, (payload) => {
+          // A DELETE (account removed) carries no `new` row: signal a full re-sync instead.
+          const p = parseParticipant(payload.new);
+          if (p !== null) handlers.onParticipant(p);
+          else handlers.onTournamentChange();
+        })
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'tournament_matches', filter }, (payload) => {
+          const m = parseMatch(payload.new);
+          if (m !== null) handlers.onMatch(m);
+        })
+        .subscribe();
+      return () => {
+        void client.removeChannel(channel);
+      };
+    },
+
+    // Raw broadcast channel `tournament:<id>` for the result bus. Typed
+    // parsing/validation of payloads lives in tournamentBus.service.ts. Own
+    // broadcasts are echoed back (self: true) so every node renders from the
+    // same stream. The channel is private: Realtime Authorization policies on
+    // realtime.messages (20260923000001) let only viewers listen and only
+    // entrants/host send.
+    openBroadcast(
+      tournamentId: string,
+      onMessage: (event: string, payload: unknown) => void,
+    ): { send: (event: string, payload: unknown) => Promise<void>; close: () => void } {
+      const channel = client.channel(`tournament:${tournamentId}`, { config: { private: true, broadcast: { self: true } } });
+      for (const event of Object.values(TOURNAMENT_BUS_EVENTS)) {
+        channel.on('broadcast', { event }, (msg: { payload?: unknown }) => onMessage(event, msg.payload));
+      }
+      channel.subscribe();
+      return {
+        send: async (event, payload) => {
+          await channel.send({ type: 'broadcast', event, payload });
+        },
+        close: () => {
+          void client.removeChannel(channel);
+        },
+      };
     },
   },
 

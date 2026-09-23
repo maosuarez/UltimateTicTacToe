@@ -1,6 +1,6 @@
 [package]
 name = "tauri-tricki-app"
-version = "0.2.0"
+version = "0.3.0"
 description = "A Tauri App"
 authors = ["you"]
 edition = "2021"
@@ -33,6 +33,7 @@ tauri-plugin-process = "2"
 
 tokio = { version = "1", features = ["rt", "rt-multi-thread"] }
 rusqlite = { version = "0.31", features = ["bundled"] }
+sysinfo = { version = "0.39.6", default-features = false, features = ["system"] }
 
 [dev-dependencies]
 # Dev-only: drives real Tauri IPC commands (`tauri::test::mock_builder` /

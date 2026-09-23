@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Icon, Avatar, Stat } from '../components/ui';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { usePublicProfile } from '@/hooks/usePublicProfile';
@@ -30,6 +31,7 @@ function ProfileBody({
   navigate,
   friendRequestButton,
 }: ProfileBodyProps): React.ReactElement {
+  const { t } = useTranslation();
   const displayName  = profile.displayName || profile.username;
   const ratingValue  = String(profile.rating);
   const totalMatches = stats ? String(stats.totalMatches) : '—';
@@ -97,17 +99,17 @@ function ProfileBody({
           {/* Stats */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
             <Stat label="ELO"      value={ratingValue}    sub="current rating" accent={blueColor} />
-            <Stat label="Matches"  value={totalMatches}   sub="total"          />
-            <Stat label="Winrate"  value={`${winrate}%`}  sub={winrateSub}     accent="var(--green)" />
-            <Stat label="Streak"   value={streakValue}    sub="current"        accent="var(--amber)" />
+            <Stat label={t('profile.matches')}  value={totalMatches}   sub="total"          />
+            <Stat label={t('profile.winrate')}  value={`${winrate}%`}  sub={winrateSub}     accent="var(--green)" />
+            <Stat label={t('profile.streak')}   value={streakValue}    sub="current"        accent="var(--amber)" />
           </div>
 
           {/* ELO graph */}
           <div className="card" style={{ padding: 20 }}>
             <div className="row" style={{ marginBottom: 14 }}>
-              <div className="t-h3">Rating Progression</div>
+              <div className="t-h3">{t('profile.ratingProgression')}</div>
               <div className="spacer"/>
-              <span className="chip amber" style={{ fontSize: 11 }}>Coming Soon</span>
+              <span className="chip amber" style={{ fontSize: 11 }}>{t('profile.comingSoon')}</span>
             </div>
             <div style={{
               height: 120,
@@ -130,7 +132,7 @@ function ProfileBody({
             <div className="row" style={{ marginBottom: 14 }}>
               <div className="t-h3">Playstyle Insights</div>
               <div className="spacer"/>
-              <span className="chip amber" style={{ fontSize: 11 }}>Coming Soon</span>
+              <span className="chip amber" style={{ fontSize: 11 }}>{t('profile.comingSoon')}</span>
             </div>
             <div style={{ fontSize: 12, color: 'var(--text-3)', textAlign: 'center', padding: '16px 0' }}>
               Playstyle insights will be available soon
@@ -138,11 +140,12 @@ function ProfileBody({
           </div>
           <div style={{ textAlign: 'center' as const }}>
             <button className="btn ghost sm" onClick={() => navigate('home')} style={{ marginTop: 4 }}>
-              <Icon name="arrow-l" size={13}/> Back
+              <Icon name="arrow-l" size={13}/> {t('common.back')}
             </button>
           </div>
         </div>
       </div>
+
     </div>
   );
 }

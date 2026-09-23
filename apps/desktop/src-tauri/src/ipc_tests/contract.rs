@@ -117,7 +117,7 @@ fn fixture_execute_ast_turn_args_is_accepted_by_the_real_command() {
 #[test]
 fn fixture_tournament_progress_event_shape() {
     let sample = sample(TOURNAMENT_PROGRESS_EVENT);
-    let keys = ["tournamentId", "matchId", "status", "modelXId", "modelOId", "result", "completed", "total"];
+    let keys = ["tournamentId", "matchId", "status", "modelXId", "modelOId", "gameIndex", "result", "completed", "total"];
     let started = &sample["started"];
     let ended = &sample["ended"];
     assert_keys("tournament-progress (started)", started, &keys);
@@ -127,7 +127,7 @@ fn fixture_tournament_progress_event_shape() {
     assert_eq!(ended["status"], "ended");
     assert!(["x_wins", "o_wins", "draw"].contains(&ended["result"].as_str().unwrap()));
     // Same tournament/match/pairing on both ends of one match's lifecycle.
-    for key in ["tournamentId", "matchId", "modelXId", "modelOId", "total"] {
+    for key in ["tournamentId", "matchId", "modelXId", "modelOId", "gameIndex", "total"] {
         assert_eq!(started[key], ended[key], "{key} must match between started/ended");
     }
 }
@@ -137,7 +137,7 @@ fn fixture_tournament_progress_event_shape() {
 #[test]
 fn fixture_tournament_move_event_shape() {
     let sample = sample(TOURNAMENT_MOVE_EVENT);
-    assert_keys("tournament-move", &sample, &["tournamentId", "matchId", "moveNumber", "player", "move", "board"]);
+    assert_keys("tournament-move", &sample, &["tournamentId", "matchId", "gameIndex", "moveNumber", "player", "move", "board", "elapsedMs"]);
     assert_keys("tournament-move.move", &sample["move"], &["sb", "cell"]);
     let _: Move = serde_json::from_value(sample["move"].clone()).expect("move must deserialize as a real Move");
     let board: GameState = serde_json::from_value(sample["board"].clone()).expect("board must deserialize as a real GameState");
@@ -149,7 +149,7 @@ fn fixture_tournament_move_event_shape() {
 #[test]
 fn fixture_tournament_summary_shape() {
     let sample = sample(TOURNAMENT_SUMMARY);
-    assert_keys("TournamentSummary", &sample, &["tournamentId", "totalMatches", "standings", "matches"]);
+    assert_keys("TournamentSummary", &sample, &["tournamentId", "gamesPerPairing", "totalMatches", "standings", "matches"]);
 
     let standings = sample["standings"].as_array().unwrap();
     assert!(!standings.is_empty());
@@ -164,7 +164,7 @@ fn fixture_tournament_summary_shape() {
     let matches = sample["matches"].as_array().unwrap();
     assert!(!matches.is_empty());
     for m in matches {
-        assert_keys("match summary", m, &["matchId", "modelXId", "modelOId", "result"]);
+        assert_keys("match summary", m, &["matchId", "modelXId", "modelOId", "gameIndex", "result"]);
         assert!(["x_wins", "o_wins", "draw"].contains(&m["result"].as_str().unwrap()));
     }
 }

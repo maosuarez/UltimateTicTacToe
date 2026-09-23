@@ -1,10 +1,13 @@
 import { useRef } from 'react';
 import type { FC, ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useReactFlow } from '@xyflow/react';
 import type { IrModel } from '@ultimate-tricki/types';
 import { useAiBuilderStore } from '@/stores/aiBuilderStore';
 import { useBuilderValidation } from '@/hooks/useBuilderValidation';
 import { useBlockPlacement } from '@/hooks/useBlockPlacement';
 import { usePaletteDrag } from '@/hooks/usePaletteDrag';
+import { DEMO_MODEL_NAME, createDemoModel } from '@/utils/aiBuilderGraph';
 import { BlockPalette } from './BlockPalette';
 import { BuilderCanvas } from './BuilderCanvas';
 import { BuilderToolbar } from './BuilderToolbar';
@@ -20,10 +23,13 @@ export interface BuilderWorkspaceProps {
 
 /** Palette + canvas + validation. Must be rendered under <ReactFlowProvider>. */
 export const BuilderWorkspace: FC<BuilderWorkspaceProps> = ({ onBack, onSave, toolbarActions }) => {
+  const { t } = useTranslation();
+  const { fitView } = useReactFlow();
   const canvasRef = useRef<HTMLDivElement>(null);
   const modelName = useAiBuilderStore((s) => s.modelName);
   const setModelName = useAiBuilderStore((s) => s.setModelName);
   const reset = useAiBuilderStore((s) => s.reset);
+  const loadFromIr = useAiBuilderStore((s) => s.loadFromIr);
   const { issues, canSave, ir, invalidNodeIds } = useBuilderValidation();
   const { dropAt, addAtFreeSpot, blockCount, isFull } = useBlockPlacement(canvasRef);
   const { drag, startDrag, wasDrag } = usePaletteDrag(dropAt);
@@ -37,6 +43,12 @@ export const BuilderWorkspace: FC<BuilderWorkspaceProps> = ({ onBack, onSave, to
         onSave={() => ir && onSave?.(ir)}
         onClear={reset}
         onBack={onBack}
+        hasBlocks={blockCount > 0}
+        onLoadDemo={() => {
+          loadFromIr(createDemoModel(t('builder.guide.demoName', { defaultValue: DEMO_MODEL_NAME })));
+          // Auto-layout places leaves left of the origin; frame them once xyflow has measured the nodes.
+          window.setTimeout(() => void fitView({ padding: 0.2, duration: 200 }), 50);
+        }}
       >
         {toolbarActions}
       </BuilderToolbar>

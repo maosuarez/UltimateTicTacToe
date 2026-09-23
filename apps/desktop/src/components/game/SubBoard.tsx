@@ -36,8 +36,11 @@ export const SubBoard: FC<SubBoardProps> = ({
     background: isActive ? 'rgba(59,130,246,.08)' : 'var(--bg)',
     border: `1px solid ${isActive ? 'var(--blue)' : 'var(--border)'}`,
     borderRadius: 8,
-    padding: '5%',
-    aspectRatio: '1 / 1',
+    // Fixed padding (not %) avoids sub-pixel rounding drift between renderers.
+    padding: 6,
+    boxSizing: 'border-box',
+    minWidth: 0,
+    minHeight: 0,
     boxShadow: isActive
       ? '0 0 0 1px var(--blue), 0 0 24px rgba(59,130,246,.18)'
       : 'none',
@@ -45,7 +48,8 @@ export const SubBoard: FC<SubBoardProps> = ({
 
   const gridStyle: React.CSSProperties = {
     display: 'grid',
-    gridTemplateColumns: 'repeat(3, 1fr)',
+    gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+    gridTemplateRows: 'repeat(3, minmax(0, 1fr))',
     gap: 3,
     width: '100%',
     height: '100%',
@@ -80,15 +84,16 @@ export const SubBoard: FC<SubBoardProps> = ({
           const cellStyle: React.CSSProperties = {
             position: 'relative',
             background: cellBg,
-            border: isLast
-              ? '1px solid rgba(245,158,11,.5)'
-              : '1px solid transparent',
+            // Constant 1px border + border-box: state changes only recolor it, never resize the cell.
+            border: `1px solid ${isLast ? 'rgba(245,158,11,.5)' : 'transparent'}`,
+            boxSizing: 'border-box',
+            minWidth: 0,
+            minHeight: 0,
             borderRadius: 4,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             cursor: isActive && !cell ? 'pointer' : 'default',
-            aspectRatio: '1 / 1',
           };
 
           return (

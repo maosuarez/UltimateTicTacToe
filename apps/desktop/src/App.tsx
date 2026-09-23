@@ -1,4 +1,5 @@
 import { useState, useEffect, type FC } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useSettingsStore } from './stores/settingsStore';
 import { Icon, Avatar, Kbd, ProgressBar } from './components/ui';
 import { useGameStore } from './stores/gameStore';
@@ -35,24 +36,25 @@ import { buildSampleGame } from '@ultimate-tricki/game-core';
 import { useDeveloperMode } from './config/features';
 
 const NAV = [
-  { k: 'home', icon: 'home', label: 'Home', screen: 'home' },
-  { k: 'play', icon: 'play', label: 'Play', screen: 'game' },
-  { k: 'create', icon: 'plus', label: 'Create Game', screen: 'create' },
-  { k: 'join', icon: 'users', label: 'Join Game', screen: 'join' },
-  { k: 'lobby', icon: 'chat', label: 'Current Lobby', screen: 'lobby' },
-  { k: 'history', icon: 'history', label: 'History', screen: 'history' },
-  { k: 'profile', icon: 'user', label: 'My Profile', screen: 'profile' },
+  { k: 'home', icon: 'home', labelKey: 'nav.home', screen: 'home' },
+  { k: 'play', icon: 'play', labelKey: 'nav.play', screen: 'game' },
+  { k: 'create', icon: 'plus', labelKey: 'nav.createGame', screen: 'create' },
+  { k: 'join', icon: 'users', labelKey: 'nav.joinGame', screen: 'join' },
+  { k: 'lobby', icon: 'chat', labelKey: 'nav.lobby', screen: 'lobby' },
+  { k: 'history', icon: 'history', labelKey: 'nav.history', screen: 'history' },
+  { k: 'profile', icon: 'user', labelKey: 'nav.profile', screen: 'profile' },
 ] as const;
 
-const NAV_SUB_BASE: Array<{ k: string; icon: string; label: string; screen: ScreenName }> = [
-  { k: 'achievements', icon: 'trophy', label: 'Achievements', screen: 'achievements' },
-  { k: 'ranking', icon: 'medal', label: 'Global Ranking', screen: 'ranking' },
-  { k: 'friends', icon: 'users', label: 'Friends', screen: 'friends' },
-  { k: 'replays', icon: 'replay', label: 'Saved Replays', screen: 'replays' },
-  { k: 'ai-builder', icon: 'cpu', label: 'AI Builder', screen: 'ai-builder' },
-  { k: 'ai-lab', icon: 'bolt', label: 'AI Laboratory', screen: 'ai-lab' },
-  { k: 'tournament', icon: 'trophy', label: 'Tournament', screen: 'tournament' },
+const NAV_SUB_BASE: Array<{ k: string; icon: string; labelKey: string; screen: ScreenName }> = [
+  { k: 'achievements', icon: 'trophy', labelKey: 'nav.achievements', screen: 'achievements' },
+  { k: 'ranking', icon: 'medal', labelKey: 'nav.ranking', screen: 'ranking' },
+  { k: 'friends', icon: 'users', labelKey: 'nav.friends', screen: 'friends' },
+  { k: 'replays', icon: 'replay', labelKey: 'nav.replays', screen: 'replays' },
+  { k: 'ai-builder', icon: 'cpu', labelKey: 'nav.aiBuilder', screen: 'ai-builder' },
+  { k: 'ai-lab', icon: 'bolt', labelKey: 'nav.aiLab', screen: 'ai-lab' },
+  { k: 'tournament', icon: 'trophy', labelKey: 'nav.tournament', screen: 'tournament' },
 ];
+
 
 // Which of the optional game-nav items (play/create/join/lobby) should be
 // visible given where the player currently is. 'home' is always shown
@@ -656,13 +658,15 @@ function App() {
 
   const { colorX: accentColor, colorO: oColor, theme, reduceMotion, density } = useSettingsStore();
   const isDeveloperMode = useDeveloperMode();
+  const { t } = useTranslation();
 
-  const NAV_SUB: Array<{ k: string; icon: string; label: string; screen: ScreenName }> = [
+  const NAV_SUB: Array<{ k: string; icon: string; labelKey: string; screen: ScreenName }> = [
     ...NAV_SUB_BASE,
     ...(isDeveloperMode
-      ? [{ k: 'developer-agents', icon: 'cpu', label: 'Python Agents', screen: 'developer-agents' as ScreenName }]
+      ? [{ k: 'developer-agents', icon: 'cpu', labelKey: 'nav.developerAgents', screen: 'developer-agents' as ScreenName }]
       : []),
   ];
+
 
   const { authChecked, session, isGuest, guestName } = useCurrentUser();
   const { profile, signIn, signUp, enterAsGuest, signOut, resetPasswordForEmail } = useUserStore();
@@ -824,16 +828,16 @@ function App() {
 
         {/* Primary nav */}
         <div className="nav-section">
-          {sidebarOpen && <div className="nav-label">Game</div>}
+          {sidebarOpen && <div className="nav-label">{t('nav.gameSection')}</div>}
           {NAV.slice(0, 5).filter((n) => n.k === 'home' || visibleNavKeys.has(n.k)).map((n) => (
             <button
               key={n.k}
               onClick={() => navigate(n.screen as ScreenName)}
               className={`nav-item ${screen === n.screen ? 'active' : ''}`}
-              title={n.label}
+              title={t(n.labelKey)}
             >
               <Icon name={n.icon} size={16} className="nav-icon" />
-              <span className="nav-text">{n.label}</span>
+              <span className="nav-text">{t(n.labelKey)}</span>
               {liveDots[n.k] && screen !== n.screen && <span className="live-dot" />}
             </button>
           ))}
@@ -843,7 +847,7 @@ function App() {
 
         {/* Secondary nav */}
         <div className="nav-section">
-          {sidebarOpen && <div className="nav-label">Account</div>}
+          {sidebarOpen && <div className="nav-label">{t('nav.accountSection')}</div>}
           {NAV_SUB.map((n) => {
             let badge: string | number | undefined;
             if (n.k === 'friends') {
@@ -867,9 +871,9 @@ function App() {
               }
             }
             return (
-              <button key={n.k} className={`nav-item ${screen === n.screen ? 'active' : ''}`} onClick={() => navigate(n.screen as ScreenName)} title={n.label}>
+              <button key={n.k} className={`nav-item ${screen === n.screen ? 'active' : ''}`} onClick={() => navigate(n.screen as ScreenName)} title={t(n.labelKey)}>
                 <Icon name={n.icon} size={16} className="nav-icon" />
-                <span className="nav-text">{n.label}</span>
+                <span className="nav-text">{t(n.labelKey)}</span>
                 {badge !== undefined && <span className="nav-count">{badge}</span>}
               </button>
             );
@@ -880,7 +884,7 @@ function App() {
         {sidebarOpen && (
           <div className="nav-section">
             <div className="nav-label">
-              <span>Friends</span>
+              <span>{t('nav.friendsSection')}</span>
               <button
                 className="btn icon ghost"
                 style={{ width: 18, height: 18, padding: 0 }}
@@ -907,12 +911,12 @@ function App() {
               >
                 <span
                   style={{ fontSize: 22, display: 'inline-block', animation: 'mosquito-fly 3s ease-in-out infinite' }}
-                  title="No friends online"
+                  title={t('nav.noFriendsOnline')}
                 >
                   🦟
                 </span>
                 <span style={{ fontSize: 10.5, textAlign: 'center', lineHeight: 1.3 }}>
-                  No friends online
+                  {t('nav.noFriendsOnline')}
                 </span>
               </div>
             ) : (
@@ -950,10 +954,10 @@ function App() {
           <button
             className={`nav-item ${screen === 'settings' ? 'active' : ''}`}
             onClick={() => navigate('settings')}
-            title="Settings"
+            title={t('nav.settings')}
           >
             <Icon name="settings" size={16} className="nav-icon" />
-            <span className="nav-text">Settings</span>
+            <span className="nav-text">{t('nav.settings')}</span>
           </button>
         )}
 
@@ -968,13 +972,13 @@ function App() {
           )}
           {sidebarOpen && (
             <>
-              <button className="btn icon ghost" onClick={() => navigate('settings')}>
+              <button className="btn icon ghost" onClick={() => navigate('settings')} title={t('nav.settings')}>
                 <Icon name="settings" size={14} />
               </button>
               <button
                 className="btn icon ghost"
                 onClick={() => setShowSignOutDialog(true)}
-                title="Sign out"
+                title={t('nav.signOut')}
               >
                 <Icon name="log-out" size={14} />
               </button>
@@ -982,6 +986,7 @@ function App() {
           )}
         </div>
       </nav>
+
 
       {/* Main */}
       <main className="main">
@@ -1173,7 +1178,7 @@ function App() {
           <span style={{ marginLeft: 4 }}>shortcuts</span>
         </div>
         <div className="pill">
-          <span>v0.2.0</span>
+          <span>v0.3.0</span>
         </div>
       </div>
     </div>

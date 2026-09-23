@@ -21,7 +21,7 @@ import { tournamentService } from '@/services/native/tournament.service';
 import { tournamentFrameBuffer } from '@/services/tournamentFrameBuffer';
 
 const move: TournamentMoveEvent = {
-  tournamentId: 't', matchId: 'm1', moveNumber: 3, player: 'X', move: { sb: 1, cell: 2 },
+  tournamentId: 't', matchId: 'm1', gameIndex: 0, moveNumber: 3, player: 'X', move: { sb: 1, cell: 2 }, elapsedMs: 4,
   board: { sb: [], turn: 'O', activeSb: 2, lastMove: null, history: [] },
 };
 
@@ -44,6 +44,14 @@ describe('tournamentService.subscribe', () => {
     listeners.get('tournament-move')?.({ payload: move });
 
     expect(onProgress).toHaveBeenCalledExactlyOnceWith(ev);
+    expect(tournamentFrameBuffer.latest('m1')).toBe(move);
+  });
+
+  it('also hands every move to the optional onMove callback', async () => {
+    const onMove = vi.fn();
+    await tournamentService.subscribe(vi.fn(), onMove);
+    listeners.get('tournament-move')?.({ payload: move });
+    expect(onMove).toHaveBeenCalledExactlyOnceWith(move);
     expect(tournamentFrameBuffer.latest('m1')).toBe(move);
   });
 
@@ -85,11 +93,18 @@ describe('tournamentService.subscribe', () => {
 });
 
 describe('tournamentService commands', () => {
-  it('run invokes run_local_tournament with the models and returns the summary', async () => {
+  it('run invokes run_local_tournament with the models and the default series length', async () => {
     const invoke = vi.fn().mockResolvedValue({ tournamentId: 't' });
     setLocalTransport({ isNative: true, invoke });
     await expect(tournamentService.run([{ id: 'a', irJson: '{}' }])).resolves.toEqual({ tournamentId: 't' });
-    expect(invoke).toHaveBeenCalledWith('run_local_tournament', { models: [{ id: 'a', irJson: '{}' }] });
+    expect(invoke).toHaveBeenCalledWith('run_local_tournament', { models: [{ id: 'a', irJson: '{}' }], gamesPerPairing: 10 });
+  });
+
+  it('run passes a custom series length', async () => {
+    const invoke = vi.fn().mockResolvedValue({ tournamentId: 't' });
+    setLocalTransport({ isNative: true, invoke });
+    await tournamentService.run([{ id: 'a', irJson: '{}' }], 24);
+    expect(invoke).toHaveBeenCalledWith('run_local_tournament', { models: [{ id: 'a', irJson: '{}' }], gamesPerPairing: 24 });
   });
 
   it('run rejects when there is no native runtime, and propagates a Rust rejection untouched', async () => {

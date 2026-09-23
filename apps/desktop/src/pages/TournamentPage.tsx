@@ -1,10 +1,14 @@
-import type { FC } from 'react';
+import { type FC, useEffect, useState } from 'react';
 import type { ScreenName } from '@ultimate-tricki/types';
 import { Icon } from '../components/ui';
+import { OnlineTournamentDashboard } from '@/components/tournament/OnlineTournamentDashboard';
+import { OnlineTournamentLobby } from '@/components/tournament/OnlineTournamentLobby';
 import { TournamentDashboard } from '@/components/tournament/TournamentDashboard';
 import { TournamentSetup } from '@/components/tournament/TournamentSetup';
+import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useTournamentRun } from '@/hooks/useTournamentRun';
 import { useTournamentSetup } from '@/hooks/useTournamentSetup';
+import { useOnlineTournamentStore } from '@/stores/tournamentStore';
 import '@/styles/tournament.css';
 
 export interface TournamentPageProps {
@@ -13,13 +17,36 @@ export interface TournamentPageProps {
   redColor: string;
 }
 
-// The run lives in tournamentStore, so leaving this page mid-tournament and
-// coming back shows the current state instead of starting over.
+type PageTab = 'online' | 'local';
+
+const TABS: ReadonlyArray<{ id: PageTab; label: string }> = [
+  { id: 'online', label: 'Online Tournaments' },
+  { id: 'local', label: 'Local Test Mode' },
+];
+
+// Both the local run and any open online tournament live in module-level
+// stores, so switching tabs here (or leaving and returning to this page)
+// never interrupts them; the online runner is only stopped when the user
+// explicitly leaves the tournament (OnlineTournamentDashboard's "Back to lobby").
+// "Local Test Mode" shows the setup, or the live view / results of the local
+// run while it is running or finished ("New tournament" returns to the setup).
 export const TournamentPage: FC<TournamentPageProps> = ({ navigate, blueColor, redColor }) => {
-  const { status } = useTournamentRun();
+  const { session } = useCurrentUser();
+  const { status: localStatus } = useTournamentRun();
   // Held here so the ticked models survive the setup screen unmounting while a run is in progress.
   const setup = useTournamentSetup();
-  const showDashboard = status === 'running' || status === 'finished';
+  const onlineTournament = useOnlineTournamentStore((s) => s.tournament);
+  const localFinishedOrRunning = localStatus === 'running' || localStatus === 'finished';
+
+  const [tab, setTab] = useState<PageTab>(() => {
+    if (onlineTournament !== null) return 'online';
+    return localFinishedOrRunning ? 'local' : 'online';
+  });
+
+  // Follow a local run into Local Test Mode the moment it starts.
+  useEffect(() => {
+    if (localStatus === 'running') setTab('local');
+  }, [localStatus]);
 
   return (
     <div className="fade-in tournament-page">
@@ -29,7 +56,34 @@ export const TournamentPage: FC<TournamentPageProps> = ({ navigate, blueColor, r
         </button>
         <div className="t-h1">Tournament</div>
       </div>
-      {showDashboard ? <TournamentDashboard blueColor={blueColor} redColor={redColor} /> : <TournamentSetup setup={setup} />}
+
+      <div className="row tournament-tabs" role="tablist">
+        {TABS.map(({ id, label }) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            className={`btn sm${tab === id ? ' active' : ''}`}
+            onClick={() => setTab(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'online' &&
+        (onlineTournament === null ? (
+          <OnlineTournamentLobby currentUserId={session?.userId ?? null} />
+        ) : (
+          <OnlineTournamentDashboard blueColor={blueColor} redColor={redColor} />
+        ))}
+      {tab === 'local' &&
+        (localFinishedOrRunning ? (
+          <TournamentDashboard blueColor={blueColor} redColor={redColor} />
+        ) : (
+          <TournamentSetup setup={setup} />
+        ))}
     </div>
   );
 };

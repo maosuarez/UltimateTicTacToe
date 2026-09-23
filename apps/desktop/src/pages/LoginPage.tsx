@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Icon } from '../components/ui';
 import { supabaseService } from '../services/supabase.service';
 import type { ScreenName } from '@ultimate-tricki/types';
@@ -14,10 +15,10 @@ interface ViewLoginProps {
 
 type LoginTab = 'login' | 'register' | 'guest';
 
-const TAB_LABELS: Record<LoginTab, string> = {
-  login: 'Sign In',
-  register: 'Create Account',
-  guest: 'Guest',
+const TAB_LABEL_KEYS: Record<LoginTab, string> = {
+  login: 'auth.signIn',
+  register: 'auth.createAccount',
+  guest: 'auth.guest',
 };
 
 function calcPasswordStrength(pw: string): number {
@@ -31,6 +32,7 @@ function calcPasswordStrength(pw: string): number {
 }
 
 export function ViewLogin({ navigate: _navigate, blueColor: _blueColor, onSignIn, onSignUp, onGuest, onForgotPassword }: ViewLoginProps): React.ReactElement {
+  const { t } = useTranslation();
   const [tab, setTab] = React.useState<LoginTab>('login');
 
   const [email, setEmail] = React.useState('');
@@ -221,7 +223,7 @@ export function ViewLogin({ navigate: _navigate, blueColor: _blueColor, onSignIn
                 fontSize: 12,
               }}
             >
-              {TAB_LABELS[k]}
+              {t(TAB_LABEL_KEYS[k])}
             </button>
           ))}
         </div>

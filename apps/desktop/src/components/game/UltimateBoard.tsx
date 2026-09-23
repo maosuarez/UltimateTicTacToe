@@ -32,11 +32,17 @@ export const UltimateBoard: FC<UltimateBoardProps> = ({
   const hoverWithTurn: { sb: number; cell: number; turn: Player } | null =
     hover ? { ...hover, turn: game.turn } : null;
 
+  // minmax(0, 1fr) tracks + border-box keep the 3x3 grid exactly square: plain `1fr`
+  // has an `auto` minimum that lets aspect-ratio children push tracks past the frame.
   const containerStyle: React.CSSProperties = {
     display: 'grid',
-    gridTemplateColumns: 'repeat(3, 1fr)',
+    gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+    gridTemplateRows: 'repeat(3, minmax(0, 1fr))',
     gap: 8,
     padding: 10,
+    boxSizing: 'border-box',
+    width: '100%',
+    height: '100%',
     background: 'var(--surface)',
     border: '1px solid var(--border)',
     borderRadius: 'var(--r-lg)',

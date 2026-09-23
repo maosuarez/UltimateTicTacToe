@@ -16,7 +16,7 @@ const models = [
 ];
 
 const ended = (matchId: string, x: string, o: string, result: LiveMatch['result']): LiveMatch => ({
-  matchId, modelXId: x, modelOId: o, status: 'ended', result,
+  matchId, modelXId: x, modelOId: o, gameIndex: 0, status: 'ended', result,
 });
 
 const ev = (
@@ -26,7 +26,9 @@ const ev = (
   o = 'b',
   result: TournamentProgressEvent['result'] = null,
   completed = 0,
-): TournamentProgressEvent => ({ tournamentId: 't1', matchId, status, modelXId: x, modelOId: o, result, completed, total: 6 });
+): TournamentProgressEvent => ({
+  tournamentId: 't1', matchId, status, modelXId: x, modelOId: o, gameIndex: 0, result, completed, total: 6,
+});
 
 describe('computeStandings', () => {
   it('starts every model at zero, in the given order', () => {
@@ -49,7 +51,7 @@ describe('computeStandings', () => {
   });
 
   it('ignores running matches and unknown models', () => {
-    const running: LiveMatch = { matchId: 'r', modelXId: 'a', modelOId: 'b', status: 'running', result: null };
+    const running: LiveMatch = { matchId: 'r', modelXId: 'a', modelOId: 'b', gameIndex: 0, status: 'running', result: null };
     const rows = computeStandings(models, [running, ended('m', 'a', 'zzz', 'x_wins')]);
     expect(rows.every((r) => r.wins + r.losses + r.draws === 0)).toBe(true);
   });
@@ -64,7 +66,7 @@ describe('applyProgressEvent', () => {
   it('adds a started match, records progress and follows it when nothing is followed', () => {
     const live = applyProgressEvent(EMPTY_LIVE_TOURNAMENT, ev('m1', 'started'));
     expect(live).toMatchObject({ tournamentId: 't1', total: 6, followedMatchId: 'm1' });
-    expect(live.matches).toEqual([{ matchId: 'm1', modelXId: 'a', modelOId: 'b', status: 'running', result: null }]);
+    expect(live.matches).toEqual([{ matchId: 'm1', modelXId: 'a', modelOId: 'b', gameIndex: 0, status: 'running', result: null }]);
   });
 
   it('keeps following the same match while others start (no flicker)', () => {
@@ -121,16 +123,16 @@ describe('applyProgressEvent', () => {
 describe('applySummary', () => {
   it('replaces the live matches with the authoritative schedule and completes the run', () => {
     const summary: TournamentSummary = {
-      tournamentId: 't1', totalMatches: 2, standings: [],
+      tournamentId: 't1', gamesPerPairing: 10, totalMatches: 2, standings: [],
       matches: [
-        { matchId: 'm1', modelXId: 'a', modelOId: 'b', result: 'x_wins' },
-        { matchId: 'm2', modelXId: 'b', modelOId: 'a', result: 'draw' },
+        { matchId: 'm1', modelXId: 'a', modelOId: 'b', gameIndex: 0, result: 'x_wins' },
+        { matchId: 'm2', modelXId: 'b', modelOId: 'a', gameIndex: 1, result: 'draw' },
       ],
     };
     const live = applySummary(applyProgressEvent(EMPTY_LIVE_TOURNAMENT, ev('m1', 'started')), summary);
     expect(live).toMatchObject({ completed: 2, total: 2, followedMatchId: null });
-    expect(live.matches.map((m) => [m.matchId, m.status, m.result])).toEqual([
-      ['m1', 'ended', 'x_wins'], ['m2', 'ended', 'draw'],
+    expect(live.matches.map((m) => [m.matchId, m.gameIndex, m.status, m.result])).toEqual([
+      ['m1', 0, 'ended', 'x_wins'], ['m2', 1, 'ended', 'draw'],
     ]);
   });
 });

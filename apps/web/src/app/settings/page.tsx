@@ -6,13 +6,14 @@
 // Agents launcher: that tooling is desktop-only (native process management),
 // so web only exposes the Developer Mode toggle itself.
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Icon } from '@/components/ui';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { useAuthSession } from '@/hooks/useAuthSession';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useLatestRelease, detectPlatform } from '@/hooks/useLatestRelease';
+import { PLATFORM_LABELS } from '@/utils/desktopRelease';
 
 type SectionKey = 'appearance' | 'audio' | 'gameplay' | 'a11y' | 'account' | 'application' | 'developer';
 
@@ -336,12 +337,6 @@ function SettingsAccount(): React.ReactElement {
   );
 }
 
-const PLATFORM_LABELS: Record<string, string> = {
-  'windows-x86_64': 'Windows',
-  'darwin-aarch64': 'macOS',
-  'linux-x86_64': 'Linux',
-};
-
 function formatSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
@@ -433,6 +428,13 @@ function SettingsDeveloper(): React.ReactElement {
 
 export default function SettingsPage(): React.ReactElement {
   const [section, setSection] = useState<SectionKey>('appearance');
+
+  // Deep link, e.g. /settings?section=application from the Home desktop banner.
+  useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get('section');
+    const match = SECTIONS.find((s) => s.k === requested);
+    if (match !== undefined) setSection(match.k);
+  }, []);
 
   return (
     <div

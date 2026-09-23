@@ -122,10 +122,13 @@ button { font-family: inherit; }
 .modal-backdrop { position: absolute; inset: 0; background: rgba(8,8,10,.7); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); display: grid; place-items: center; z-index: 50; padding: 40px; animation: fade-in var(--t-base) var(--ease); }
 .bg-grid { background-image: radial-gradient(rgba(255,255,255,.025) 1px, transparent 1px); background-size: 22px 22px; }
 ::selection { background: rgba(59,130,246,.4); color: #fff; }
-.game-grid { display: grid; grid-template-columns: 260px 1fr 300px; }
-@media (max-width: 1340px) { .game-grid { grid-template-columns: 230px 1fr 270px; } }
-@media (max-width: 1100px) { .game-grid { grid-template-columns: 1fr 280px; } .game-grid > :nth-child(1) { display: none !important; } }
-@media (max-width: 860px) { .game-grid { grid-template-columns: 1fr; } .game-grid > :nth-child(3) { display: none !important; } }
+.game-grid { display: grid; grid-template-columns: 260px minmax(0, 1fr) 300px; grid-template-rows: minmax(0, 1fr); }
+/* Board host: sizes the square board to the largest square that fits both axes (container query units). */
+.board-host { flex: 1; min-width: 0; min-height: 0; container-type: size; display: grid; place-items: center; }
+.board-frame { width: min(100cqw, 100cqh, 680px); aspect-ratio: 1 / 1; }
+@media (max-width: 1340px) { .game-grid { grid-template-columns: 230px minmax(0, 1fr) 270px; } }
+@media (max-width: 1100px) { .game-grid { grid-template-columns: minmax(0, 1fr) 280px; } .game-grid > :nth-child(1) { display: none !important; } }
+@media (max-width: 860px) { .game-grid { grid-template-columns: minmax(0, 1fr); } .game-grid > :nth-child(3) { display: none !important; } }
 
 [data-theme="light"] {
   --bg:         #F4F4F5;

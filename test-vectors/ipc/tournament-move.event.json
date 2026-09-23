@@ -3,6 +3,7 @@
   "sample": {
     "tournamentId": "3f2b8c1e-9a47-4d6b-8e15-2c7a90b1d4f0",
     "matchId": "a91d6e42-5b03-4f78-b2c9-70e8d3a15c66",
+    "gameIndex": 0,
     "moveNumber": 1,
     "player": "X",
     "move": {
@@ -154,6 +155,7 @@
         "cell": 4
       },
       "history": []
-    }
+    },
+    "elapsedMs": 3
   }
 }

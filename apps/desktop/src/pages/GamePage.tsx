@@ -620,12 +620,8 @@ export function ViewGame({
         </div>
 
         {/* Board */}
-        <div style={{ flex: 1, display: 'grid', placeItems: 'center', minHeight: 0 }}>
-          <div style={{
-            width: 'min(100%, calc(100vh - 220px))',
-            aspectRatio: '1/1',
-            maxWidth: 680,
-          }}>
+        <div className="board-host">
+          <div className="board-frame">
             <UltimateBoard
               game={game}
               blueColor={blueColor}
