@@ -126,7 +126,7 @@ The web application SHALL persist the user's language preference using `localSto
 - **THEN** it persists in the browser's storage, ensuring the selected language is restored when the user refreshes or reopens the web app.
 
 ### Requirement: Desktop Installation Promotion and Feature Discovery Banner
-The web application Home view SHALL display a prominent promotion card showcasing the desktop application and its exclusive features (Visual AI Builder, local Minimax/MCTS AI opponents, zero-latency offline play, and local tournaments). The banner SHALL detect the visitor's operating system to offer a direct one-click download of the latest release artifact, prioritizing compressed packages over raw uncompressed executables, with a secondary option to view all platforms.
+The web application Home view SHALL display a prominent promotion card showcasing the desktop application and its exclusive features (Visual AI Builder, local Minimax/MCTS AI opponents, zero-latency offline play, and local tournaments). The banner SHALL detect the visitor's operating system to offer a direct one-click download of the latest release artifact, prioritizing compressed packages over raw uncompressed executables, with a secondary option to view all platforms. Every desktop download link in the web application, in the banner and in the all-platforms list, SHALL record an anonymous download event when clicked, as defined by the `admin-console` capability, without delaying the download.
 
 #### Scenario: Detected OS direct download on web home
 - **GIVEN** a visitor on a supported operating system (Windows, macOS, Linux) visiting the web Home page
@@ -138,6 +138,11 @@ The web application Home view SHALL display a prominent promotion card showcasin
 - **GIVEN** a web user viewing the desktop promotion card
 - **WHEN** reviewing the banner
 - **THEN** it displays feature pills highlighting desktop capabilities (Visual AI Builder, Local AI Opponents, Zero-latency Offline Play) and provides a link to browse all download targets in `/settings`.
+
+#### Scenario: Download click is recorded
+- **GIVEN** a visitor on the web Home page or on the all-platforms list in `/settings`
+- **WHEN** they click any desktop download link
+- **THEN** the download starts and one anonymous download event with the platform, asset name and release tag is recorded
 
 ### Requirement: Compressed Desktop Distribution Packages
 The web application download endpoints and release distribution pipeline SHALL package and deliver desktop application installers inside compressed archive files (`.zip` for Windows, compressed archives for supported platforms) as direct download targets to prevent modern web browsers from blocking or flagging unsigned binaries.
