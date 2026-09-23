@@ -5,3 +5,4 @@ export * from './tournament';
 export * from './models';
 export * from './tournamentResults';
 export * from './storage';
+export * from './admin';
