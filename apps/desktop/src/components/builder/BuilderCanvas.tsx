@@ -6,11 +6,13 @@ import { useSettingsStore } from '@/stores/settingsStore';
 import { Icon } from '@/components/ui';
 import { useBuilderCanvas } from '@/hooks/useBuilderCanvas';
 import { BlockNode } from './BlockNode';
+import { BuilderEdge } from './BuilderEdge';
 import { OutputNode } from './OutputNode';
 
 // Defined once, outside the component, so xyflow does not re-create node renderers.
 // Keys avoid xyflow's built-in 'default'/'input'/'output' types, which carry their own styling.
 const nodeTypes = { builderBlock: BlockNode, builderOutput: OutputNode };
+const edgeTypes = { builderEdge: BuilderEdge };
 
 export interface BuilderCanvasProps {
   invalidNodeIds: ReadonlySet<string>;
@@ -27,6 +29,7 @@ export const BuilderCanvas = forwardRef<HTMLDivElement, BuilderCanvasProps>(({ i
         nodes={canvas.flowNodes}
         edges={canvas.flowEdges}
         nodeTypes={nodeTypes}
+        edgeTypes={edgeTypes}
         colorMode={theme}
         defaultViewport={canvas.initialViewport}
         minZoom={0.3}

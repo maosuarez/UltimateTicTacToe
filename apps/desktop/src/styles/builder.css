@@ -111,6 +111,10 @@
 .builder-issue.warning { color: var(--amber); }
 .builder-notice { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 10; display: flex; align-items: center; gap: 10px; max-width: 80%; padding: 8px 12px; border-radius: var(--r-md); background: var(--red-dim); border: 1px solid var(--red); color: var(--red-hi); font-size: 12.5px; font-weight: 500; backdrop-filter: blur(6px); }
 
+/* Delete button on a selected connection */
+.builder-edge-delete { position: absolute; pointer-events: all; display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; border-radius: 50%; background: var(--surface); border: 1px solid var(--red); color: var(--red-hi); cursor: pointer; box-shadow: var(--shadow-md); }
+.builder-edge-delete:hover { background: var(--red-dim); }
+
 /* Save feedback in the toolbar */
 .builder-status-wrap { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
 .builder-status { display: inline-flex; align-items: flex-start; gap: 6px; max-width: 340px; font-size: 12px; line-height: 1.3; color: var(--text-2); }

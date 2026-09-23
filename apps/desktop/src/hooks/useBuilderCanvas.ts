@@ -43,6 +43,7 @@ export function useBuilderCanvas(invalidNodeIds: ReadonlySet<string>) {
         const type = sourceKind ? getOutputType(sourceKind) : null;
         return {
           id: e.id,
+          type: 'builderEdge',
           source: e.source,
           target: e.target,
           targetHandle: e.targetHandle,

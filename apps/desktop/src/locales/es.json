@@ -382,6 +382,7 @@
       "nameYourModel": "Nombra tu modelo",
       "deleteBlock": "Eliminar {{label}}",
       "deleteBlockTitle": "Eliminar bloque",
+      "deleteEdge": "Eliminar conexión",
       "playAgainstModel": "Jugar contra este modelo",
       "playAgainstModelDesc": "Juega una partida contra el modelo en el lienzo (no requiere guardar)",
       "saving": "Guardando...",

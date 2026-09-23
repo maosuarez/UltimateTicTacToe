@@ -382,6 +382,7 @@
       "nameYourModel": "Name your model",
       "deleteBlock": "Delete {{label}}",
       "deleteBlockTitle": "Delete block",
+      "deleteEdge": "Delete connection",
       "playAgainstModel": "Play against this model",
       "playAgainstModelDesc": "Play a game against the model on the canvas (no save needed)",
       "saving": "Saving...",
