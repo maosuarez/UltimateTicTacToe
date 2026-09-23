@@ -111,6 +111,12 @@
 .builder-issue.warning { color: var(--amber); }
 .builder-notice { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 10; display: flex; align-items: center; gap: 10px; max-width: 80%; padding: 8px 12px; border-radius: var(--r-md); background: var(--red-dim); border: 1px solid var(--red); color: var(--red-hi); font-size: 12.5px; font-weight: 500; backdrop-filter: blur(6px); }
 
+/* Saved-models library (folder next to the title) */
+.model-library { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.model-library-row { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: var(--r-md); background: var(--card); border: 1px solid var(--border); }
+.model-library-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.model-library-info .t-h3 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 /* Delete button on a selected connection */
 .builder-edge-delete { position: absolute; pointer-events: all; display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; border-radius: 50%; background: var(--surface); border: 1px solid var(--red); color: var(--red-hi); cursor: pointer; box-shadow: var(--shadow-md); }
 .builder-edge-delete:hover { background: var(--red-dim); }

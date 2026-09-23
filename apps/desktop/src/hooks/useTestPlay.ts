@@ -14,7 +14,7 @@ import { serializeIr } from '@/utils/aiModelHash';
 
 export const UNTITLED_MODEL_NAME = 'Untitled model';
 /** initialTime value the game store treats as "no clock". */
-const NO_TIME_LIMIT = 9999;
+export const NO_TIME_LIMIT = 9999;
 
 /** Compiles the canvas for test-play: unsigned, and an empty model name falls back to "Untitled model". */
 export function compileForTestPlay(graph: BuilderGraph, modelName: string): CompileResult {

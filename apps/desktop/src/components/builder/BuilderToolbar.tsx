@@ -12,6 +12,8 @@ export interface BuilderToolbarProps {
   onSave: () => void;
   onClear: () => void;
   onBack: () => void;
+  /** Opens the saved-models library (folder next to the title). */
+  onOpenLibrary: () => void;
   /** True when the canvas has blocks (loading the demo then asks for confirmation). */
   hasBlocks: boolean;
   /** Replaces the canvas with the guide's demo model. */
@@ -27,6 +29,7 @@ export const BuilderToolbar: FC<BuilderToolbarProps> = ({
   onSave,
   onClear,
   onBack,
+  onOpenLibrary,
   hasBlocks,
   onLoadDemo,
   children,
@@ -47,6 +50,15 @@ export const BuilderToolbar: FC<BuilderToolbarProps> = ({
         <Icon name="arrow-l" size={14} /> {t('builder.actions.home', { defaultValue: 'Home' })}
       </button>
       <div className="t-h3">{t('builder.title', { defaultValue: 'AI Builder' })}</div>
+      <button
+        className="btn ghost icon"
+        style={{ width: 30, height: 30, padding: 0 }}
+        aria-label={t('builder.library.title', { defaultValue: 'My models' })}
+        title={t('builder.library.openTitle', { defaultValue: 'Open a saved model' })}
+        onClick={onOpenLibrary}
+      >
+        <Icon name="folder" size={16} />
+      </button>
       <input
         className="input builder-name"
         aria-label={t('builder.actions.modelName', { defaultValue: 'Model name' })}

@@ -365,6 +365,19 @@
       "inShort": "ENTRA",
       "outShort": "SALE"
     },
+    "library": {
+      "title": "Mis modelos",
+      "openTitle": "Abrir un modelo guardado",
+      "intro": "Abre un modelo guardado para seguir mejorándolo. Al guardar tus cambios se crea una nueva versión; la original se conserva hasta que la elimines.",
+      "empty": "Aún no tienes modelos guardados.",
+      "open": "Abrir",
+      "play": "Probar",
+      "delete": "Eliminar {{name}}",
+      "confirmDelete": "Clic de nuevo para eliminar",
+      "confirmReplace": "Clic de nuevo para reemplazar el lienzo",
+      "unreadable": "No se pudo leer este modelo.",
+      "deleteNote": "Eliminar quita el modelo de este dispositivo. Un modelo ya registrado en línea sigue registrado."
+    },
     "actions": {
       "save": "Guardar",
       "saveModel": "Guardar Modelo",

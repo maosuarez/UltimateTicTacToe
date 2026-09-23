@@ -14,6 +14,6 @@ export interface AiBuilderPageProps {
 // Canvas state lives in aiBuilderStore, so it survives navigating away and back.
 export const AiBuilderPage: FC<AiBuilderPageProps> = ({ navigate, onSave, toolbarActions }) => (
   <ReactFlowProvider>
-    <BuilderWorkspace onBack={() => navigate('home')} onSave={onSave} toolbarActions={toolbarActions} />
+    <BuilderWorkspace onBack={() => navigate('home')} navigate={navigate} onSave={onSave} toolbarActions={toolbarActions} />
   </ReactFlowProvider>
 );

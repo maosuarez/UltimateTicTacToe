@@ -365,6 +365,19 @@
       "inShort": "IN",
       "outShort": "OUT"
     },
+    "library": {
+      "title": "My models",
+      "openTitle": "Open a saved model",
+      "intro": "Open a saved model to keep improving it. Saving your changes adds a new version; the original stays until you delete it.",
+      "empty": "You have no saved models yet.",
+      "open": "Open",
+      "play": "Play",
+      "delete": "Delete {{name}}",
+      "confirmDelete": "Click again to delete",
+      "confirmReplace": "Click again to replace canvas",
+      "unreadable": "This model could not be read.",
+      "deleteNote": "Deleting removes the model from this device. A model already registered online stays registered."
+    },
     "actions": {
       "save": "Save",
       "saveModel": "Save Model",

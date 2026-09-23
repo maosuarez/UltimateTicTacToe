@@ -30,6 +30,7 @@ export const AILaboratoryPage: FC<AILaboratoryPageProps> = ({ navigate, blueColo
       <div className="lab-page fade-in">
         <BuilderWorkspace
           onBack={() => navigate('home')}
+          navigate={navigate}
           onSave={() => void save()}
           toolbarActions={<BuilderActions navigate={navigate} status={status} onRetry={() => void retry()} />}
         />
