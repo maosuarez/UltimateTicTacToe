@@ -53,7 +53,8 @@
       "a11y": "Accessibility",
       "account": "Account",
       "application": "Application",
-      "developer": "Developer"
+      "developer": "Developer",
+      "admin": "Admin"
     },
     "appearance": {
       "title": "Appearance",
@@ -156,6 +157,77 @@
       "pythonAgents": "Python Agents",
       "pythonAgentsEnabledDesc": "Load and test against external Python AI agents",
       "pythonAgentsDisabledDesc": "Enable developer mode to access this tool"
+    },
+    "admin": {
+      "title": "Admin",
+      "subtitle": "Only visible to admins. Every number is checked and computed by the server.",
+      "panels": {
+        "downloads": "Downloads",
+        "import": "Import models",
+        "users": "Users",
+        "usage": "Usage metrics"
+      },
+      "refresh": "Refresh",
+      "total": "Total",
+      "last30d": "Last 30 days",
+      "notAdmin": "The server says this account is not an admin.",
+      "loadError": "Could not load the data: {{message}}",
+      "downloads": {
+        "clicksTitle": "Web download clicks",
+        "clicksDesc": "Clicks on the desktop download buttons of the web app.",
+        "platform": "Platform",
+        "allPlatforms": "All platforms",
+        "platforms": {
+          "windows": "Windows",
+          "macos": "macOS",
+          "linux": "Linux"
+        },
+        "githubTitle": "GitHub release downloads",
+        "githubUnavailable": "GitHub download counts are unavailable right now.",
+        "release": "Release / asset",
+        "downloads": "Downloads",
+        "noReleases": "No releases yet.",
+        "allReleases": "All releases"
+      },
+      "usage": {
+        "metric": "Metric",
+        "registeredUsers": "Registered users",
+        "guestUsers": "Guest users",
+        "finishedMatches": "Finished matches",
+        "registeredModels": "Registered AI models",
+        "tournamentResults": "Local tournament results uploaded",
+        "onlineTournaments": "Online tournaments"
+      },
+      "users": {
+        "search": "Search by username",
+        "includeGuests": "Include guests",
+        "username": "Username",
+        "displayName": "Display name",
+        "createdAt": "Created",
+        "rating": "Rating",
+        "matches": "Matches",
+        "models": "Models",
+        "empty": "No users found.",
+        "page": "Page {{page}} of {{pages}} · {{total}} users",
+        "prev": "Previous",
+        "next": "Next"
+      },
+      "import": {
+        "desc": "Paste an AI Builder model as JSON or choose a .json file (up to 64 KiB). It opens on the AI Builder canvas, where you can save and register it as usual.",
+        "placeholder": "Paste the model JSON here",
+        "chooseFile": "Choose .json file",
+        "import": "Import",
+        "confirmReplace": "Replace canvas",
+        "confirmHint": "The AI Builder canvas has blocks. Click Replace canvas to replace them with this model.",
+        "errors": {
+          "too_large": "The model is larger than 64 KiB.",
+          "empty": "Paste a model or choose a .json file.",
+          "invalid_json": "This is not valid JSON.",
+          "not_model": "This JSON is not an AI Builder model in a supported version.",
+          "unknown_block": "{{detail}}",
+          "compile": "The model does not compile: {{detail}}"
+        }
+      }
     }
   },
   "game": {

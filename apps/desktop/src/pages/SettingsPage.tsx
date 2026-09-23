@@ -5,6 +5,8 @@ import type { ScreenName } from '@ultimate-tricki/types';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useUserStore } from '../stores/userStore';
 import { UsernameEditor } from '@/components/settings/UsernameEditor';
+import { AdminSection } from '@/components/settings/admin/AdminSection';
+import { useAdmin } from '@/hooks/useAdmin';
 import { useAppUpdater } from '@/hooks/useAppUpdater';
 
 export interface ViewSettingsProps {
@@ -12,7 +14,7 @@ export interface ViewSettingsProps {
   blueColor: string;
 }
 
-type SectionKey = 'appearance' | 'audio' | 'gameplay' | 'a11y' | 'account' | 'application' | 'developer';
+type SectionKey = 'appearance' | 'audio' | 'gameplay' | 'a11y' | 'account' | 'application' | 'developer' | 'admin';
 
 interface SectionDef {
   k: SectionKey;
@@ -29,6 +31,9 @@ const SECTIONS: SectionDef[] = [
   { k: 'application', icon: 'download',      labelKey: 'settings.sections.application' },
   { k: 'developer',   icon: 'cpu',           labelKey: 'settings.sections.developer' },
 ];
+
+/** Listed only when the server confirms the user is an admin (see useAdmin). */
+const ADMIN_SECTION: SectionDef = { k: 'admin', icon: 'shield', labelKey: 'settings.sections.admin' };
 
 
 interface SettingsGroupProps {
@@ -539,7 +544,11 @@ function SettingsDeveloper({ navigate }: SettingsDeveloperProps): React.ReactEle
 
 export function ViewSettings({ navigate }: ViewSettingsProps): React.ReactElement {
   const { t } = useTranslation();
-  const [section, setSection] = React.useState<SectionKey>('appearance');
+  const [selected, setSection] = React.useState<SectionKey>('appearance');
+  const { isAdmin } = useAdmin();
+  const sections = isAdmin === true ? [...SECTIONS, ADMIN_SECTION] : SECTIONS;
+  // Falls back when admin access goes away (sign-out, account switch).
+  const section: SectionKey = selected === 'admin' && isAdmin !== true ? 'appearance' : selected;
 
   return (
     <div
@@ -558,7 +567,7 @@ export function ViewSettings({ navigate }: ViewSettingsProps): React.ReactElemen
         <div className="t-tag" style={{ padding: '4px 10px', marginBottom: 8 }}>
           {t('settings.title')}
         </div>
-        {SECTIONS.map((s) => (
+        {sections.map((s) => (
           <div
             key={s.k}
             onClick={() => setSection(s.k)}
@@ -579,6 +588,7 @@ export function ViewSettings({ navigate }: ViewSettingsProps): React.ReactElemen
         {section === 'account'    && <SettingsAccount navigate={navigate} />}
         {section === 'application' && <SettingsApplication />}
         {section === 'developer'  && <SettingsDeveloper navigate={navigate} />}
+        {section === 'admin'      && <AdminSection navigate={navigate} />}
       </div>
     </div>
   );

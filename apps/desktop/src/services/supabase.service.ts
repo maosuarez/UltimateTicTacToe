@@ -3,6 +3,8 @@
 // @supabase/supabase-js directly.
 
 import { createClient, type SupabaseClient, type AuthChangeEvent, type Session } from '@supabase/supabase-js';
+import type { AdminCount, AdminListUsersQuery, AdminUsageMetrics, AdminUserPage, AdminUserRow, DownloadMetrics } from '@ultimate-tricki/types';
+import { ADMIN_USERS_PAGE_SIZE } from '@ultimate-tricki/types';
 import type { Player, ActiveMatchSnapshot, OnlineMoveResult, MatchTerminationResult, RegisterModelResult, TournamentResultsUpload, SubmitTournamentResultsResult, VerifiedTournamentStanding } from '@ultimate-tricki/types';
 import { TOURNAMENT_BUS_EVENTS } from '@ultimate-tricki/types';
 import type {
@@ -277,6 +279,80 @@ function jsonToSubmitTournamentResult(json: unknown): SubmitTournamentResultsRes
 
 function invalidResponse(source: string): never {
   return throwAs({ code: 'INVALID_RESPONSE', message: `${source} returned an unexpected payload` });
+}
+
+// ─── Admin mappers (admin_* RPCs, 20260926000001_admin_console.sql) ─────────
+
+/** Admin RPCs raise the code as the message; surface it as the error code too. */
+function throwAdminError(raw: unknown): never {
+  const err = toSupabaseError(raw);
+  throw err.message === 'NOT_ADMIN' ? { ...err, code: 'NOT_ADMIN' } : err;
+}
+
+function jsonToAdminCount(json: unknown): AdminCount | null {
+  if (json === null || typeof json !== 'object') return null;
+  const row = json as Record<string, unknown>;
+  if (typeof row.total !== 'number' || typeof row.last_30d !== 'number') return null;
+  return { total: row.total, last30d: row.last_30d };
+}
+
+function jsonToUsageMetrics(json: unknown): AdminUsageMetrics {
+  if (json === null || typeof json !== 'object') return invalidResponse('admin_usage_metrics');
+  const row = json as Record<string, unknown>;
+  const registeredUsers = jsonToAdminCount(row.registered_users);
+  const guestUsers = jsonToAdminCount(row.guest_users);
+  const finishedMatches = jsonToAdminCount(row.finished_matches);
+  const registeredModels = jsonToAdminCount(row.registered_models);
+  const tournamentResults = jsonToAdminCount(row.tournament_results);
+  const onlineTournaments = jsonToAdminCount(row.online_tournaments);
+  if (!registeredUsers || !guestUsers || !finishedMatches || !registeredModels || !tournamentResults || !onlineTournaments) {
+    return invalidResponse('admin_usage_metrics');
+  }
+  return { registeredUsers, guestUsers, finishedMatches, registeredModels, tournamentResults, onlineTournaments };
+}
+
+function jsonToAdminUserRow(json: unknown): AdminUserRow | null {
+  if (json === null || typeof json !== 'object') return null;
+  const row = json as Record<string, unknown>;
+  if (
+    typeof row.user_id !== 'string' || typeof row.username !== 'string' || typeof row.created_at !== 'string' ||
+    typeof row.rating !== 'number' || typeof row.matches_played !== 'number' || typeof row.models_registered !== 'number'
+  ) {
+    return null;
+  }
+  return {
+    userId: row.user_id, username: row.username,
+    displayName: typeof row.display_name === 'string' ? row.display_name : null,
+    createdAt: row.created_at, rating: row.rating,
+    matchesPlayed: row.matches_played, modelsRegistered: row.models_registered,
+  };
+}
+
+function jsonToAdminUserPage(json: unknown): AdminUserPage {
+  if (json !== null && typeof json === 'object') {
+    const page = json as Record<string, unknown>;
+    if (Array.isArray(page.rows) && typeof page.total === 'number') {
+      const rows = page.rows.map(jsonToAdminUserRow);
+      if (rows.every((r): r is AdminUserRow => r !== null)) return { rows, total: page.total };
+    }
+  }
+  return invalidResponse('admin_list_users');
+}
+
+function jsonToDownloadMetrics(json: unknown): DownloadMetrics {
+  if (json !== null && typeof json === 'object') {
+    const row = json as Record<string, unknown>;
+    const byPlatform = row.by_platform !== null && typeof row.by_platform === 'object'
+      ? row.by_platform as Record<string, unknown>
+      : {};
+    const windows = jsonToAdminCount(byPlatform.windows);
+    const macos = jsonToAdminCount(byPlatform.macos);
+    const linux = jsonToAdminCount(byPlatform.linux);
+    if (typeof row.total === 'number' && typeof row.last_30d === 'number' && windows && macos && linux) {
+      return { total: row.total, last30d: row.last_30d, byPlatform: { windows, macos, linux } };
+    }
+  }
+  return invalidResponse('admin_download_metrics');
 }
 
 function rowToRoomListing(row: Record<string, unknown>): RoomListing {
@@ -783,6 +859,60 @@ export const supabaseService = {
         return jsonToRegisterModelResult(data);
       } catch (err) {
         throwAs(err);
+      }
+    },
+  },
+
+  // ── Admin console ──────────────────────────────────────────────────────────
+  // Admin-only reads (see supabase/migrations/20260926000001_admin_console.sql).
+  // The server re-checks is_admin() on every call; the client flag only drives
+  // visibility. Non-admin calls reject with a SupabaseError whose `code` and
+  // `message` are `NOT_ADMIN` (AdminErrorCode).
+
+  admin: {
+    async isAdmin(): Promise<boolean> {
+      try {
+        const { data, error } = await client.rpc('is_admin');
+        if (error) throwAs(error);
+        if (typeof data !== 'boolean') return invalidResponse('is_admin');
+        return data;
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    async usageMetrics(): Promise<AdminUsageMetrics> {
+      try {
+        const { data, error } = await client.rpc('admin_usage_metrics');
+        if (error) throwAdminError(error);
+        return jsonToUsageMetrics(data);
+      } catch (err) {
+        throwAdminError(err);
+      }
+    },
+
+    async listUsers(query: AdminListUsersQuery): Promise<AdminUserPage> {
+      try {
+        const { data, error } = await client.rpc('admin_list_users', {
+          p_search:         query.search.trim(),
+          p_include_guests: query.includeGuests,
+          p_limit:          Math.min(Math.max(Math.trunc(query.limit), 1), ADMIN_USERS_PAGE_SIZE),
+          p_offset:         Math.max(Math.trunc(query.offset), 0),
+        });
+        if (error) throwAdminError(error);
+        return jsonToAdminUserPage(data);
+      } catch (err) {
+        throwAdminError(err);
+      }
+    },
+
+    async downloadMetrics(): Promise<DownloadMetrics> {
+      try {
+        const { data, error } = await client.rpc('admin_download_metrics');
+        if (error) throwAdminError(error);
+        return jsonToDownloadMetrics(data);
+      } catch (err) {
+        throwAdminError(err);
       }
     },
   },

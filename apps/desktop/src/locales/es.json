@@ -53,7 +53,8 @@
       "a11y": "Accesibilidad",
       "account": "Cuenta",
       "application": "Aplicación",
-      "developer": "Desarrollador"
+      "developer": "Desarrollador",
+      "admin": "Administración"
     },
     "appearance": {
       "title": "Apariencia",
@@ -156,6 +157,77 @@
       "pythonAgents": "Agentes Python",
       "pythonAgentsEnabledDesc": "Cargar y probar contra agentes de IA externos en Python",
       "pythonAgentsDisabledDesc": "Activa el modo desarrollador para acceder a esta herramienta"
+    },
+    "admin": {
+      "title": "Administración",
+      "subtitle": "Solo visible para administradores. El servidor verifica y calcula cada número.",
+      "panels": {
+        "downloads": "Descargas",
+        "import": "Importar modelos",
+        "users": "Usuarios",
+        "usage": "Métricas de uso"
+      },
+      "refresh": "Actualizar",
+      "total": "Total",
+      "last30d": "Últimos 30 días",
+      "notAdmin": "El servidor indica que esta cuenta no es administradora.",
+      "loadError": "No se pudieron cargar los datos: {{message}}",
+      "downloads": {
+        "clicksTitle": "Clics de descarga en la web",
+        "clicksDesc": "Clics en los botones de descarga de escritorio de la app web.",
+        "platform": "Plataforma",
+        "allPlatforms": "Todas las plataformas",
+        "platforms": {
+          "windows": "Windows",
+          "macos": "macOS",
+          "linux": "Linux"
+        },
+        "githubTitle": "Descargas de releases en GitHub",
+        "githubUnavailable": "Los conteos de descargas de GitHub no están disponibles ahora.",
+        "release": "Release / archivo",
+        "downloads": "Descargas",
+        "noReleases": "Aún no hay releases.",
+        "allReleases": "Todas las releases"
+      },
+      "usage": {
+        "metric": "Métrica",
+        "registeredUsers": "Usuarios registrados",
+        "guestUsers": "Usuarios invitados",
+        "finishedMatches": "Partidas terminadas",
+        "registeredModels": "Modelos de IA registrados",
+        "tournamentResults": "Resultados de torneos locales subidos",
+        "onlineTournaments": "Torneos en línea"
+      },
+      "users": {
+        "search": "Buscar por nombre de usuario",
+        "includeGuests": "Incluir invitados",
+        "username": "Usuario",
+        "displayName": "Nombre visible",
+        "createdAt": "Creado",
+        "rating": "Rating",
+        "matches": "Partidas",
+        "models": "Modelos",
+        "empty": "No se encontraron usuarios.",
+        "page": "Página {{page}} de {{pages}} · {{total}} usuarios",
+        "prev": "Anterior",
+        "next": "Siguiente"
+      },
+      "import": {
+        "desc": "Pega un modelo del AI Builder en JSON o elige un archivo .json (hasta 64 KiB). Se abre en el lienzo del AI Builder, donde puedes guardarlo y registrarlo como siempre.",
+        "placeholder": "Pega aquí el JSON del modelo",
+        "chooseFile": "Elegir archivo .json",
+        "import": "Importar",
+        "confirmReplace": "Reemplazar lienzo",
+        "confirmHint": "El lienzo del AI Builder tiene bloques. Pulsa Reemplazar lienzo para cambiarlos por este modelo.",
+        "errors": {
+          "too_large": "El modelo pesa más de 64 KiB.",
+          "empty": "Pega un modelo o elige un archivo .json.",
+          "invalid_json": "Esto no es un JSON válido.",
+          "not_model": "Este JSON no es un modelo del AI Builder en una versión compatible.",
+          "unknown_block": "{{detail}}",
+          "compile": "El modelo no compila: {{detail}}"
+        }
+      }
     }
   },
   "game": {

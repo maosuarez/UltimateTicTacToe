@@ -174,3 +174,10 @@ button { font-family: inherit; }
   .anim-mosquito, .pulse-blue, .spin { animation: none !important; }
   .mode-card:hover { transform: none; }
 }
+
+/* Settings → Admin (admin-console-mvp) */
+.admin-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.admin-table th, .admin-table td { padding: 9px 14px; text-align: left; border-bottom: 1px solid var(--border); }
+.admin-table th { font-size: 11.5px; font-weight: 600; color: var(--text-2); }
+.admin-table tr:last-child td { border-bottom: none; }
+.admin-table .num { text-align: right; }
