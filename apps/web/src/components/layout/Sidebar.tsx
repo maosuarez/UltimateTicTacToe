@@ -63,7 +63,7 @@ export function Sidebar(): React.ReactElement {
   const displayName = isGuest
     ? guestName ?? 'Guest'
     : session
-      ? profile?.displayName ?? session.email.split('@')[0]
+      ? profile?.username ?? session.email.split('@')[0]
       : 'Guest';
   const eloLine = isGuest
     ? 'Guest Mode'
@@ -166,10 +166,10 @@ export function Sidebar(): React.ReactElement {
             <>
               {friends.slice(0, 3).map((f) => (
                 <div key={f.friendship.id} className="nav-item" style={{ padding: '6px 10px', cursor: 'default' }}>
-                  <Avatar name={f.profile.displayName ?? f.profile.username} size={22} status={f.onlineStatus} />
+                  <Avatar name={f.profile.username} size={22} status={f.onlineStatus} />
                   <div style={{ minWidth: 0, lineHeight: 1.2 }}>
                     <div style={{ fontSize: 12.5, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {f.profile.displayName ?? f.profile.username}
+                      {f.profile.username}
                     </div>
                     <div className="t-cap" style={{ fontSize: 10.5 }}>{f.statusText}</div>
                   </div>

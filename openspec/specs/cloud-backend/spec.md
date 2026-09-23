@@ -198,17 +198,17 @@ The system SHALL allow users to sign in using either their registered email addr
 - **THEN** the function returns `NULL` without verifying the password until the window has passed.
 
 ### Requirement: Account Settings Username Modification
-The Account section in Settings on desktop and web SHALL display the user's current username and allow editing it with uniqueness validation.
+The Account section in Settings on desktop and web SHALL display the user's current username and allow editing it with uniqueness validation, keeping the visible display name and username strictly identical.
 
 #### Scenario: Modifying username to an available handle
 - **GIVEN** an authenticated user in Account Settings
 - **WHEN** the user edits their username to a valid, unused handle and saves
-- **THEN** `public.profiles.username` is updated in Supabase and the user store updates the displayed username immediately.
+- **THEN** `public.profiles.username` and `public.profiles.display_name` are updated in lockstep in Supabase, and the user store immediately reflects the new handle across all visible name presentations without discrepancy.
 
 #### Scenario: Modifying username to an already taken handle
 - **GIVEN** an authenticated user attempting to change their username
 - **WHEN** the chosen handle is already registered by another user
-- **THEN** the system rejects the modification and displays an informative error message without altering the current profile.
+- **THEN** the system rejects the modification and displays an informative error message without altering the current profile or display name.
 
 ### Requirement: Realtime Replication for Rooms and Social Graph
 The PostgreSQL database SHALL publish change events for `public.rooms` and `public.friendships` in the `supabase_realtime` publication with `REPLICA IDENTITY FULL`, ensuring instant event delivery to connected clients over websockets.
@@ -253,3 +253,16 @@ The Supabase client service and associated domain stores SHALL manage Realtime c
 - **GIVEN** exactly one active consumer registered to the user's friendship Realtime updates
 - **WHEN** that consumer unmounts and invokes unsubscription
 - **THEN** the store decrements the subscriber count to zero and safely tears down the underlying Realtime channel.
+
+### Requirement: Strict Username and Display Name Invariant
+The database schema, triggers, and client services SHALL enforce that a user's `display_name` is always identical to their `username`. Database trigger logic on `public.profiles` SHALL guarantee that whenever a row is inserted or updated with a new username, `display_name` is synchronously set to match `username`.
+
+#### Scenario: Profile insertion synchronization
+- **GIVEN** a new user registering or entering as guest with handle `guest_1234`
+- **WHEN** the user profile record is created
+- **THEN** both `username` and `display_name` are initialized with the identical handle `guest_1234`.
+
+#### Scenario: Database trigger enforces equality on username change
+- **GIVEN** an existing user profile with handle `old_handle`
+- **WHEN** `username` is updated to `new_handle`
+- **THEN** the database trigger ensures `display_name` is set to `new_handle` automatically.

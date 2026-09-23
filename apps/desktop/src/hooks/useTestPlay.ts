@@ -42,7 +42,7 @@ export function useTestPlay(navigate: (screen: ScreenName) => void): TestPlay {
 
   const play = (): void => {
     if (!compiled.ok || irJson === null) return;
-    startCustomModelGame(profile?.displayName ?? guestName ?? 'You', compiled.ir.name, irJson, NO_TIME_LIMIT);
+    startCustomModelGame(profile?.username ?? guestName ?? 'You', compiled.ir.name, irJson, NO_TIME_LIMIT);
     navigate('game');
   };
 

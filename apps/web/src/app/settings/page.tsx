@@ -309,7 +309,6 @@ function SettingsAccount(): React.ReactElement {
   }
 
   const email = session.email;
-  const displayName = profile?.displayName ?? '—';
   const rating = profile?.rating ?? '—';
 
   return (
@@ -324,11 +323,10 @@ function SettingsAccount(): React.ReactElement {
         {profile && (
           <SettingsRow
             label="Username"
-            desc="Unique handle. You can also sign in with it."
+            desc="Your unique handle and visible name. You can also sign in with it."
             control={<UsernameEditor username={profile.username} onSave={(name) => updateUsername(profile, name)} />}
           />
         )}
-        <SettingsRow label="Display Name" control={<span className="t-mono">{displayName}</span>} />
         <SettingsRow label="ELO Rating" last control={<span className="t-mono">{rating}</span>} />
       </SettingsGroup>
       <SettingsGroup title="Session">

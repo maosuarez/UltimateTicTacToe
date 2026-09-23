@@ -33,7 +33,7 @@ export const ViewDeveloperAgents: FC<ViewDeveloperAgentsProps> = ({ navigate }) 
 
   const startAgentGame = useGameStore((s) => s.startAgentGame);
   const setAgentSession = useMatchStore((s) => s.setAgentSession);
-  const displayName = useUserStore((s) => s.profile?.displayName ?? 'Player');
+  const displayName = useUserStore((s) => s.profile?.username ?? 'Player');
 
   const loadAgents = () => {
     setLoading(true);

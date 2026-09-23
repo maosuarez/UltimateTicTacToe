@@ -16,7 +16,7 @@ interface ProfileBodyProps {
 }
 
 export function ProfileBody({ profile, stats, isSelf, friendRequestButton }: ProfileBodyProps): React.ReactElement {
-  const displayName = profile.displayName || profile.username;
+  const displayName = profile.username;
   const ratingValue = String(profile.rating);
   const totalMatches = stats ? String(stats.totalMatches) : '—';
   const winrate = stats && stats.totalMatches > 0

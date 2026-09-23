@@ -41,9 +41,9 @@ function PodiumCard({ entry, isMe }: PodiumCardProps): React.ReactElement {
       <Icon name={s.iconName} size={18} style={{ color: s.iconColor, position: 'absolute', top: 12, right: 12 }} />
       {isMe && <span className="chip blue" style={{ position: 'absolute', top: 10, left: 10, fontSize: 10 }}>YOU</span>}
       <div className="t-mono" style={{ fontSize: 11, color: s.iconColor, fontWeight: 700 }}>#{entry.rank}</div>
-      <Avatar name={entry.profile.displayName || entry.profile.username} size={52} status="online" />
+      <Avatar name={entry.profile.username} size={52} status="online" />
       <div style={{ textAlign: 'center' }}>
-        <div style={{ fontWeight: 700, fontSize: 14 }}>{entry.profile.displayName || entry.profile.username}</div>
+        <div style={{ fontWeight: 700, fontSize: 14 }}>{entry.profile.username}</div>
         <div className="t-mono" style={{ fontSize: 13, color: 'var(--text-2)', marginTop: 2 }}>{entry.profile.rating}</div>
       </div>
       <span className="chip green" style={{ fontSize: 11 }}>{wr}% WR</span>
@@ -97,7 +97,7 @@ export function ViewRanking({ navigate, blueColor: _blueColor, redColor: _redCol
             <div className="card" style={{ overflow: 'hidden', marginBottom: 12 }}>
               {rest.map((e, i) => {
                 const wr = winRate(e);
-                const name = e.profile.displayName || e.profile.username;
+                const name = e.profile.username;
                 return (
                   <div key={e.rank} style={{
                     display: 'grid',
@@ -133,9 +133,9 @@ export function ViewRanking({ navigate, blueColor: _blueColor, redColor: _redCol
               borderRadius: 10, fontSize: 13,
             }}>
               <div className="t-mono" style={{ fontWeight: 700, color: 'var(--text-2)', textAlign: 'right' }}>{myEntry.rank}</div>
-              <Avatar name={myEntry.profile.displayName || myEntry.profile.username} size={28} status="online" />
+              <Avatar name={myEntry.profile.username} size={28} status="online" />
               <div>
-                <span style={{ fontWeight: 600 }}>{myEntry.profile.displayName || myEntry.profile.username}</span>
+                <span style={{ fontWeight: 600 }}>{myEntry.profile.username}</span>
                 <span className="chip" style={{ marginLeft: 8, fontSize: 10 }}>YOU</span>
               </div>
               <div className="t-mono" style={{ fontSize: 12 }}>{myEntry.profile.rating}</div>

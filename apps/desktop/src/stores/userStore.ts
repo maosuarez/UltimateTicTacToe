@@ -184,8 +184,8 @@ export const useUserStore = create<UserStoreState>()(
           throw new Error('Username is already taken');
         }
         try {
-          const updated = await supabaseService.profile.updateProfile(profile.id, { username });
-          set({ profile: updated });
+          const updated = await supabaseService.profile.updateProfile(profile.id, { username, displayName: username });
+          set({ profile: { ...updated, username, displayName: username } });
         } catch (err) {
           // The UNIQUE constraint still wins a race against the check above.
           throw new Error(isUniqueViolation(err) ? 'Username is already taken' : extractErrorMessage(err));

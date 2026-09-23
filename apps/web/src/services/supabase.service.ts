@@ -614,7 +614,9 @@ export const supabaseService = {
       try {
         const dbUpdates: Record<string, unknown> = {};
         if (updates.username !== undefined) dbUpdates.username = updates.username;
-        if (updates.displayName !== undefined) dbUpdates.display_name = updates.displayName;
+        // display_name always mirrors username (also enforced by a DB trigger).
+        const displayName = updates.username ?? updates.displayName;
+        if (displayName !== undefined) dbUpdates.display_name = displayName;
         if (updates.avatarUrl !== undefined) dbUpdates.avatar_url = updates.avatarUrl;
         if (updates.countryCode !== undefined) dbUpdates.country_code = updates.countryCode;
         if (updates.bio !== undefined) dbUpdates.bio = updates.bio;

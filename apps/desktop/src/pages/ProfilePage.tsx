@@ -32,7 +32,7 @@ function ProfileBody({
   friendRequestButton,
 }: ProfileBodyProps): React.ReactElement {
   const { t } = useTranslation();
-  const displayName  = profile.displayName || profile.username;
+  const displayName  = profile.username;
   const ratingValue  = String(profile.rating);
   const totalMatches = stats ? String(stats.totalMatches) : '—';
   const winrate      = stats && stats.totalMatches > 0

@@ -372,7 +372,6 @@ function SettingsAccount({ navigate }: SettingsAccountProps): React.ReactElement
   }
 
   const email = session?.email ?? '—';
-  const displayName = profile?.displayName ?? '—';
   const rating = profile?.rating ?? '—';
 
   return (
@@ -391,10 +390,6 @@ function SettingsAccount({ navigate }: SettingsAccountProps): React.ReactElement
             control={<UsernameEditor username={profile.username} onSave={updateUsername} />}
           />
         )}
-        <SettingsRow
-          label={t('settings.account.displayName')}
-          control={<span className="t-mono">{displayName}</span>}
-        />
         <SettingsRow
           label={t('settings.account.eloRating')}
           last

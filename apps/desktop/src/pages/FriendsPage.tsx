@@ -22,10 +22,10 @@ function FriendRow({ friend, onViewProfile }: FriendRowProps): React.ReactElemen
       padding: '10px 12px', borderRadius: 8,
       background: 'var(--surface-2)', border: '1px solid var(--border)', gap: 10,
     }}>
-      <Avatar name={friend.profile.displayName || friend.profile.username} size={34} status={friend.onlineStatus} />
+      <Avatar name={friend.profile.username} size={34} status={friend.onlineStatus} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontWeight: 600, fontSize: 13 }}>
-          {friend.profile.displayName || friend.profile.username}
+          {friend.profile.username}
         </div>
         <div className="t-cap" style={{ color: 'var(--text-3)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
           {friend.statusText}
@@ -88,7 +88,7 @@ export function ViewFriends({ navigate, blueColor: _blueColor, redColor: _redCol
 
   const filtered    = friends.filter(f =>
     search.trim() === '' ||
-    (f.profile.displayName || f.profile.username).toLowerCase().includes(search.toLowerCase())
+    f.profile.username.toLowerCase().includes(search.toLowerCase())
   );
   const filtOnline  = filtered.filter(f => f.onlineStatus === 'online');
   const filtAway    = filtered.filter(f => f.onlineStatus === 'away');
@@ -240,9 +240,9 @@ export function ViewFriends({ navigate, blueColor: _blueColor, redColor: _redCol
                   borderBottom: i < requests.length - 1 ? '1px solid var(--border)' : 'none',
                 }}>
                   <div className="row" style={{ gap: 10 }}>
-                    <Avatar name={r.profile.displayName || r.profile.username} size={32} />
+                    <Avatar name={r.profile.username} size={32} />
                     <div style={{ flex: 1 }}>
-                      <div style={{ fontWeight: 600, fontSize: 13 }}>{r.profile.displayName || r.profile.username}</div>
+                      <div style={{ fontWeight: 600, fontSize: 13 }}>{r.profile.username}</div>
                       <div className="t-cap">ELO {r.profile.rating}</div>
                     </div>
                   </div>
@@ -277,9 +277,9 @@ export function ViewFriends({ navigate, blueColor: _blueColor, redColor: _redCol
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {suggested.map(s => (
                 <div key={s.id} className="row" style={{ gap: 10 }}>
-                  <Avatar name={s.displayName || s.username} size={32} />
+                  <Avatar name={s.username} size={32} />
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontWeight: 600, fontSize: 13 }}>{s.displayName || s.username}</div>
+                    <div style={{ fontWeight: 600, fontSize: 13 }}>{s.username}</div>
                     <div className="t-cap">ELO {s.rating}</div>
                   </div>
                   <button className="btn sm" onClick={() => { void sendRequest(s.username); }}>

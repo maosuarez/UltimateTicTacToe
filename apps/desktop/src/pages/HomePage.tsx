@@ -44,7 +44,7 @@ function formatRelative(isoDate: string): string {
 export function ViewDashboard({ navigate, blueColor, redColor }: ViewDashboardProps): React.ReactElement {
   const { profile, stats, globalRanking, recentMatches, isLoading } = useCurrentUser();
 
-  const displayName = profile?.displayName ?? 'Player';
+  const displayName = profile?.username ?? 'Player';
   const eloDisplay = profile ? profile.rating.toLocaleString() : '—';
   const winsDisplay = stats ? String(stats.wins) : '—';
   const winrate = stats && stats.totalMatches > 0
