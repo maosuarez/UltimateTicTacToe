@@ -1,5 +1,6 @@
 // desktopRelease.ts — pure helpers to pick the desktop installer for the
 // visitor's platform from the latest release (see useLatestRelease).
+import type { DownloadPlatform } from '@ultimate-tricki/types';
 import type { LatestRelease, ReleaseDownload } from '@/hooks/useLatestRelease';
 
 /** Display names of the platform keys produced by /api/latest-release. */
@@ -8,6 +9,17 @@ export const PLATFORM_LABELS: Record<string, string> = {
   'darwin-aarch64': 'macOS',
   'linux-x86_64': 'Linux',
 };
+
+/** Platform recorded in a download event for each platform key; null for unknown keys. */
+const EVENT_PLATFORMS: Record<string, DownloadPlatform> = {
+  'windows-x86_64': 'windows',
+  'darwin-aarch64': 'macos',
+  'linux-x86_64': 'linux',
+};
+
+export function downloadEventPlatform(platform: string): DownloadPlatform | null {
+  return EVENT_PLATFORMS[platform] ?? null;
+}
 
 /** Where every platform's download is listed. */
 export const ALL_DOWNLOADS_HREF = '/settings?section=application';

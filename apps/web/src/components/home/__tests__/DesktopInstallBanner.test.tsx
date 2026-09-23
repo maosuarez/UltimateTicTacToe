@@ -15,6 +15,9 @@ vi.mock('@/hooks/useLatestRelease', async (importOriginal) => {
   return { ...actual, useLatestRelease: () => releaseState };
 });
 
+const { record } = vi.hoisted(() => ({ record: vi.fn().mockResolvedValue(undefined) }));
+vi.mock('@/services/supabase.service', () => ({ supabaseService: { downloads: { record } } }));
+
 import { DESKTOP_BANNER_DISMISSED_KEY, DesktopInstallBanner } from '../DesktopInstallBanner';
 import { downloadForPlatform } from '@/utils/desktopRelease';
 
@@ -33,6 +36,7 @@ const UA = {
 const setUserAgent = (ua: string) => vi.spyOn(window.navigator, 'userAgent', 'get').mockReturnValue(ua);
 
 beforeEach(() => {
+  record.mockClear();
   window.localStorage.clear();
   releaseState = { release, loading: false, error: null };
   setUserAgent(UA.windows);
@@ -53,6 +57,21 @@ describe('DesktopInstallBanner', () => {
     for (const feature of ['Visual AI Builder', 'Local AI Opponents', 'Zero-latency Offline Play', 'Offline Tournaments']) {
       expect(screen.getByText(feature)).toBeInTheDocument();
     }
+  });
+
+  it('records a download event on click without changing the link target', () => {
+    render(<DesktopInstallBanner />);
+    const cta = screen.getByRole('link', { name: /Download for Windows/ });
+    fireEvent.click(cta);
+    expect(record).toHaveBeenCalledTimes(1);
+    expect(record).toHaveBeenCalledWith('windows', 'tricki_0.3.0_x64-setup.zip', 'v0.3.0');
+    expect(cta).toHaveAttribute('href', 'https://example.test/win-setup.zip');
+  });
+
+  it('does not record anything for the "All platforms" link', () => {
+    render(<DesktopInstallBanner />);
+    fireEvent.click(screen.getByRole('link', { name: /All platforms/ }));
+    expect(record).not.toHaveBeenCalled();
   });
 
   it('links to every platform in Settings > Application', () => {

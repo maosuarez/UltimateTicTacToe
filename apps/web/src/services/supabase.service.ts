@@ -5,7 +5,7 @@
 // client instead of desktop's eager one.
 
 import { createClient, type SupabaseClient, type AuthChangeEvent, type Session } from '@supabase/supabase-js';
-import type { Player, ActiveMatchSnapshot, OnlineMoveResult, MatchTerminationResult } from '@ultimate-tricki/types';
+import type { Player, ActiveMatchSnapshot, OnlineMoveResult, MatchTerminationResult, DownloadPlatform } from '@ultimate-tricki/types';
 import type { RemoteMatch, RemoteMatchMove, MatchFilter } from '@/types/match.types';
 import type { UserProfile, UserStats } from '@/types/user.types';
 import type { RankingEntry } from '@/types/api.types';
@@ -268,6 +268,48 @@ async function resolveSignInEmail(identifier: string, password: string): Promise
 }
 
 export const supabaseService = {
+  // ── Download events (record_download_event, 20260926000001_admin_console.sql) ──
+
+  downloads: {
+    // Fire-and-forget: records one anonymous desktop download click. Never
+    // throws and never needs to be awaited, so a download link's navigation is
+    // not delayed; every failure (missing config, network, RPC error) is swallowed.
+    async record(platform: DownloadPlatform, assetName: string, releaseTag: string): Promise<void> {
+      try {
+        const { error } = await getClient().rpc('record_download_event', {
+          p_platform: platform,
+          p_asset_name: assetName,
+          p_release_tag: releaseTag,
+        });
+        if (error) console.warn('[downloads.record] failed:', error.message);
+      } catch (err) {
+        console.warn('[downloads.record] failed:', err);
+      }
+    },
+  },
+
+  // ── Admin (server-side only) ───────────────────────────────────────────────
+
+  admin: {
+    // Asks the server whether the owner of `accessToken` is an admin (is_admin()
+    // runs as that user). Used by Route Handlers that serve admin-only data to
+    // the desktop app. Uses a throwaway client carrying the caller's JWT so no
+    // session is stored or shared between requests. Any failure means false.
+    async isAdminWithToken(accessToken: string): Promise<boolean> {
+      if (!supabaseUrl || !supabaseAnonKey || !accessToken) return false;
+      try {
+        const scoped = createClient(supabaseUrl, supabaseAnonKey, {
+          global: { headers: { Authorization: `Bearer ${accessToken}` } },
+          auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+        });
+        const { data, error } = await scoped.rpc('is_admin');
+        return !error && data === true;
+      } catch {
+        return false;
+      }
+    },
+  },
+
   auth: {
     // Returns `null` (not an error) when Supabase's project requires email
     // confirmation — `data.session` is legitimately absent until the user

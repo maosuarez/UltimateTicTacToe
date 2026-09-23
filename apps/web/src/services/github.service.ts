@@ -13,6 +13,8 @@
 //   GITHUB_TOKEN — fine-grained PAT scoped to this repo, `Contents: Read-only`.
 //   GITHUB_REPO  — "owner/repo", e.g. "maosuarez/UltimateTicTacToe".
 
+import type { GithubReleaseDownloads } from '@ultimate-tricki/types';
+
 const GITHUB_API = 'https://api.github.com';
 
 function repoSlug(): string {
@@ -35,6 +37,7 @@ export interface GithubReleaseAsset {
   id: number;
   name: string;
   size: number;
+  download_count: number;
 }
 
 export interface GithubRelease {
@@ -55,6 +58,32 @@ export async function getLatestRelease(): Promise<GithubRelease> {
     throw new Error(`GitHub releases/latest failed: ${res.status} ${res.statusText}`);
   }
   return (await res.json()) as GithubRelease;
+}
+
+/** Every release (first 100, newest first) — used for the admin download counts. */
+export async function listReleases(): Promise<GithubRelease[]> {
+  const res = await fetch(`${GITHUB_API}/repos/${repoSlug()}/releases?per_page=100`, {
+    headers: authHeaders(),
+    next: { revalidate: 300 },
+  });
+  if (!res.ok) {
+    throw new Error(`GitHub releases failed: ${res.status} ${res.statusText}`);
+  }
+  return (await res.json()) as GithubRelease[];
+}
+
+/** Per-release asset download counts and their sum, in the order given. */
+export function summarizeReleaseDownloads(releases: GithubRelease[]): GithubReleaseDownloads[] {
+  return releases.map((r) => {
+    const assets = r.assets.map((a) => ({ name: a.name, downloads: a.download_count }));
+    return {
+      tag: r.tag_name,
+      name: r.name || r.tag_name,
+      publishedAt: r.published_at,
+      assets,
+      total: assets.reduce((sum, a) => sum + a.downloads, 0),
+    };
+  });
 }
 
 export async function getReleaseByTag(tag: string): Promise<GithubRelease> {

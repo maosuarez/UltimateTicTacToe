@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Icon } from '@/components/ui';
 import { detectPlatform, useLatestRelease } from '@/hooks/useLatestRelease';
+import { useRecordDownload } from '@/hooks/useRecordDownload';
 import { ALL_DOWNLOADS_HREF, PLATFORM_LABELS, downloadForPlatform } from '@/utils/desktopRelease';
 
 export const DESKTOP_BANNER_DISMISSED_KEY = 'tricki_desktop_banner_dismissed';
@@ -38,6 +39,7 @@ function writeDismissed(): void {
 
 export function DesktopInstallBanner(): React.ReactElement | null {
   const { release, loading, error } = useLatestRelease();
+  const recordDownload = useRecordDownload(release?.tagName ?? null);
   // Unknown until mounted: storage and the user agent only exist in the browser.
   const [dismissed, setDismissed] = useState<boolean | null>(null);
   const [platform, setPlatform] = useState<string | null>(null);
@@ -85,7 +87,7 @@ export function DesktopInstallBanner(): React.ReactElement | null {
             <Icon name="spinner" size={14} /> Checking latest version…
           </button>
         ) : download !== null && release !== null ? (
-          <a className="btn primary" href={download.url} style={{ textDecoration: 'none' }}>
+          <a className="btn primary" href={download.url} style={{ textDecoration: 'none' }} onClick={() => recordDownload(download)}>
             <Icon name="download" size={14} /> Download for {PLATFORM_LABELS[download.platform] ?? download.platform}
             <span className="t-mono" style={{ opacity: 0.8, marginLeft: 6 }}>v{release.version}</span>
           </a>

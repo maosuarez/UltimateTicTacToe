@@ -15,6 +15,7 @@ import { UsernameEditor } from '@/components/profile/UsernameEditor';
 import { useAuthSession } from '@/hooks/useAuthSession';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useLatestRelease, detectPlatform } from '@/hooks/useLatestRelease';
+import { useRecordDownload } from '@/hooks/useRecordDownload';
 import { PLATFORM_LABELS } from '@/utils/desktopRelease';
 
 type SectionKey = 'appearance' | 'audio' | 'gameplay' | 'a11y' | 'account' | 'application' | 'developer';
@@ -358,6 +359,7 @@ function formatSize(bytes: number): string {
 
 function SettingsApplication(): React.ReactElement {
   const { release, loading, error } = useLatestRelease();
+  const recordDownload = useRecordDownload(release?.tagName ?? null);
   const platform = detectPlatform();
 
   const primary = release?.downloads.find((d) => d.platform === platform);
@@ -390,7 +392,7 @@ function SettingsApplication(): React.ReactElement {
                 label={`Download for ${PLATFORM_LABELS[primary.platform] ?? primary.platform}`}
                 desc={`${primary.name} · ${formatSize(primary.size)}`}
                 control={
-                  <a className="btn sm primary" href={primary.url} style={{ textDecoration: 'none' }}>
+                  <a className="btn sm primary" href={primary.url} style={{ textDecoration: 'none' }} onClick={() => recordDownload(primary)}>
                     <Icon name="download" size={13} /> Download
                   </a>
                 }
@@ -403,7 +405,7 @@ function SettingsApplication(): React.ReactElement {
                 desc={`${d.name} · ${formatSize(d.size)}`}
                 last={i === others.length - 1}
                 control={
-                  <a className="btn sm ghost" href={d.url} style={{ textDecoration: 'none' }}>
+                  <a className="btn sm ghost" href={d.url} style={{ textDecoration: 'none' }} onClick={() => recordDownload(d)}>
                     <Icon name="download" size={13} /> Download
                   </a>
                 }
