@@ -181,6 +181,9 @@ importers:
       '@ultimate-tricki/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      i18next:
+        specifier: ^26.4.2
+        version: 26.4.2(typescript@5.8.3)
       mqtt:
         specifier: ^5.15.2
         version: 5.15.2(supports-color@8.1.1)
@@ -193,6 +196,9 @@ importers:
       react-dom:
         specifier: ^19.1.0
         version: 19.2.6(react@19.2.6)
+      react-i18next:
+        specifier: ^17.0.14
+        version: 17.0.14(i18next@26.4.2(typescript@5.8.3))(react-dom@19.2.6(react@19.2.6))(react-native@0.86.3(@babel/core@7.29.0(supports-color@8.1.1))(@react-native/jest-preset@0.86.3(@babel/core@7.29.0(supports-color@8.1.1))(react@19.2.6)(supports-color@8.1.1))(@types/react@19.2.15)(react@19.2.6)(supports-color@8.1.1))(react@19.2.6)(typescript@5.8.3)
       zustand:
         specifier: ^5.0.13
         version: 5.0.13(@types/react@19.2.15)(react@19.2.6)(use-sync-external-store@1.7.0(react@19.2.6))

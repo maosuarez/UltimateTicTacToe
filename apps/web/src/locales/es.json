@@ -1,0 +1,881 @@
+{
+  "common": {
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "confirm": "Confirmar",
+    "close": "Cerrar",
+    "back": "Atrás",
+    "loading": "Cargando...",
+    "open": "Abrir",
+    "check": "Comprobar",
+    "error": "Error",
+    "success": "Éxito",
+    "errorTitle": "Algo salió mal",
+    "errorBody": "Esta vista encontró un error inesperado. El resto de la aplicación sigue funcionando.",
+    "retry": "Reintentar",
+    "goHome": "Ir al inicio"
+  },
+  "nav": {
+    "home": "Inicio",
+    "play": "Jugar",
+    "createGame": "Crear Partida",
+    "joinGame": "Unirse a Partida",
+    "lobby": "Sala Actual",
+    "history": "Historial",
+    "profile": "Mi Perfil",
+    "achievements": "Logros",
+    "ranking": "Ranking Global",
+    "friends": "Amigos",
+    "replays": "Repeticiones Guardadas",
+    "aiBuilder": "Creador de IA",
+    "tournament": "Torneo",
+    "developerAgents": "Agentes Desarrollador",
+    "settings": "Ajustes",
+    "signOut": "Cerrar Sesión",
+    "gameSection": "Partida",
+    "accountSection": "Cuenta",
+    "friendsSection": "Amigos",
+    "noFriendsOnline": "No hay amigos conectados",
+    "collapseSidebar": "Contraer barra lateral",
+    "expandSidebar": "Expandir barra lateral",
+    "addFriend": "Añadir amigo",
+    "viewMore": "Ver más ({{count}} más)",
+    "notSignedIn": "Sin sesión iniciada",
+    "signOutConfirmTitle": "¿Cerrar sesión?",
+    "signOutConfirmBody": "Necesitarás iniciar sesión de nuevo para acceder a tu cuenta e historial de partidas."
+  },
+  "shortcuts": {
+    "pill": "atajos",
+    "title": "Atajos de teclado",
+    "or": "o",
+    "toggleGuide": "Mostrar / ocultar esta guía",
+    "autoClose": "Se cierra en {{seconds}}s · Esc para cerrar"
+  },
+  "settings": {
+    "title": "Ajustes",
+    "sections": {
+      "appearance": "Apariencia",
+      "audio": "Audio",
+      "gameplay": "Juego",
+      "a11y": "Accesibilidad",
+      "account": "Cuenta",
+      "application": "Aplicación",
+      "developer": "Desarrollador",
+      "admin": "Administración"
+    },
+    "appearance": {
+      "title": "Apariencia",
+      "themeGroup": "Tema",
+      "mode": "Modo",
+      "modeDesc": "Recomendado: Oscuro",
+      "modes": {
+        "dark": "Oscuro",
+        "light": "Claro",
+        "system": "Sistema"
+      },
+      "density": "Densidad",
+      "densityDesc": "Espaciado entre elementos de interfaz",
+      "densities": {
+        "compact": "Compacto",
+        "comfortable": "Cómodo",
+        "spacious": "Espacioso"
+      },
+      "language": "Idioma",
+      "languageDesc": "Selecciona el idioma de visualización",
+      "languages": {
+        "en": "English",
+        "es": "Español"
+      },
+      "playerColors": "Colores de Jugador",
+      "colorX": "Color X",
+      "colorXDesc": "Color de tu ficha",
+      "colorO": "Color O",
+      "colorODesc": "Color de la ficha rival"
+    },
+    "audio": {
+      "title": "Audio",
+      "statusChip": "Audio procedural · En desarrollo",
+      "statusNote": "Los sonidos se sintetizan en tiempo real como provisionales. La música y los efectos grabados llegarán en una próxima actualización; los niveles de volumen que configures ahora se conservarán.",
+      "mixGroup": "Mezcla",
+      "muteAll": "Silenciar todo",
+      "muteAllDesc": "Desactivar todo el audio sin alterar niveles guardados",
+      "masterVolume": "Volumen Principal",
+      "sfxVolume": "Efectos de Sonido",
+      "sfxDesc": "Clic, captura, victoria, temporizador",
+      "musicVolume": "Música Ambiental",
+      "musicDesc": "Salas y menús"
+    },
+    "gameplay": {
+      "title": "Juego",
+      "behaviorGroup": "Comportamiento",
+      "showCoordinates": "Mostrar coordenadas",
+      "showCoordinatesDesc": "Índices de fila y columna en el tablero",
+      "highlightLastMove": "Resaltar último movimiento",
+      "highlightLastMoveDesc": "Marcar visualmente el movimiento anterior",
+      "confirmResign": "Confirmar rendición",
+      "confirmResignDesc": "Mostrar diálogo de confirmación antes de rendirse"
+    },
+    "a11y": {
+      "title": "Accesibilidad",
+      "visualGroup": "Visual",
+      "reduceMotion": "Reducir movimiento",
+      "reduceMotionDesc": "Desactivar animaciones y transiciones complejas"
+    },
+    "account": {
+      "title": "Cuenta",
+      "currentSession": "Sesión Actual",
+      "guestMode": "Modo Invitado",
+      "guestPlayingAs": "Jugando como {{name}}",
+      "signIn": "Iniciar Sesión",
+      "profile": "Perfil",
+      "email": "Correo Electrónico",
+      "emailVerified": "{{email}} · verificado",
+      "username": "Nombre de usuario",
+      "usernameDesc": "Tu identificador único y nombre visible. También puedes iniciar sesión con él.",
+      "eloRating": "Clasificación ELO",
+      "session": "Sesión",
+      "signOut": "Cerrar Sesión",
+      "signOutDesc": "Cerrar la sesión de tu cuenta en este dispositivo"
+    },
+    "application": {
+      "title": "Aplicación",
+      "version": "Versión",
+      "installedVersion": "Versión instalada",
+      "reading": "Leyendo…",
+      "checking": "Comprobando…",
+      "upToDate": "Actualizado",
+      "updateAvailable": "v{{version}} disponible",
+      "downloading": "Descargando",
+      "restarting": "Reiniciando…",
+      "checkFailed": "Fallo al comprobar",
+      "updateTo": "Actualizar a v{{version}}",
+      "newVersionReady": "Hay una nueva versión lista para instalar.",
+      "installAndRestart": "Instalar y Reiniciar",
+      "checkForUpdates": "Buscar actualizaciones",
+      "runningLatest": "Estás utilizando la última versión.",
+      "checkAgain": "Comprobar de nuevo"
+    },
+    "developer": {
+      "title": "Desarrollador",
+      "devModeGroup": "Modo Desarrollador",
+      "enableDevMode": "Activar Modo Desarrollador",
+      "enableDevModeDesc": "Habilita herramientas avanzadas: agentes Python externos, registros de depuración y funciones experimentales.",
+      "warning": "Las herramientas de desarrollador pueden afectar el rendimiento.",
+      "pythonAgents": "Agentes Python",
+      "pythonAgentsEnabledDesc": "Cargar y probar contra agentes de IA externos en Python",
+      "pythonAgentsDisabledDesc": "Activa el modo desarrollador para acceder a esta herramienta"
+    },
+    "admin": {
+      "title": "Administración",
+      "subtitle": "Solo visible para administradores. El servidor verifica y calcula cada número.",
+      "panels": {
+        "downloads": "Descargas",
+        "import": "Importar modelos",
+        "users": "Usuarios",
+        "usage": "Métricas de uso"
+      },
+      "refresh": "Actualizar",
+      "total": "Total",
+      "last30d": "Últimos 30 días",
+      "notAdmin": "El servidor indica que esta cuenta no es administradora.",
+      "loadError": "No se pudieron cargar los datos: {{message}}",
+      "downloads": {
+        "clicksTitle": "Clics de descarga en la web",
+        "clicksDesc": "Clics en los botones de descarga de escritorio de la app web.",
+        "platform": "Plataforma",
+        "allPlatforms": "Todas las plataformas",
+        "platforms": {
+          "windows": "Windows",
+          "macos": "macOS",
+          "linux": "Linux"
+        },
+        "githubTitle": "Descargas de releases en GitHub",
+        "githubUnavailable": "Los conteos de descargas de GitHub no están disponibles ahora.",
+        "release": "Release / archivo",
+        "downloads": "Descargas",
+        "noReleases": "Aún no hay releases.",
+        "allReleases": "Todas las releases"
+      },
+      "usage": {
+        "metric": "Métrica",
+        "registeredUsers": "Usuarios registrados",
+        "guestUsers": "Usuarios invitados",
+        "finishedMatches": "Partidas terminadas",
+        "registeredModels": "Modelos de IA registrados",
+        "tournamentResults": "Resultados de torneos locales subidos",
+        "onlineTournaments": "Torneos en línea"
+      },
+      "users": {
+        "search": "Buscar por nombre de usuario",
+        "includeGuests": "Incluir invitados",
+        "username": "Usuario",
+        "displayName": "Nombre visible",
+        "createdAt": "Creado",
+        "rating": "Rating",
+        "matches": "Partidas",
+        "models": "Modelos",
+        "empty": "No se encontraron usuarios.",
+        "page": "Página {{page}} de {{pages}} · {{total}} usuarios",
+        "prev": "Anterior",
+        "next": "Siguiente"
+      },
+      "import": {
+        "desc": "Pega un modelo del AI Builder en JSON o elige un archivo .json (hasta 64 KiB). Se abre en el lienzo del AI Builder, donde puedes guardarlo y registrarlo como siempre.",
+        "placeholder": "Pega aquí el JSON del modelo",
+        "chooseFile": "Elegir archivo .json",
+        "import": "Importar",
+        "confirmReplace": "Reemplazar lienzo",
+        "confirmHint": "El lienzo del AI Builder tiene bloques. Pulsa Reemplazar lienzo para cambiarlos por este modelo.",
+        "errors": {
+          "too_large": "El modelo pesa más de 64 KiB.",
+          "empty": "Pega un modelo o elige un archivo .json.",
+          "invalid_json": "Esto no es un JSON válido.",
+          "not_model": "Este JSON no es un modelo del AI Builder en una versión compatible.",
+          "unknown_block": "{{detail}}",
+          "compile": "El modelo no compila: {{detail}}"
+        }
+      }
+    }
+  },
+  "game": {
+    "macroboard": "Macrotablero",
+    "turn": "Turno",
+    "xTurn": "Turno de X",
+    "oTurn": "Turno de O",
+    "draw": "Empate",
+    "winner": "Ganador: {{player}}",
+    "resign": "Rendirse",
+    "confirmResignDialog": "¿Seguro que deseas rendirte?",
+    "restart": "Reiniciar",
+    "victory": "Victoria",
+    "defeat": "Derrota"
+  },
+  "auth": {
+    "signIn": "Iniciar Sesión",
+    "createAccount": "Crear Cuenta",
+    "guest": "Invitado",
+    "email": "Correo Electrónico",
+    "password": "Contraseña",
+    "username": "Nombre de usuario",
+    "rememberMe": "Recordarme",
+    "forgotPassword": "¿Olvidaste tu contraseña?",
+    "playAsGuest": "Jugar como Invitado",
+    "guestWarning": "Las cuentas de invitado son temporales y no clasificadas."
+  },
+  "profile": {
+    "title": "Perfil",
+    "matches": "Partidas",
+    "winrate": "% Victorias",
+    "streak": "Racha",
+    "ratingProgression": "Progresión de ELO",
+    "comingSoon": "Próximamente",
+    "backToHome": "Volver al Inicio",
+    "editProfile": "Editar Perfil",
+    "notConfigured": "Supabase no está configurado en este entorno. Define NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_ANON_KEY (ver .env.example) para habilitar los perfiles.",
+    "signInToSee": "Inicia sesión para ver tu perfil.",
+    "loadingProfile": "Cargando perfil…",
+    "couldNotLoad": "No se pudo cargar el perfil",
+    "changeAvatar": "Cambiar avatar",
+    "avatarPicker": {
+      "title": "Elegir Avatar",
+      "subtitle": "Elige un preajuste o pega la URL de una imagen",
+      "customUrlLabel": "URL de Imagen Personalizada",
+      "customUrlPlaceholder": "https://…",
+      "customUrlInvalid": "Ingresa una URL http(s) válida",
+      "apply": "Usar URL",
+      "remove": "Quitar Avatar"
+    }
+  },
+  "home": {
+    "welcomeBack": "Bienvenido de nuevo",
+    "tagline": "Ultimate Tic Tac Toe",
+    "greeting": "Hola, <name>{{name}}</name>.",
+    "choosePrompt": "Elige cómo quieres jugar.",
+    "lastMatch": "Última partida {{time}}.",
+    "noMatchesYet": "Aún no has jugado ninguna partida.",
+    "signInToTrack": "Inicia sesión para seguir tus estadísticas en todos tus dispositivos.",
+    "playNow": "Jugar Ahora",
+    "joinRoom": "Unirse a Sala",
+    "boardTagline": "Piensa. Coloca. Gana.",
+    "stats": {
+      "elo": "ELO",
+      "wins": "Victorias",
+      "streak": "Racha",
+      "totalTime": "Tiempo Total",
+      "currentRating": "clasificación actual",
+      "thisWeek": "esta semana",
+      "loading": "cargando",
+      "noMatches": "sin partidas",
+      "winrate": "{{percent}}% de victorias",
+      "winStreak": "{{count}} victorias seguidas"
+    },
+    "recentMatches": "Partidas Recientes",
+    "viewAll": "Ver todas",
+    "signInToSeeMatches": "Inicia sesión para ver tus partidas recientes.",
+    "noRecentMatches": "No hay partidas recientes.",
+    "movesCount": "{{count}} movimientos",
+    "global": "Global",
+    "time": {
+      "lessThanHourAgo": "hace <1h",
+      "hoursAgo": "hace {{count}}h",
+      "yesterday": "ayer",
+      "daysAgo": "hace {{count}}d"
+    }
+  },
+  "create": {
+    "title": "Crear Partida",
+    "subtitle": "Configura los parámetros de tu partida.",
+    "gameMode": "Modo de Juego",
+    "timeControl": "Control de Tiempo",
+    "modes": {
+      "local": "Local",
+      "localDesc": "2 jugadores en el mismo dispositivo",
+      "ai": "Contra la IA",
+      "aiDesc": "Desafía al motor",
+      "aiBadge": "Solo escritorio",
+      "online": "En línea",
+      "onlineDesc": "Multijugador en línea",
+      "private": "Sala Privada",
+      "privateDesc": "Con código de invitación"
+    },
+    "times": {
+      "none": "Sin Límite",
+      "noneDesc": "Casual / análisis",
+      "blitz": "Blitz",
+      "blitzDesc": "5 min + 3 s/jugada",
+      "rapid": "Rápida",
+      "rapidDesc": "10 min + 5 s/jugada",
+      "custom": "Personalizado",
+      "customDesc": "Define los parámetros"
+    },
+    "baseMinutes": "Minutos base",
+    "incrementPerMove": "Incremento por jugada (s)",
+    "summary": "Resumen",
+    "summaryMode": "Modo",
+    "summaryTime": "Tiempo",
+    "summaryRatingImpact": "Impacto en Clasificación",
+    "summarySpectators": "Espectadores",
+    "yesRatingImpact": "Sí, ±18",
+    "no": "No",
+    "allowed": "Permitidos",
+    "createPublicRoom": "Crear Sala Pública",
+    "createPrivateRoom": "Crear Sala Privada",
+    "startLocalGame": "Iniciar Partida Local",
+    "modeLabels": {
+      "onlinePublic": "En línea · Pública",
+      "local": "Local",
+      "private": "Privada",
+      "ai": "vs IA"
+    }
+  },
+  "join": {
+    "title": "Unirse a Partida",
+    "subtitle": "Introduce un código de sala o explora partidas públicas.",
+    "privateRoomCode": "Código de Sala Privada",
+    "join": "Unirse",
+    "pasteHint": "Pega un código compartido o explora las salas disponibles abajo.",
+    "searchPlaceholder": "Buscar por anfitrión...",
+    "filters": { "all": "Todas", "blitz": "Blitz", "rapid": "Rápida", "ranked": "Clasificadas" },
+    "table": { "room": "Sala", "host": "Anfitrión", "mode": "Modo", "created": "Creada", "players": "Jugadores" },
+    "loadingGames": "Cargando partidas…",
+    "noPublicGames": "No hay partidas públicas disponibles",
+    "createOneToStart": "Crea una para empezar a jugar",
+    "timeControls": { "none": "Sin límite", "blitz": "Blitz 5+3", "rapid": "Rápida 10+5", "custom": "Personalizado" },
+    "now": "ahora",
+    "oneMinAgo": "hace 1 min",
+    "minAgo": "hace {{count}} min"
+  },
+  "lobby": {
+    "matchAboutToBegin": "La partida está por comenzar",
+    "createOrJoinHint": "Crea una sala y comparte el código con tu rival, o únete a una partida existente para empezar.",
+    "enterCode": "Introducir Código",
+    "roomCode": "Código de Sala",
+    "copyCode": "Copiar código",
+    "copied": "¡Copiado!",
+    "leaveRoom": "Salir de la Sala",
+    "connectingToRoom": "Conectando a la sala…",
+    "roomOf": "Sala de {{name}}",
+    "connecting": "Conectando…",
+    "online": "En línea",
+    "public": "Pública",
+    "private": "Privada",
+    "playingAs": "Jugando como {{side}}",
+    "notReady": "No Listo",
+    "ready": "Listo",
+    "startMatch": "Iniciar Partida",
+    "waitingForOpponentToStart": "Esperando a que el rival inicie…",
+    "players": "Jugadores",
+    "you": "TÚ",
+    "host": "ANFITRIÓN",
+    "readyChip": "LISTO",
+    "waiting": "esperando",
+    "waitingForOpponent": "Esperando al rival…",
+    "roomChat": "Chat de la Sala",
+    "connectingChat": "conectando…",
+    "onlineChat": "en línea",
+    "noMessagesYet": "Aún no hay mensajes",
+    "typeMessage": "Escribe un mensaje..."
+  },
+  "ranking": {
+    "title": "Ranking Global",
+    "currentSeason": "Temporada Actual",
+    "loading": "Cargando…",
+    "errorLoading": "Error al cargar el ranking: {{error}}",
+    "you": "TÚ",
+    "winRate": "{{percent}}% VP",
+    "matches": "{{count}} partidas"
+  },
+  "replays": {
+    "title": "Repeticiones Guardadas",
+    "signInToSee": "Inicia sesión para ver tus repeticiones guardadas.",
+    "saved": "{{count}} guardadas",
+    "loading": "Cargando…",
+    "errorLoading": "Error al cargar las repeticiones: {{error}}",
+    "noSavedReplays": "Aún no hay repeticiones guardadas",
+    "viewReplay": "Ver Repetición",
+    "vs": "vs {{name}}"
+  },
+  "achievements": {
+    "title": "Logros",
+    "backToHome": "Inicio",
+    "unlockedCount": "{{unlocked}} / {{total}} desbloqueados",
+    "totalProgress": "Progreso Total",
+    "unlockedChip": "Desbloqueado",
+    "lockedChip": "Bloqueado",
+    "loading": "Cargando…",
+    "errorLoading": "Error al cargar los logros: {{error}}",
+    "signInToTrack": "Inicia sesión para seguir tus logros.",
+    "time": {
+      "today": "hoy",
+      "yesterday": "ayer",
+      "daysAgo": "hace {{count}} días",
+      "weekAgo": "hace 1 semana",
+      "weeksAgo": "hace {{count}} semanas"
+    },
+    "items": {
+      "first_blood": { "name": "Primera sangre", "description": "Gana tu primera partida" },
+      "speedster": { "name": "Velocista", "description": "Gana en menos de 30 movimientos" },
+      "good_loser": { "name": "Buen perdedor", "description": "Pierde 5 partidas sin rendirte" },
+      "on_fire": { "name": "En racha", "description": "Gana 5 partidas seguidas" },
+      "centurion": { "name": "Centurión", "description": "Juega 100 partidas" },
+      "early_bird": { "name": "Madrugador", "description": "Juega antes de las 7:00 AM" },
+      "showtime": { "name": "Espectáculo", "description": "Gana un subtablero en 3 movimientos" },
+      "defender": { "name": "Defensor", "description": "Bloquea 20 subtableros al oponente" },
+      "undefeated": { "name": "Sin derrota", "description": "Gana 10 partidas consecutivas" },
+      "grandmaster": { "name": "Gran maestro", "description": "Alcanza 2000 de ELO" },
+      "traveler": { "name": "Viajero", "description": "Juega contra 10 países distintos" },
+      "diamond": { "name": "Diamante", "description": "Llega al Top 100 del ranking" },
+      "terminator": { "name": "Terminator", "description": "Vence a la IA Experta" },
+      "precision": { "name": "Precisión", "description": "Gana sin perder ningún subtablero" }
+    }
+  },
+  "builder": {
+    "title": "Creador de IA",
+    "paletteTitle": "Bloques",
+    "paletteSubtitle": "Arrastra un bloque al lienzo o haz clic. {{count}}/{{max}} en uso.",
+    "categories": {
+      "events": "Eventos",
+      "sensors": "Preguntas",
+      "logic": "Lógica",
+      "move_checks": "Chequeos de jugada",
+      "actions": "Acciones",
+      "deciders": "Decisores",
+      "scorers": "Puntuadores de jugada",
+      "evaluators": "Evaluadores",
+      "search": "Búsqueda"
+    },
+    "blocks": {
+      "model_output": {
+        "label": "Salida del Modelo",
+        "description": "Conecta aquí el Decisor que ejecutará tus movimientos."
+      },
+      "random_move": {
+        "label": "Movimiento Aleatorio",
+        "description": "Juega cualquier movimiento válido al azar."
+      },
+      "best_scored": {
+        "label": "Mejor Puntuación",
+        "description": "Asigna puntos a cada jugada válida usando los Puntuadores conectados y juega la de mayor puntaje."
+      },
+      "prefer_center": {
+        "label": "Prefiere el Centro",
+        "description": "Otorga puntos a la casilla central de un tablero pequeño."
+      },
+      "prefer_corner": {
+        "label": "Prefiere Esquinas",
+        "description": "Otorga puntos a las cuatro esquinas de un tablero pequeño."
+      },
+      "random_noise": {
+        "label": "Añadir Suerte",
+        "description": "Añade una variación aleatoria a cada puntuación para que la IA sea menos predecible."
+      },
+      "cell_is_empty": {
+        "label": "¿Casilla Vacía?",
+        "description": "Comprueba si una casilla específica del tablero pequeño sigue libre."
+      },
+      "count_check": {
+        "label": "Contar Algo",
+        "description": "Compara un dato numérico actual de la partida con el valor que elijas."
+      },
+      "can_win_now": {
+        "label": "¿Puedo Ganar Ya?",
+        "description": "Comprueba si algún movimiento permitido gana la partida completa de inmediato."
+      },
+      "opponent_can_win_now": {
+        "label": "¿Ganarían en su Turno?",
+        "description": "Comprueba si, tras uno de tus movimientos, el oponente podría ganar la partida en su siguiente turno."
+      },
+      "all_of": {
+        "label": "Todas Estas",
+        "description": "Verdadero solo cuando todas las Preguntas conectadas son verdaderas."
+      },
+      "any_of": {
+        "label": "Cualquiera de Estas",
+        "description": "Verdadero cuando al menos una Pregunta conectada es verdadera."
+      },
+      "not_this": {
+        "label": "Negar",
+        "description": "Invierte una Pregunta: verdadero se vuelve falso, falso se vuelve verdadero."
+      },
+      "if_then_else": {
+        "label": "Si / Entonces / Si no",
+        "description": "Evalúa una Pregunta. Si es verdadera, sigue el plan 'Entonces'. Si es falsa, sigue el plan 'Si no'."
+      },
+      "play_center": {
+        "label": "Jugar al Centro",
+        "description": "Juega en la casilla central de un tablero pequeño si está libre; si no, juega en cualquier lugar."
+      },
+      "play_corner": {
+        "label": "Jugar en Esquina",
+        "description": "Juega en una casilla de esquina si está libre; si no, juega en cualquier lugar."
+      },
+      "play_cell": {
+        "label": "Jugar Casilla Específica",
+        "description": "Juega en la casilla que elijas cuando esté libre; si no, juega en cualquier lugar."
+      },
+      "i_have_free_move": {
+        "label": "¿Tengo jugada libre?",
+        "description": "Verifica si puedes jugar en cualquier tablero pequeño abierto en este turno."
+      },
+      "can_win_board_now": {
+        "label": "¿Puedo ganar un tablero pequeño?",
+        "description": "Verifica si alguna jugada permitida gana un tablero pequeño ahora mismo."
+      },
+      "priority_list": {
+        "label": "Tamiz",
+        "description": "Conserva las jugadas que pasan cada Regla, en orden (una Regla que ninguna jugada pasa se omite). Luego juega la mejor según sus Puntuadores de desempate, o una al azar."
+      },
+      "eval_game_over": {
+        "label": "Resultado de la partida",
+        "description": "Puntos si ganaste la partida completa, puntos en contra si la perdiste."
+      },
+      "eval_boards_won": {
+        "label": "Tableros pequeños ganados",
+        "description": "Puntos por cada tablero pequeño que ganaste, menos los que ganó el oponente."
+      },
+      "eval_two_in_row": {
+        "label": "Dos en línea",
+        "description": "Puntos por cada dos en línea abierto en los tableros pequeños en juego, menos los del oponente."
+      },
+      "eval_centers": {
+        "label": "Centros ocupados",
+        "description": "Puntos por cada casilla central que ocupas en los tableros pequeños en juego, menos las del oponente."
+      },
+      "eval_meta_lines": {
+        "label": "Líneas del tablero grande",
+        "description": "Puntos por cada línea del tablero grande donde ganaste dos tableros pequeños y el tercero sigue abierto, menos las del oponente."
+      },
+      "eval_key_boards": {
+        "label": "Tableros clave",
+        "description": "Puntos por los tableros pequeños que ganaste según su posición (centro 3, esquina 2, borde 1), menos los del oponente."
+      },
+      "eval_tempo": {
+        "label": "Tempo",
+        "description": "Puntos cuando el jugador en turno tiene jugada libre (1) o puede ganar un tablero pequeño de inmediato (2). Cuenta en tu contra en el turno del oponente."
+      },
+      "eval_rollouts": {
+        "label": "Partidas al azar",
+        "description": "Juega partidas al azar hasta el final desde la posición. Puntos por tus victorias menos tus derrotas, en promedio."
+      },
+      "eval_sum": {
+        "label": "Sumar evaluadores",
+        "description": "Suma los Evaluadores conectados."
+      },
+      "after_my_move": {
+        "label": "Después de mi jugada",
+        "description": "Puntúa cada jugada con el Evaluador conectado, sobre el tablero justo después de la jugada."
+      },
+      "their_best_reply": {
+        "label": "Su mejor respuesta",
+        "description": "Prueba cada respuesta del oponente y se queda con el peor resultado para ti (el puntaje más bajo del Evaluador)."
+      },
+      "my_best_reply": {
+        "label": "Mi mejor respuesta",
+        "description": "Prueba cada respuesta tuya y se queda con el mejor resultado (el puntaje más alto del Evaluador)."
+      },
+      "move_wins_game": {
+        "label": "Gana la partida",
+        "description": "Verdadero si la jugada gana la partida completa."
+      },
+      "move_wins_board": {
+        "label": "Gana un tablero pequeño",
+        "description": "Verdadero si la jugada gana el tablero pequeño donde se juega."
+      },
+      "move_blocks_board": {
+        "label": "Bloquea un tablero pequeño",
+        "description": "Verdadero si la jugada llena el hueco de un dos en línea del oponente."
+      },
+      "move_gives_free_move": {
+        "label": "Da jugada libre",
+        "description": "Verdadero si la jugada deja al oponente jugar en cualquier tablero pequeño."
+      },
+      "move_sends_to_board_threat": {
+        "label": "Envía a un tablero que puede ganar",
+        "description": "Verdadero si, tras la jugada, el oponente puede ganar un tablero pequeño de inmediato."
+      },
+      "move_sends_to_game_threat": {
+        "label": "Envía a una victoria del oponente",
+        "description": "Verdadero si, tras la jugada, el oponente puede ganar la partida de inmediato."
+      },
+      "move_board_is": {
+        "label": "Jugada en posición de tablero",
+        "description": "Verdadero si la jugada se hace en un tablero pequeño en la posición que elijas del tablero grande."
+      },
+      "move_sends_to": {
+        "label": "Envía a posición de tablero",
+        "description": "Verdadero si la jugada envía al oponente a un tablero pequeño en la posición que elijas."
+      },
+      "move_all_of": {
+        "label": "Todos estos chequeos",
+        "description": "Verdadero solo cuando todos los Chequeos de jugada conectados son verdaderos para la jugada."
+      },
+      "move_any_of": {
+        "label": "Alguno de estos chequeos",
+        "description": "Verdadero cuando al menos un Chequeo de jugada conectado es verdadero para la jugada."
+      },
+      "move_not": {
+        "label": "Negar chequeo",
+        "description": "Invierte un Chequeo de jugada: verdadero pasa a falso y falso a verdadero."
+      },
+      "score_if": {
+        "label": "Puntos si",
+        "description": "Da puntos a las jugadas que pasan el Chequeo de jugada conectado."
+      },
+      "squeeze": {
+        "label": "Asfixia",
+        "description": "Da puntos a las jugadas que dejan al oponente pocas respuestas seguras, donde la mayoría te da jugada libre o un tablero pequeño."
+      },
+      "board_value": {
+        "label": "Valor del tablero",
+        "description": "Da puntos por jugar en un tablero pequeño valioso: buena posición y líneas del tablero grande."
+      }
+    },
+    "params": {
+      "playouts": {
+        "label": "Partidas al azar",
+        "hint": "Más partidas es más estable pero más lento."
+      },
+      "weight": {
+        "label": "Fuerza / Puntos",
+        "hint": "Cuántos puntos vale."
+      },
+      "cell": {
+        "label": "Casilla",
+        "hint": "Qué casilla verificar o jugar (0 arriba a la izquierda, 8 abajo a la derecha)."
+      },
+      "counter": {
+        "label": "Qué contar",
+        "hint": "El elemento al que esta Pregunta da seguimiento."
+      },
+      "comparison": {
+        "label": "Comparado con",
+        "hint": "Cómo se relaciona el conteo con tu número."
+      },
+      "value": {
+        "label": "Número",
+        "hint": "El número contra el cual comparar el conteo."
+      },
+      "cellOption": "Casilla {{n}}",
+      "points": {
+        "label": "Puntos",
+        "hint": "Cuántos puntos vale cada unidad."
+      },
+      "consider": {
+        "label": "Respuestas a considerar",
+        "hint": "Solo busca entre esta cantidad de respuestas más prometedoras (0 = todas). Menos es más rápido pero puede pasar cosas por alto."
+      },
+      "spot": {
+        "label": "Posición del tablero",
+        "hint": "Dónde está el tablero pequeño dentro del tablero grande."
+      }
+    },
+    "counters": {
+      "empty_cells_in_board": "Casillas vacías en el tablero pequeño",
+      "my_marks_in_board": "Mis marcas en el tablero pequeño",
+      "opponent_marks_in_board": "Marcas del rival en el tablero pequeño",
+      "moves_played": "Movimientos jugados hasta ahora",
+      "my_sub_boards": "Tableros pequeños ganados por mí",
+      "opponent_sub_boards": "Tableros pequeños ganados por el rival"
+    },
+    "comparisons": {
+      "eq": "es exactamente",
+      "neq": "no es",
+      "gt": "es mayor que",
+      "gte": "es al menos",
+      "lt": "es menor que",
+      "lte": "es como máximo"
+    },
+    "spots": {
+      "center": "Tablero central",
+      "corner": "Un tablero de esquina",
+      "edge": "Un tablero de borde"
+    },
+    "ports": {
+      "selector": "Decisor",
+      "selectorPlural": "Decisores",
+      "decider": "Decisor",
+      "deciders": "Decisores",
+      "scorer": "Puntuador",
+      "scorerPlural": "Puntuadores",
+      "scorers": "Puntuadores",
+      "condition": "Pregunta",
+      "conditionPlural": "Preguntas",
+      "conditions": "Preguntas",
+      "question": "Pregunta",
+      "questions": "Preguntas",
+      "test": "Pregunta a evaluar",
+      "then": "Si es sí, hacer esto",
+      "otherwise": "Si es no, hacer esto",
+      "finalDecider": "Decisor Final",
+      "inputArityUpTo": "hasta {{count}} {{type}}",
+      "inputArityOptional": "un {{type}} opcional",
+      "inputArityOne": "un {{type}}",
+      "inputTitle": "Entrada: {{arity}}",
+      "outputTitle": "Salida: {{type}}",
+      "inputOneDecider": "Entrada: un Decisor",
+      "arityRequired": "Requerido · 1 {{type}}",
+      "arityOptional": "Opcional · 0-1 {{type}}",
+      "arityMulti": "Múltiple · 1-{{count}} {{type}}",
+      "inputsHeading": "Entradas",
+      "outputHeading": "Salida",
+      "connectsTo": "Se conecta a: {{targets}}",
+      "inShort": "ENTRA",
+      "outShort": "SALE",
+      "evaluator": "Evaluador",
+      "evaluatorPlural": "Evaluadores",
+      "evaluators": "Evaluadores",
+      "move_check": "Chequeo de jugada",
+      "move_checkPlural": "Chequeos de jugada",
+      "checks": "Chequeos de jugada",
+      "check": "Chequeo de jugada",
+      "quick_look": "Vistazo rápido",
+      "rule_1": "Regla 1",
+      "rule_2": "Regla 2",
+      "rule_3": "Regla 3",
+      "rule_4": "Regla 4",
+      "rule_5": "Regla 5",
+      "rule_6": "Regla 6",
+      "tiebreak": "Desempate",
+      "arityOptionalMulti": "Opcional · 0-{{count}} {{type}}"
+    },
+    "lab": {
+      "title": "Laboratorio de pruebas",
+      "open": "Abrir laboratorio de pruebas"
+    },
+    "library": {
+      "title": "Mis modelos",
+      "openTitle": "Abrir un modelo guardado",
+      "intro": "Abre un modelo guardado para seguir mejorándolo. Al guardar tus cambios se crea una nueva versión; la original se conserva hasta que la elimines.",
+      "empty": "Aún no tienes modelos guardados.",
+      "open": "Abrir",
+      "play": "Probar",
+      "delete": "Eliminar {{name}}",
+      "confirmDelete": "Clic de nuevo para eliminar",
+      "confirmReplace": "Clic de nuevo para reemplazar el lienzo",
+      "unreadable": "No se pudo leer este modelo.",
+      "deleteNote": "Eliminar quita el modelo de este dispositivo. Un modelo ya registrado en línea sigue registrado."
+    },
+    "actions": {
+      "save": "Guardar",
+      "saveModel": "Guardar Modelo",
+      "saveTitle": "Guardar este modelo",
+      "fixIssuesToSave": "Corrige los problemas debajo para guardar",
+      "test": "Probar Cerebro",
+      "reset": "Limpiar Lienzo",
+      "clearCanvas": "Limpiar lienzo",
+      "clickAgainToClear": "Haz clic de nuevo para limpiar",
+      "compile": "Compilar",
+      "searchPlaceholder": "Buscar bloques...",
+      "saved": "¡Guardado!",
+      "home": "Inicio",
+      "modelName": "Nombre del modelo",
+      "nameYourModel": "Nombra tu modelo",
+      "deleteBlock": "Eliminar {{label}}",
+      "deleteBlockTitle": "Eliminar bloque",
+      "deleteEdge": "Eliminar conexión",
+      "playAgainstModel": "Jugar contra este modelo",
+      "playAgainstModelDesc": "Juega una partida contra el modelo en el lienzo (no requiere guardar)",
+      "saving": "Guardando...",
+      "savedAndRegistered": "Guardado y registrado \"{{name}}\"",
+      "savedLocalOnly": "Guardado solo en este dispositivo, no registrado: {{reason}}",
+      "retryRegistration": "Reintentar registro",
+      "couldNotSave": "No se pudo guardar: {{message}}"
+    },
+    "validation": {
+      "title": "Validación del modelo",
+      "readyToSave": "Listo para guardar",
+      "thingsToFix_one": "1 detalle por corregir",
+      "thingsToFix_other": "{{count}} detalles por corregir"
+    },
+    "palette": {
+      "filterAll": "Todos",
+      "filterByType": "Filtrar por salida",
+      "noResults": "Ningún bloque coincide.",
+      "expand": "Mostrar bloques",
+      "collapse": "Ocultar bloques",
+      "resize": "Cambiar tamaño de la paleta",
+      "resizeHint": "Arrastra para cambiar el tamaño · doble clic para restablecer"
+    },
+    "guide": {
+      "open": "Guía del modelo",
+      "close": "Cerrar",
+      "title": "Cómo funciona un modelo de IA",
+      "intro": "Un modelo es una cadena de bloques que se lee de izquierda a derecha: las Preguntas, los Chequeos de jugada y los Puntuadores alimentan a los Decisores, y el Decisor final se conecta a la Salida del Modelo, que juega tu movimiento. Nada está oculto: cada idea de tu modelo sale de un bloque que conectaste.",
+      "roles": {
+        "selector": "Elige qué jugada hacer. Exactamente un Decisor debe conectarse a la Salida del Modelo.",
+        "scorer": "Da puntos a las jugadas. Conecta los Puntuadores a un bloque Mejor Puntuación.",
+        "condition": "Responde sí o no sobre la partida. Conecta las Preguntas a bloques de Lógica o a Si / Entonces / Si no.",
+        "evaluator": "Puntúa una posición del tablero a tu favor. Conéctalo a Después de mi jugada, a un bloque de respuesta o a Sumar evaluadores.",
+        "move_check": "Responde sí o no sobre una jugada. Conéctalo a una regla del Tamiz, a Puntos si o a los bloques de lógica de jugada."
+      },
+      "rulesTitle": "Reglas de conexión",
+      "rules": {
+        "shapes": "Las formas y colores deben coincidir: cada salida solo se conecta a una entrada del mismo tipo.",
+        "arity": "Cada entrada indica cuántos bloques acepta: Requerido (1), Opcional (0-1) o Múltiple (varios).",
+        "targets": "El pie de cada bloque (Salida) indica a qué bloques se puede conectar."
+      },
+      "exampleTitle": "Ejemplo: Heurística Inteligente",
+      "exampleDesc": "El Tamiz se queda con una jugada que gana la partida (Regla 1) y luego solo con jugadas que no le dan la victoria al oponente (Regla 2). Sus Puntuadores de desempate eligen entre las jugadas restantes.",
+      "searchTitle": "Pensar a futuro",
+      "searchDesc": "Después de mi jugada puntúa cada jugada con un Evaluador. Pon Su mejor respuesta y Mi mejor respuesta en medio, alternando, y cada bloque mira una jugada más adelante. Cuatro bloques de respuesta buscan como el oponente Difícil integrado.",
+      "demoName": "Heurística Inteligente",
+      "loadDemo": "Cargar modelo de ejemplo",
+      "confirmReplace": "Haz clic de nuevo para reemplazar",
+      "replaceWarning": "Esto reemplaza los bloques del lienzo."
+    }
+  },
+  "updateBanner": {
+    "title": "Hay una nueva versión disponible",
+    "cta": "Actualízala ya para que funcione de la mejor manera.",
+    "version": "v{{version}}",
+    "showChanges": "Ver cambios",
+    "hideChanges": "Ocultar cambios",
+    "updateNow": "Actualizar ahora",
+    "later": "Más tarde",
+    "dismiss": "Descartar",
+    "downloading": "Descargando actualización…",
+    "restarting": "Instalando y reiniciando…",
+    "failed": "La actualización falló: {{error}}",
+    "retry": "Reintentar"
+  }
+}

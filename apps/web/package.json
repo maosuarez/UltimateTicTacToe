@@ -13,10 +13,12 @@
     "@ultimate-tricki/game-core": "workspace:*",
     "@ultimate-tricki/types": "workspace:*",
     "@ultimate-tricki/ui": "workspace:*",
+    "i18next": "^26.4.2",
     "mqtt": "^5.15.2",
     "next": "^15.5.4",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
+    "react-i18next": "^17.0.14",
     "zustand": "^5.0.13"
   },
   "devDependencies": {

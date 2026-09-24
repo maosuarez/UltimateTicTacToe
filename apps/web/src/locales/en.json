@@ -1,0 +1,881 @@
+{
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "close": "Close",
+    "back": "Back",
+    "loading": "Loading...",
+    "open": "Open",
+    "check": "Check",
+    "error": "Error",
+    "success": "Success",
+    "errorTitle": "Something went wrong",
+    "errorBody": "This view hit an unexpected error. The rest of the app is still working.",
+    "retry": "Retry",
+    "goHome": "Go to home"
+  },
+  "nav": {
+    "home": "Home",
+    "play": "Play",
+    "createGame": "Create Game",
+    "joinGame": "Join Game",
+    "lobby": "Current Lobby",
+    "history": "History",
+    "profile": "My Profile",
+    "achievements": "Achievements",
+    "ranking": "Global Ranking",
+    "friends": "Friends",
+    "replays": "Saved Replays",
+    "aiBuilder": "AI Builder",
+    "tournament": "Tournament",
+    "developerAgents": "Developer Agents",
+    "settings": "Settings",
+    "signOut": "Sign Out",
+    "gameSection": "Game",
+    "accountSection": "Account",
+    "friendsSection": "Friends",
+    "noFriendsOnline": "No friends online",
+    "collapseSidebar": "Collapse sidebar",
+    "expandSidebar": "Expand sidebar",
+    "addFriend": "Add friend",
+    "viewMore": "View more ({{count}} more)",
+    "notSignedIn": "Not signed in",
+    "signOutConfirmTitle": "Sign out?",
+    "signOutConfirmBody": "You'll need to sign in again to access your account and match history."
+  },
+  "shortcuts": {
+    "pill": "shortcuts",
+    "title": "Keyboard shortcuts",
+    "or": "or",
+    "toggleGuide": "Show / hide this guide",
+    "autoClose": "Closes in {{seconds}}s · Esc to close"
+  },
+  "settings": {
+    "title": "Settings",
+    "sections": {
+      "appearance": "Appearance",
+      "audio": "Audio",
+      "gameplay": "Gameplay",
+      "a11y": "Accessibility",
+      "account": "Account",
+      "application": "Application",
+      "developer": "Developer",
+      "admin": "Admin"
+    },
+    "appearance": {
+      "title": "Appearance",
+      "themeGroup": "Theme",
+      "mode": "Mode",
+      "modeDesc": "Recommended: Dark",
+      "modes": {
+        "dark": "Dark",
+        "light": "Light",
+        "system": "System"
+      },
+      "density": "Density",
+      "densityDesc": "Spacing between UI elements",
+      "densities": {
+        "compact": "Compact",
+        "comfortable": "Comfortable",
+        "spacious": "Spacious"
+      },
+      "language": "Language",
+      "languageDesc": "Select your display language",
+      "languages": {
+        "en": "English",
+        "es": "Español"
+      },
+      "playerColors": "Player Colors",
+      "colorX": "X Color",
+      "colorXDesc": "Your piece color",
+      "colorO": "O Color",
+      "colorODesc": "Opponent piece color"
+    },
+    "audio": {
+      "title": "Audio",
+      "statusChip": "Procedural audio · In development",
+      "statusNote": "Sounds are synthesized in real time as placeholders. Recorded music and effects are coming in a future update; volume levels you set now will carry over.",
+      "mixGroup": "Mix",
+      "muteAll": "Mute all",
+      "muteAllDesc": "Disable all audio without changing saved levels",
+      "masterVolume": "Master Volume",
+      "sfxVolume": "Game Sound Effects",
+      "sfxDesc": "Click, capture, victory, timer",
+      "musicVolume": "Ambient Music",
+      "musicDesc": "Lobby and menus"
+    },
+    "gameplay": {
+      "title": "Gameplay",
+      "behaviorGroup": "Behavior",
+      "showCoordinates": "Show coordinates",
+      "showCoordinatesDesc": "Row and column indices on board",
+      "highlightLastMove": "Highlight last move",
+      "highlightLastMoveDesc": "Visually mark the previous move",
+      "confirmResign": "Confirm resignation",
+      "confirmResignDesc": "Show confirmation dialog before resigning"
+    },
+    "a11y": {
+      "title": "Accessibility",
+      "visualGroup": "Visual",
+      "reduceMotion": "Reduce motion",
+      "reduceMotionDesc": "Disable complex animations and transitions"
+    },
+    "account": {
+      "title": "Account",
+      "currentSession": "Current Session",
+      "guestMode": "Guest Mode",
+      "guestPlayingAs": "Playing as {{name}}",
+      "signIn": "Sign In",
+      "profile": "Profile",
+      "email": "Email",
+      "emailVerified": "{{email}} · verified",
+      "username": "Username",
+      "usernameDesc": "Your unique handle and visible name. You can also sign in with it.",
+      "eloRating": "ELO Rating",
+      "session": "Session",
+      "signOut": "Sign Out",
+      "signOutDesc": "Sign out of your account on this device"
+    },
+    "application": {
+      "title": "Application",
+      "version": "Version",
+      "installedVersion": "Installed version",
+      "reading": "Reading…",
+      "checking": "Checking…",
+      "upToDate": "Up to date",
+      "updateAvailable": "v{{version}} available",
+      "downloading": "Downloading",
+      "restarting": "Restarting…",
+      "checkFailed": "Check failed",
+      "updateTo": "Update to v{{version}}",
+      "newVersionReady": "A new version is ready to install.",
+      "installAndRestart": "Install & Restart",
+      "checkForUpdates": "Check for updates",
+      "runningLatest": "You're running the latest version.",
+      "checkAgain": "Check again"
+    },
+    "developer": {
+      "title": "Developer",
+      "devModeGroup": "Developer Mode",
+      "enableDevMode": "Enable Developer Mode",
+      "enableDevModeDesc": "Enables advanced tools: custom Python agents, debug logs, and experimental engine features.",
+      "warning": "Developer tools may impact runtime performance.",
+      "pythonAgents": "Python Agents",
+      "pythonAgentsEnabledDesc": "Load and test against external Python AI agents",
+      "pythonAgentsDisabledDesc": "Enable developer mode to access this tool"
+    },
+    "admin": {
+      "title": "Admin",
+      "subtitle": "Only visible to admins. Every number is checked and computed by the server.",
+      "panels": {
+        "downloads": "Downloads",
+        "import": "Import models",
+        "users": "Users",
+        "usage": "Usage metrics"
+      },
+      "refresh": "Refresh",
+      "total": "Total",
+      "last30d": "Last 30 days",
+      "notAdmin": "The server says this account is not an admin.",
+      "loadError": "Could not load the data: {{message}}",
+      "downloads": {
+        "clicksTitle": "Web download clicks",
+        "clicksDesc": "Clicks on the desktop download buttons of the web app.",
+        "platform": "Platform",
+        "allPlatforms": "All platforms",
+        "platforms": {
+          "windows": "Windows",
+          "macos": "macOS",
+          "linux": "Linux"
+        },
+        "githubTitle": "GitHub release downloads",
+        "githubUnavailable": "GitHub download counts are unavailable right now.",
+        "release": "Release / asset",
+        "downloads": "Downloads",
+        "noReleases": "No releases yet.",
+        "allReleases": "All releases"
+      },
+      "usage": {
+        "metric": "Metric",
+        "registeredUsers": "Registered users",
+        "guestUsers": "Guest users",
+        "finishedMatches": "Finished matches",
+        "registeredModels": "Registered AI models",
+        "tournamentResults": "Local tournament results uploaded",
+        "onlineTournaments": "Online tournaments"
+      },
+      "users": {
+        "search": "Search by username",
+        "includeGuests": "Include guests",
+        "username": "Username",
+        "displayName": "Display name",
+        "createdAt": "Created",
+        "rating": "Rating",
+        "matches": "Matches",
+        "models": "Models",
+        "empty": "No users found.",
+        "page": "Page {{page}} of {{pages}} · {{total}} users",
+        "prev": "Previous",
+        "next": "Next"
+      },
+      "import": {
+        "desc": "Paste an AI Builder model as JSON or choose a .json file (up to 64 KiB). It opens on the AI Builder canvas, where you can save and register it as usual.",
+        "placeholder": "Paste the model JSON here",
+        "chooseFile": "Choose .json file",
+        "import": "Import",
+        "confirmReplace": "Replace canvas",
+        "confirmHint": "The AI Builder canvas has blocks. Click Replace canvas to replace them with this model.",
+        "errors": {
+          "too_large": "The model is larger than 64 KiB.",
+          "empty": "Paste a model or choose a .json file.",
+          "invalid_json": "This is not valid JSON.",
+          "not_model": "This JSON is not an AI Builder model in a supported version.",
+          "unknown_block": "{{detail}}",
+          "compile": "The model does not compile: {{detail}}"
+        }
+      }
+    }
+  },
+  "game": {
+    "macroboard": "Macroboard",
+    "turn": "Turn",
+    "xTurn": "X's Turn",
+    "oTurn": "O's Turn",
+    "draw": "Draw",
+    "winner": "Winner: {{player}}",
+    "resign": "Resign",
+    "confirmResignDialog": "Are you sure you want to resign?",
+    "restart": "Restart",
+    "victory": "Victory",
+    "defeat": "Defeat"
+  },
+  "auth": {
+    "signIn": "Sign In",
+    "createAccount": "Create Account",
+    "guest": "Guest",
+    "email": "Email",
+    "password": "Password",
+    "username": "Username",
+    "rememberMe": "Remember me",
+    "forgotPassword": "Forgot password?",
+    "playAsGuest": "Play as Guest",
+    "guestWarning": "Guest accounts are temporary and unranked."
+  },
+  "profile": {
+    "title": "Profile",
+    "matches": "Matches",
+    "winrate": "Winrate",
+    "streak": "Streak",
+    "ratingProgression": "Rating Progression",
+    "comingSoon": "Coming Soon",
+    "backToHome": "Back to Home",
+    "editProfile": "Edit Profile",
+    "notConfigured": "Supabase is not configured in this environment. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY (see .env.example) to enable profiles.",
+    "signInToSee": "Sign in to see your profile.",
+    "loadingProfile": "Loading profile…",
+    "couldNotLoad": "Could not load profile",
+    "changeAvatar": "Change avatar",
+    "avatarPicker": {
+      "title": "Choose Avatar",
+      "subtitle": "Pick a preset or paste an image URL",
+      "customUrlLabel": "Custom Image URL",
+      "customUrlPlaceholder": "https://…",
+      "customUrlInvalid": "Enter a valid http(s) image URL",
+      "apply": "Use URL",
+      "remove": "Remove Avatar"
+    }
+  },
+  "home": {
+    "welcomeBack": "Welcome back",
+    "tagline": "Ultimate Tic Tac Toe",
+    "greeting": "Hello, <name>{{name}}</name>.",
+    "choosePrompt": "Choose how you want to play.",
+    "lastMatch": "Last match {{time}}.",
+    "noMatchesYet": "You haven't played any matches yet.",
+    "signInToTrack": "Sign in to track your stats across devices.",
+    "playNow": "Play Now",
+    "joinRoom": "Join Room",
+    "boardTagline": "Think. Place. Win.",
+    "stats": {
+      "elo": "ELO",
+      "wins": "Wins",
+      "streak": "Streak",
+      "totalTime": "Total Time",
+      "currentRating": "current rating",
+      "thisWeek": "this week",
+      "loading": "loading",
+      "noMatches": "no matches",
+      "winrate": "{{percent}}% winrate",
+      "winStreak": "{{count}} win streak"
+    },
+    "recentMatches": "Recent Matches",
+    "viewAll": "View all",
+    "signInToSeeMatches": "Sign in to see your recent matches.",
+    "noRecentMatches": "No recent matches.",
+    "movesCount": "{{count}} moves",
+    "global": "Global",
+    "time": {
+      "lessThanHourAgo": "<1h ago",
+      "hoursAgo": "{{count}}h ago",
+      "yesterday": "yesterday",
+      "daysAgo": "{{count}}d ago"
+    }
+  },
+  "create": {
+    "title": "Create Game",
+    "subtitle": "Configure your match parameters.",
+    "gameMode": "Game Mode",
+    "timeControl": "Time Control",
+    "modes": {
+      "local": "Local",
+      "localDesc": "2 players on the same device",
+      "ai": "Against AI",
+      "aiDesc": "Challenge the engine",
+      "aiBadge": "Desktop only",
+      "online": "Online",
+      "onlineDesc": "Online multiplayer",
+      "private": "Private Room",
+      "privateDesc": "With invite code"
+    },
+    "times": {
+      "none": "No Limit",
+      "noneDesc": "Casual / analysis",
+      "blitz": "Blitz",
+      "blitzDesc": "5 min + 3 s/move",
+      "rapid": "Rapid",
+      "rapidDesc": "10 min + 5 s/move",
+      "custom": "Custom",
+      "customDesc": "Define parameters"
+    },
+    "baseMinutes": "Base minutes",
+    "incrementPerMove": "Increment per move (s)",
+    "summary": "Summary",
+    "summaryMode": "Mode",
+    "summaryTime": "Time",
+    "summaryRatingImpact": "Rating Impact",
+    "summarySpectators": "Spectators",
+    "yesRatingImpact": "Yes, ±18",
+    "no": "No",
+    "allowed": "Allowed",
+    "createPublicRoom": "Create Public Room",
+    "createPrivateRoom": "Create Private Room",
+    "startLocalGame": "Start Local Game",
+    "modeLabels": {
+      "onlinePublic": "Online · Public",
+      "local": "Local",
+      "private": "Private",
+      "ai": "vs AI"
+    }
+  },
+  "join": {
+    "title": "Join Game",
+    "subtitle": "Enter a room code or browse public games.",
+    "privateRoomCode": "Private Room Code",
+    "join": "Join",
+    "pasteHint": "Paste a shared code or browse available rooms below.",
+    "searchPlaceholder": "Search by host...",
+    "filters": { "all": "All", "blitz": "Blitz", "rapid": "Rapid", "ranked": "Ranked" },
+    "table": { "room": "Room", "host": "Host", "mode": "Mode", "created": "Created", "players": "Players" },
+    "loadingGames": "Loading games…",
+    "noPublicGames": "No public games available",
+    "createOneToStart": "Create one to start playing",
+    "timeControls": { "none": "No limit", "blitz": "Blitz 5+3", "rapid": "Rapid 10+5", "custom": "Custom" },
+    "now": "now",
+    "oneMinAgo": "1 min ago",
+    "minAgo": "{{count}} min ago"
+  },
+  "lobby": {
+    "matchAboutToBegin": "Match is about to begin",
+    "createOrJoinHint": "Create a room and share the code with your opponent, or join an existing match to begin.",
+    "enterCode": "Enter Code",
+    "roomCode": "Room Code",
+    "copyCode": "Copy code",
+    "copied": "Copied!",
+    "leaveRoom": "Leave Room",
+    "connectingToRoom": "Connecting to room…",
+    "roomOf": "{{name}}'s Room",
+    "connecting": "Connecting…",
+    "online": "Online",
+    "public": "Public",
+    "private": "Private",
+    "playingAs": "Playing as {{side}}",
+    "notReady": "Not Ready",
+    "ready": "Ready",
+    "startMatch": "Start Match",
+    "waitingForOpponentToStart": "Waiting for opponent to start…",
+    "players": "Players",
+    "you": "YOU",
+    "host": "HOST",
+    "readyChip": "READY",
+    "waiting": "waiting",
+    "waitingForOpponent": "Waiting for opponent…",
+    "roomChat": "Room Chat",
+    "connectingChat": "connecting…",
+    "onlineChat": "online",
+    "noMessagesYet": "No messages yet",
+    "typeMessage": "Type a message..."
+  },
+  "ranking": {
+    "title": "Global Ranking",
+    "currentSeason": "Current Season",
+    "loading": "Loading…",
+    "errorLoading": "Error loading ranking: {{error}}",
+    "you": "YOU",
+    "winRate": "{{percent}}% WR",
+    "matches": "{{count}} matches"
+  },
+  "replays": {
+    "title": "Saved Replays",
+    "signInToSee": "Sign in to see your saved replays.",
+    "saved": "{{count}} saved",
+    "loading": "Loading…",
+    "errorLoading": "Error loading replays: {{error}}",
+    "noSavedReplays": "No saved replays yet",
+    "viewReplay": "View Replay",
+    "vs": "vs {{name}}"
+  },
+  "achievements": {
+    "title": "Achievements",
+    "backToHome": "Home",
+    "unlockedCount": "{{unlocked}} / {{total}} unlocked",
+    "totalProgress": "Total Progress",
+    "unlockedChip": "Unlocked",
+    "lockedChip": "Locked",
+    "loading": "Loading…",
+    "errorLoading": "Error loading achievements: {{error}}",
+    "signInToTrack": "Sign in to track your achievements.",
+    "time": {
+      "today": "today",
+      "yesterday": "yesterday",
+      "daysAgo": "{{count}} days ago",
+      "weekAgo": "1 week ago",
+      "weeksAgo": "{{count}} weeks ago"
+    },
+    "items": {
+      "first_blood": { "name": "First Blood", "description": "Win your first match" },
+      "speedster": { "name": "Speedster", "description": "Win in fewer than 30 moves" },
+      "good_loser": { "name": "Good Sport", "description": "Lose 5 matches without resigning" },
+      "on_fire": { "name": "On Fire", "description": "Win 5 matches in a row" },
+      "centurion": { "name": "Centurion", "description": "Play 100 matches" },
+      "early_bird": { "name": "Early Bird", "description": "Play before 7:00 AM" },
+      "showtime": { "name": "Showtime", "description": "Win a small board in 3 moves" },
+      "defender": { "name": "Defender", "description": "Block 20 small boards from the opponent" },
+      "undefeated": { "name": "Undefeated", "description": "Win 10 matches in a row" },
+      "grandmaster": { "name": "Grandmaster", "description": "Reach 2000 ELO" },
+      "traveler": { "name": "Globetrotter", "description": "Play against 10 different countries" },
+      "diamond": { "name": "Diamond", "description": "Reach the Top 100 on the leaderboard" },
+      "terminator": { "name": "Terminator", "description": "Defeat the Expert AI" },
+      "precision": { "name": "Flawless", "description": "Win without losing any small board" }
+    }
+  },
+  "builder": {
+    "title": "AI Builder",
+    "paletteTitle": "Blocks",
+    "paletteSubtitle": "Drag a block onto the canvas, or click it. {{count}}/{{max}} used.",
+    "categories": {
+      "events": "Events",
+      "sensors": "Questions",
+      "logic": "Logic",
+      "move_checks": "Move Checks",
+      "actions": "Actions",
+      "deciders": "Deciders",
+      "scorers": "Move Scorers",
+      "evaluators": "Evaluators",
+      "search": "Search"
+    },
+    "blocks": {
+      "model_output": {
+        "label": "Model Output",
+        "description": "Plug the Decider that should play your moves in here."
+      },
+      "random_move": {
+        "label": "Random Move",
+        "description": "Plays any allowed move at random."
+      },
+      "best_scored": {
+        "label": "Best Score",
+        "description": "Gives every allowed move points using the Scorers plugged in, then plays the highest."
+      },
+      "prefer_center": {
+        "label": "Likes the Center",
+        "description": "Gives points to the middle square of a small board."
+      },
+      "prefer_corner": {
+        "label": "Likes Corners",
+        "description": "Gives points to the four corner squares of a small board."
+      },
+      "random_noise": {
+        "label": "Add Some Luck",
+        "description": "Adds a random nudge to every score so the AI is less predictable."
+      },
+      "cell_is_empty": {
+        "label": "Is This Square Empty?",
+        "description": "Checks if a certain square in the small board is still open to play."
+      },
+      "count_check": {
+        "label": "Count Something",
+        "description": "Compares a number about the game right now, like how many marks you have, to a number you pick."
+      },
+      "can_win_now": {
+        "label": "Can I Win Right Now?",
+        "description": "Checks if any allowed move would win the whole game immediately."
+      },
+      "opponent_can_win_now": {
+        "label": "Would They Win Next?",
+        "description": "Checks if, after one of your moves, the opponent could win the whole game on their turn."
+      },
+      "all_of": {
+        "label": "All Of These",
+        "description": "True only when every Question plugged in is true."
+      },
+      "any_of": {
+        "label": "Any Of These",
+        "description": "True when at least one Question plugged in is true."
+      },
+      "not_this": {
+        "label": "Not This",
+        "description": "Flips a Question: true becomes false, false becomes true."
+      },
+      "if_then_else": {
+        "label": "If / Then / Else",
+        "description": "Checks a Question. If it's true, follows the Then plan. If it's false, follows the Else plan (or plays randomly if there's no Else plan)."
+      },
+      "play_center": {
+        "label": "Play the Middle",
+        "description": "Plays the middle square of a small board when it is open, otherwise plays anywhere it can."
+      },
+      "play_corner": {
+        "label": "Play a Corner",
+        "description": "Plays a corner square when one is open, otherwise plays anywhere it can."
+      },
+      "play_cell": {
+        "label": "Play a Specific Square",
+        "description": "Plays the square you pick when it is open, otherwise plays anywhere it can."
+      },
+      "i_have_free_move": {
+        "label": "Do I Have a Free Move?",
+        "description": "Checks if you may play in any open small board this turn."
+      },
+      "can_win_board_now": {
+        "label": "Can I Win a Small Board?",
+        "description": "Checks if any allowed move wins a small board right now."
+      },
+      "priority_list": {
+        "label": "Sieve",
+        "description": "Keeps the moves that pass each Rule, in order (a Rule no move passes is skipped). Then plays the best one by its Tie-break Scorers, or a random one."
+      },
+      "eval_game_over": {
+        "label": "Game Result",
+        "description": "Points if you have won the whole game, minus points if you have lost."
+      },
+      "eval_boards_won": {
+        "label": "Small Boards Won",
+        "description": "Points for every small board you have won, minus the ones the opponent has won."
+      },
+      "eval_two_in_row": {
+        "label": "Two in a Row",
+        "description": "Points for every open two-in-a-row in the small boards still in play, minus the opponent's."
+      },
+      "eval_centers": {
+        "label": "Centers Held",
+        "description": "Points for every middle square you hold in the small boards still in play, minus the opponent's."
+      },
+      "eval_meta_lines": {
+        "label": "Big-Board Lines",
+        "description": "Points for every big-board line where you won two small boards and the third is still open, minus the opponent's."
+      },
+      "eval_key_boards": {
+        "label": "Key Boards",
+        "description": "Points for the small boards you won by their spot (center 3, corner 2, edge 1), minus the opponent's."
+      },
+      "eval_tempo": {
+        "label": "Tempo",
+        "description": "Points when the player to move has a free move (1) or can win a small board at once (2). Counts against you on the opponent's turn."
+      },
+      "eval_rollouts": {
+        "label": "Random Playouts",
+        "description": "Plays random games to the end from the position. Points for your wins minus your losses, on average."
+      },
+      "eval_sum": {
+        "label": "Add Evaluators",
+        "description": "Adds up the Evaluators plugged in."
+      },
+      "after_my_move": {
+        "label": "After My Move",
+        "description": "Scores each move by the Evaluator plugged in, on the board right after the move."
+      },
+      "their_best_reply": {
+        "label": "Their Best Reply",
+        "description": "Tries every opponent reply and keeps the worst result for you (the lowest Evaluator score)."
+      },
+      "my_best_reply": {
+        "label": "My Best Reply",
+        "description": "Tries every reply of yours and keeps the best result (the highest Evaluator score)."
+      },
+      "move_wins_game": {
+        "label": "Wins the Game",
+        "description": "True if the move wins the whole game."
+      },
+      "move_wins_board": {
+        "label": "Wins a Small Board",
+        "description": "True if the move wins the small board it is played in."
+      },
+      "move_blocks_board": {
+        "label": "Blocks a Small Board",
+        "description": "True if the move fills the gap in an opponent two-in-a-row."
+      },
+      "move_gives_free_move": {
+        "label": "Gives a Free Move",
+        "description": "True if the move lets the opponent play in any small board."
+      },
+      "move_sends_to_board_threat": {
+        "label": "Sends to a Board They Can Win",
+        "description": "True if, after the move, the opponent can win a small board at once."
+      },
+      "move_sends_to_game_threat": {
+        "label": "Sends to a Game Win",
+        "description": "True if, after the move, the opponent can win the whole game at once."
+      },
+      "move_board_is": {
+        "label": "Played on Board Spot",
+        "description": "True if the move is played in a small board at the spot you pick on the big board."
+      },
+      "move_sends_to": {
+        "label": "Sends to Board Spot",
+        "description": "True if the move sends the opponent to a small board at the spot you pick."
+      },
+      "move_all_of": {
+        "label": "All These Checks",
+        "description": "True only when every Move Check plugged in is true for the move."
+      },
+      "move_any_of": {
+        "label": "Any of These Checks",
+        "description": "True when at least one Move Check plugged in is true for the move."
+      },
+      "move_not": {
+        "label": "Not This Check",
+        "description": "Flips a Move Check: true becomes false, false becomes true."
+      },
+      "score_if": {
+        "label": "Points If",
+        "description": "Gives points to the moves that pass the Move Check plugged in."
+      },
+      "squeeze": {
+        "label": "Squeeze",
+        "description": "Gives points to moves that leave the opponent few safe replies, where most replies hand you a free move or a small-board win."
+      },
+      "board_value": {
+        "label": "Board Value",
+        "description": "Gives points for playing in a valuable small board: a strong spot and big-board lines."
+      }
+    },
+    "params": {
+      "playouts": {
+        "label": "Random games",
+        "hint": "More games is steadier but slower."
+      },
+      "weight": {
+        "label": "Strength",
+        "hint": "How many points it is worth."
+      },
+      "cell": {
+        "label": "Square",
+        "hint": "Which square to check or play (0 is top-left, 8 is bottom-right)."
+      },
+      "counter": {
+        "label": "What to count",
+        "hint": "The thing this Question keeps track of."
+      },
+      "comparison": {
+        "label": "Compared to",
+        "hint": "How the count should relate to your number."
+      },
+      "value": {
+        "label": "Number",
+        "hint": "The number to compare the count against."
+      },
+      "cellOption": "Square {{n}}",
+      "points": {
+        "label": "Points",
+        "hint": "How many points each unit is worth."
+      },
+      "consider": {
+        "label": "Replies to consider",
+        "hint": "Only search this many of the most promising replies (0 = all). Fewer is faster but can miss things."
+      },
+      "spot": {
+        "label": "Board spot",
+        "hint": "Where the small board sits on the big board."
+      }
+    },
+    "counters": {
+      "empty_cells_in_board": "Open squares in the small board",
+      "my_marks_in_board": "My marks in the small board",
+      "opponent_marks_in_board": "Opponent's marks in the small board",
+      "moves_played": "Moves played so far",
+      "my_sub_boards": "Small boards I have won",
+      "opponent_sub_boards": "Small boards the opponent has won"
+    },
+    "comparisons": {
+      "eq": "is exactly",
+      "neq": "is not",
+      "gt": "is more than",
+      "gte": "is at least",
+      "lt": "is less than",
+      "lte": "is at most"
+    },
+    "spots": {
+      "center": "Center board",
+      "corner": "A corner board",
+      "edge": "An edge board"
+    },
+    "ports": {
+      "selector": "Decider",
+      "selectorPlural": "Deciders",
+      "decider": "Decider",
+      "deciders": "Deciders",
+      "scorer": "Scorer",
+      "scorerPlural": "Scorers",
+      "scorers": "Scorers",
+      "condition": "Question",
+      "conditionPlural": "Questions",
+      "conditions": "Questions",
+      "question": "Question",
+      "questions": "Questions",
+      "test": "Question to check",
+      "then": "If yes, do this",
+      "otherwise": "If no, do this",
+      "finalDecider": "Final Decider",
+      "inputArityUpTo": "up to {{count}} {{type}}",
+      "inputArityOptional": "an optional {{type}}",
+      "inputArityOne": "one {{type}}",
+      "inputTitle": "Input: {{arity}}",
+      "outputTitle": "Output: {{type}}",
+      "inputOneDecider": "Input: one Decider",
+      "arityRequired": "Required · 1 {{type}}",
+      "arityOptional": "Optional · 0-1 {{type}}",
+      "arityMulti": "Multi · 1-{{count}} {{type}}",
+      "inputsHeading": "Inputs",
+      "outputHeading": "Output",
+      "connectsTo": "Plugs into: {{targets}}",
+      "inShort": "IN",
+      "outShort": "OUT",
+      "evaluator": "Evaluator",
+      "evaluatorPlural": "Evaluators",
+      "evaluators": "Evaluators",
+      "move_check": "Move Check",
+      "move_checkPlural": "Move Checks",
+      "checks": "Move Checks",
+      "check": "Move Check",
+      "quick_look": "Quick look",
+      "rule_1": "Rule 1",
+      "rule_2": "Rule 2",
+      "rule_3": "Rule 3",
+      "rule_4": "Rule 4",
+      "rule_5": "Rule 5",
+      "rule_6": "Rule 6",
+      "tiebreak": "Tie-break",
+      "arityOptionalMulti": "Optional · 0-{{count}} {{type}}"
+    },
+    "lab": {
+      "title": "Test lab",
+      "open": "Open test lab"
+    },
+    "library": {
+      "title": "My models",
+      "openTitle": "Open a saved model",
+      "intro": "Open a saved model to keep improving it. Saving your changes adds a new version; the original stays until you delete it.",
+      "empty": "You have no saved models yet.",
+      "open": "Open",
+      "play": "Play",
+      "delete": "Delete {{name}}",
+      "confirmDelete": "Click again to delete",
+      "confirmReplace": "Click again to replace canvas",
+      "unreadable": "This model could not be read.",
+      "deleteNote": "Deleting removes the model from this device. A model already registered online stays registered."
+    },
+    "actions": {
+      "save": "Save",
+      "saveModel": "Save Model",
+      "saveTitle": "Save this model",
+      "fixIssuesToSave": "Fix the issues below to save",
+      "test": "Test Brain",
+      "reset": "Clear Canvas",
+      "clearCanvas": "Clear canvas",
+      "clickAgainToClear": "Click again to clear",
+      "compile": "Compile",
+      "searchPlaceholder": "Search blocks...",
+      "saved": "Saved!",
+      "home": "Home",
+      "modelName": "Model name",
+      "nameYourModel": "Name your model",
+      "deleteBlock": "Delete {{label}}",
+      "deleteBlockTitle": "Delete block",
+      "deleteEdge": "Delete connection",
+      "playAgainstModel": "Play against this model",
+      "playAgainstModelDesc": "Play a game against the model on the canvas (no save needed)",
+      "saving": "Saving...",
+      "savedAndRegistered": "Saved and registered \"{{name}}\"",
+      "savedLocalOnly": "Saved on this device only, not registered: {{reason}}",
+      "retryRegistration": "Retry registration",
+      "couldNotSave": "Could not save: {{message}}"
+    },
+    "validation": {
+      "title": "Model validation",
+      "readyToSave": "Ready to save",
+      "thingsToFix_one": "1 thing to fix",
+      "thingsToFix_other": "{{count}} things to fix"
+    },
+    "palette": {
+      "filterAll": "All",
+      "filterByType": "Filter by output",
+      "noResults": "No blocks match.",
+      "expand": "Show blocks",
+      "collapse": "Hide blocks",
+      "resize": "Resize block palette",
+      "resizeHint": "Drag to resize · double-click to reset"
+    },
+    "guide": {
+      "open": "Model guide",
+      "close": "Close",
+      "title": "How AI models work",
+      "intro": "A model is a chain of blocks read from left to right: Questions, Move Checks and Scorers feed Deciders, and the final Decider plugs into Model Output, which plays your move. Nothing is hidden: every idea your model has comes from a block you wired.",
+      "roles": {
+        "selector": "Chooses which move to play. Exactly one Decider must plug into Model Output.",
+        "scorer": "Gives points to moves. Plug Scorers into a Best Score block.",
+        "condition": "Answers yes or no about the game. Plug Questions into Logic blocks or If / Then / Else.",
+        "evaluator": "Scores a board position for you. Plug into After My Move, a reply block or Add Evaluators.",
+        "move_check": "Answers yes or no about one move. Plug into a Sieve rule, Points If or the move logic blocks."
+      },
+      "rulesTitle": "Connection rules",
+      "rules": {
+        "shapes": "Shapes and colors must match: every output plugs only into an input of the same kind.",
+        "arity": "Each input says how many blocks it takes: Required (1), Optional (0-1) or Multi (several).",
+        "targets": "The Output footer of every block lists where it can be plugged in."
+      },
+      "exampleTitle": "Example: Smart Heuristic",
+      "exampleDesc": "The Sieve keeps a move that wins the game (Rule 1), then only moves that do not hand the opponent a win (Rule 2). Its Tie-break Scorers pick among the moves left.",
+      "searchTitle": "Looking ahead",
+      "searchDesc": "After My Move scores each move with an Evaluator. Put Their Best Reply and My Best Reply in between, alternating, and each block looks one more move ahead. Four reply blocks search like the built-in Hard opponent.",
+      "demoName": "Smart Heuristic",
+      "loadDemo": "Load demo model",
+      "confirmReplace": "Click again to replace canvas",
+      "replaceWarning": "This replaces the blocks on the canvas."
+    }
+  },
+  "updateBanner": {
+    "title": "A new version is available",
+    "cta": "Update now so everything runs at its best.",
+    "version": "v{{version}}",
+    "showChanges": "See what's new",
+    "hideChanges": "Hide changes",
+    "updateNow": "Update now",
+    "later": "Later",
+    "dismiss": "Dismiss",
+    "downloading": "Downloading update…",
+    "restarting": "Installing and restarting…",
+    "failed": "The update failed: {{error}}",
+    "retry": "Retry"
+  }
+}
