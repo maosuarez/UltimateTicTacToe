@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Icon, ProgressBar } from '../components/ui';
 import type { ScreenName } from '@ultimate-tricki/types';
 import { useAchievements } from '@/hooks/useAchievements';
@@ -10,16 +11,16 @@ interface ViewAchievementsProps {
   redColor: string;
 }
 
-function formatUnlockedAt(iso: string): string {
+function formatUnlockedAt(iso: string, t: (key: string, options?: Record<string, unknown>) => string): string {
   const date = new Date(iso);
   const now = new Date();
   const diffMs = now.getTime() - date.getTime();
   const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-  if (diffDays === 0) return 'today';
-  if (diffDays === 1) return 'yesterday';
-  if (diffDays < 7) return `${diffDays} days ago`;
-  if (diffDays < 14) return '1 week ago';
-  if (diffDays < 30) return `${Math.floor(diffDays / 7)} weeks ago`;
+  if (diffDays === 0) return t('achievements.time.today');
+  if (diffDays === 1) return t('achievements.time.yesterday');
+  if (diffDays < 7) return t('achievements.time.daysAgo', { count: diffDays });
+  if (diffDays < 14) return t('achievements.time.weekAgo');
+  if (diffDays < 30) return t('achievements.time.weeksAgo', { count: Math.floor(diffDays / 7) });
   return date.toLocaleDateString('en-US');
 }
 
@@ -28,6 +29,10 @@ interface AchievementCardProps {
 }
 
 function AchievementCard({ achievement: a }: AchievementCardProps): React.ReactElement {
+  const { t } = useTranslation();
+  const name = t(`achievements.items.${a.id}.name`, { defaultValue: a.name });
+  const description = t(`achievements.items.${a.id}.description`, { defaultValue: a.description });
+
   return (
     <div className="card" style={{
       padding: 18,
@@ -40,15 +45,15 @@ function AchievementCard({ achievement: a }: AchievementCardProps): React.ReactE
       <div className="row" style={{ alignItems: 'flex-start', gap: 14 }}>
         <div style={{ fontSize: 40, lineHeight: 1 }}>{a.emoji}</div>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 3 }}>{a.name}</div>
-          <div className="t-cap" style={{ marginBottom: 8, color: 'var(--text-3)' }}>{a.description}</div>
+          <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 3 }}>{name}</div>
+          <div className="t-cap" style={{ marginBottom: 8, color: 'var(--text-3)' }}>{description}</div>
           {a.unlocked
-            ? <span className="chip green" style={{ fontSize: 11 }}><Icon name="check" size={10}/> Unlocked</span>
-            : <span className="chip" style={{ fontSize: 11, color: 'var(--fg-muted)' }}><Icon name="lock" size={10}/> Locked</span>
+            ? <span className="chip green" style={{ fontSize: 11 }}><Icon name="check" size={10}/> {t('achievements.unlockedChip')}</span>
+            : <span className="chip" style={{ fontSize: 11, color: 'var(--fg-muted)' }}><Icon name="lock" size={10}/> {t('achievements.lockedChip')}</span>
           }
           {a.unlocked && a.unlockedAt && (
             <div className="t-cap" style={{ marginTop: 5, color: 'var(--text-3)', fontSize: 10 }}>
-              {formatUnlockedAt(a.unlockedAt)}
+              {formatUnlockedAt(a.unlockedAt, t)}
             </div>
           )}
         </div>
@@ -58,6 +63,7 @@ function AchievementCard({ achievement: a }: AchievementCardProps): React.ReactE
 }
 
 export function ViewAchievements({ navigate, blueColor: _blueColor, redColor: _redColor }: ViewAchievementsProps): React.ReactElement {
+  const { t } = useTranslation();
   const { achievements, unlocked, total, progress, loading, error } = useAchievements();
 
   return (
@@ -66,11 +72,11 @@ export function ViewAchievements({ navigate, blueColor: _blueColor, redColor: _r
       <div className="row" style={{ marginBottom: 20, alignItems: 'flex-start' }}>
         <div>
           <button className="btn ghost sm" onClick={() => navigate('home')} style={{ marginBottom: 10 }}>
-            <Icon name="arrow-l" size={14}/> Home
+            <Icon name="arrow-l" size={14}/> {t('achievements.backToHome')}
           </button>
-          <div className="t-h1" style={{ marginBottom: 6 }}>Achievements</div>
+          <div className="t-h1" style={{ marginBottom: 6 }}>{t('achievements.title')}</div>
           <div className="row" style={{ gap: 8 }}>
-            <span className="chip green"><Icon name="trophy" size={11}/> {unlocked} / {total} unlocked</span>
+            <span className="chip green"><Icon name="trophy" size={11}/> {t('achievements.unlockedCount', { unlocked, total })}</span>
           </div>
         </div>
       </div>
@@ -78,7 +84,7 @@ export function ViewAchievements({ navigate, blueColor: _blueColor, redColor: _r
       {/* Progress bar */}
       <div className="card" style={{ padding: 16, marginBottom: 20 }}>
         <div className="row" style={{ marginBottom: 8 }}>
-          <span style={{ fontSize: 13, color: 'var(--text-2)' }}>Total Progress</span>
+          <span style={{ fontSize: 13, color: 'var(--text-2)' }}>{t('achievements.totalProgress')}</span>
           <div className="spacer"/>
           <span className="t-mono" style={{ fontSize: 12, color: 'var(--text-3)' }}>
             {progress}%
@@ -89,11 +95,11 @@ export function ViewAchievements({ navigate, blueColor: _blueColor, redColor: _r
 
       {/* Loading / error states */}
       {loading && (
-        <div className="t-cap" style={{ textAlign: 'center', padding: 32 }}>Loading…</div>
+        <div className="t-cap" style={{ textAlign: 'center', padding: 32 }}>{t('achievements.loading')}</div>
       )}
       {error && !loading && (
         <div className="t-cap" style={{ textAlign: 'center', padding: 32, color: 'var(--red)' }}>
-          Error loading achievements: {error}
+          {t('achievements.errorLoading', { error })}
         </div>
       )}
 

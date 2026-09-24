@@ -260,7 +260,50 @@
     "ratingProgression": "Progresión de ELO",
     "comingSoon": "Próximamente",
     "backToHome": "Volver al Inicio",
-    "editProfile": "Editar Perfil"
+    "editProfile": "Editar Perfil",
+    "changeAvatar": "Cambiar avatar",
+    "avatarPicker": {
+      "title": "Elegir Avatar",
+      "subtitle": "Elige un preajuste o pega la URL de una imagen",
+      "customUrlLabel": "URL de Imagen Personalizada",
+      "customUrlPlaceholder": "https://…",
+      "customUrlInvalid": "Ingresa una URL http(s) válida",
+      "apply": "Usar URL",
+      "remove": "Quitar Avatar"
+    }
+  },
+  "achievements": {
+    "title": "Logros",
+    "backToHome": "Inicio",
+    "unlockedCount": "{{unlocked}} / {{total}} desbloqueados",
+    "totalProgress": "Progreso Total",
+    "unlockedChip": "Desbloqueado",
+    "lockedChip": "Bloqueado",
+    "loading": "Cargando…",
+    "errorLoading": "Error al cargar los logros: {{error}}",
+    "time": {
+      "today": "hoy",
+      "yesterday": "ayer",
+      "daysAgo": "hace {{count}} días",
+      "weekAgo": "hace 1 semana",
+      "weeksAgo": "hace {{count}} semanas"
+    },
+    "items": {
+      "first_blood": { "name": "Primera sangre", "description": "Gana tu primera partida" },
+      "speedster": { "name": "Velocista", "description": "Gana en menos de 30 movimientos" },
+      "good_loser": { "name": "Buen perdedor", "description": "Pierde 5 partidas sin rendirte" },
+      "on_fire": { "name": "En racha", "description": "Gana 5 partidas seguidas" },
+      "centurion": { "name": "Centurión", "description": "Juega 100 partidas" },
+      "early_bird": { "name": "Madrugador", "description": "Juega antes de las 7:00 AM" },
+      "showtime": { "name": "Espectáculo", "description": "Gana un subtablero en 3 movimientos" },
+      "defender": { "name": "Defensor", "description": "Bloquea 20 subtableros al oponente" },
+      "undefeated": { "name": "Sin derrota", "description": "Gana 10 partidas consecutivas" },
+      "grandmaster": { "name": "Gran maestro", "description": "Alcanza 2000 de ELO" },
+      "traveler": { "name": "Viajero", "description": "Juega contra 10 países distintos" },
+      "diamond": { "name": "Diamante", "description": "Llega al Top 100 del ranking" },
+      "terminator": { "name": "Terminator", "description": "Vence a la IA Experta" },
+      "precision": { "name": "Precisión", "description": "Gana sin perder ningún subtablero" }
+    }
   },
   "builder": {
     "title": "Creador de IA",

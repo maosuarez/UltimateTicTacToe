@@ -260,7 +260,50 @@
     "ratingProgression": "Rating Progression",
     "comingSoon": "Coming Soon",
     "backToHome": "Back to Home",
-    "editProfile": "Edit Profile"
+    "editProfile": "Edit Profile",
+    "changeAvatar": "Change avatar",
+    "avatarPicker": {
+      "title": "Choose Avatar",
+      "subtitle": "Pick a preset or paste an image URL",
+      "customUrlLabel": "Custom Image URL",
+      "customUrlPlaceholder": "https://…",
+      "customUrlInvalid": "Enter a valid http(s) image URL",
+      "apply": "Use URL",
+      "remove": "Remove Avatar"
+    }
+  },
+  "achievements": {
+    "title": "Achievements",
+    "backToHome": "Home",
+    "unlockedCount": "{{unlocked}} / {{total}} unlocked",
+    "totalProgress": "Total Progress",
+    "unlockedChip": "Unlocked",
+    "lockedChip": "Locked",
+    "loading": "Loading…",
+    "errorLoading": "Error loading achievements: {{error}}",
+    "time": {
+      "today": "today",
+      "yesterday": "yesterday",
+      "daysAgo": "{{count}} days ago",
+      "weekAgo": "1 week ago",
+      "weeksAgo": "{{count}} weeks ago"
+    },
+    "items": {
+      "first_blood": { "name": "First Blood", "description": "Win your first match" },
+      "speedster": { "name": "Speedster", "description": "Win in fewer than 30 moves" },
+      "good_loser": { "name": "Good Sport", "description": "Lose 5 matches without resigning" },
+      "on_fire": { "name": "On Fire", "description": "Win 5 matches in a row" },
+      "centurion": { "name": "Centurion", "description": "Play 100 matches" },
+      "early_bird": { "name": "Early Bird", "description": "Play before 7:00 AM" },
+      "showtime": { "name": "Showtime", "description": "Win a small board in 3 moves" },
+      "defender": { "name": "Defender", "description": "Block 20 small boards from the opponent" },
+      "undefeated": { "name": "Undefeated", "description": "Win 10 matches in a row" },
+      "grandmaster": { "name": "Grandmaster", "description": "Reach 2000 ELO" },
+      "traveler": { "name": "Globetrotter", "description": "Play against 10 different countries" },
+      "diamond": { "name": "Diamond", "description": "Reach the Top 100 on the leaderboard" },
+      "terminator": { "name": "Terminator", "description": "Defeat the Expert AI" },
+      "precision": { "name": "Flawless", "description": "Win without losing any small board" }
+    }
   },
   "builder": {
     "title": "AI Builder",

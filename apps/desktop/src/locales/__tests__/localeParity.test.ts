@@ -32,4 +32,17 @@ describe('locale parity', () => {
       expect(locale.builder.blocks).not.toHaveProperty(removed);
     }
   });
+
+  const ACHIEVEMENT_IDS = [
+    'first_blood', 'speedster', 'good_loser', 'on_fire', 'centurion',
+    'early_bird', 'showtime', 'defender', 'undefeated', 'grandmaster',
+    'traveler', 'diamond', 'terminator', 'precision',
+  ];
+
+  it.each([['en', en], ['es', es]] as const)('%s localizes name and description for every achievement catalog item', (_, locale) => {
+    for (const id of ACHIEVEMENT_IDS) {
+      expect(locale.achievements.items, id).toHaveProperty(`${id}.name`);
+      expect(locale.achievements.items, id).toHaveProperty(`${id}.description`);
+    }
+  });
 });
