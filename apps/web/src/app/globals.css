@@ -67,17 +67,23 @@ a { color: inherit; }
 .mode-card:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
 
 .btn {
-  background: var(--blue);
+  background: var(--card);
   color: var(--text);
-  border: none;
+  border: 1px solid var(--border);
   border-radius: var(--r-md);
   padding: calc(var(--density-btn-py) + 1px) 18px;
   font-weight: 600;
   cursor: pointer;
+  transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
 }
-.btn:hover { background: var(--blue-hi); }
+.btn:hover { background: var(--card-hi); border-color: var(--border-hi); }
 .btn.secondary { background: var(--surface-2); border: 1px solid var(--border); }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.segmented-group { display: inline-flex; align-items: center; gap: 4px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-md); padding: 3px; }
+.segmented-btn { background: transparent; border: 1px solid transparent; border-radius: calc(var(--r-md) - 2px); padding: 6px 12px; font-size: 12.5px; font-weight: 500; color: var(--text-2); cursor: pointer; transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
+.segmented-btn:hover { color: var(--text); }
+.segmented-btn.active { background: var(--card-hi); border-color: var(--border-hi); color: var(--text); font-weight: 700; box-shadow: 0 1px 3px rgba(0,0,0,0.3); }
 
 .input {
   background: var(--surface-2);
@@ -134,7 +140,7 @@ a { color: inherit; }
 .switch.on { background: var(--blue); border-color: var(--blue); }
 .switch.on::after { left: 15px; background: #fff; }
 
-.modal-backdrop { position: fixed; inset: 0; background: rgba(8,8,10,.7); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); display: grid; place-items: center; z-index: 50; padding: 40px; animation: fade-in var(--t-base) var(--ease); }
+.modal-backdrop { position: fixed; inset: 0; background: var(--overlay); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); display: grid; place-items: center; z-index: 50; padding: 40px; animation: fade-in var(--t-base) var(--ease); }
 
 @keyframes mark-draw { from { stroke-dashoffset: var(--len, 200); } to { stroke-dashoffset: 0; } }
 @keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--blue) 50%, transparent); } 100% { box-shadow: 0 0 0 14px color-mix(in srgb, var(--blue) 0%, transparent); } }

@@ -8,6 +8,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/ui';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { useUserStore } from '@/stores/userStore';
@@ -56,7 +57,7 @@ function SettingsRow({ label, desc, control, last }: SettingsRowProps): React.Re
   return (
     <div
       className="row"
-      style={{ padding: '14px 18px', borderBottom: last ? 'none' : '1px solid var(--border)', gap: 16 }}
+      style={{ padding: 'calc(var(--density-pad) + 2px) 18px', borderBottom: last ? 'none' : '1px solid var(--border)', gap: 'var(--density-gap)' }}
     >
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontSize: 13.5, fontWeight: 600 }}>{label}</div>
@@ -78,7 +79,9 @@ type ThemeValue = 'dark' | 'light' | 'system';
 type DensityValue = 'compact' | 'comfortable' | 'spacious';
 
 function SettingsAppearance(): React.ReactElement {
-  const { theme, density, colorX, colorO, setTheme, setDensity, setColorX, setColorO } = useSettingsStore();
+  const { t } = useTranslation();
+  const { theme, density, language, colorX, colorO, setTheme, setDensity, setLanguage, setColorX, setColorO } =
+    useSettingsStore();
 
   const themeOptions: { v: ThemeValue; label: string }[] = [
     { v: 'dark', label: 'Dark' },
@@ -90,21 +93,43 @@ function SettingsAppearance(): React.ReactElement {
     { v: 'comfortable', label: 'Comfortable' },
     { v: 'spacious', label: 'Spacious' },
   ];
+  const languageOptions: { v: 'en' | 'es'; label: string }[] = [
+    { v: 'en', label: t('settings.appearance.languages.en') },
+    { v: 'es', label: t('settings.appearance.languages.es') },
+  ];
 
   return (
     <div>
       <div className="t-h1" style={{ marginBottom: 18 }}>Appearance</div>
       <SettingsGroup title="Theme">
         <SettingsRow
+          label={t('settings.appearance.language')}
+          desc={t('settings.appearance.languageDesc')}
+          control={
+            <div className="segmented-group">
+              {languageOptions.map(({ v, label }) => (
+                <button
+                  key={v}
+                  type="button"
+                  className={`segmented-btn${language === v ? ' active' : ''}`}
+                  onClick={() => setLanguage(v)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          }
+        />
+        <SettingsRow
           label="Mode"
           desc="Recommended: Dark"
           control={
-            <div className="row" style={{ gap: 4 }}>
+            <div className="segmented-group">
               {themeOptions.map(({ v, label }) => (
                 <button
                   key={v}
-                  className="btn sm"
-                  style={theme === v ? { background: 'var(--card-hi)' } : undefined}
+                  type="button"
+                  className={`segmented-btn${theme === v ? ' active' : ''}`}
                   onClick={() => setTheme(v)}
                 >
                   {label}
@@ -118,12 +143,12 @@ function SettingsAppearance(): React.ReactElement {
           desc="Spacing between UI elements"
           last
           control={
-            <div className="row" style={{ gap: 4 }}>
+            <div className="segmented-group">
               {densityOptions.map(({ v, label }) => (
                 <button
                   key={v}
-                  className="btn sm"
-                  style={density === v ? { background: 'var(--card-hi)' } : undefined}
+                  type="button"
+                  className={`segmented-btn${density === v ? ' active' : ''}`}
                   onClick={() => setDensity(v)}
                 >
                   {label}
@@ -145,7 +170,7 @@ function SettingsAppearance(): React.ReactElement {
                   onClick={() => setColorX(c)}
                   style={{
                     width: 22, height: 22, borderRadius: '50%', background: c,
-                    border: c === colorX ? '2px solid #fff' : '2px solid transparent',
+                    boxShadow: c === colorX ? '0 0 0 2px var(--bg), 0 0 0 4px var(--text)' : 'none',
                     cursor: 'pointer',
                   }}
                 />
@@ -165,7 +190,7 @@ function SettingsAppearance(): React.ReactElement {
                   onClick={() => setColorO(c)}
                   style={{
                     width: 22, height: 22, borderRadius: '50%', background: c,
-                    border: c === colorO ? '2px solid #fff' : '2px solid transparent',
+                    boxShadow: c === colorO ? '0 0 0 2px var(--bg), 0 0 0 4px var(--text)' : 'none',
                     cursor: 'pointer',
                   }}
                 />
