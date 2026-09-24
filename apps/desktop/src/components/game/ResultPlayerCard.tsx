@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+import type { BotTier } from '@ultimate-tricki/ui/avatars';
 import type { Player } from '@ultimate-tricki/types';
 import { Avatar } from '../ui';
 
@@ -9,9 +10,12 @@ interface ResultPlayerCardProps {
   win: boolean;
   blueColor: string;
   redColor: string;
+  /** Explicit AI difficulty tier for this side; omitted for human players (Avatar still
+   * falls back to matching `name` against known bot display names). */
+  botTier?: BotTier;
 }
 
-export const ResultPlayerCard: FC<ResultPlayerCardProps> = ({ name, captures, side, win, blueColor, redColor }) => {
+export const ResultPlayerCard: FC<ResultPlayerCardProps> = ({ name, captures, side, win, blueColor, redColor, botTier }) => {
   const gradient =
     side === 'X'
       ? `linear-gradient(140deg,${blueColor},#2563EB)`
@@ -31,7 +35,7 @@ export const ResultPlayerCard: FC<ResultPlayerCardProps> = ({ name, captures, si
         boxShadow: win ? '0 0 0 2px var(--green)' : undefined,
       }}
     >
-      <Avatar name={name} size={36} gradient={gradient} status="online" />
+      <Avatar name={name} size={36} gradient={gradient} status="online" botTier={botTier} />
       <div style={{ fontSize: 12.5, fontWeight: 700, textAlign: 'center' }}>{name}</div>
       {win && (
         <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--green)', letterSpacing: '0.05em' }}>

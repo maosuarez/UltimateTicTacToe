@@ -4,11 +4,14 @@
 
 import { create } from 'zustand';
 import { devtools, persist } from 'zustand/middleware';
+import { buildAccentVars, buildRedVars } from '@ultimate-tricki/ui';
+import { setAppLanguage } from '../services/i18n';
 
 interface SettingsState {
   // Appearance
   theme: 'dark' | 'light' | 'system';
   density: 'compact' | 'comfortable' | 'spacious';
+  language: 'en' | 'es';
   colorX: string;
   colorO: string;
 
@@ -31,6 +34,7 @@ interface SettingsState {
 
   setTheme: (v: SettingsState['theme']) => void;
   setDensity: (v: SettingsState['density']) => void;
+  setLanguage: (v: SettingsState['language']) => void;
   setColorX: (v: string) => void;
   setColorO: (v: string) => void;
   setVolumeMaster: (v: number) => void;
@@ -50,6 +54,7 @@ export const useSettingsStore = create<SettingsState>()(
       (set) => ({
         theme: 'dark',
         density: 'comfortable',
+        language: 'en',
         colorX: '#3B82F6',
         colorO: '#EF4444',
 
@@ -68,6 +73,10 @@ export const useSettingsStore = create<SettingsState>()(
 
         setTheme: (theme) => set({ theme }),
         setDensity: (density) => set({ density }),
+        setLanguage: (language) => {
+          set({ language });
+          void setAppLanguage(language);
+        },
         setColorX: (colorX) => set({ colorX }),
         setColorO: (colorO) => set({ colorO }),
         setVolumeMaster: (volumeMaster) => set({ volumeMaster }),
@@ -80,7 +89,23 @@ export const useSettingsStore = create<SettingsState>()(
         setReduceMotion: (reduceMotion) => set({ reduceMotion }),
         setDeveloperMode: (developerMode) => set({ developerMode }),
       }),
-      { name: 'tricki-web-settings' }
+      {
+        name: 'tricki-web-settings',
+        onRehydrateStorage: () => (state) => {
+          if (state?.language) {
+            void setAppLanguage(state.language);
+          }
+          // Applies the persisted accent colors directly to <html> so the
+          // first paint after reload shows the user's custom Player X/O
+          // colors instead of flashing the default blue/red (see
+          // useSettingsDomSync, which keeps them in sync on later changes).
+          if (state?.colorX && state?.colorO && typeof document !== 'undefined') {
+            const rootStyle = document.documentElement.style;
+            for (const [name, value] of Object.entries(buildAccentVars(state.colorX))) rootStyle.setProperty(name, value);
+            for (const [name, value] of Object.entries(buildRedVars(state.colorO))) rootStyle.setProperty(name, value);
+          }
+        },
+      }
     ),
     { name: 'SettingsStore' }
   )

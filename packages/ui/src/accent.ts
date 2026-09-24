@@ -16,3 +16,17 @@ export function buildAccentVars(primary: string): Record<string, string> {
     '--blue-dim': dim,
   };
 }
+
+/**
+ * Derives the secondary accent custom properties from a single base color
+ * (the user's Player O color), mirroring `buildAccentVars` so `--red-hi`
+ * and `--red-dim` react to `color-mix()` the same way `--primary*`/`--blue*`
+ * do for Player X.
+ */
+export function buildRedVars(secondary: string): Record<string, string> {
+  return {
+    '--red': secondary,
+    '--red-hi': `color-mix(in srgb, ${secondary} 80%, white)`,
+    '--red-dim': `color-mix(in srgb, ${secondary} 14%, transparent)`,
+  };
+}

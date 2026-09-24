@@ -1,4 +1,5 @@
 import { useEffect, type FC } from 'react';
+import type { BotTier } from '@ultimate-tricki/ui/avatars';
 import type { Player, TerminationReason } from '@ultimate-tricki/types';
 import { ResultPlayerCard, ResultStat } from './ResultPlayerCard';
 
@@ -17,6 +18,9 @@ export interface ResultModalProps {
   timeO: number;
   initialTime: number;
   mode: 'local' | 'ai' | 'online' | 'custom_agent';
+  /** Which side, if any, is the AI opponent — drives the bot avatar on the matching `ResultPlayerCard`. */
+  botSide?: 'X' | 'O' | null;
+  botTier?: BotTier;
   onClose: () => void;
   onRematch?: () => void;
   /** Only for test-play games against an AI Builder model. */
@@ -57,7 +61,7 @@ export function resultHeader(kind: ResultKind, winner: Player | 'draw', mode: Re
 
 export const ResultModal: FC<ResultModalProps> = ({
   kind, winner, terminationReason, playerX, playerO, xCaptures, oCaptures, movesCount,
-  timeX, timeO, initialTime, mode, onClose, onRematch, onBackToBuilder, blueColor, redColor,
+  timeX, timeO, initialTime, mode, botSide, botTier, onClose, onRematch, onBackToBuilder, blueColor, redColor,
   onNavigateHome, onNavigateReplay,
 }) => {
   useEffect(() => {
@@ -111,9 +115,9 @@ export const ResultModal: FC<ResultModalProps> = ({
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: 8, alignItems: 'center' }}>
-          <ResultPlayerCard name={playerX} captures={xCaptures} side="X" win={winner === 'X'} blueColor={blueColor} redColor={redColor} />
+          <ResultPlayerCard name={playerX} captures={xCaptures} side="X" win={winner === 'X'} blueColor={blueColor} redColor={redColor} botTier={botSide === 'X' ? botTier : undefined} />
           <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-3)' }}>vs</div>
-          <ResultPlayerCard name={playerO} captures={oCaptures} side="O" win={winner === 'O'} blueColor={blueColor} redColor={redColor} />
+          <ResultPlayerCard name={playerO} captures={oCaptures} side="O" win={winner === 'O'} blueColor={blueColor} redColor={redColor} botTier={botSide === 'O' ? botTier : undefined} />
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(80px, 1fr))', gap: 8 }}>
