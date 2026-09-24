@@ -656,5 +656,19 @@
       "confirmReplace": "Haz clic de nuevo para reemplazar",
       "replaceWarning": "Esto reemplaza los bloques del lienzo."
     }
+  },
+  "updateBanner": {
+    "title": "Hay una nueva versión disponible",
+    "cta": "Actualízala ya para que funcione de la mejor manera.",
+    "version": "v{{version}}",
+    "showChanges": "Ver cambios",
+    "hideChanges": "Ocultar cambios",
+    "updateNow": "Actualizar ahora",
+    "later": "Más tarde",
+    "dismiss": "Descartar",
+    "downloading": "Descargando actualización…",
+    "restarting": "Instalando y reiniciando…",
+    "failed": "La actualización falló: {{error}}",
+    "retry": "Reintentar"
   }
 }

@@ -52,7 +52,7 @@ export const ActiveMatchBlockedModal: FC<ActiveMatchBlockedModalProps> = ({
       <div
         style={{
           width: 'min(90vw, 380px)',
-          background: 'var(--bg-2)',
+          background: 'var(--surface)',
           border: '1px solid var(--border)',
           borderRadius: 16,
           padding: 28,

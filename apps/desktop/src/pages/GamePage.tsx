@@ -330,15 +330,17 @@ export function ViewGame({
     if (gameWinner === 'draw') {
       openModal?.('draw');
     } else if (mode === 'online') {
-      // Online is the one mode where "victory"/"defeat" has a well-defined
-      // per-viewer meaning (mySide) — local/AI hotseat keeps the existing
-      // always-'victory' framing (shared screen, out of this change's scope).
+      // Evaluated from the local viewer's side.
       openModal?.(gameWinner === mySide ? 'victory' : 'defeat');
+    } else if (mode === 'ai' || mode === 'custom_agent') {
+      // The human is the side the bot isn't playing (bot defaults to 'O').
+      openModal?.(gameWinner === (botSide ?? 'O') ? 'defeat' : 'victory');
     } else {
+      // Local hotseat: the modal announces the winning side, no viewer framing.
       openModal?.('victory');
     }
     console.log('[Game] Result:', { winner: gameWinner, mode, playerX, playerO, moves: game.history.length });
-  }, [gameWinner, openModal, mode, playerX, playerO, game.history.length, mySide]);
+  }, [gameWinner, openModal, mode, playerX, playerO, game.history.length, mySide, botSide]);
 
   // Apply incoming remote move
   React.useEffect(() => {

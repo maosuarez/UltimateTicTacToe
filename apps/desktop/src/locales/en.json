@@ -656,5 +656,19 @@
       "confirmReplace": "Click again to replace canvas",
       "replaceWarning": "This replaces the blocks on the canvas."
     }
+  },
+  "updateBanner": {
+    "title": "A new version is available",
+    "cta": "Update now so everything runs at its best.",
+    "version": "v{{version}}",
+    "showChanges": "See what's new",
+    "hideChanges": "Hide changes",
+    "updateNow": "Update now",
+    "later": "Later",
+    "dismiss": "Dismiss",
+    "downloading": "Downloading update…",
+    "restarting": "Installing and restarting…",
+    "failed": "The update failed: {{error}}",
+    "retry": "Retry"
   }
 }

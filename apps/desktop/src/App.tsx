@@ -7,6 +7,7 @@ import { Icon, Avatar, Kbd, ProgressBar, ErrorBoundary } from './components/ui';
 import { useGameStore } from './stores/gameStore';
 import { useNetworkStore } from './stores/network.store';
 import { useUserStore } from './stores/userStore';
+import { useUpdaterStore } from './stores/updaterStore';
 import { useCurrentUser } from './hooks/useCurrentUser';
 import { useAudioSync } from './hooks/useAudioSync';
 import { useOnlineGame } from './hooks/useOnlineGame';
@@ -16,8 +17,9 @@ import { useAchievements } from './hooks/useAchievements';
 import { useReplays } from './hooks/useReplays';
 import { useGlobalShortcuts } from './hooks/useGlobalShortcuts';
 import { ShortcutsGuideOverlay } from './components/navigation/ShortcutsGuideOverlay';
+import { UpdateBanner } from './components/ui/UpdateBanner';
 import * as audioService from '@/services/audio.service';
-import type { ScreenName, ModalName, Player, TerminationReason } from '@ultimate-tricki/types';
+import type { ScreenName, ModalName, Player } from '@ultimate-tricki/types';
 import type { RemoteMatch } from './types/match.types';
 import { ViewDashboard } from './pages/HomePage';
 import { ViewGame } from './pages/GamePage';
@@ -36,6 +38,7 @@ import { ViewReplays } from './pages/ReplaysPage';
 import { ViewDeveloperAgents } from './pages/DeveloperAgentsPage';
 import { AiBuilderScreen, TournamentPage } from './pages';
 import { MetaBoard } from './components/game/MetaBoard';
+import { ResultModal } from './components/game/ResultModal';
 import { buildSampleGame } from '@ultimate-tricki/game-core';
 import { buildAccentVars } from '@ultimate-tricki/ui';
 import { useDeveloperMode } from './config/features';
@@ -116,218 +119,6 @@ function getScreenIcon(s: ScreenName): string {
   };
   return map[s];
 }
-
-interface ResultModalProps {
-  kind: 'victory' | 'defeat' | 'draw';
-  winner: Player | 'draw';
-  terminationReason: TerminationReason | null;
-  playerX: string;
-  playerO: string;
-  xCaptures: number;
-  oCaptures: number;
-  movesCount: number;
-  timeX: number;
-  timeO: number;
-  initialTime: number;
-  mode: 'local' | 'ai' | 'online' | 'custom_agent';
-  onClose: () => void;
-  onRematch: () => void;
-  /** Only for test-play games against an AI Builder model. */
-  onBackToBuilder?: () => void;
-  blueColor: string;
-  redColor: string;
-  navigate: (s: ScreenName) => void;
-}
-
-interface PlayerResultProps {
-  name: string;
-  captures: number;
-  side: Player;
-  win: boolean;
-  blueColor: string;
-  redColor: string;
-}
-
-const PlayerResult: FC<PlayerResultProps> = ({ name, captures, side, win, blueColor, redColor }) => {
-  const gradient =
-    side === 'X'
-      ? `linear-gradient(140deg,${blueColor},#2563EB)`
-      : `linear-gradient(140deg,${redColor},#DC2626)`;
-  return (
-    <div
-      style={{
-        background: 'var(--surface)',
-        borderRadius: 10,
-        padding: '12px 14px',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        gap: 6,
-        boxShadow: win ? '0 0 0 2px var(--green)' : undefined,
-      }}
-    >
-      <Avatar name={name} size={36} gradient={gradient} status="online" />
-      <div style={{ fontSize: 12.5, fontWeight: 700, textAlign: 'center' }}>{name}</div>
-      {win && (
-        <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--green)', letterSpacing: '0.05em' }}>
-          WINNER
-        </div>
-      )}
-      <div style={{ fontSize: 11.5, color: 'var(--fg-muted)' }}>{captures} boards</div>
-    </div>
-  );
-};
-
-const TERMINATION_LABEL: Record<TerminationReason, string> = {
-  grid_victory: 'Grid Victory',
-  resignation: 'Resignation',
-  timeout: 'Timeout',
-  abandonment: 'Disconnected',
-};
-
-const ResultModal: FC<ResultModalProps> = ({ kind, winner, terminationReason, playerX, playerO, xCaptures, oCaptures, movesCount, timeX, timeO, initialTime, mode, onClose, onRematch, onBackToBuilder, blueColor, redColor, navigate }) => {
-  const bgMap = {
-    victory: 'radial-gradient(ellipse at top,rgba(34,197,94,0.18) 0%,transparent 70%)',
-    defeat: 'radial-gradient(ellipse at top,rgba(239,68,68,0.18) 0%,transparent 70%)',
-    draw: 'radial-gradient(ellipse at top,rgba(120,120,120,0.18) 0%,transparent 70%)',
-  } as const;
-  const iconMap = { victory: '🏆', defeat: '💀', draw: '🤝' } as const;
-  const titleMap = { victory: 'Victory', defeat: 'Defeat', draw: 'Draw' } as const;
-
-  const modeLabel = mode === 'online' ? 'Ranked' : (mode === 'ai' || mode === 'custom_agent') ? 'vs Agent' : 'Local';
-  const reasonLabel = terminationReason ? TERMINATION_LABEL[terminationReason] : null;
-  const subtitle = kind === 'draw'
-    ? 'No rating change · Local Mode'
-    : `${reasonLabel ?? 'Match Finished'} · ${modeLabel}`;
-
-  const fmt = (s: number): string =>
-    `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
-
-  const elapsedX = Math.max(0, initialTime - timeX);
-  const elapsedO = Math.max(0, initialTime - timeO);
-  const totalDuration = elapsedX + elapsedO;
-
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
-  }, [onClose]);
-
-  return (
-    <div
-      style={{
-        position: 'absolute',
-        inset: 0,
-        zIndex: 50,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: 'rgba(0,0,0,0.6)',
-        backdropFilter: 'blur(4px)',
-      }}
-      onClick={onClose}
-    >
-      <div
-        style={{
-          width: 'min(90vw, 420px)',
-          background: `var(--bg-2), ${bgMap[kind]}`,
-          border: '1px solid var(--border)',
-          borderRadius: 16,
-          padding: 28,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 18,
-        }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div style={{ textAlign: 'center' }}>
-          <div
-            style={{
-              width: 68,
-              height: 68,
-              borderRadius: '50%',
-              background: 'var(--surface)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: 32,
-              margin: '0 auto 12px',
-            }}
-          >
-            {iconMap[kind]}
-          </div>
-          <div className="t-display" style={{ fontSize: 22 }}>
-            {titleMap[kind]}
-          </div>
-          <div className="t-cap" style={{ marginTop: 4 }}>
-            {subtitle}
-          </div>
-        </div>
-
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: 8, alignItems: 'center' }}>
-          <PlayerResult
-            name={playerX}
-            captures={xCaptures}
-            side="X"
-            win={winner === 'X'}
-            blueColor={blueColor}
-            redColor={redColor}
-          />
-          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--fg-muted)' }}>vs</div>
-          <PlayerResult
-            name={playerO}
-            captures={oCaptures}
-            side="O"
-            win={winner === 'O'}
-            blueColor={blueColor}
-            redColor={redColor}
-          />
-        </div>
-
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(80px, 1fr))', gap: 8 }}>
-          {[
-            { label: 'Moves',       value: String(movesCount) },
-            { label: 'Boards X',    value: String(xCaptures) },
-            { label: 'Boards O',    value: String(oCaptures) },
-            { label: 'Duration',    value: totalDuration > 0 ? fmt(totalDuration) : '--:--' },
-          ].map((s) => (
-            <div
-              key={s.label}
-              style={{
-                background: 'var(--surface)',
-                borderRadius: 8,
-                padding: '8px 6px',
-                textAlign: 'center',
-              }}
-            >
-              <div style={{ fontSize: 15, fontWeight: 700 }}>{s.value}</div>
-              <div className="t-cap" style={{ fontSize: 10, marginTop: 2 }}>
-                {s.label}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div style={{ display: 'flex', gap: 8 }}>
-          <button className="btn ghost" style={{ flex: 1 }} onClick={() => { navigate('home'); onClose(); }}>
-            Home
-          </button>
-          <button className="btn ghost" style={{ flex: 1 }} onClick={() => { navigate('replay'); onClose(); }}>
-            View Replay
-          </button>
-          {onBackToBuilder && (
-            <button className="btn ghost" style={{ flex: 1 }} onClick={onBackToBuilder}>
-              Back to Builder
-            </button>
-          )}
-          <button className="btn primary" style={{ flex: 1 }} onClick={onRematch}>
-            Rematch
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-};
 
 interface ReconnectModalProps {
   onClose: () => void;
@@ -697,6 +488,11 @@ function App() {
       .catch(() => {});
   }, []);
 
+  // Non-blocking startup update check; failures are logged silently (see updaterStore).
+  useEffect(() => {
+    void useUpdaterStore.getState().checkForUpdate({ silent: true });
+  }, []);
+
   useEffect(() => {
     const rootStyle = document.documentElement.style;
     for (const [name, value] of Object.entries(buildAccentVars(accentColor))) rootStyle.setProperty(name, value);
@@ -1017,6 +813,7 @@ function App() {
             <div className="spacer" />
           </div>
         )}
+        <UpdateBanner />
         <ErrorBoundary resetKey={screen} onHome={() => navigate('home')}>
         <div style={{ flex: 1, overflow: 'hidden', position: 'relative' }}>
           {screen === 'home' && (
@@ -1111,7 +908,7 @@ function App() {
 
           {(modal === 'victory' || modal === 'defeat' || modal === 'draw') && (
             <ResultModal
-              kind={modal as 'victory' | 'defeat' | 'draw'}
+              kind={modal}
               winner={gameWinner ?? 'draw'}
               terminationReason={terminationReason}
               playerX={playerX}
@@ -1128,7 +925,8 @@ function App() {
               onBackToBuilder={mode === 'ai' && customModelIr ? handleBackToBuilder : undefined}
               blueColor={accentColor}
               redColor={oColor}
-              navigate={navigate}
+              onNavigateHome={() => navigate('home')}
+              onNavigateReplay={() => navigate('replay')}
             />
           )}
           {modal === 'reconnect' && (

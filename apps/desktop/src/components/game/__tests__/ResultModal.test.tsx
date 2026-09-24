@@ -1,0 +1,117 @@
+// @vitest-environment jsdom
+import '@testing-library/jest-dom/vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { ResultModal, resultHeader, type ResultModalProps } from '../ResultModal';
+
+function renderModal(overrides: Partial<ResultModalProps> = {}) {
+  const props: ResultModalProps = {
+    kind: 'victory',
+    winner: 'X',
+    terminationReason: 'grid_victory',
+    playerX: 'Alice',
+    playerO: 'Bot',
+    xCaptures: 3,
+    oCaptures: 1,
+    movesCount: 42,
+    timeX: 240,
+    timeO: 210,
+    initialTime: 300,
+    mode: 'ai',
+    onClose: vi.fn(),
+    onRematch: vi.fn(),
+    onNavigateHome: vi.fn(),
+    onNavigateReplay: vi.fn(),
+    blueColor: '#3B82F6',
+    redColor: '#EF4444',
+    ...overrides,
+  };
+  render(<ResultModal {...props} />);
+  return props;
+}
+
+afterEach(cleanup);
+
+describe('ResultModal', () => {
+  it('renders victory with an opaque surface and outcome glow', () => {
+    renderModal();
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveAttribute('data-kind', 'victory');
+    expect(dialog.style.backgroundColor).toBe('var(--surface)');
+    expect(dialog.style.backgroundImage).toContain('rgba(34, 197, 94, 0.22)');
+    expect(screen.getByText('Victory')).toBeInTheDocument();
+    expect(screen.getByText('🏆')).toBeInTheDocument();
+    expect(screen.getByText('Grid Victory · vs Agent')).toBeInTheDocument();
+  });
+
+  it('renders defeat when the bot wins and badges the bot as winner', () => {
+    renderModal({ kind: 'defeat', winner: 'O' });
+    expect(screen.getByText('Defeat')).toBeInTheDocument();
+    expect(screen.getByText('💀')).toBeInTheDocument();
+    expect(within(screen.getByTestId('result-player-O')).getByText('WINNER')).toBeInTheDocument();
+    expect(within(screen.getByTestId('result-player-X')).queryByText('WINNER')).toBeNull();
+  });
+
+  it('renders draw with no winner badge', () => {
+    renderModal({ kind: 'draw', winner: 'draw', terminationReason: null });
+    expect(screen.getByText('Draw')).toBeInTheDocument();
+    expect(screen.getByText('🤝')).toBeInTheDocument();
+    expect(screen.queryByText('WINNER')).toBeNull();
+    expect(screen.getByText('No rating change · vs Agent')).toBeInTheDocument();
+  });
+
+  it('announces the winning side in local mode', () => {
+    renderModal({ mode: 'local', winner: 'O' });
+    expect(screen.getByText('Player O Won')).toBeInTheDocument();
+    expect(screen.getByText('Grid Victory · Local Match')).toBeInTheDocument();
+  });
+
+  it('computes stats from captures, moves and elapsed clocks', () => {
+    renderModal();
+    expect(screen.getByText('42')).toBeInTheDocument();
+    expect(screen.getByText('02:30')).toBeInTheDocument(); // 60 + 90 seconds
+    expect(screen.getByText('3 boards')).toBeInTheDocument();
+    expect(screen.getByText('1 boards')).toBeInTheDocument();
+  });
+
+  it('shows --:-- when no time elapsed', () => {
+    renderModal({ timeX: 300, timeO: 300 });
+    expect(screen.getByText('--:--')).toBeInTheDocument();
+  });
+
+  it('closes on Escape and stops listening after unmount', () => {
+    const props = renderModal();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(props.onClose).toHaveBeenCalledTimes(1);
+    cleanup();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(props.onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes on backdrop click but not on card click', () => {
+    const props = renderModal();
+    fireEvent.click(screen.getByRole('dialog'));
+    expect(props.onClose).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId('result-modal-backdrop'));
+    expect(props.onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('wires action buttons and hides optional ones', () => {
+    const props = renderModal();
+    fireEvent.click(screen.getByText('Home'));
+    expect(props.onNavigateHome).toHaveBeenCalled();
+    fireEvent.click(screen.getByText('Rematch'));
+    expect(props.onRematch).toHaveBeenCalled();
+    cleanup();
+    renderModal({ onRematch: undefined, onNavigateReplay: undefined });
+    expect(screen.queryByText('Rematch')).toBeNull();
+    expect(screen.queryByText('View Replay')).toBeNull();
+  });
+});
+
+describe('resultHeader', () => {
+  it('maps online termination reasons', () => {
+    expect(resultHeader('defeat', 'O', 'online', 'resignation')).toEqual({ title: 'Defeat', subtitle: 'Resignation · Ranked' });
+    expect(resultHeader('victory', 'X', 'online', 'abandonment').subtitle).toBe('Disconnected · Ranked');
+  });
+});

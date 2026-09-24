@@ -12,6 +12,7 @@ import { useRouter } from 'next/navigation';
 import { Icon, Avatar, ProgressBar } from '@/components/ui';
 import { Board } from '@/components/game/Board';
 import { MetaBoard } from '@/components/game/MetaBoard';
+import { ResultModal, type ResultKind } from '@/components/game/ResultModal';
 import { useGameStore } from '@/stores/gameStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { useNetworkStore } from '@/stores/network.store';
@@ -163,7 +164,7 @@ export default function PlayPage(): React.ReactElement {
   const router = useRouter();
   const { session } = useAuthSession();
   const { showCoordinates, highlightLastMove } = useSettingsStore();
-  const { game, playerX, playerO, gameWinner, terminationReason, isActive, mode, timeX, timeO, startedAt, makeMove, tickTimer, resetGame } = useGameStore();
+  const { game, playerX, playerO, gameWinner, terminationReason, isActive, mode, timeX, timeO, initialTime, startedAt, makeMove, tickTimer, resetGame } = useGameStore();
   const { mySide, status: netStatus, chatItems, wasAuthoritative } = useNetworkStore();
   const { sendMove, sendResign, sendChat, cleanupRoom, reset: resetOnline } = useOnlineGame(() => {});
 
@@ -265,6 +266,10 @@ export default function PlayPage(): React.ReactElement {
   const captureX = game.sb.filter((s) => s.winner === 'X').length;
   const captureO = game.sb.filter((s) => s.winner === 'O').length;
   const captureOpen = game.sb.filter((s) => !s.winner).length;
+  // Online is judged from the viewer's side; local hotseat announces the winning side.
+  const resultKind: ResultKind = gameWinner === 'draw'
+    ? 'draw'
+    : mode === 'online' && gameWinner !== mySide ? 'defeat' : 'victory';
 
   const handleSendChat = (): void => {
     const text = chatInput.trim();
@@ -304,51 +309,40 @@ export default function PlayPage(): React.ReactElement {
       )}
 
       {gameWinner !== null && !resultDismissed && (
-        <div
-          style={{ position: 'absolute', inset: 0, zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}
-          onClick={() => setResultDismissed(true)}
-        >
-          <div
-            style={{ width: 320, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 16, padding: 28, display: 'flex', flexDirection: 'column', gap: 16, position: 'relative' }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              className="btn icon ghost"
-              onClick={() => setResultDismissed(true)}
-              style={{ position: 'absolute', top: 10, right: 10 }}
-              aria-label="Close"
-            >
-              <Icon name="x" size={14} />
-            </button>
-            <div>
-              <div className="t-h3">
-                {gameWinner === 'draw' ? "It's a draw!" : gameWinner === 'X' ? `${playerX} wins!` : `${playerO} wins!`}
-              </div>
-              {terminationReason && terminationReason !== 'grid_victory' && (
-                <div className="t-cap" style={{ marginTop: 6 }}>
-                  {terminationReason === 'resignation' ? 'By resignation' : terminationReason === 'timeout' ? 'By timeout' : 'By disconnection'}
-                </div>
-              )}
-            </div>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <button className="btn ghost sm" onClick={handleGoHome}>Home</button>
-              {mode === 'online' && wasAuthoritative ? (
-                // Authoritative online matches are archived server-side the
-                // instant they end (see _finish_active_match) — no
-                // client-triggered save needed. A non-authoritative (guest
-                // opponent) online match still falls through to the manual
-                // save button below, same as before this change.
-                <span className="t-cap">Saved automatically</span>
-              ) : session ? (
-                <button className="btn sm" onClick={() => void handleSaveMatch()} disabled={saveState === 'saving' || saveState === 'saved'}>
-                  {saveState === 'saved' ? 'Saved' : saveState === 'saving' ? 'Saving…' : 'Save match'}
-                </button>
-              ) : isSupabaseConfigured() ? (
-                <span className="t-cap">Sign in to save this match.</span>
-              ) : null}
-            </div>
-          </div>
-        </div>
+        <ResultModal
+          kind={resultKind}
+          winner={gameWinner}
+          terminationReason={terminationReason}
+          playerX={playerX}
+          playerO={playerO}
+          xCaptures={captureX}
+          oCaptures={captureO}
+          movesCount={game.history.length}
+          timeX={timeX}
+          timeO={timeO}
+          initialTime={initialTime}
+          mode={mode}
+          onClose={() => setResultDismissed(true)}
+          onNavigateHome={handleGoHome}
+          blueColor="var(--blue)"
+          redColor="var(--red)"
+          extraActions={
+            mode === 'online' && wasAuthoritative ? (
+              // Authoritative online matches are archived server-side the
+              // instant they end (see _finish_active_match) — no
+              // client-triggered save needed. A non-authoritative (guest
+              // opponent) online match still falls through to the manual
+              // save button below.
+              <span className="t-cap">Saved automatically</span>
+            ) : session ? (
+              <button className="btn sm" onClick={() => void handleSaveMatch()} disabled={saveState === 'saving' || saveState === 'saved'}>
+                {saveState === 'saved' ? 'Saved' : saveState === 'saving' ? 'Saving…' : 'Save match'}
+              </button>
+            ) : isSupabaseConfigured() ? (
+              <span className="t-cap">Sign in to save this match.</span>
+            ) : null
+          }
+        />
       )}
 
       {/* LEFT PANEL */}

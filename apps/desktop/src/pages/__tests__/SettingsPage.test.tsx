@@ -7,11 +7,8 @@ vi.mock('react-i18next', async (importOriginal) => ({
   ...(await importOriginal<typeof import('react-i18next')>()),
   useTranslation: () => ({ t: (k: string, o?: { defaultValue?: string }) => o?.defaultValue ?? k }),
 }));
-vi.mock('@/hooks/useAppUpdater', () => ({
-  useAppUpdater: () => ({
-    status: 'idle', currentVersion: '0.0.0', latestVersion: null, notes: null, progress: 0, error: null,
-    checkForUpdate: vi.fn(), installUpdate: vi.fn(),
-  }),
+vi.mock('@/services/updater.service', () => ({
+  checkForUpdate: vi.fn(async () => null), getCurrentVersion: vi.fn(async () => '0.0.0'), relaunchApp: vi.fn(),
 }));
 let isAdmin: boolean | null = null;
 vi.mock('@/hooks/useAdmin', () => ({ useAdmin: () => ({ isAdmin }) }));

@@ -4,10 +4,10 @@ import { Icon } from '../components/ui';
 import type { ScreenName } from '@ultimate-tricki/types';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useUserStore } from '../stores/userStore';
+import { useUpdaterStore } from '@/stores/updaterStore';
 import { UsernameEditor } from '@/components/settings/UsernameEditor';
 import { AdminSection } from '@/components/settings/admin/AdminSection';
 import { useAdmin } from '@/hooks/useAdmin';
-import { useAppUpdater } from '@/hooks/useAppUpdater';
 
 export interface ViewSettingsProps {
   navigate: (screen: ScreenName) => void;
@@ -423,8 +423,14 @@ function SettingsAccount({ navigate }: SettingsAccountProps): React.ReactElement
 
 function SettingsApplication(): React.ReactElement {
   const { t } = useTranslation();
-  const { status, currentVersion, latestVersion, notes, progress, error, checkForUpdate, installUpdate } =
-    useAppUpdater();
+  const { status, currentVersion, latestVersion, notes, progress, error, checkForUpdate, installUpdate, loadCurrentVersion } =
+    useUpdaterStore();
+
+  // Reuse the startup check's result; only check when nothing has been checked yet.
+  React.useEffect(() => {
+    void loadCurrentVersion();
+    if (useUpdaterStore.getState().status === 'idle') void checkForUpdate();
+  }, [loadCurrentVersion, checkForUpdate]);
 
   return (
     <div>
@@ -434,12 +440,12 @@ function SettingsApplication(): React.ReactElement {
           label={t('settings.application.installedVersion')}
           desc={currentVersion ? `v${currentVersion}` : t('settings.application.reading')}
           control={
-            status === 'checking' ? (
+            status === 'checking' || status === 'idle' ? (
               <span className="chip"><Icon name="spinner" size={11} /> {t('settings.application.checking')}</span>
             ) : status === 'up-to-date' ? (
               <span className="chip green"><Icon name="check" size={11} /> {t('settings.application.upToDate')}</span>
             ) : status === 'available' ? (
-              <span className="chip blue">v{latestVersion} {t('settings.application.upToDate')}</span>
+              <span className="chip blue">{t('settings.application.updateAvailable', { version: latestVersion })}</span>
             ) : status === 'downloading' ? (
               <span className="chip blue">{t('settings.application.downloading')}{progress !== null ? ` · ${progress}%` : '…'}</span>
             ) : status === 'ready' ? (
