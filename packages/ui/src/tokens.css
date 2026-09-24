@@ -57,3 +57,34 @@
   --density-item-py: 10px;
   --density-btn-py: 12px;
 }
+
+/* Light theme overrides — mirrors apps/desktop/src/styles/globals.css so
+   desktop and web share one source of truth for [data-theme="light"]. */
+[data-theme="light"] {
+  --bg:         #F4F4F5;
+  --surface:    #FFFFFF;
+  --surface-2:  #F9F9FA;
+  --card:       #FFFFFF;
+  --card-hi:    #F1F1F3;
+  --border:     #E4E4E7;
+  --border-hi:  #D4D4D8;
+  --overlay:    rgba(255,255,255,.72);
+  --text:       #09090B;
+  --text-2:     #52525B;
+  --text-3:     #A1A1AA;
+  --text-dim:   #D4D4D8;
+  --blue:       #2563EB;
+  --blue-hi:    #3B82F6;
+  --blue-dim:   rgba(37,99,235,.12);
+  --red:        #DC2626;
+  --red-hi:     #EF4444;
+  --red-dim:    rgba(220,38,38,.12);
+  --green:      #16A34A;
+  --amber:      #D97706;
+  --error:      #B91C1C;
+  --violet:     #7C3AED;
+  --rose:       #E11D48;
+  --shadow-sm:  0 1px 2px rgba(0,0,0,.08);
+  --shadow-md:  0 4px 12px rgba(0,0,0,.1);
+  --shadow-lg:  0 12px 32px rgba(0,0,0,.14);
+}
