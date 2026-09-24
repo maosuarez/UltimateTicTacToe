@@ -60,3 +60,33 @@ describe('useUserStore.updateUsername', () => {
     expect(useUserStore.getState().profile).toEqual(baseProfile);
   });
 });
+
+describe('useUserStore.updateAvatarUrl', () => {
+  it('persists a preset avatar selection and updates the store', async () => {
+    await useUserStore.getState().updateAvatarUrl('preset:cyber-1');
+
+    expect(updateProfile).toHaveBeenCalledWith('u1', { avatarUrl: 'preset:cyber-1' });
+    expect(useUserStore.getState().profile?.avatarUrl).toBe('preset:cyber-1');
+  });
+
+  it('persists removing the avatar (null)', async () => {
+    useUserStore.setState({ profile: { ...baseProfile, avatarUrl: 'preset:cyber-1' } });
+
+    await useUserStore.getState().updateAvatarUrl(null);
+
+    expect(updateProfile).toHaveBeenCalledWith('u1', { avatarUrl: null });
+    expect(useUserStore.getState().profile?.avatarUrl).toBeNull();
+  });
+
+  it('is a no-op when the avatar is unchanged', async () => {
+    await useUserStore.getState().updateAvatarUrl(null);
+
+    expect(updateProfile).not.toHaveBeenCalled();
+  });
+
+  it('rejects with a user-facing message on failure', async () => {
+    updateProfile.mockRejectedValueOnce({ message: 'Network error' });
+
+    await expect(useUserStore.getState().updateAvatarUrl('preset:cyber-2')).rejects.toThrow('Network error');
+  });
+});

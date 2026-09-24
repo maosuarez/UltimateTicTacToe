@@ -44,7 +44,7 @@ export const ActiveMatchBlockedModal: FC<ActiveMatchBlockedModalProps> = ({
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        background: 'rgba(0,0,0,0.6)',
+        background: 'var(--overlay)',
         backdropFilter: 'blur(4px)',
       }}
       onClick={onClose}

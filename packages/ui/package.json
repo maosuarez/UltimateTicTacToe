@@ -7,6 +7,7 @@
   "types": "./src/tokens.ts",
   "exports": {
     ".": "./src/tokens.ts",
-    "./tokens.css": "./src/tokens.css"
+    "./tokens.css": "./src/tokens.css",
+    "./avatars": "./src/avatars.ts"
   }
 }

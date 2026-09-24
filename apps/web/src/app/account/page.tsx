@@ -163,9 +163,9 @@ export default function AccountPage() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 22 }}>
           <div style={{
             width: 44, height: 44, borderRadius: 12,
-            background: 'linear-gradient(140deg,#3B82F6,#8B5CF6)',
+            background: 'linear-gradient(140deg,var(--primary),#8B5CF6)',
             display: 'grid', placeItems: 'center',
-            boxShadow: '0 4px 20px rgba(59,130,246,.4)',
+            boxShadow: '0 4px 20px color-mix(in srgb, var(--primary) 40%, transparent)',
           }}>
             <span style={{ fontWeight: 800, color: '#fff', fontSize: 20 }}>U</span>
           </div>

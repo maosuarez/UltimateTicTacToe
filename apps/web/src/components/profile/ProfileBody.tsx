@@ -4,8 +4,12 @@
 // version drops the navigate()/blueColor/redColor props in favor of <Link>
 // and the var(--blue)/var(--red) CSS custom properties.
 
+import { useState } from 'react';
 import Link from 'next/link';
-import { Icon, Avatar, Stat } from '@/components/ui';
+import { useTranslation } from 'react-i18next';
+import { Icon, AvatarPickerModal, Stat } from '@/components/ui';
+import { useUserStore } from '@/stores/userStore';
+import { ProfileAvatarButton } from './ProfileAvatarButton';
 import type { UserProfile, UserStats } from '@/types/user.types';
 
 interface ProfileBodyProps {
@@ -16,6 +20,9 @@ interface ProfileBodyProps {
 }
 
 export function ProfileBody({ profile, stats, isSelf, friendRequestButton }: ProfileBodyProps): React.ReactElement {
+  const { t } = useTranslation();
+  const updateAvatarUrl = useUserStore((s) => s.updateAvatarUrl);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const displayName = profile.username;
   const ratingValue = String(profile.rating);
   const totalMatches = stats ? String(stats.totalMatches) : '—';
@@ -38,15 +45,14 @@ export function ProfileBody({ profile, stats, isSelf, friendRequestButton }: Pro
         background: `radial-gradient(500px 200px at 10% 0%, rgba(59,130,246,.20), transparent 70%), var(--card)`,
       }}>
         <div style={{ height: 80, background: 'linear-gradient(120deg, rgba(59,130,246,.18), rgba(139,92,246,.18))' }} />
-        <div style={{
-          padding: '0 22px 20px',
-          display: 'grid',
-          gridTemplateColumns: 'auto 1fr auto',
-          gap: 18,
-          alignItems: 'flex-end',
-          marginTop: -28,
-        }}>
-          <Avatar name={displayName} size={96} square gradient="linear-gradient(140deg, #F59E0B, #EF4444)" status="online" />
+        <div style={{ padding: '0 22px 20px', display: 'grid', gridTemplateColumns: 'auto 1fr auto', gap: 18, alignItems: 'flex-end', marginTop: -28 }}>
+          <ProfileAvatarButton
+            displayName={displayName}
+            avatarUrl={profile.avatarUrl}
+            editable={isSelf}
+            editLabel={t('profile.changeAvatar')}
+            onEdit={() => setPickerOpen(true)}
+          />
           <div style={{ paddingBottom: 6 }}>
             <div className="row" style={{ gap: 8 }}>
               <div className="t-h1">{displayName}</div>
@@ -92,16 +98,7 @@ export function ProfileBody({ profile, stats, isSelf, friendRequestButton }: Pro
               <div className="spacer" />
               <span className="chip amber" style={{ fontSize: 11 }}>Coming Soon</span>
             </div>
-            <div style={{
-              height: 120,
-              display: 'grid',
-              placeItems: 'center',
-              color: 'var(--text-3)',
-              fontSize: 13,
-              borderRadius: 8,
-              background: 'var(--surface-2)',
-              border: '1px dashed var(--border)',
-            }}>
+            <div style={{ height: 120, display: 'grid', placeItems: 'center', color: 'var(--text-3)', fontSize: 13, borderRadius: 8, background: 'var(--surface-2)', border: '1px dashed var(--border)' }}>
               Rating history graph will be available soon
             </div>
           </div>
@@ -125,6 +122,16 @@ export function ProfileBody({ profile, stats, isSelf, friendRequestButton }: Pro
           </div>
         </div>
       </div>
+
+      {isSelf && (
+        <AvatarPickerModal
+          isOpen={pickerOpen}
+          avatarUrl={profile.avatarUrl}
+          displayName={displayName}
+          onClose={() => setPickerOpen(false)}
+          onSave={(avatarUrl) => updateAvatarUrl(profile, avatarUrl)}
+        />
+      )}
     </div>
   );
 }

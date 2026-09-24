@@ -42,6 +42,7 @@ import { ResultModal } from './components/game/ResultModal';
 import { buildSampleGame } from '@ultimate-tricki/game-core';
 import { buildAccentVars } from '@ultimate-tricki/ui';
 import { useDeveloperMode } from './config/features';
+import { agentTierFromId } from './config/aiAgents';
 import { shouldTeardownFinishedMatch, visibleGameNavKeys } from './utils/gameNav';
 
 const NAV = [
@@ -425,12 +426,17 @@ function App() {
   const startLocalGame = useGameStore((s) => s.startLocalGame);
   const startAiGame = useGameStore((s) => s.startAiGame);
   const aiAgentId = useGameStore((s) => s.aiAgentId);
+  const botSide = useGameStore((s) => s.botSide);
   const startCustomModelGame = useGameStore((s) => s.startCustomModelGame);
   const customModelIr = useGameStore((s) => s.customModelIr);
   const resetGame = useGameStore((s) => s.resetGame);
   const roomCode = useNetworkStore((s) => s.roomCode);
   const networkPhase = useNetworkStore((s) => s.phase);
   const visibleNavKeys = visibleGameNavKeys(isGameActive, gameWinner, roomCode, networkPhase, screen);
+
+  // Custom Python agents have no fixed difficulty id, so they always map to the
+  // 'custom' (Neural Master) avatar; built-in agents resolve their tier from `aiAgentId`.
+  const resultBotTier = mode === 'custom_agent' ? 'custom' : mode === 'ai' ? agentTierFromId(aiAgentId) : undefined;
 
   const xCaptures = game.sb.filter((s) => s.winner === 'X').length;
   const oCaptures = game.sb.filter((s) => s.winner === 'O').length;
@@ -916,6 +922,8 @@ function App() {
               timeO={timeO}
               initialTime={initialTime}
               mode={mode}
+              botSide={botSide}
+              botTier={resultBotTier}
               onClose={() => setModal(null)}
               onRematch={handleRematch}
               onBackToBuilder={mode === 'ai' && customModelIr ? handleBackToBuilder : undefined}

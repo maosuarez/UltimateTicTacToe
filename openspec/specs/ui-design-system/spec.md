@@ -285,8 +285,8 @@ All visual UI surfaces displaying user identity—including the navigation heade
 - **WHEN** user identity is rendered
 - **THEN** their username is displayed as the primary name label across all views.
 
-### Requirement: Application Master Accent Theming Driven by Player X
-The application primary theme tokens (`--primary`, `--primary-hi`, `--primary-dim`, `--blue`, and associated interaction highlights) SHALL dynamically update to match the user's selected Player X color (`colorX`), propagating across primary action buttons (`.btn.primary`), active sidebar items, focus rings, hover borders, and accent gradients.
+### Requirement: Dynamic Color Accent Propagation
+The application SHALL propagate user-customized player colors across all visual tokens and surfaces without page reload in both desktop and web applications. Player X color maps to `--primary` (aliasing `--blue`), driving primary buttons, active navigation indicators, input focus rings, game X marks, and player avatar gradients. Player O color maps to `--red` (deriving `--red-hi` and `--red-dim`), driving opponent badges, red chips, game O marks, and player O avatar gradients. Neither platform SHALL rely on static hex fallbacks for user-facing accent elements.
 
 #### Scenario: Changing Player X accent color
 - **GIVEN** a user opens Settings > Appearance
@@ -294,8 +294,20 @@ The application primary theme tokens (`--primary`, `--primary-hi`, `--primary-di
 - **THEN** the CSS root properties `--primary`, `--primary-hi`, `--primary-dim`, `--blue`, and `--blue-hi` update immediately to reflect the chosen color.
 - **AND** all primary buttons, active navigation indicators, and input focus rings adopt the new hue without requiring an application reload.
 
+#### Scenario: Propagating Player X and Player O colors on web
+- **GIVEN** a user is viewing the web application
+- **WHEN** the user selects a new color for Player X or Player O in Settings
+- **THEN** `document.documentElement.style` updates `--primary`, `--blue`, and `--red` token suites immediately
+- **AND** active navigation items, buttons, marks on the board, overview progress bars, and match player card avatar gradients reflect the selected colors without page refresh.
+
+#### Scenario: Persisted color preferences upon reload on web
+- **GIVEN** a user who previously selected custom colors for Player X and Player O
+- **WHEN** the user reloads or opens a new session on web
+- **THEN** the web application rehydrates the saved color settings from local storage
+- **AND** applies the customized token suites to the root element at startup.
+
 ### Requirement: Functional Interface Spacing Density
-The application SHALL provide functional UI density modes (`compact`, `comfortable`, `spacious`) applied through the root `data-density` attribute, adjusting padding, gaps, row heights, and layout spacing across components.
+The application SHALL provide functional UI density modes (`compact`, `comfortable`, `spacious`) applied through the root `data-density` attribute, adjusting padding, gaps, row heights, and layout spacing across components in both desktop and web applications. Web components SHALL consume CSS density tokens (`--density-gap`, `--density-pad`, `--density-item-py`, `--density-btn-py`) rather than hardcoded dimensions, ensuring the selected density scales the entire interface uniformly.
 
 #### Scenario: Applying compact density
 - **GIVEN** the user selects "Compact" density in Settings > Appearance
@@ -306,6 +318,11 @@ The application SHALL provide functional UI density modes (`compact`, `comfortab
 - **GIVEN** the user selects "Spacious" density in Settings > Appearance
 - **WHEN** the view updates
 - **THEN** padding and element margins expand to provide a more relaxed layout with increased whitespace.
+
+#### Scenario: Applying comfortable density by default
+- **GIVEN** a new web user session without custom density preference
+- **WHEN** the application loads
+- **THEN** `data-density` defaults to "comfortable" with balanced spacing tokens.
 
 ### Requirement: Accessibility Motion Suppression and Linear Simplification
 When the user enables the `reduceMotion` setting or when the system detects `prefers-reduced-motion: reduce`, the application SHALL suppress all continuous looping animations (including the floating mosquito in the friends list), disable pulsing rings and spin effects, and eliminate transformation hops on hover.
@@ -427,5 +444,71 @@ The primary sidebar navigation in desktop and web applications SHALL dynamically
 - **GIVEN** a match begins with an opponent or AI
 - **WHEN** inspecting the sidebar navigation during gameplay
 - **THEN** the navigation displays "Home" and "Play", while "Create Game", "Join Game", and "Current Lobby" are hidden.
+
+### Requirement: Cross-Platform Light and Dark Theme Support
+The system SHALL provide dynamic theme switching between dark, light, and system modes across both desktop and web platforms. When light theme is active (either explicitly selected or inferred from the system `prefers-color-scheme` when set to `system`), the application SHALL apply `data-theme="light"` to the root `<html>` element, activating standardized light tokens (`--bg: #F4F4F5`, `--surface: #FFFFFF`, `--surface-2: #F9F9FA`, `--card: #FFFFFF`, `--card-hi: #F1F1F3`, `--border: #E4E4E7`, `--border-hi: #D4D4D8`, `--text: #09090B`, `--text-2: #52525B`, `--text-3: #A1A1AA`, `--overlay: rgba(255,255,255,.72)`). All views (Home, Play, Create, Join, Lobby, Settings, Achievements, Friends, Ranking, Replays, Profile, Account) SHALL adapt cleanly without hardcoded dark backgrounds or unreadable text.
+
+#### Scenario: User selects Light theme in web settings
+- **GIVEN** a user on the web application viewing `/settings`
+- **WHEN** the user selects the "Light" theme option
+- **THEN** `settingsStore` updates `theme` to `'light'`
+- **AND** `useSettingsDomSync` sets `data-theme="light"` on `document.documentElement`
+- **AND** all visible UI surfaces, navigation items, cards, inputs, and text immediately reflect the light theme color palette.
+
+#### Scenario: User selects System theme with light OS preference
+- **GIVEN** a user whose operating system is set to light mode
+- **WHEN** the user selects "System" in the theme settings on web
+- **THEN** `useSettingsDomSync` detects `prefers-color-scheme: light`
+- **AND** sets `data-theme="light"` on `document.documentElement`.
+- **AND** when the operating system switches to dark mode, the document updates to `data-theme="dark"` dynamically.
+
+#### Scenario: Consistent view rendering in Light Theme
+- **GIVEN** `data-theme="light"` is active on the web application
+- **WHEN** navigating across all web views (Home, Play, Create, Join, Lobby, Settings, Achievements, Friends, Ranking, Replays, Profile, Account)
+- **THEN** backgrounds render with light tokens (`--bg`, `--surface`, `--card`), borders maintain subtle contrast (`--border`), text is dark and legible (`--text`, `--text-2`), and game pieces/marks retain their vibrant accent colors (`--blue`, `--red`).
+
+### Requirement: Visual Contrast and Affordance for Selected Configuration Options
+The application SHALL provide unambiguous visual distinction between selected and unselected states in segmented option buttons, toggles, and configuration pickers across both light and dark themes. The active (selected) option SHALL display a prominent, high-contrast state (strong contrasting fill, crisp border, and prominent typography), while unselected options SHALL display a neutral, subdued state with muted text and subtle or transparent background. Unselected option buttons SHALL NOT render with saturated primary accent colors.
+
+#### Scenario: Selected option button in Settings
+- **GIVEN** the user is on the Settings page viewing Theme, Density, or Language options
+- **WHEN** an option is selected (e.g., Theme: "Dark" or Density: "Compact")
+- **THEN** the selected button displays a prominent, high-contrast active state
+- **AND** the non-selected buttons display a neutral, muted background without primary blue or saturated accent fills.
+
+#### Scenario: Player color swatch selection
+- **GIVEN** the user selects a color swatch for Player X or Player O in Settings
+- **WHEN** the selection changes
+- **THEN** the chosen swatch displays a distinct selection indicator (contrasting border ring) that remains clearly visible in both light and dark themes
+- **AND** non-selected swatches display no active ring.
+
+### Requirement: Player and Bot Avatar System
+The application SHALL provide a unified avatar system across all views (game player cards, match result summaries, leaderboards, lobby screens, and navigation bars). The avatar system SHALL support curated built-in SVG presets, distinctive bot avatars for AI opponents, sanitized initials fallback, and custom avatar image URLs.
+
+#### Scenario: Displaying bot avatar for Strategist
+- **GIVEN** an active match against AI bot `Strategist (Hard)`
+- **WHEN** the player card or match avatar renders
+- **THEN** the avatar displays a dedicated robot/AI illustration instead of raw text initials `"S("`.
+
+#### Scenario: Displaying bot avatars across difficulty tiers
+- **GIVEN** an AI game with any difficulty tier (`easy`, `med`, `hard`, or custom agent)
+- **WHEN** the opponent avatar renders in game, lobby, or result modal
+- **THEN** the avatar displays the corresponding thematic bot illustration with the opponent's side accent gradient.
+
+#### Scenario: Sanitized initials fallback for names with punctuation
+- **GIVEN** a participant display for a name containing punctuation, brackets, or parentheses (e.g. `Strategist (Hard)` or `Alex [PRO]`)
+- **WHEN** rendering text initials fallback
+- **THEN** the initials extraction strips non-alphanumeric characters, producing clean letters (e.g. `SH` or `AP`) and never punctuation characters like `(` or `[`.
+
+#### Scenario: Selecting an avatar preset in Profile
+- **GIVEN** an authenticated user on the Profile or Settings page
+- **WHEN** the user selects an avatar from the curated preset catalog
+- **THEN** the user profile `avatarUrl` is updated and persisted
+- **AND** all views throughout the application immediately render the selected avatar.
+
+#### Scenario: Graceful fallback on broken avatar image
+- **GIVEN** a user avatar with an unreachable or broken image URL
+- **WHEN** image loading triggers an error
+- **THEN** the avatar component seamlessly falls back to sanitized initials on an accent gradient without displaying broken image icons.
 
 

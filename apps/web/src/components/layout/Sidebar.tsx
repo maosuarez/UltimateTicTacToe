@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import { useTranslation } from 'react-i18next';
 import { buildSampleGame } from '@ultimate-tricki/game-core';
 import { Icon, Avatar } from '@/components/ui';
 import { MetaBoard } from '@/components/game/MetaBoard';
@@ -18,22 +19,24 @@ import { visibleGameNavHrefs } from '@/utils/gameNav';
 const SAMPLE_GAME = buildSampleGame();
 
 // Matches apps/desktop/src/App.tsx's NAV / NAV_SUB_BASE taxonomy exactly.
+// Labels resolve through nav.* translation keys at render time (see below).
 const NAV_PRIMARY = [
-  { href: '/', icon: 'home', label: 'Home' },
-  { href: '/play', icon: 'play', label: 'Play' },
-  { href: '/create', icon: 'plus', label: 'Create Game' },
-  { href: '/join', icon: 'users', label: 'Join Game' },
-  { href: '/lobby', icon: 'chat', label: 'Current Lobby' },
+  { href: '/', icon: 'home', key: 'nav.home' },
+  { href: '/play', icon: 'play', key: 'nav.play' },
+  { href: '/create', icon: 'plus', key: 'nav.createGame' },
+  { href: '/join', icon: 'users', key: 'nav.joinGame' },
+  { href: '/lobby', icon: 'chat', key: 'nav.lobby' },
 ] as const;
 
 const NAV_ACCOUNT = [
-  { href: '/achievements', icon: 'trophy', label: 'Achievements' },
-  { href: '/ranking', icon: 'medal', label: 'Global Ranking' },
-  { href: '/friends', icon: 'users', label: 'Friends' },
-  { href: '/replays', icon: 'replay', label: 'Saved Replays' },
+  { href: '/achievements', icon: 'trophy', key: 'nav.achievements' },
+  { href: '/ranking', icon: 'medal', key: 'nav.ranking' },
+  { href: '/friends', icon: 'users', key: 'nav.friends' },
+  { href: '/replays', icon: 'replay', key: 'nav.replays' },
 ] as const;
 
 export function Sidebar(): React.ReactElement {
+  const { t } = useTranslation();
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(true);
@@ -51,15 +54,15 @@ export function Sidebar(): React.ReactElement {
   const navPrimary = NAV_PRIMARY.filter((n) => n.href === '/' || visibleNavHrefs.has(n.href));
 
   const displayName = isGuest
-    ? guestName ?? 'Guest'
+    ? guestName ?? t('auth.guest')
     : session
       ? profile?.username ?? session.email.split('@')[0]
-      : 'Guest';
+      : t('auth.guest');
   const eloLine = isGuest
-    ? 'Guest Mode'
+    ? t('settings.account.guestMode')
     : session
       ? profile ? `${profile.rating} · ELO` : '…'
-      : 'Not signed in';
+      : t('nav.notSignedIn');
 
   const badgeFor = (href: string): string | number | undefined => {
     if (href === '/friends') {
@@ -90,7 +93,7 @@ export function Sidebar(): React.ReactElement {
         <button
           className="nav-toggle"
           onClick={() => setOpen((v) => !v)}
-          title={open ? 'Collapse sidebar' : 'Expand sidebar'}
+          title={open ? t('nav.collapseSidebar') : t('nav.expandSidebar')}
         >
           <span className="nav-toggle-board">
             <MetaBoard game={SAMPLE_GAME} size={34} blueColor="var(--blue)" redColor="var(--red)" />
@@ -110,25 +113,29 @@ export function Sidebar(): React.ReactElement {
       <div className="nav-sep" />
 
       <div className="nav-section">
-        {open && <div className="nav-label">Game</div>}
-        {navPrimary.map((n) => (
-          <Link key={n.href} href={n.href} className={`nav-item${pathname === n.href ? ' active' : ''}`} title={n.label}>
-            <Icon name={n.icon} size={16} className="nav-icon" />
-            <span className="nav-text">{n.label}</span>
-          </Link>
-        ))}
+        {open && <div className="nav-label">{t('nav.gameSection')}</div>}
+        {navPrimary.map((n) => {
+          const label = t(n.key);
+          return (
+            <Link key={n.href} href={n.href} className={`nav-item${pathname === n.href ? ' active' : ''}`} title={label}>
+              <Icon name={n.icon} size={16} className="nav-icon" />
+              <span className="nav-text">{label}</span>
+            </Link>
+          );
+        })}
       </div>
 
       <div className="nav-sep" />
 
       <div className="nav-section">
-        {open && <div className="nav-label">Account</div>}
+        {open && <div className="nav-label">{t('nav.accountSection')}</div>}
         {NAV_ACCOUNT.map((n) => {
           const badge = badgeFor(n.href);
+          const label = t(n.key);
           return (
-            <Link key={n.href} href={n.href} className={`nav-item${pathname === n.href ? ' active' : ''}`} title={n.label}>
+            <Link key={n.href} href={n.href} className={`nav-item${pathname === n.href ? ' active' : ''}`} title={label}>
               <Icon name={n.icon} size={16} className="nav-icon" />
-              <span className="nav-text">{n.label}</span>
+              <span className="nav-text">{label}</span>
               {badge !== undefined && <span className="nav-count">{badge}</span>}
             </Link>
           );
@@ -138,24 +145,24 @@ export function Sidebar(): React.ReactElement {
       {open && (
         <div className="nav-section">
           <div className="nav-label">
-            <span>Friends</span>
-            <Link href="/friends" className="btn icon ghost" style={{ width: 18, height: 18, padding: 0 }} title="Add friend">
+            <span>{t('nav.friendsSection')}</span>
+            <Link href="/friends" className="btn icon ghost" style={{ width: 18, height: 18, padding: 0 }} title={t('nav.addFriend')}>
               <Icon name="plus" size={12} />
             </Link>
           </div>
           {friendsLoading ? (
-            <div style={{ padding: '8px 10px', color: 'var(--text-3)', fontSize: 11.5 }}>Loading…</div>
+            <div style={{ padding: 'var(--density-item-py) 10px', color: 'var(--text-3)', fontSize: 11.5 }}>{t('common.loading')}</div>
           ) : friends.length === 0 ? (
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '12px 8px', gap: 6, color: 'var(--text-3)' }}>
-              <span className="anim-mosquito" style={{ fontSize: 22 }} title="No friends online">
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: 'var(--density-pad) 8px', gap: 6, color: 'var(--text-3)' }}>
+              <span className="anim-mosquito" style={{ fontSize: 22 }} title={t('nav.noFriendsOnline')}>
                 🦟
               </span>
-              <span style={{ fontSize: 10.5, textAlign: 'center', lineHeight: 1.3 }}>No friends online</span>
+              <span style={{ fontSize: 10.5, textAlign: 'center', lineHeight: 1.3 }}>{t('nav.noFriendsOnline')}</span>
             </div>
           ) : (
             <>
               {friends.slice(0, 3).map((f) => (
-                <div key={f.friendship.id} className="nav-item" style={{ padding: '6px 10px', cursor: 'default' }}>
+                <div key={f.friendship.id} className="nav-item" style={{ cursor: 'default' }}>
                   <Avatar name={f.profile.username} size={22} status={f.onlineStatus} />
                   <div style={{ minWidth: 0, lineHeight: 1.2 }}>
                     <div style={{ fontSize: 12.5, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -166,9 +173,9 @@ export function Sidebar(): React.ReactElement {
                 </div>
               ))}
               {friends.length > 3 && (
-                <Link href="/friends" className="nav-item" style={{ padding: '5px 10px', color: 'var(--text-3)', fontSize: 11.5 }}>
+                <Link href="/friends" className="nav-item" style={{ color: 'var(--text-3)', fontSize: 11.5 }}>
                   <Icon name="users" size={12} />
-                  <span>View more ({friends.length - 3} more)</span>
+                  <span>{t('nav.viewMore', { count: friends.length - 3 })}</span>
                 </Link>
               )}
             </>
@@ -188,10 +195,10 @@ export function Sidebar(): React.ReactElement {
         )}
         {open && (
           <>
-            <Link href="/settings" className="btn icon ghost" title="Settings">
+            <Link href="/settings" className="btn icon ghost" title={t('nav.settings')}>
               <Icon name="settings" size={14} />
             </Link>
-            <button className="btn icon ghost" onClick={() => setShowSignOutDialog(true)} title="Sign out">
+            <button className="btn icon ghost" onClick={() => setShowSignOutDialog(true)} title={t('nav.signOut')}>
               <Icon name="log-out" size={14} />
             </button>
           </>
@@ -207,7 +214,7 @@ export function Sidebar(): React.ReactElement {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            background: 'rgba(0,0,0,0.6)',
+            background: 'var(--overlay)',
             backdropFilter: 'blur(4px)',
           }}
           onClick={() => setShowSignOutDialog(false)}
@@ -222,13 +229,13 @@ export function Sidebar(): React.ReactElement {
             }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 8 }}>Sign out?</div>
+            <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 8 }}>{t('nav.signOutConfirmTitle')}</div>
             <div className="t-cap" style={{ marginBottom: 18 }}>
-              You&apos;ll need to sign in again to access your account and match history.
+              {t('nav.signOutConfirmBody')}
             </div>
             <div className="row" style={{ gap: 10 }}>
-              <button className="btn ghost" style={{ flex: 1 }} onClick={() => setShowSignOutDialog(false)}>Cancel</button>
-              <button className="btn danger" style={{ flex: 1 }} onClick={() => void handleSignOut()}>Sign Out</button>
+              <button className="btn ghost" style={{ flex: 1 }} onClick={() => setShowSignOutDialog(false)}>{t('common.cancel')}</button>
+              <button className="btn danger" style={{ flex: 1 }} onClick={() => void handleSignOut()}>{t('nav.signOut')}</button>
             </div>
           </div>
         </div>

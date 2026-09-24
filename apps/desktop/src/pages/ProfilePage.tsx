@@ -1,8 +1,10 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Icon, Avatar, Stat } from '../components/ui';
+import { Icon, AvatarPickerModal, Stat } from '../components/ui';
+import { ProfileAvatarButton } from '../components/profile/ProfileAvatarButton';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { usePublicProfile } from '@/hooks/usePublicProfile';
+import { useUserStore } from '@/stores/userStore';
 import type { ScreenName } from '@ultimate-tricki/types';
 import type { UserProfile, UserStats } from '@/types/user.types';
 
@@ -21,6 +23,8 @@ interface ProfileBodyProps {
   redColor: string;
   navigate: (screen: ScreenName) => void;
   friendRequestButton: React.ReactNode;
+  avatarEditable: boolean;
+  onEditAvatar: () => void;
 }
 
 function ProfileBody({
@@ -30,6 +34,8 @@ function ProfileBody({
   blueColor,
   navigate,
   friendRequestButton,
+  avatarEditable,
+  onEditAvatar,
 }: ProfileBodyProps): React.ReactElement {
   const { t } = useTranslation();
   const displayName  = profile.username;
@@ -63,7 +69,13 @@ function ProfileBody({
           alignItems: 'flex-end',
           marginTop: -28,
         }}>
-          <Avatar name={displayName} size={96} square gradient="linear-gradient(140deg, #F59E0B, #EF4444)" status="online" />
+          <ProfileAvatarButton
+            displayName={displayName}
+            avatarUrl={profile.avatarUrl}
+            editable={avatarEditable}
+            editLabel={t('profile.changeAvatar')}
+            onEdit={onEditAvatar}
+          />
           <div style={{ paddingBottom: 6 }}>
             <div className="row" style={{ gap: 8 }}>
               <div className="t-h1">{displayName}</div>
@@ -158,6 +170,8 @@ interface OwnProfileViewProps {
 
 function OwnProfileView({ navigate, blueColor, redColor }: OwnProfileViewProps): React.ReactElement {
   const { profile, stats, isLoading, error } = useCurrentUser();
+  const updateAvatarUrl = useUserStore((s) => s.updateAvatarUrl);
+  const [pickerOpen, setPickerOpen] = React.useState(false);
 
   if (isLoading) {
     return (
@@ -183,15 +197,26 @@ function OwnProfileView({ navigate, blueColor, redColor }: OwnProfileViewProps):
   }
 
   return (
-    <ProfileBody
-      profile={profile}
-      stats={stats}
-      isSelf={true}
-      blueColor={blueColor}
-      redColor={redColor}
-      navigate={navigate}
-      friendRequestButton={null}
-    />
+    <>
+      <ProfileBody
+        profile={profile}
+        stats={stats}
+        isSelf={true}
+        blueColor={blueColor}
+        redColor={redColor}
+        navigate={navigate}
+        friendRequestButton={null}
+        avatarEditable
+        onEditAvatar={() => setPickerOpen(true)}
+      />
+      <AvatarPickerModal
+        isOpen={pickerOpen}
+        avatarUrl={profile.avatarUrl}
+        displayName={profile.username}
+        onClose={() => setPickerOpen(false)}
+        onSave={updateAvatarUrl}
+      />
+    </>
   );
 }
 
@@ -263,6 +288,8 @@ function PublicProfileView({ userId, navigate, blueColor, redColor }: PublicProf
       redColor={redColor}
       navigate={navigate}
       friendRequestButton={friendRequestButton}
+      avatarEditable={false}
+      onEditAvatar={() => {}}
     />
   );
 }

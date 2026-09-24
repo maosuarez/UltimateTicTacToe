@@ -7,6 +7,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslation } from 'react-i18next';
 import { Icon, Avatar, Kbd } from '@/components/ui';
 import { useNetworkStore } from '@/stores/network.store';
 import { useOnlineGame } from '@/hooks/useOnlineGame';
@@ -42,6 +43,7 @@ function ChatEvent({ ev }: { ev: ChatEventData }): React.ReactElement {
 }
 
 export default function LobbyPage(): React.ReactElement | null {
+  const { t } = useTranslation();
   const router = useRouter();
   const { roomCode, players, isHost, phase, chatItems, status, mySide, myName, myPlayerId, isPublic } = useNetworkStore();
   const { sendReady, sendStartGame, sendChat, cleanupRoom, reset } = useOnlineGame(() => router.push('/play'));
@@ -164,13 +166,13 @@ export default function LobbyPage(): React.ReactElement | null {
             }} />
           </div>
 
-          <div className="t-h2" style={{ marginBottom: 8 }}>Match is about to begin</div>
+          <div className="t-h2" style={{ marginBottom: 8 }}>{t('lobby.matchAboutToBegin')}</div>
           <div className="t-cap" style={{ marginBottom: 24, maxWidth: 320, marginInline: 'auto' }}>
-            Create a room and share the code with your opponent, or join an existing match to begin.
+            {t('lobby.createOrJoinHint')}
           </div>
           <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
-            <button className="btn primary" onClick={() => router.push('/create')}>Create Game</button>
-            <button className="btn ghost" onClick={() => router.push('/join')}>Enter Code</button>
+            <button className="btn primary" onClick={() => router.push('/create')}>{t('nav.createGame')}</button>
+            <button className="btn ghost" onClick={() => router.push('/join')}>{t('lobby.enterCode')}</button>
           </div>
         </div>
       </div>
@@ -184,50 +186,50 @@ export default function LobbyPage(): React.ReactElement | null {
           <div className="row" style={{ marginBottom: 12, gap: 12 }}>
             <div className="card" style={{ padding: '10px 14px', display: 'flex', gap: 14, alignItems: 'center' }}>
               <div>
-                <div className="t-tag">Room Code</div>
+                <div className="t-tag">{t('lobby.roomCode')}</div>
                 <div className="t-mono" style={{ fontSize: 22, fontWeight: 700, letterSpacing: '.16em' }}>{roomCode}</div>
               </div>
-              <button className="btn sm" title={copied ? 'Copied' : 'Copy code'} onClick={copyCode} style={{ minWidth: 80 }}>
-                {copied ? <><Icon name="check" size={14} /> Copied!</> : <Icon name="copy" size={14} />}
+              <button className="btn sm" title={copied ? t('lobby.copied') : t('lobby.copyCode')} onClick={copyCode} style={{ minWidth: 80 }}>
+                {copied ? <><Icon name="check" size={14} /> {t('lobby.copied')}</> : <Icon name="copy" size={14} />}
               </button>
             </div>
             <div className="spacer" />
-            <button className="btn danger sm" onClick={handleLeave}><Icon name="x" size={14} /> Leave Room</button>
+            <button className="btn danger sm" onClick={handleLeave}><Icon name="x" size={14} /> {t('lobby.leaveRoom')}</button>
           </div>
 
           <div className="row" style={{ alignItems: 'flex-start' }}>
             <div>
               <div className="t-h1" style={{ marginBottom: 4 }}>
-                {isConnecting ? 'Connecting to room…' : `${myName}'s Room`}
+                {isConnecting ? t('lobby.connectingToRoom') : t('lobby.roomOf', { name: myName })}
               </div>
               <div className="row" style={{ gap: 8 }}>
                 {isConnecting ? (
-                  <span className="chip amber">Connecting…</span>
+                  <span className="chip amber">{t('lobby.connecting')}</span>
                 ) : (
-                  <span className="chip green"><span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--green)', display: 'inline-block' }} /> Online</span>
+                  <span className="chip green"><span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--green)', display: 'inline-block' }} /> {t('lobby.online')}</span>
                 )}
-                <span className="chip"><Icon name={isPublic ? 'globe' : 'lock'} size={11} /> {isPublic ? 'Public' : 'Private'}</span>
-                {mySide && <span className="chip"><Icon name="user" size={11} /> Playing as {mySide}</span>}
+                <span className="chip"><Icon name={isPublic ? 'globe' : 'lock'} size={11} /> {isPublic ? t('lobby.public') : t('lobby.private')}</span>
+                {mySide && <span className="chip"><Icon name="user" size={11} /> {t('lobby.playingAs', { side: mySide })}</span>}
               </div>
             </div>
             <div className="spacer" />
             {!isPublic && !isHost && (
               <button className={`btn${isReady ? '' : ' primary'}`} onClick={() => sendReady(!isReady)}>
-                {isReady ? 'Not Ready' : 'Ready'}
+                {isReady ? t('lobby.notReady') : t('lobby.ready')}
               </button>
             )}
             {!isPublic && isHost && (
               <button className="btn primary lg" disabled={!allReady} onClick={sendStartGame}>
-                <Icon name="play" size={14} /> Start Match <Kbd>Enter</Kbd>
+                <Icon name="play" size={14} /> {t('lobby.startMatch')} <Kbd>Enter</Kbd>
               </button>
             )}
-            {isPublic && <span className="chip amber">Waiting for opponent to start…</span>}
+            {isPublic && <span className="chip amber">{t('lobby.waitingForOpponentToStart')}</span>}
           </div>
         </div>
 
         <div className="card" style={{ padding: 18 }}>
           <div className="row" style={{ marginBottom: 14 }}>
-            <div className="t-h2">Players</div>
+            <div className="t-h2">{t('lobby.players')}</div>
             <span className="chip">{players.length} / 2</span>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -238,12 +240,16 @@ export default function LobbyPage(): React.ReactElement | null {
                 border: p.playerId === myPlayerId ? '1px solid rgba(59,130,246,.25)' : '1px solid var(--border)',
               }}>
                 <Avatar name={p.name} size={36} status="online"
-                  gradient={p.side === 'X' ? 'linear-gradient(140deg,#3B82F6,#1D4ED8)' : p.side === 'O' ? 'linear-gradient(140deg,#EF4444,#B91C1C)' : 'linear-gradient(140deg,#71717A,#3F3F46)'} />
+                  gradient={p.side === 'X'
+                    ? 'linear-gradient(140deg,var(--blue),color-mix(in srgb, var(--blue) 75%, black))'
+                    : p.side === 'O'
+                      ? 'linear-gradient(140deg,var(--red),color-mix(in srgb, var(--red) 75%, black))'
+                      : 'linear-gradient(140deg,#71717A,#3F3F46)'} />
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <b style={{ fontSize: 14 }}>{p.name}</b>
-                    {p.playerId === myPlayerId && <span className="chip" style={{ fontSize: 9 }}>YOU</span>}
-                    {p.isHost && <span className="chip amber"><Icon name="crown" size={11} /> HOST</span>}
+                    {p.playerId === myPlayerId && <span className="chip" style={{ fontSize: 9 }}>{t('lobby.you')}</span>}
+                    {p.isHost && <span className="chip amber"><Icon name="crown" size={11} /> {t('lobby.host')}</span>}
                   </div>
                   <div className="t-cap t-mono">{p.elo > 0 ? `ELO ${p.elo}` : '—'}</div>
                 </div>
@@ -253,12 +259,12 @@ export default function LobbyPage(): React.ReactElement | null {
                     <Mark player={p.side as Player} size={20} blue="var(--blue)" red="var(--red)" />
                   </div>
                 )}
-                {p.ready ? <span className="chip green"><Icon name="check" size={11} /> READY</span> : <span className="chip">waiting</span>}
+                {p.ready ? <span className="chip green"><Icon name="check" size={11} /> {t('lobby.readyChip')}</span> : <span className="chip">{t('lobby.waiting')}</span>}
               </div>
             ))}
             {players.length < 2 && (
               <div className="row" style={{ padding: '12px 14px', borderRadius: 10, border: '1px dashed var(--border-hi)', color: 'var(--text-3)', justifyContent: 'center', gap: 8 }}>
-                <Icon name="plus" size={14} /> <span style={{ fontSize: 13 }}>Waiting for opponent…</span>
+                <Icon name="plus" size={14} /> <span style={{ fontSize: 13 }}>{t('lobby.waitingForOpponent')}</span>
               </div>
             )}
           </div>
@@ -267,20 +273,20 @@ export default function LobbyPage(): React.ReactElement | null {
 
       <div className="card" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         <div className="row" style={{ padding: '14px 14px 8px' }}>
-          <div className="t-h3">Room Chat</div>
+          <div className="t-h3">{t('lobby.roomChat')}</div>
           <div className="spacer" />
-          <span className={`chip ${status === 'connected' ? 'green' : 'amber'}`}>{status === 'connected' ? 'online' : 'connecting…'}</span>
+          <span className={`chip ${status === 'connected' ? 'green' : 'amber'}`}>{status === 'connected' ? t('lobby.onlineChat') : t('lobby.connectingChat')}</span>
         </div>
         <div ref={chatRef} style={{ flex: 1, padding: 14, overflow: 'auto', display: 'flex', flexDirection: 'column', gap: 10 }}>
           {chatEvents.length === 0 && (
-            <div className="t-cap" style={{ textAlign: 'center', color: 'var(--text-3)' }}>{isConnecting ? 'Connecting…' : 'No messages yet'}</div>
+            <div className="t-cap" style={{ textAlign: 'center', color: 'var(--text-3)' }}>{isConnecting ? t('lobby.connecting') : t('lobby.noMessagesYet')}</div>
           )}
           {chatEvents.map((ev, i) => <ChatEvent key={i} ev={ev} />)}
         </div>
         <div style={{ borderTop: '1px solid var(--border)', padding: 10, display: 'flex', gap: 6 }}>
           <input
             className="input"
-            placeholder="Type a message..."
+            placeholder={t('lobby.typeMessage')}
             value={chatInput}
             onChange={(e) => setChatInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') handleSendChat(); }}

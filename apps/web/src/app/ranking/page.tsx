@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useTranslation } from 'react-i18next';
 import { Icon, Avatar } from '@/components/ui';
 import { useRanking } from '@/hooks/useRanking';
 import type { RankingEntry } from '@/types/api.types';
@@ -17,6 +18,7 @@ function winRate(entry: RankingEntry): number {
 }
 
 function PodiumCard({ entry, isMe }: { entry: RankingEntry; isMe: boolean }): React.ReactElement {
+  const { t } = useTranslation();
   const s = PODIUM_STYLE[entry.rank];
   const wr = winRate(entry);
   return (
@@ -24,24 +26,25 @@ function PodiumCard({ entry, isMe }: { entry: RankingEntry; isMe: boolean }): Re
       padding: '20px 16px',
       background: s.bg,
       border: `1px solid ${isMe ? 'var(--blue)' : s.border}`,
-      boxShadow: isMe ? '0 0 0 1px var(--blue), 0 0 18px rgba(59,130,246,.35)' : undefined,
+      boxShadow: isMe ? '0 0 0 1px var(--blue), 0 0 18px color-mix(in srgb, var(--blue) 35%, transparent)' : undefined,
       display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10,
       position: 'relative',
     }}>
       <Icon name={s.iconName} size={18} style={{ color: s.iconColor, position: 'absolute', top: 12, right: 12 }} />
-      {isMe && <span className="chip blue" style={{ position: 'absolute', top: 10, left: 10, fontSize: 10 }}>YOU</span>}
+      {isMe && <span className="chip blue" style={{ position: 'absolute', top: 10, left: 10, fontSize: 10 }}>{t('lobby.you')}</span>}
       <div className="t-mono" style={{ fontSize: 11, color: s.iconColor, fontWeight: 700 }}>#{entry.rank}</div>
       <Avatar name={entry.profile.username} size={52} status="online" />
       <div style={{ textAlign: 'center' }}>
         <div style={{ fontWeight: 700, fontSize: 14 }}>{entry.profile.username}</div>
         <div className="t-mono" style={{ fontSize: 13, color: 'var(--text-2)', marginTop: 2 }}>{entry.profile.rating}</div>
       </div>
-      <span className="chip green" style={{ fontSize: 11 }}>{wr}% WR</span>
+      <span className="chip green" style={{ fontSize: 11 }}>{t('ranking.winRate', { percent: wr })}</span>
     </div>
   );
 }
 
 export default function RankingPage(): React.ReactElement {
+  const { t } = useTranslation();
   const { entries, myEntry, loading, error } = useRanking();
 
   const podium = entries.slice(0, 3);
@@ -52,20 +55,20 @@ export default function RankingPage(): React.ReactElement {
       <div className="row" style={{ marginBottom: 20, alignItems: 'flex-start' }}>
         <div>
           <Link href="/" className="btn ghost sm" style={{ marginBottom: 10 }}>
-            <Icon name="arrow-l" size={14} /> Home
+            <Icon name="arrow-l" size={14} /> {t('nav.home')}
           </Link>
-          <div className="t-h1" style={{ marginBottom: 6 }}>Global Ranking</div>
+          <div className="t-h1" style={{ marginBottom: 6 }}>{t('ranking.title')}</div>
         </div>
         <div className="spacer" />
         <span className="chip amber" style={{ alignSelf: 'flex-end', marginBottom: 2, fontSize: 11 }}>
-          Current Season
+          {t('ranking.currentSeason')}
         </span>
       </div>
 
-      {loading && <div className="t-cap" style={{ textAlign: 'center', padding: 32 }}>Loading…</div>}
+      {loading && <div className="t-cap" style={{ textAlign: 'center', padding: 32 }}>{t('ranking.loading')}</div>}
       {error && !loading && (
         <div className="t-cap" style={{ textAlign: 'center', padding: 32, color: 'var(--red)' }}>
-          Error loading ranking: {error}
+          {t('ranking.errorLoading', { error })}
         </div>
       )}
 
@@ -86,7 +89,7 @@ export default function RankingPage(): React.ReactElement {
                   <div key={e.rank} style={{
                     display: 'grid',
                     gridTemplateColumns: '40px 36px 1fr 100px 80px 90px',
-                    gap: 10, padding: '10px 14px', alignItems: 'center',
+                    gap: 'var(--density-gap)', padding: 'var(--density-item-py) 14px', alignItems: 'center',
                     borderBottom: i < rest.length - 1 ? '1px solid var(--border)' : 'none',
                     fontSize: 13,
                   }}>
@@ -96,9 +99,9 @@ export default function RankingPage(): React.ReactElement {
                     <Avatar name={name} size={28} />
                     <div style={{ fontWeight: 600 }}>{name}</div>
                     <div className="t-mono" style={{ fontSize: 12 }}>{e.profile.rating}</div>
-                    <div className="t-cap">{e.stats.totalMatches} matches</div>
+                    <div className="t-cap">{t('ranking.matches', { count: e.stats.totalMatches })}</div>
                     <span className={`chip ${wr >= 60 ? 'green' : wr < 50 ? 'red' : ''}`} style={{ fontSize: 11 }}>
-                      {wr}% WR
+                      {t('ranking.winRate', { percent: wr })}
                     </span>
                   </div>
                 );
@@ -111,7 +114,7 @@ export default function RankingPage(): React.ReactElement {
             <div style={{
               display: 'grid',
               gridTemplateColumns: '40px 36px 1fr 100px 80px 90px',
-              gap: 10, padding: '11px 14px', alignItems: 'center',
+              gap: 'var(--density-gap)', padding: 'var(--density-item-py) 14px', alignItems: 'center',
               background: 'var(--card-hi)',
               border: '1px solid var(--border-hi)',
               borderRadius: 10, fontSize: 13,
@@ -120,11 +123,11 @@ export default function RankingPage(): React.ReactElement {
               <Avatar name={myEntry.profile.username} size={28} status="online" />
               <div>
                 <span style={{ fontWeight: 600 }}>{myEntry.profile.username}</span>
-                <span className="chip" style={{ marginLeft: 8, fontSize: 10 }}>YOU</span>
+                <span className="chip" style={{ marginLeft: 8, fontSize: 10 }}>{t('lobby.you')}</span>
               </div>
               <div className="t-mono" style={{ fontSize: 12 }}>{myEntry.profile.rating}</div>
-              <div className="t-cap">{myEntry.stats.totalMatches} matches</div>
-              <span className="chip" style={{ fontSize: 11 }}>{winRate(myEntry)}% WR</span>
+              <div className="t-cap">{t('ranking.matches', { count: myEntry.stats.totalMatches })}</div>
+              <span className="chip" style={{ fontSize: 11 }}>{t('ranking.winRate', { percent: winRate(myEntry) })}</span>
             </div>
           )}
         </>

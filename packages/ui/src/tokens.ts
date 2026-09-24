@@ -48,4 +48,4 @@ export const motion = {
   ease: 'cubic-bezier(.22,.61,.36,1)',
 } as const;
 
-export { buildAccentVars } from './accent';
+export { buildAccentVars, buildRedVars } from './accent';

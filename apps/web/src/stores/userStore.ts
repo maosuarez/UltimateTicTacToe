@@ -36,6 +36,8 @@ interface UserStoreState {
   invalidateProfile: () => void;
   /** Rejects with a user-facing message when the name is invalid or taken. */
   updateUsername: (profile: UserProfile, username: string) => Promise<void>;
+  /** Rejects with a user-facing message on failure. `null` resets to sanitized-initials fallback. */
+  updateAvatarUrl: (profile: UserProfile, avatarUrl: string | null) => Promise<void>;
 }
 
 function extractErrorMessage(err: unknown): string {
@@ -104,6 +106,16 @@ export const useUserStore = create<UserStoreState>()(
         } catch (err) {
           // The UNIQUE constraint still wins a race against the check above.
           throw new Error(isUniqueViolation(err) ? 'Username is already taken' : extractErrorMessage(err));
+        }
+        set((state) => ({ profileVersion: state.profileVersion + 1 }));
+      },
+
+      updateAvatarUrl: async (profile, avatarUrl) => {
+        if (avatarUrl === profile.avatarUrl) return;
+        try {
+          await supabaseService.profile.updateProfile(profile.id, { avatarUrl });
+        } catch (err) {
+          throw new Error(extractErrorMessage(err));
         }
         set((state) => ({ profileVersion: state.profileVersion + 1 }));
       },

@@ -1,7 +1,9 @@
 import React from 'react';
+import type { BotTier } from '@ultimate-tricki/ui/avatars';
 import { Icon, Avatar } from '../components/ui';
 import { UltimateBoard, MetaBoard } from '../components/game';
 import type { ScreenName, ModalName, MoveHistory } from '@ultimate-tricki/types';
+import { agentTierFromId } from '@/config/aiAgents';
 import { useGameStore } from '../stores/gameStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useNetworkStore } from '../stores/network.store';
@@ -32,6 +34,7 @@ interface PlayerCardProps {
   active: boolean;
   captures: number;
   isYou?: boolean;
+  botTier?: BotTier;
 }
 
 interface CaptureRowProps {
@@ -59,7 +62,7 @@ interface MovePair {
   O: MoveHistory | null;
 }
 
-function PlayerCard({ name, elo, country, color, side, timeLabel, active, captures, isYou }: PlayerCardProps): React.ReactElement {
+function PlayerCard({ name, elo, country, color, side, timeLabel, active, captures, isYou, botTier }: PlayerCardProps): React.ReactElement {
   return (
     <div className="card" style={{
       padding: 12,
@@ -72,7 +75,7 @@ function PlayerCard({ name, elo, country, color, side, timeLabel, active, captur
     }}>
       <div className="row" style={{ gap: 10 }}>
         <div style={{ position: 'relative' }}>
-          <Avatar name={name} size={40} square status="online"
+          <Avatar name={name} size={40} square status="online" botTier={botTier}
                   gradient={side === 'X' ? 'linear-gradient(140deg,#3B82F6,#1D4ED8)' : 'linear-gradient(140deg,#EF4444,#B91C1C)'} />
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
@@ -175,6 +178,9 @@ export function ViewGame({
   onSendMove,
 }: ViewGameProps): React.ReactElement {
   const { game, makeMove, playerX, playerO, chatMessages, gameWinner, isActive, timeX, timeO, tickTimer, aiAgentId, customModelIr, botSide, mode } = useGameStore();
+  // Custom Python agents have no fixed difficulty id, so they always map to the
+  // 'custom' (Neural Master) avatar; built-in agents resolve their tier from `aiAgentId`.
+  const botTier: BotTier | undefined = mode === 'custom_agent' ? 'custom' : mode === 'ai' ? agentTierFromId(aiAgentId) : undefined;
   const resetGame = useGameStore((s) => s.resetGame);
   const { showCoordinates, highlightLastMove } = useSettingsStore();
   const { mySide, isHost, pendingRemoteMove, setPendingRemoteMove, wasAuthoritative } = useNetworkStore();
@@ -545,12 +551,14 @@ export function ViewGame({
           name={playerO} country="—" color={redColor}
           side="O" timeLabel={fmt(timeO)} active={game.turn === 'O'}
           captures={game.sb.filter((s) => s.winner === 'O').length}
+          botTier={botSide === 'O' ? botTier : undefined}
         />
         <PlayerCard
           name={playerX} country="—" color={blueColor}
           side="X" timeLabel={fmt(timeX)} active={game.turn === 'X'}
           captures={game.sb.filter((s) => s.winner === 'X').length}
           isYou
+          botTier={botSide === 'X' ? botTier : undefined}
         />
 
         {/* Connection */}

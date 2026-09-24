@@ -47,7 +47,9 @@ function PlayerCard({ name, color, side, timeLabel, active, captures, isYou }: P
     }}>
       <div className="row" style={{ gap: 10 }}>
         <Avatar name={name} size={40} square status="online"
-          gradient={side === 'X' ? 'linear-gradient(140deg,#3B82F6,#1D4ED8)' : 'linear-gradient(140deg,#EF4444,#B91C1C)'} />
+          gradient={side === 'X'
+            ? 'linear-gradient(140deg,var(--blue),color-mix(in srgb, var(--blue) 75%, black))'
+            : 'linear-gradient(140deg,var(--red),color-mix(in srgb, var(--red) 75%, black))'} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <span style={{ fontWeight: 700, fontSize: 13 }}>{name}</span>
@@ -292,7 +294,7 @@ export default function PlayPage(): React.ReactElement {
     <div className="fade-in game-grid" style={{ gap: 14, padding: 14, height: '100%', overflow: 'hidden', position: 'relative' }}>
       {showResign && (
         <div
-          style={{ position: 'absolute', inset: 0, zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}
+          style={{ position: 'absolute', inset: 0, zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--overlay)', backdropFilter: 'blur(4px)' }}
           onClick={() => setShowResign(false)}
         >
           <div

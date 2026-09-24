@@ -9,6 +9,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/ui';
 import { CreateShortcutsCard } from '@/components/create/CreateShortcutsCard';
 import { useGameStore } from '@/stores/gameStore';
@@ -84,13 +85,14 @@ function SummaryRow({ k, v }: { k: string; v: string }): React.ReactElement {
 }
 
 export default function CreatePage(): React.ReactElement {
+  const { t } = useTranslation();
   const router = useRouter();
   const { isBlocked, closeBlockedModal } = useActiveMatchGuard();
   const { session, isGuest, guestName } = useAuthSession();
   const { createRoom } = useOnlineGame(() => {});
   const startLocalGame = useGameStore((s) => s.startLocalGame);
 
-  const playerName = isGuest ? guestName ?? 'Guest' : session?.email.split('@')[0] ?? 'Player';
+  const playerName = isGuest ? guestName ?? t('auth.guest') : session?.email.split('@')[0] ?? 'Player';
   const [mode, setMode] = useState<GameMode>('local');
   const [time, setTime] = useState<TimeControl>('blitz');
   const [customMinutes, setCustomMinutes] = useState(7);
@@ -134,8 +136,14 @@ export default function CreatePage(): React.ReactElement {
     }
   };
 
-  const modeLabel = mode === 'online' ? 'Online · Public' : mode === 'local' ? 'Local' : mode === 'private' ? 'Private' : 'vs AI';
-  const timeLabel = time === 'blitz' ? '5+3' : time === 'rapid' ? '10+5' : time === 'none' ? 'No limit' : `${customMinutes}+${customIncrement}`;
+  const modeLabel = mode === 'online'
+    ? t('create.modeLabels.onlinePublic')
+    : mode === 'local'
+      ? t('create.modeLabels.local')
+      : mode === 'private'
+        ? t('create.modeLabels.private')
+        : t('create.modeLabels.ai');
+  const timeLabel = time === 'blitz' ? '5+3' : time === 'rapid' ? '10+5' : time === 'none' ? t('create.times.none') : `${customMinutes}+${customIncrement}`;
 
   const isDisabled = !playerName.trim();
   const handleCancel = (): void => router.push('/');
@@ -166,37 +174,37 @@ export default function CreatePage(): React.ReactElement {
       <ActiveMatchBlockedModal isOpen={isBlocked} onClose={closeBlockedModal} />
       <div style={{ maxWidth: 1080, margin: '0 auto' }}>
         <div style={{ marginBottom: 24 }}>
-          <button className="btn ghost sm" onClick={() => router.push('/')}><Icon name="arrow-l" size={14} /> Home</button>
-          <div className="t-h1" style={{ marginTop: 12 }}>Create Game</div>
-          <div className="muted" style={{ fontSize: 13, marginTop: 4 }}>Configure your match parameters.</div>
+          <button className="btn ghost sm" onClick={() => router.push('/')}><Icon name="arrow-l" size={14} /> {t('nav.home')}</button>
+          <div className="t-h1" style={{ marginTop: 12 }}>{t('create.title')}</div>
+          <div className="muted" style={{ fontSize: 13, marginTop: 4 }}>{t('create.subtitle')}</div>
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 320px', gap: 18 }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <Section title="Game Mode" step={1}>
+            <Section title={t('create.gameMode')} step={1}>
               <Grid4>
-                <Card2 active={mode === 'local'} onClick={() => setMode('local')} icon="users" title="Local" desc="2 players on the same device" />
-                <Card2 active={false} onClick={() => {}} icon="cpu" title="Against AI" desc="Challenge the engine" badge="Desktop only" disabled />
-                <Card2 active={mode === 'online'} onClick={() => setMode('online')} icon="globe" title="Online" desc="Online multiplayer" />
-                <Card2 active={mode === 'private'} onClick={() => setMode('private')} icon="lock" title="Private Room" desc="With invite code" />
+                <Card2 active={mode === 'local'} onClick={() => setMode('local')} icon="users" title={t('create.modes.local')} desc={t('create.modes.localDesc')} />
+                <Card2 active={false} onClick={() => {}} icon="cpu" title={t('create.modes.ai')} desc={t('create.modes.aiDesc')} badge={t('create.modes.aiBadge')} disabled />
+                <Card2 active={mode === 'online'} onClick={() => setMode('online')} icon="globe" title={t('create.modes.online')} desc={t('create.modes.onlineDesc')} />
+                <Card2 active={mode === 'private'} onClick={() => setMode('private')} icon="lock" title={t('create.modes.private')} desc={t('create.modes.privateDesc')} />
               </Grid4>
             </Section>
 
-            <Section title="Time Control" step={2}>
+            <Section title={t('create.timeControl')} step={2}>
               <Grid4>
-                <Card2 active={time === 'none'} onClick={() => setTime('none')} icon="clock" title="No Limit" desc="Casual / analysis" />
-                <Card2 active={time === 'blitz'} onClick={() => setTime('blitz')} icon="bolt" title="Blitz" desc="5 min + 3 s/move" />
-                <Card2 active={time === 'rapid'} onClick={() => setTime('rapid')} icon="clock" title="Rapid" desc="10 min + 5 s/move" />
-                <Card2 active={time === 'custom'} onClick={() => setTime('custom')} icon="settings" title="Custom" desc="Define parameters" />
+                <Card2 active={time === 'none'} onClick={() => setTime('none')} icon="clock" title={t('create.times.none')} desc={t('create.times.noneDesc')} />
+                <Card2 active={time === 'blitz'} onClick={() => setTime('blitz')} icon="bolt" title={t('create.times.blitz')} desc={t('create.times.blitzDesc')} />
+                <Card2 active={time === 'rapid'} onClick={() => setTime('rapid')} icon="clock" title={t('create.times.rapid')} desc={t('create.times.rapidDesc')} />
+                <Card2 active={time === 'custom'} onClick={() => setTime('custom')} icon="settings" title={t('create.times.custom')} desc={t('create.times.customDesc')} />
               </Grid4>
               {time === 'custom' && (
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 12 }}>
                   <div>
-                    <div className="t-cap" style={{ marginBottom: 4 }}>Base minutes</div>
+                    <div className="t-cap" style={{ marginBottom: 4 }}>{t('create.baseMinutes')}</div>
                     <input className="input mono" value={customMinutes} onChange={(e) => setCustomMinutes(Math.max(1, parseInt(e.target.value) || 1))} type="number" min="1" max="60" />
                   </div>
                   <div>
-                    <div className="t-cap" style={{ marginBottom: 4 }}>Increment per move (s)</div>
+                    <div className="t-cap" style={{ marginBottom: 4 }}>{t('create.incrementPerMove')}</div>
                     <input className="input mono" value={customIncrement} onChange={(e) => setCustomIncrement(Math.max(0, parseInt(e.target.value) || 0))} type="number" min="0" max="60" />
                   </div>
                 </div>
@@ -207,16 +215,16 @@ export default function CreatePage(): React.ReactElement {
 
           <div style={{ position: 'sticky', top: 0 }}>
             <div className="card" style={{ padding: 18 }}>
-              <div className="t-tag" style={{ marginBottom: 10 }}>Summary</div>
+              <div className="t-tag" style={{ marginBottom: 10 }}>{t('create.summary')}</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 16 }}>
-                <SummaryRow k="Mode" v={modeLabel} />
-                <SummaryRow k="Time" v={timeLabel} />
-                <SummaryRow k="Rating Impact" v={mode === 'online' ? 'Yes, ±18' : 'No'} />
-                <SummaryRow k="Spectators" v="Allowed" />
+                <SummaryRow k={t('create.summaryMode')} v={modeLabel} />
+                <SummaryRow k={t('create.summaryTime')} v={timeLabel} />
+                <SummaryRow k={t('create.summaryRatingImpact')} v={mode === 'online' ? t('create.yesRatingImpact') : t('create.no')} />
+                <SummaryRow k={t('create.summarySpectators')} v={t('create.allowed')} />
               </div>
               <button className="btn primary lg" style={{ width: '100%' }} onClick={handleCreate} disabled={isDisabled}>
                 <Icon name="play" size={14} />
-                {mode === 'online' ? 'Create Public Room' : mode === 'private' ? 'Create Private Room' : 'Start Local Game'}
+                {mode === 'online' ? t('create.createPublicRoom') : mode === 'private' ? t('create.createPrivateRoom') : t('create.startLocalGame')}
               </button>
             </div>
 

@@ -6,6 +6,8 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { Icon, Avatar } from '@/components/ui';
 import { supabaseService, type RoomListing } from '@/services/supabase.service';
 import { useOnlineGame } from '@/hooks/useOnlineGame';
@@ -131,34 +133,41 @@ function CodeInput({ value, onChange }: CodeInputProps): React.ReactElement {
 
 type FilterKey = 'all' | 'blitz' | 'rapid' | 'ranked';
 
-const FILTERS: [FilterKey, string][] = [
-  ['all', 'All'],
-  ['blitz', 'Blitz'],
-  ['rapid', 'Rapid'],
-  ['ranked', 'Ranked'],
-];
+function useFilters(t: TFunction): [FilterKey, string][] {
+  return [
+    ['all', t('join.filters.all')],
+    ['blitz', t('join.filters.blitz')],
+    ['rapid', t('join.filters.rapid')],
+    ['ranked', t('join.filters.ranked')],
+  ];
+}
 
-const TIME_CONTROL_LABEL: Record<string, string> = {
-  none: 'No limit',
-  blitz: 'Blitz 5+3',
-  rapid: 'Rapid 10+5',
-  custom: 'Custom',
-};
+function timeControlLabel(t: TFunction, key: string): string {
+  const labels: Record<string, string> = {
+    none: t('join.timeControls.none'),
+    blitz: t('join.timeControls.blitz'),
+    rapid: t('join.timeControls.rapid'),
+    custom: t('join.timeControls.custom'),
+  };
+  return labels[key] ?? key;
+}
 
-function relativeTime(isoStr: string): string {
+function relativeTime(t: TFunction, isoStr: string): string {
   const diffMs = Date.now() - new Date(isoStr).getTime();
   const mins = Math.floor(diffMs / 60_000);
-  if (mins < 1) return 'now';
-  if (mins === 1) return '1 min ago';
-  return `${mins} min ago`;
+  if (mins < 1) return t('join.now');
+  if (mins === 1) return t('join.oneMinAgo');
+  return t('join.minAgo', { count: mins });
 }
 
 export default function JoinPage(): React.ReactElement {
+  const { t } = useTranslation();
   const router = useRouter();
   const { isBlocked, closeBlockedModal } = useActiveMatchGuard();
   const { session, isGuest, guestName } = useAuthSession();
   const { joinRoom } = useOnlineGame(() => {});
-  const playerName = isGuest ? guestName ?? 'Guest' : session?.email.split('@')[0] ?? 'Player';
+  const playerName = isGuest ? guestName ?? t('auth.guest') : session?.email.split('@')[0] ?? 'Player';
+  const FILTERS = useFilters(t);
   const [filter, setFilter] = useState<FilterKey>('all');
   const [joinCode, setJoinCode] = useState('');
   const [search, setSearch] = useState('');
@@ -219,24 +228,24 @@ export default function JoinPage(): React.ReactElement {
     <div className="fade-in" style={{ padding: 28, overflow: 'auto', height: '100%', position: 'relative' }}>
       <ActiveMatchBlockedModal isOpen={isBlocked} onClose={closeBlockedModal} />
       <div className="row" style={{ marginBottom: 18 }}>
-        <button className="btn ghost sm" onClick={() => router.push('/')}><Icon name="arrow-l" size={14} /> Home</button>
+        <button className="btn ghost sm" onClick={() => router.push('/')}><Icon name="arrow-l" size={14} /> {t('nav.home')}</button>
         <div className="spacer" />
-        <button className="btn primary" onClick={() => router.push('/create')}><Icon name="plus" size={14} /> Create Game</button>
+        <button className="btn primary" onClick={() => router.push('/create')}><Icon name="plus" size={14} /> {t('nav.createGame')}</button>
       </div>
-      <div className="t-h1" style={{ marginBottom: 4 }}>Join Game</div>
-      <div className="muted" style={{ fontSize: 13, marginBottom: 22 }}>Enter a room code or browse public games.</div>
+      <div className="t-h1" style={{ marginBottom: 4 }}>{t('join.title')}</div>
+      <div className="muted" style={{ fontSize: 13, marginBottom: 22 }}>{t('join.subtitle')}</div>
 
       <div className="card" style={{ padding: 20, marginBottom: 18 }}>
-        <div className="t-tag" style={{ marginBottom: 12 }}>Private Room Code</div>
+        <div className="t-tag" style={{ marginBottom: 12 }}>{t('join.privateRoomCode')}</div>
         <CodeInput
           value={joinCode.replace(/-/g, '')}
           onChange={(raw) => setJoinCode(raw.length > 3 ? `${raw.slice(0, 3)}-${raw.slice(3)}` : raw)}
         />
         <div style={{ marginTop: 14, display: 'flex', alignItems: 'center', gap: 10 }}>
           <button className="btn primary lg" disabled={joinCode.length < 7} onClick={handleJoinCode}>
-            Join <Icon name="arrow-r" size={14} />
+            {t('join.join')} <Icon name="arrow-r" size={14} />
           </button>
-          <span className="t-cap">Paste a shared code or browse available rooms below.</span>
+          <span className="t-cap">{t('join.pasteHint')}</span>
         </div>
       </div>
 
@@ -246,7 +255,7 @@ export default function JoinPage(): React.ReactElement {
             <Icon name="search" size={14} style={{ color: 'var(--text-3)' }} />
             <input
               style={{ background: 'transparent', border: 'none', outline: 'none', color: 'var(--text)', fontSize: 13, width: '100%' }}
-              placeholder="Search by host..."
+              placeholder={t('join.searchPlaceholder')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -274,19 +283,19 @@ export default function JoinPage(): React.ReactElement {
           borderBottom: '1px solid var(--border)', background: 'var(--surface-2)',
           fontSize: 11, fontWeight: 600, letterSpacing: '.06em', textTransform: 'uppercase' as const, color: 'var(--text-3)',
         }}>
-          <div>Room</div><div>Host</div><div>Mode</div><div>Created</div><div>Players</div><div></div>
+          <div>{t('join.table.room')}</div><div>{t('join.table.host')}</div><div>{t('join.table.mode')}</div><div>{t('join.table.created')}</div><div>{t('join.table.players')}</div><div></div>
         </div>
 
         {loading && (
           <div style={{ padding: '32px 16px', textAlign: 'center', color: 'var(--text-3)', fontSize: 13 }}>
-            Loading games…
+            {t('join.loadingGames')}
           </div>
         )}
 
         {!loading && filtered.length === 0 && (
           <div style={{ padding: '32px 16px', textAlign: 'center' }}>
-            <div style={{ color: 'var(--text-2)', fontSize: 14, fontWeight: 600 }}>No public games available</div>
-            <div className="t-cap" style={{ marginTop: 6 }}>Create one to start playing</div>
+            <div style={{ color: 'var(--text-2)', fontSize: 14, fontWeight: 600 }}>{t('join.noPublicGames')}</div>
+            <div className="t-cap" style={{ marginTop: 6 }}>{t('join.createOneToStart')}</div>
           </div>
         )}
 
@@ -303,10 +312,10 @@ export default function JoinPage(): React.ReactElement {
                 <div className="t-cap t-mono">{r.hostElo > 0 ? `ELO ${r.hostElo}` : '—'}</div>
               </div>
             </div>
-            <div className="t-mono" style={{ fontSize: 12 }}>{TIME_CONTROL_LABEL[r.timeControl] ?? r.timeControl}</div>
-            <div className="t-mono" style={{ fontSize: 12, color: 'var(--text-2)' }}>{relativeTime(r.createdAt)}</div>
+            <div className="t-mono" style={{ fontSize: 12 }}>{timeControlLabel(t, r.timeControl)}</div>
+            <div className="t-mono" style={{ fontSize: 12, color: 'var(--text-2)' }}>{relativeTime(t, r.createdAt)}</div>
             <div className="t-mono" style={{ fontSize: 12, color: 'var(--text-2)' }}>1/2</div>
-            <button className="btn sm primary" onClick={() => handleJoinRoom(r.code)}>Join</button>
+            <button className="btn sm primary" onClick={() => handleJoinRoom(r.code)}>{t('join.join')}</button>
           </div>
         ))}
       </div>

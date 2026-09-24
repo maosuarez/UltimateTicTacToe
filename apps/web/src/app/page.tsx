@@ -3,6 +3,7 @@
 // Ported from apps/desktop/src/pages/HomePage.tsx (ViewDashboard). CTAs match
 // desktop's Home exactly: Play Now, Create Game, Join Room.
 import Link from 'next/link';
+import { Trans, useTranslation } from 'react-i18next';
 import { buildSampleGame } from '@ultimate-tricki/game-core';
 import { Icon, Avatar, Stat } from '@/components/ui';
 import { MetaBoard } from '@/components/game/MetaBoard';
@@ -31,38 +32,39 @@ function formatDuration(seconds: number): string {
   return `${m}m ${String(s).padStart(2, '0')}s`;
 }
 
-function formatRelative(isoDate: string): string {
-  const diff = Date.now() - new Date(isoDate).getTime();
-  const hours = Math.floor(diff / 3_600_000);
-  if (hours < 1) return '<1h ago';
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.floor(hours / 24);
-  if (days === 1) return 'yesterday';
-  return `${days}d ago`;
-}
-
 export default function HomePage(): React.ReactElement {
+  const { t } = useTranslation();
   const { session, configured } = useAuthSession();
   const { profile, stats, globalRanking, recentMatches, weeklyPlaySeconds, loading } = useCurrentUser();
+
+  function formatRelative(isoDate: string): string {
+    const diff = Date.now() - new Date(isoDate).getTime();
+    const hours = Math.floor(diff / 3_600_000);
+    if (hours < 1) return t('home.time.lessThanHourAgo');
+    if (hours < 24) return t('home.time.hoursAgo', { count: hours });
+    const days = Math.floor(hours / 24);
+    if (days === 1) return t('home.time.yesterday');
+    return t('home.time.daysAgo', { count: days });
+  }
 
   const signedIn = configured && !!session;
   const displayName = profile?.username ?? 'Player';
   const eloDisplay = profile ? profile.rating.toLocaleString() : '—';
   const winsDisplay = stats ? String(stats.wins) : '—';
   const winrate = stats && stats.totalMatches > 0 ? Math.round((stats.wins / stats.totalMatches) * 100) : null;
-  const winrateSub = winrate !== null ? `${winrate}% winrate` : 'no matches';
+  const winrateSub = winrate !== null ? t('home.stats.winrate', { percent: winrate }) : t('home.stats.noMatches');
   const streakDisplay = stats ? String(stats.winStreak) : '—';
-  const streakSub = stats ? `${stats.winStreak} win streak` : '';
+  const streakSub = stats ? t('home.stats.winStreak', { count: stats.winStreak }) : '';
   const weeklyHours = Math.floor(weeklyPlaySeconds / 3600);
   const weeklyMinutes = Math.floor((weeklyPlaySeconds % 3600) / 60);
   const totalTimeDisplay = stats
     ? (weeklyHours > 0 ? `${weeklyHours}h ${weeklyMinutes}m` : `${weeklyMinutes}m`)
     : '—';
   const lastMatchText = stats?.lastMatchAt
-    ? `Last match ${formatRelative(stats.lastMatchAt)}.`
+    ? t('home.lastMatch', { time: formatRelative(stats.lastMatchAt) })
     : signedIn
-      ? "You haven't played any matches yet."
-      : 'Sign in to track your stats across devices.';
+      ? t('home.noMatchesYet')
+      : t('home.signInToTrack');
 
   const showLoading = signedIn && loading;
 
@@ -86,26 +88,26 @@ export default function HomePage(): React.ReactElement {
         }}
       >
         <div>
-          <div className="t-tag" style={{ marginBottom: 10 }}>{signedIn ? 'Welcome back' : 'Ultimate Tic Tac Toe'}</div>
+          <div className="t-tag" style={{ marginBottom: 10 }}>{signedIn ? t('home.welcomeBack') : t('home.tagline')}</div>
           <div className="t-display" style={{ marginBottom: 6 }}>
-            {signedIn ? <>Hello, <span style={{ color: 'var(--blue)' }}>{displayName}</span>.</> : 'Choose how you want to play.'}
+            {signedIn ? <Trans i18nKey="home.greeting" values={{ name: displayName }} components={{ name: <span style={{ color: 'var(--blue)' }} /> }} /> : t('home.choosePrompt')}
           </div>
           <div className="muted" style={{ fontSize: 14, marginBottom: 18, maxWidth: 540 }}>{lastMatchText}</div>
           <div className="row" style={{ gap: 10 }}>
             <Link href="/play" className="btn primary lg" style={{ textDecoration: 'none' }}>
-              <Icon name="play" size={16} /> Play Now
+              <Icon name="play" size={16} /> {t('home.playNow')}
             </Link>
             <Link href="/create" className="btn lg" style={{ textDecoration: 'none' }}>
-              <Icon name="plus" size={16} /> Create Game
+              <Icon name="plus" size={16} /> {t('nav.createGame')}
             </Link>
             <Link href="/join" className="btn lg ghost" style={{ textDecoration: 'none' }}>
-              <Icon name="users" size={16} /> Join Room
+              <Icon name="users" size={16} /> {t('home.joinRoom')}
             </Link>
           </div>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'center' }}>
           <MetaBoard game={SAMPLE_GAME} size={150} blueColor="var(--blue)" redColor="var(--red)" />
-          <div className="t-cap">Think. Place. Win.</div>
+          <div className="t-cap">{t('home.boardTagline')}</div>
         </div>
       </div>
 
@@ -114,17 +116,17 @@ export default function HomePage(): React.ReactElement {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 22 }}>
         {showLoading ? (
           <>
-            <Stat label="ELO" value="…" sub="loading" accent="var(--text)" />
-            <Stat label="Wins" value="…" sub="loading" accent="var(--green)" />
-            <Stat label="Streak" value="…" sub="loading" accent="var(--blue)" />
-            <Stat label="Total Time" value="…" sub="this week" />
+            <Stat label={t('home.stats.elo')} value="…" sub={t('home.stats.loading')} accent="var(--text)" />
+            <Stat label={t('home.stats.wins')} value="…" sub={t('home.stats.loading')} accent="var(--green)" />
+            <Stat label={t('home.stats.streak')} value="…" sub={t('home.stats.loading')} accent="var(--blue)" />
+            <Stat label={t('home.stats.totalTime')} value="…" sub={t('home.stats.thisWeek')} />
           </>
         ) : (
           <>
-            <Stat label="ELO" value={eloDisplay} sub="current rating" accent="var(--text)" />
-            <Stat label="Wins" value={winsDisplay} sub={winrateSub} accent="var(--green)" />
-            <Stat label="Streak" value={streakDisplay} sub={streakSub} accent="var(--blue)" />
-            <Stat label="Total Time" value={totalTimeDisplay} sub="this week" />
+            <Stat label={t('home.stats.elo')} value={eloDisplay} sub={t('home.stats.currentRating')} accent="var(--text)" />
+            <Stat label={t('home.stats.wins')} value={winsDisplay} sub={winrateSub} accent="var(--green)" />
+            <Stat label={t('home.stats.streak')} value={streakDisplay} sub={streakSub} accent="var(--blue)" />
+            <Stat label={t('home.stats.totalTime')} value={totalTimeDisplay} sub={t('home.stats.thisWeek')} />
           </>
         )}
       </div>
@@ -132,10 +134,10 @@ export default function HomePage(): React.ReactElement {
       <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 16 }}>
         <div className="card" style={{ padding: 20 }}>
           <div className="row" style={{ marginBottom: 14 }}>
-            <div className="t-h2">Recent Matches</div>
+            <div className="t-h2">{t('home.recentMatches')}</div>
             <div className="spacer" />
             <Link href="/history" className="btn sm ghost" style={{ textDecoration: 'none' }}>
-              View all <Icon name="chev-r" size={14} />
+              {t('home.viewAll')} <Icon name="chev-r" size={14} />
             </Link>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -145,10 +147,10 @@ export default function HomePage(): React.ReactElement {
               ))
             ) : !signedIn ? (
               <div className="muted" style={{ fontSize: 13, padding: '12px 0', textAlign: 'center' }}>
-                Sign in to see your recent matches.
+                {t('home.signInToSeeMatches')}
               </div>
             ) : recentMatches.length === 0 ? (
-              <div className="muted" style={{ fontSize: 13, padding: '12px 0', textAlign: 'center' }}>No recent matches.</div>
+              <div className="muted" style={{ fontSize: 13, padding: '12px 0', textAlign: 'center' }}>{t('home.noRecentMatches')}</div>
             ) : (
               recentMatches.map((match) => {
                 const result = resolveResult(match, profile?.id);
@@ -183,12 +185,12 @@ export default function HomePage(): React.ReactElement {
                       </div>
                     </div>
                     <span className={`chip ${result === 'win' ? 'green' : result === 'loss' ? 'red' : ''}`}>
-                      {result === 'win' ? 'Victory' : result === 'loss' ? 'Defeat' : 'Draw'}
+                      {result === 'win' ? t('game.victory') : result === 'loss' ? t('game.defeat') : t('game.draw')}
                     </span>
-                    <div className="t-cap t-mono">{match.totalMoves} moves</div>
+                    <div className="t-cap t-mono">{t('home.movesCount', { count: match.totalMoves })}</div>
                     <div className="t-cap t-mono">{formatDuration(match.durationSeconds)}</div>
                     <div className="row" style={{ gap: 4 }}>
-                      <Link href={`/replays/${match.id}`} className="btn sm ghost" title="View replay">
+                      <Link href={`/replays/${match.id}`} className="btn sm ghost" title={t('replays.viewReplay')}>
                         <Icon name="replay" size={14} />
                       </Link>
                     </div>
@@ -201,10 +203,10 @@ export default function HomePage(): React.ReactElement {
 
         <div className="card" style={{ padding: 20 }}>
           <div className="row" style={{ marginBottom: 14 }}>
-            <div className="t-h2">Global Ranking</div>
+            <div className="t-h2">{t('nav.ranking')}</div>
             <div className="spacer" />
             <Link href="/ranking" className="chip" style={{ textDecoration: 'none' }}>
-              <Icon name="globe" size={11} /> Global
+              <Icon name="globe" size={11} /> {t('home.global')}
             </Link>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
