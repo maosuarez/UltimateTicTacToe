@@ -193,6 +193,19 @@ export default function PlayPage(): React.ReactElement {
     setResultDismissed(false);
   }, [startedAt]);
 
+  // Leaving /play after the match ended (sidebar link, result modal Home, ...)
+  // tears it down, so the sidebar returns to Create/Join instead of a stale Play.
+  // cleanupRoom/resetOnline only read store state, so the mount-time closures are safe.
+  useEffect(() => () => {
+    const { gameWinner: endedWith, mode: endedMode, resetGame: reset } = useGameStore.getState();
+    if (endedWith === null) return;
+    if (endedMode === 'online') {
+      cleanupRoom();
+      resetOnline();
+    }
+    reset();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (!isActive) {
     return <IdleCard />;
   }
@@ -211,11 +224,8 @@ export default function PlayPage(): React.ReactElement {
     router.push('/');
   };
 
+  // The finished match is torn down when this page unmounts (see effect above).
   const handleGoHome = (): void => {
-    if (mode === 'online') {
-      cleanupRoom();
-      resetOnline();
-    }
     router.push('/');
   };
 

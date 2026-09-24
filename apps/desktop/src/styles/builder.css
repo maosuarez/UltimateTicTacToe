@@ -154,7 +154,7 @@
 
 /* Model guide modal ("i" next to the model name) */
 .builder-guide-backdrop { position: fixed; z-index: 100; padding: 24px; }
-.builder-guide { width: min(760px, 100%); max-height: calc(100vh - 48px); overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 20px 22px; border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--border-hi); box-shadow: var(--shadow-lg); }
+.builder-guide { width: min(1080px, 95vw); max-width: 100%; max-height: calc(100vh - 48px); overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 24px 28px; border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--border-hi); box-shadow: var(--shadow-lg); }
 .guide-text { margin: 0; color: var(--text-2); }
 .guide-roles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .guide-role { padding: 10px 12px; border-radius: var(--r-md); background: var(--card); border: 1px solid var(--border); border-left: 3px solid var(--blue); display: flex; flex-direction: column; gap: 4px; }
@@ -163,16 +163,20 @@
 .guide-role.evaluator { border-left-color: var(--rose); }
 .guide-role.move_check { border-left-color: var(--violet); }
 .guide-rules { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 3px; }
-.guide-diagram { display: flex; align-items: center; gap: 0; padding: 14px; border-radius: var(--r-md); background: var(--bg); border: 1px solid var(--border); overflow-x: auto; }
-.guide-col { display: flex; flex-direction: column; gap: 6px; }
-.guide-block { display: flex; align-items: center; gap: 6px; padding: 6px 9px; border-radius: var(--r-sm, 6px); background: var(--card); border: 1px solid var(--border-hi); border-left: 3px solid var(--blue); font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+.guide-diagram { display: flex; align-items: center; gap: 12px; padding: 18px 20px; border-radius: var(--r-md); background: var(--bg); border: 1px solid var(--border); overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--border-hi) transparent; }
+.guide-diagram > * { flex: none; }
+.guide-diagram::-webkit-scrollbar { height: 8px; }
+.guide-diagram::-webkit-scrollbar-thumb { background: var(--border-hi); border-radius: 4px; }
+.guide-diagram::-webkit-scrollbar-track { background: transparent; }
+.guide-col { display: flex; flex-direction: column; gap: 8px; min-width: max-content; }
+.guide-block { display: flex; align-items: center; gap: 8px; min-width: max-content; padding: 8px 12px; border-radius: var(--r-sm, 6px); background: var(--card); border: 1px solid var(--border-hi); border-left: 3px solid var(--blue); font-size: 11.5px; font-weight: 600; white-space: nowrap; }
 .guide-block.scorer { border-left-color: var(--amber); }
 .guide-block.condition { border-left-color: var(--green); }
 .guide-block.evaluator { border-left-color: var(--rose); }
 .guide-block.move_check { border-left-color: var(--violet); }
 .guide-block.output { border-color: var(--green); border-left-color: var(--green); }
 .guide-block-detail { font-size: 10px; color: var(--text-3); }
-.guide-arrow { flex: 1; min-width: 72px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0 4px; }
+.guide-arrow { width: 48px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0 4px; }
 .guide-arrow-label { font-size: 9.5px; font-weight: 600; color: var(--text-3); white-space: nowrap; }
 .guide-arrow-line { position: relative; width: 100%; height: 2px; background: var(--blue); }
 .guide-arrow-line::after { content: ''; position: absolute; right: -1px; top: -4px; border: 5px solid transparent; border-left: 6px solid var(--blue); border-right: 0; }

@@ -19,7 +19,7 @@ import { useGlobalShortcuts } from './hooks/useGlobalShortcuts';
 import { ShortcutsGuideOverlay } from './components/navigation/ShortcutsGuideOverlay';
 import { UpdateBanner } from './components/ui/UpdateBanner';
 import * as audioService from '@/services/audio.service';
-import type { ScreenName, ModalName, Player } from '@ultimate-tricki/types';
+import type { ScreenName, ModalName } from '@ultimate-tricki/types';
 import type { RemoteMatch } from './types/match.types';
 import { ViewDashboard } from './pages/HomePage';
 import { ViewGame } from './pages/GamePage';
@@ -42,6 +42,7 @@ import { ResultModal } from './components/game/ResultModal';
 import { buildSampleGame } from '@ultimate-tricki/game-core';
 import { buildAccentVars } from '@ultimate-tricki/ui';
 import { useDeveloperMode } from './config/features';
+import { shouldTeardownFinishedMatch, visibleGameNavKeys } from './utils/gameNav';
 
 const NAV = [
   { k: 'home', icon: 'home', labelKey: 'nav.home', screen: 'home' },
@@ -62,17 +63,6 @@ const NAV_SUB_BASE: Array<{ k: string; icon: string; labelKey: string; screen: S
   { k: 'tournament', icon: 'trophy', labelKey: 'nav.tournament', screen: 'tournament' },
 ];
 
-
-// Which of the optional game-nav items (play/create/join/lobby) should be
-// visible given where the player currently is. 'home' is always shown
-// separately and isn't covered by this. Match-ended is checked first
-// because isActive intentionally stays true after a match ends.
-function visibleGameNavKeys(isActive: boolean, gameWinner: Player | 'draw' | null, roomCode: string | null, phase: string): Set<string> {
-  if (gameWinner !== null) return new Set(['play', 'create', 'join', 'lobby']);
-  if (isActive) return new Set(['play']);
-  if (roomCode !== null && phase === 'lobby') return new Set(['lobby']);
-  return new Set(['create', 'join']);
-}
 
 function getScreenTitle(s: ScreenName): string {
   const map: Record<ScreenName, string> = {
@@ -440,7 +430,7 @@ function App() {
   const resetGame = useGameStore((s) => s.resetGame);
   const roomCode = useNetworkStore((s) => s.roomCode);
   const networkPhase = useNetworkStore((s) => s.phase);
-  const visibleNavKeys = visibleGameNavKeys(isGameActive, gameWinner, roomCode, networkPhase);
+  const visibleNavKeys = visibleGameNavKeys(isGameActive, gameWinner, roomCode, networkPhase, screen);
 
   const xCaptures = game.sb.filter((s) => s.winner === 'X').length;
   const oCaptures = game.sb.filter((s) => s.winner === 'O').length;
@@ -517,6 +507,12 @@ function App() {
 
   const navigate = (s: ScreenName) => {
     if (s !== 'profile') setViewingUserId(null);
+    // Leaving a finished match (sidebar, result modal Home, ...) ends it, so
+    // the sidebar returns to Create/Join instead of keeping a stale Play.
+    if (shouldTeardownFinishedMatch(s, useGameStore.getState().gameWinner)) {
+      resetGame();
+      cleanupRoom();
+    }
     setScreen(s);
   };
 

@@ -9,9 +9,9 @@ export interface PaletteFiltersProps {
   onChange: (filter: PaletteFilter) => void;
 }
 
-const TYPES: readonly PaletteTypeFilter[] = ['all', 'selector', 'scorer', 'condition'];
+const TYPES: readonly PaletteTypeFilter[] = ['all', 'selector', 'scorer', 'condition', 'evaluator', 'move_check'];
 
-/** Search box + output-type chips (All / Deciders / Scorers / Questions) above the palette. */
+/** Search box + output-type chips (All / Deciders / Scorers / Questions / Evaluators / Move Checks) above the palette. */
 export const PaletteFilters: FC<PaletteFiltersProps> = ({ filter, onChange }) => {
   const { t } = useTranslation();
   const chipLabel = (type: PaletteTypeFilter): string =>

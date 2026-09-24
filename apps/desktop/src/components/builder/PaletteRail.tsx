@@ -12,7 +12,7 @@ export interface PaletteRailProps {
   onExpandType: (type: IrPortType) => void;
 }
 
-const TYPES: readonly IrPortType[] = ['selector', 'scorer', 'condition'];
+const TYPES: readonly IrPortType[] = ['selector', 'scorer', 'condition', 'evaluator', 'move_check'];
 
 /** Collapsed palette: a thin rail with an expand button and one shortcut per block type. */
 export const PaletteRail: FC<PaletteRailProps> = ({ blockCount, maxBlocks, onExpand, onExpandType }) => {

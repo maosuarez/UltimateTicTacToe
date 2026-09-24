@@ -1,0 +1,29 @@
+// gameNav.ts — which optional game-nav items (play/create/join/lobby) the
+// sidebar shows at each stage of the match lifecycle. 'home' is always shown
+// separately and isn't covered here.
+
+import type { Player, ScreenName } from '@ultimate-tricki/types';
+
+/**
+ * Waiting in a lobby → lobby only; match underway → play only; match over
+ * while still on the game screen → play (to review the result); otherwise
+ * create/join. A finished match is torn down on leaving the game screen
+ * (see shouldTeardownFinishedMatch), since isActive stays true after it ends.
+ */
+export function visibleGameNavKeys(
+  isActive: boolean,
+  gameWinner: Player | 'draw' | null,
+  roomCode: string | null,
+  phase: string,
+  screen: ScreenName,
+): Set<string> {
+  if (roomCode !== null && phase === 'lobby') return new Set(['lobby']);
+  if (isActive && gameWinner === null) return new Set(['play']);
+  if (gameWinner !== null && screen === 'game') return new Set(['play']);
+  return new Set(['create', 'join']);
+}
+
+/** True when navigating to `target` leaves a finished match, which must then be reset. */
+export function shouldTeardownFinishedMatch(target: ScreenName, gameWinner: Player | 'draw' | null): boolean {
+  return gameWinner !== null && target !== 'game';
+}
