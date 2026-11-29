@@ -6,6 +6,7 @@
 // session or an explicit guest choice before exposing Sidebar/children.
 
 import type { ReactNode } from 'react';
+import { usePathname } from 'next/navigation';
 import { useAuthSession } from '@/hooks/useAuthSession';
 import { useResumeActiveMatch } from '@/hooks/useActiveMatchGuard';
 import { ViewLogin } from '@/components/auth/ViewLogin';
@@ -14,6 +15,12 @@ import { Sidebar } from './Sidebar';
 export function AuthGuard({ children }: { children: ReactNode }): React.ReactElement {
   const { authChecked, session, isGuest, signIn, signUp, enterAsGuest, resetPasswordForEmail } = useAuthSession();
   const { resuming } = useResumeActiveMatch();
+  const pathname = usePathname();
+
+  // The OAuth return route must run before a session exists.
+  if (pathname === '/auth/callback') {
+    return <div className="app is-fullscreen">{children}</div>;
+  }
 
   if (!authChecked || resuming) {
     return (

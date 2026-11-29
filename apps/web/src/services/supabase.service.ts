@@ -7,10 +7,11 @@
 import { createClient, type SupabaseClient, type AuthChangeEvent, type Session } from '@supabase/supabase-js';
 import type { Player, ActiveMatchSnapshot, OnlineMoveResult, MatchTerminationResult, DownloadPlatform } from '@ultimate-tricki/types';
 import type { RemoteMatch, RemoteMatchMove, MatchFilter } from '@/types/match.types';
-import type { UserProfile, UserStats } from '@/types/user.types';
+import type { UserProfile, UserStats, OAuthProvider, OAuthOutcome } from '@/types/user.types';
 import type { RankingEntry } from '@/types/api.types';
 import type { Achievement, AchievementWithStatus, UserAchievement } from '@/types/achievement.types';
 import type { Friendship, FriendEntry, FriendRequest } from '@/types/friends.types';
+import { parseOAuthCallback } from '@/utils/oauthCallback';
 
 export interface AuthSession {
   userId: string;
@@ -65,6 +66,51 @@ function getClient(): SupabaseClient {
 /** Whether Supabase is configured in this environment (vs. falling back to local-only). */
 export function isSupabaseConfigured(): boolean {
   return Boolean(supabaseUrl && supabaseAnonKey);
+}
+
+// ─── OAuth (PKCE) client ──────────────────────────────────────────────────────
+// The main client keeps Supabase's default implicit flow so email confirmation
+// and password-reset links keep working when opened in another browser.
+// Social sign-in uses this separate PKCE client: only its code verifier is
+// persisted (sessionStorage, to survive the provider redirect); the session it
+// obtains stays in memory and is handed to the main client with setSession.
+
+const OAUTH_STORAGE_KEY = 'tricki-oauth';
+const oauthMemory = new Map<string, string>();
+const isVerifierKey = (key: string): boolean => key.endsWith('-code-verifier');
+const oauthStorage = {
+  getItem: (key: string): string | null =>
+    isVerifierKey(key) ? window.sessionStorage.getItem(key) : oauthMemory.get(key) ?? null,
+  setItem: (key: string, value: string): void => {
+    if (isVerifierKey(key)) window.sessionStorage.setItem(key, value);
+    else oauthMemory.set(key, value);
+  },
+  removeItem: (key: string): void => {
+    if (isVerifierKey(key)) window.sessionStorage.removeItem(key);
+    else oauthMemory.delete(key);
+  },
+};
+
+let oauthClient: SupabaseClient | null = null;
+
+function getOAuthClient(): SupabaseClient {
+  if (oauthClient) return oauthClient;
+  if (!supabaseUrl || !supabaseAnonKey) getClient(); // throws the standard config error
+  oauthClient = createClient(supabaseUrl as string, supabaseAnonKey as string, {
+    auth: {
+      flowType: 'pkce',
+      storageKey: OAUTH_STORAGE_KEY,
+      storage: oauthStorage,
+      persistSession: true,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+  });
+  return oauthClient;
+}
+
+function oauthRedirectUrl(): string {
+  return `${window.location.origin}/auth/callback`;
 }
 
 // ─── Error normalisation ──────────────────────────────────────────────────────
@@ -250,6 +296,14 @@ function sessionToAuthSession(session: Session): AuthSession {
   };
 }
 
+/** Installs an OAuth-obtained session on the main client (persisted, auto-refreshed). */
+async function installSession(accessToken: string, refreshToken: string): Promise<AuthSession> {
+  const { data, error } = await getClient().auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+  if (error) throwAs(error);
+  if (!data.session) throwAs({ code: 'NO_SESSION', message: 'No session after installing OAuth tokens' });
+  return sessionToAuthSession(data.session);
+}
+
 // ─── Service object ───────────────────────────────────────────────────────────
 
 // Emails always contain '@' and usernames never do, so that alone decides
@@ -394,6 +448,64 @@ export const supabaseService = {
           redirectTo: `${window.location.origin}/reset-password`,
         });
         if (error) throwAs(error);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    // Starts Google/GitHub sign-in on the PKCE client; the browser navigates to
+    // the provider and comes back to /auth/callback (see completeOAuthCallback).
+    async signInWithOAuth(provider: OAuthProvider): Promise<OAuthOutcome> {
+      try {
+        localStorage.removeItem('tricki_no_remember');
+        const { error } = await getOAuthClient().auth.signInWithOAuth({
+          provider,
+          options: { redirectTo: oauthRedirectUrl() },
+        });
+        if (error) throwAs(error);
+        return 'redirected';
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    // Exchanges a PKCE authorization code for a session and installs it on the
+    // main client. Rejects invalid, expired or replayed codes.
+    async exchangeCodeForSession(code: string): Promise<AuthSession> {
+      try {
+        const { data, error } = await getOAuthClient().auth.exchangeCodeForSession(code);
+        if (error) throwAs(error);
+        if (!data.session) throwAs({ code: 'NO_SESSION', message: 'No session returned after code exchange' });
+        return await installSession(data.session.access_token, data.session.refresh_token);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    // Handles the full /auth/callback URL: provider error, PKCE code (sign-in)
+    // or implicit tokens (linkIdentity on the main client).
+    async completeOAuthCallback(url: string): Promise<AuthSession> {
+      const parsed = parseOAuthCallback(url);
+      if (parsed.kind === 'error') throwAs({ code: parsed.code, message: parsed.message });
+      if (parsed.kind === 'invalid') throwAs({ code: 'invalid_callback', message: 'Invalid OAuth callback' });
+      if (parsed.kind === 'code') return supabaseService.auth.exchangeCodeForSession(parsed.code);
+      try {
+        return await installSession(parsed.accessToken, parsed.refreshToken);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    // Links a provider identity to the current (anonymous) user, keeping its
+    // auth.uid(). Requires enable_manual_linking. Navigates to the provider.
+    async linkIdentity(provider: OAuthProvider): Promise<OAuthOutcome> {
+      try {
+        const { error } = await getClient().auth.linkIdentity({
+          provider,
+          options: { redirectTo: oauthRedirectUrl() },
+        });
+        if (error) throwAs(error);
+        return 'redirected';
       } catch (err) {
         throwAs(err);
       }

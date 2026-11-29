@@ -7,9 +7,10 @@
 
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
-import type { UserProfile } from '@/types/user.types';
+import type { UserProfile, OAuthProvider, OAuthErrorCode } from '@/types/user.types';
 import { supabaseService, isSupabaseConfigured, type AuthSession, type SupabaseError } from '@/services/supabase.service';
 import { isUniqueViolation, validateUsername } from '@/utils/username';
+import { toOAuthErrorCode } from '@/utils/oauthCallback';
 
 interface UserStoreState {
   session: AuthSession | null;
@@ -28,6 +29,17 @@ interface UserStoreState {
   resetPasswordForEmail: (email: string) => Promise<void>;
   updatePassword: (newPassword: string) => Promise<void>;
 
+  /** Provider whose OAuth flow is in progress (buttons disabled while set). */
+  oauthPending: OAuthProvider | null;
+  oauthError: OAuthErrorCode | null;
+  /** Starts provider sign-in; the page navigates away on success. Never throws. */
+  signInWithOAuth: (provider: OAuthProvider) => Promise<void>;
+  /** Links a provider to the current guest session (keeps auth.uid()). Never throws. */
+  linkIdentity: (provider: OAuthProvider) => Promise<void>;
+  /** Completes /auth/callback. Resolves `true` when a session was established. */
+  completeOAuth: (url: string) => Promise<boolean>;
+  clearOAuthError: () => void;
+
   /**
    * Bumped whenever server-side profile data (profile, stats, matches, ranking)
    * is known to have changed; useCurrentUser re-fetches when it moves.
@@ -38,6 +50,10 @@ interface UserStoreState {
   updateUsername: (profile: UserProfile, username: string) => Promise<void>;
   /** Rejects with a user-facing message on failure. `null` resets to sanitized-initials fallback. */
   updateAvatarUrl: (profile: UserProfile, avatarUrl: string | null) => Promise<void>;
+}
+
+function extractErrorCode(err: unknown): string | undefined {
+  return (err as SupabaseError | undefined)?.code;
 }
 
 function extractErrorMessage(err: unknown): string {
@@ -55,6 +71,8 @@ export const useUserStore = create<UserStoreState>()(
       isGuest: false,
       guestName: null,
       error: null,
+      oauthPending: null,
+      oauthError: null,
 
       init: () => {
         if (initStarted) return;
@@ -164,6 +182,39 @@ export const useUserStore = create<UserStoreState>()(
           throw err;
         }
       },
+
+      signInWithOAuth: async (provider) => {
+        set({ oauthPending: provider, oauthError: null });
+        try {
+          await supabaseService.auth.signInWithOAuth(provider);
+          // 'redirected': the browser is leaving; keep the buttons disabled.
+        } catch (err) {
+          set({ oauthPending: null, oauthError: toOAuthErrorCode(extractErrorCode(err)) });
+        }
+      },
+
+      linkIdentity: async (provider) => {
+        set({ oauthPending: provider, oauthError: null });
+        try {
+          await supabaseService.auth.linkIdentity(provider);
+        } catch (err) {
+          set({ oauthPending: null, oauthError: toOAuthErrorCode(extractErrorCode(err)) });
+        }
+      },
+
+      completeOAuth: async (url) => {
+        set({ oauthPending: null, oauthError: null });
+        try {
+          const session = await supabaseService.auth.completeOAuthCallback(url);
+          set({ session, isGuest: session.isAnonymous, guestName: null, authChecked: true });
+          return true;
+        } catch (err) {
+          set({ oauthError: toOAuthErrorCode(extractErrorCode(err)) });
+          return false;
+        }
+      },
+
+      clearOAuthError: () => set({ oauthError: null }),
 
       resetPasswordForEmail: async (email) => {
         set({ error: null });

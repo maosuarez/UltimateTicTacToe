@@ -10,6 +10,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/ui';
+import { OAuthButtons } from '@/components/auth/OAuthButtons';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { useUserStore } from '@/stores/userStore';
 import { UsernameEditor } from '@/components/profile/UsernameEditor';
@@ -310,6 +311,7 @@ function SettingsA11y(): React.ReactElement {
 }
 
 function SettingsAccount(): React.ReactElement {
+  const { t } = useTranslation();
   const router = useRouter();
   const { session, isGuest, guestName, signOut } = useAuthSession();
   const { profile } = useCurrentUser();
@@ -337,6 +339,14 @@ function SettingsAccount(): React.ReactElement {
             }
           />
         </SettingsGroup>
+        {session?.isAnonymous && (
+          <SettingsGroup title={t('auth.oauth.linkTitle')}>
+            <div style={{ padding: '14px 18px' }}>
+              <div className="t-cap" style={{ marginBottom: 10 }}>{t('auth.oauth.linkHint')}</div>
+              <OAuthButtons mode="link" />
+            </div>
+          </SettingsGroup>
+        )}
       </div>
     );
   }

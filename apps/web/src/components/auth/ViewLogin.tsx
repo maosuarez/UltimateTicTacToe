@@ -6,7 +6,9 @@
 // auth UX exactly.
 
 import { useState, useEffect, type FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/ui';
+import { OAuthButtons } from './OAuthButtons';
 import { supabaseService } from '@/services/supabase.service';
 
 interface ViewLoginProps {
@@ -35,6 +37,7 @@ function calcPasswordStrength(pw: string): number {
 }
 
 export function ViewLogin({ onSignIn, onSignUp, onGuest, onForgotPassword }: ViewLoginProps): React.ReactElement {
+  const { t } = useTranslation();
   const [tab, setTab] = useState<LoginTab>('login');
 
   const [email, setEmail] = useState('');
@@ -331,13 +334,10 @@ export function ViewLogin({ onSignIn, onSignUp, onGuest, onForgotPassword }: Vie
                 </button>
                 <div className="row" style={{ marginBottom: 14, gap: 10 }}>
                   <div style={{ flex: 1, height: 1, background: 'var(--border)' }} />
-                  <span className="t-cap">Or continue with</span>
+                  <span className="t-cap">{t('auth.oauth.orContinueWith')}</span>
                   <div style={{ flex: 1, height: 1, background: 'var(--border)' }} />
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                  <button type="button" className="btn" disabled title="Coming soon" style={{ opacity: 0.5, cursor: 'not-allowed' }}><Icon name="google" size={14} /> Google</button>
-                  <button type="button" className="btn" disabled title="Coming soon" style={{ opacity: 0.5, cursor: 'not-allowed' }}><Icon name="github" size={14} /> GitHub</button>
-                </div>
+                <OAuthButtons />
               </>
             )}
           </form>
