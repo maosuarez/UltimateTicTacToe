@@ -19,7 +19,7 @@ import type {
   ReportTournamentMatchInput,
   ReportTournamentMatchResult,
 } from '@ultimate-tricki/types';
-import type { AuthSession, UserProfile, UserStats } from '@/types/user.types';
+import type { AuthSession, UserProfile, UserStats, OAuthProvider, OAuthOutcome } from '@/types/user.types';
 import type { RemoteMatch, RemoteMatchMove, MatchFilter } from '@/types/match.types';
 import type { RankingEntry, RoomListing, SupabaseError } from '@/types/api.types';
 import type { Achievement, AchievementWithStatus, UserAchievement } from '@/types/achievement.types';
@@ -32,6 +32,8 @@ import {
   parseParticipant,
   parseReportResult,
 } from '@/services/onlineTournamentMappers';
+import { openAndAwaitOAuthCallback, OAUTH_REDIRECT_URL } from '@/services/native/deepLink.service';
+import { parseOAuthCallback } from '@/utils/oauthCallback';
 
 // ─── Client initialisation (singleton) ───────────────────────────────────────
 
@@ -68,6 +70,44 @@ const fetchWithTimeout: typeof fetch = (input, init) => {
 };
 
 const client: SupabaseClient = createClient(supabaseUrl, supabaseAnonKey, { global: { fetch: fetchWithTimeout } });
+
+// OAuth (PKCE) client. The main client keeps the default implicit flow so the
+// email links it sends (opened on the web app) keep working. This client only
+// lives for one sign-in: its code verifier and the session it obtains stay in
+// memory, and the session is installed on the main client with setSession.
+const oauthMemory = new Map<string, string>();
+const oauthClient: SupabaseClient = createClient(supabaseUrl, supabaseAnonKey, {
+  global: { fetch: fetchWithTimeout },
+  auth: {
+    flowType: 'pkce',
+    storageKey: 'tricki-oauth',
+    storage: {
+      getItem: (key: string) => oauthMemory.get(key) ?? null,
+      setItem: (key: string, value: string) => { oauthMemory.set(key, value); },
+      removeItem: (key: string) => { oauthMemory.delete(key); },
+    },
+    persistSession: true,
+    autoRefreshToken: false,
+    detectSessionInUrl: false,
+  },
+});
+
+/** Installs an OAuth-obtained session on the main client (persisted, auto-refreshed). */
+async function installSession(accessToken: string, refreshToken: string): Promise<AuthSession> {
+  const { data, error } = await client.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+  if (error) throwAs(error);
+  if (!data.session) throwAs({ code: 'NO_SESSION', message: 'No session after installing OAuth tokens' });
+  return sessionToAuthSession(data.session);
+}
+
+/** Opens the provider URL, waits for the deep link and completes it; null when cancelled. */
+async function runBrowserRoundTrip(authUrl: string | null | undefined): Promise<OAuthOutcome> {
+  if (!authUrl) throwAs({ code: 'NO_URL', message: 'No authorization URL returned' });
+  const callbackUrl = await openAndAwaitOAuthCallback(authUrl);
+  if (callbackUrl === null) return 'cancelled';
+  await supabaseService.auth.completeOAuthCallback(callbackUrl);
+  return 'signed_in';
+}
 
 /** Suffix that makes each friendships Realtime channel topic unique. */
 let friendshipChannelSeq = 0;
@@ -480,6 +520,62 @@ export const supabaseService = {
         }
       );
       return () => subscription.unsubscribe();
+    },
+
+    // Google/GitHub sign-in: system browser + tricki://auth/callback deep link.
+    // Resolves 'signed_in' or 'cancelled'; provider/exchange failures throw.
+    async signInWithOAuth(provider: OAuthProvider): Promise<OAuthOutcome> {
+      try {
+        localStorage.removeItem('tricki_no_remember');
+        const { data, error } = await oauthClient.auth.signInWithOAuth({
+          provider,
+          options: { redirectTo: OAUTH_REDIRECT_URL, skipBrowserRedirect: true },
+        });
+        if (error) throwAs(error);
+        return await runBrowserRoundTrip(data.url);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    // Exchanges a PKCE code (single use) and installs the session on the main client.
+    async exchangeCodeForSession(code: string): Promise<AuthSession> {
+      try {
+        const { data, error } = await oauthClient.auth.exchangeCodeForSession(code);
+        if (error) throwAs(error);
+        if (!data.session) throwAs({ code: 'NO_SESSION', message: 'No session returned after code exchange' });
+        return await installSession(data.session.access_token, data.session.refresh_token);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    // Completes a callback URL: provider error, PKCE code (sign-in) or implicit
+    // tokens (linkIdentity on the main client).
+    async completeOAuthCallback(url: string): Promise<AuthSession> {
+      const parsed = parseOAuthCallback(url);
+      if (parsed.kind === 'error') throwAs({ code: parsed.code, message: parsed.message });
+      if (parsed.kind === 'invalid') throwAs({ code: 'invalid_callback', message: 'Invalid OAuth callback' });
+      if (parsed.kind === 'code') return supabaseService.auth.exchangeCodeForSession(parsed.code);
+      try {
+        return await installSession(parsed.accessToken, parsed.refreshToken);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    // Links a provider to the current (anonymous) user, keeping its auth.uid().
+    async linkIdentity(provider: OAuthProvider): Promise<OAuthOutcome> {
+      try {
+        const { data, error } = await client.auth.linkIdentity({
+          provider,
+          options: { redirectTo: OAUTH_REDIRECT_URL, skipBrowserRedirect: true },
+        });
+        if (error) throwAs(error);
+        return await runBrowserRoundTrip(data.url);
+      } catch (err) {
+        throwAs(err);
+      }
     },
 
     async resetPasswordForEmail(email: string): Promise<void> {

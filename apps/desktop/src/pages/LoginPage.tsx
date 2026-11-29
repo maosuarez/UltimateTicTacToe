@@ -1,6 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '../components/ui';
+import { OAuthButtons } from '../components/auth/OAuthButtons';
 import { supabaseService } from '../services/supabase.service';
 import type { ScreenName } from '@ultimate-tricki/types';
 
@@ -377,13 +378,10 @@ export function ViewLogin({ navigate: _navigate, blueColor: _blueColor, onSignIn
                 </button>
                 <div className="row" style={{ marginBottom: 14, gap: 10 }}>
                   <div style={{ flex: 1, height: 1, background: 'var(--border)' }}/>
-                  <span className="t-cap">Or continue with</span>
+                  <span className="t-cap">{t('auth.oauth.orContinueWith')}</span>
                   <div style={{ flex: 1, height: 1, background: 'var(--border)' }}/>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                  <button type="button" className="btn" disabled title="Coming soon" style={{ opacity: 0.5, cursor: 'not-allowed' }}><Icon name="google" size={14}/> Google</button>
-                  <button type="button" className="btn" disabled title="Coming soon" style={{ opacity: 0.5, cursor: 'not-allowed' }}><Icon name="github" size={14}/> GitHub</button>
-                </div>
+                <OAuthButtons />
               </>
             )}
           </form>

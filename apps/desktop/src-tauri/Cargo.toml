@@ -30,10 +30,17 @@ dirs-next = "2"
 tauri-plugin-dialog = "2"
 tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
+# OAuth social login: tricki://auth/callback deep link (add-oauth-social-login).
+tauri-plugin-deep-link = "2"
 
 tokio = { version = "1", features = ["rt", "rt-multi-thread"] }
 rusqlite = { version = "0.31", features = ["bundled"] }
 sysinfo = { version = "0.39.6", default-features = false, features = ["system"] }
+
+# Routes a deep link opened while the app is running (Windows/Linux spawn a
+# second process) to the existing window instead of a new instance.
+[target.'cfg(any(target_os = "macos", windows, target_os = "linux"))'.dependencies]
+tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
 
 [dev-dependencies]
 # Dev-only: drives real Tauri IPC commands (`tauri::test::mock_builder` /

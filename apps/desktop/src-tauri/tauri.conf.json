@@ -38,6 +38,11 @@
     ]
   },
   "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": ["tricki"]
+      }
+    },
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEY2QkY2MUM3OEU1NkY4M0QKUldROStGYU94MkcvOXFTN2Vxc3VYZ3IxdHFTQ3V0aFNlMkNRK21CQjlXV3JDd2VIYUVIdzhxY1AK",
       "endpoints": [

@@ -251,7 +251,26 @@
     "rememberMe": "Recordarme",
     "forgotPassword": "¿Olvidaste tu contraseña?",
     "playAsGuest": "Jugar como Invitado",
-    "guestWarning": "Las cuentas de invitado son temporales y no clasificadas."
+    "guestWarning": "Las cuentas de invitado son temporales y no clasificadas.",
+    "oauth": {
+      "orContinueWith": "O continúa con",
+      "continueWithGoogle": "Continuar con Google",
+      "continueWithGithub": "Continuar con GitHub",
+      "redirecting": "Redirigiendo…",
+      "completing": "Completando el inicio de sesión…",
+      "backToLogin": "Volver a iniciar sesión",
+      "linkTitle": "Vincular cuenta",
+      "linkHint": "Conserva tu progreso de invitado vinculando una cuenta de Google o GitHub.",
+      "linkGoogle": "Vincular Google",
+      "linkGithub": "Vincular GitHub",
+      "waitingBrowser": "Termina de iniciar sesión en tu navegador…",
+      "errors": {
+        "cancelled": "Se canceló el inicio de sesión.",
+        "already_linked": "Esa cuenta ya está vinculada a otro usuario.",
+        "invalid_callback": "El enlace de inicio de sesión no es válido o expiró. Inténtalo de nuevo.",
+        "failed": "No se pudo iniciar sesión con ese proveedor. Inténtalo de nuevo."
+      }
+    }
   },
   "profile": {
     "matches": "Partidas",

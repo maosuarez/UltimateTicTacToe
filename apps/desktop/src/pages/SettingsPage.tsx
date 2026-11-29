@@ -1,6 +1,7 @@
 import React, { type FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '../components/ui';
+import { OAuthButtons } from '../components/auth/OAuthButtons';
 import type { ScreenName } from '@ultimate-tricki/types';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useUserStore } from '../stores/userStore';
@@ -376,6 +377,14 @@ function SettingsAccount({ navigate }: SettingsAccountProps): React.ReactElement
             }
           />
         </SettingsGroup>
+        {session?.isAnonymous && (
+          <SettingsGroup title={t('auth.oauth.linkTitle')}>
+            <div style={{ padding: '14px 18px' }}>
+              <div className="t-cap" style={{ marginBottom: 10 }}>{t('auth.oauth.linkHint')}</div>
+              <OAuthButtons mode="link" />
+            </div>
+          </SettingsGroup>
+        )}
       </div>
     );
   }

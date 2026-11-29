@@ -251,7 +251,26 @@
     "rememberMe": "Remember me",
     "forgotPassword": "Forgot password?",
     "playAsGuest": "Play as Guest",
-    "guestWarning": "Guest accounts are temporary and unranked."
+    "guestWarning": "Guest accounts are temporary and unranked.",
+    "oauth": {
+      "orContinueWith": "Or continue with",
+      "continueWithGoogle": "Continue with Google",
+      "continueWithGithub": "Continue with GitHub",
+      "redirecting": "Redirecting…",
+      "completing": "Completing sign-in…",
+      "backToLogin": "Back to sign in",
+      "linkTitle": "Link account",
+      "linkHint": "Keep your guest progress by linking a Google or GitHub account.",
+      "linkGoogle": "Link Google",
+      "linkGithub": "Link GitHub",
+      "waitingBrowser": "Finish signing in in your browser…",
+      "errors": {
+        "cancelled": "Sign-in was cancelled.",
+        "already_linked": "That account is already linked to another user.",
+        "invalid_callback": "The sign-in link is invalid or expired. Try again.",
+        "failed": "Couldn't sign in with that provider. Try again."
+      }
+    }
   },
   "profile": {
     "matches": "Matches",

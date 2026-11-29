@@ -4,11 +4,13 @@
 
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
-import type { UserProfile, UserStats, AuthSession } from '@/types/user.types';
+import type { UserProfile, UserStats, AuthSession, OAuthProvider, OAuthErrorCode } from '@/types/user.types';
 import type { RankingEntry, SupabaseError } from '@/types/api.types';
 import type { RemoteMatch } from '@/types/match.types';
 import { supabaseService } from '@/services/supabase.service';
 import { isUniqueViolation, validateUsername } from '@/utils/username';
+import { toOAuthErrorCode } from '@/utils/oauthCallback';
+import { cancelOAuthCallbackWait } from '@/services/native/deepLink.service';
 
 interface UserStoreState {
   // Auth state
@@ -35,6 +37,16 @@ interface UserStoreState {
   enterAsGuest: () => Promise<void>;
   resetPasswordForEmail: (email: string) => Promise<void>;
 
+  // OAuth (Google/GitHub) — never throw; failures land in oauthError.
+  /** Provider whose browser round-trip is in progress. */
+  oauthPending: OAuthProvider | null;
+  oauthError: OAuthErrorCode | null;
+  signInWithOAuth: (provider: OAuthProvider) => Promise<void>;
+  /** Links a provider to the current guest session, keeping its auth.uid(). */
+  linkIdentity: (provider: OAuthProvider) => Promise<void>;
+  /** Abandons the browser round-trip and re-enables the buttons. */
+  cancelOAuth: () => void;
+
   // Profile actions
   fetchProfile: (userId: string) => Promise<void>;
   fetchGlobalRanking: () => Promise<void>;
@@ -56,6 +68,12 @@ function extractErrorMessage(err: unknown): string {
   return String(err);
 }
 
+function oauthErrorCodeOf(err: unknown): string | undefined {
+  return err !== null && typeof err === 'object' && 'code' in err && typeof (err as SupabaseError).code === 'string'
+    ? (err as SupabaseError).code
+    : undefined;
+}
+
 export const useUserStore = create<UserStoreState>()(
   devtools(
     (set, get) => ({
@@ -72,6 +90,8 @@ export const useUserStore = create<UserStoreState>()(
       recentMatches: [],
       isLoading: false,
       error: null,
+      oauthPending: null,
+      oauthError: null,
 
       setSession: (session) => set({ session }),
 
@@ -126,6 +146,43 @@ export const useUserStore = create<UserStoreState>()(
           set({ error: extractErrorMessage(err) });
           throw err;
         }
+      },
+
+      signInWithOAuth: async (provider) => {
+        set({ oauthPending: provider, oauthError: null });
+        try {
+          const outcome = await supabaseService.auth.signInWithOAuth(provider);
+          const session = outcome === 'signed_in' ? await supabaseService.auth.getCurrentSession() : null;
+          if (session) {
+            set({ session, isGuest: false, guestName: null });
+            await get().fetchProfile(session.userId);
+          }
+          set({ oauthPending: null });
+        } catch (err) {
+          set({ oauthPending: null, oauthError: toOAuthErrorCode(oauthErrorCodeOf(err)) });
+        }
+      },
+
+      linkIdentity: async (provider) => {
+        set({ oauthPending: provider, oauthError: null });
+        try {
+          const outcome = await supabaseService.auth.linkIdentity(provider);
+          if (outcome === 'signed_in') {
+            const session = await supabaseService.auth.getCurrentSession();
+            if (session) {
+              set({ session, isGuest: session.isAnonymous, guestName: session.isAnonymous ? get().guestName : null });
+              await get().fetchProfile(session.userId);
+            }
+          }
+          set({ oauthPending: null });
+        } catch (err) {
+          set({ oauthPending: null, oauthError: toOAuthErrorCode(oauthErrorCodeOf(err)) });
+        }
+      },
+
+      cancelOAuth: () => {
+        cancelOAuthCallbackWait();
+        set({ oauthPending: null });
       },
 
       resetPasswordForEmail: async (email) => {
