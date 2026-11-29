@@ -12,7 +12,13 @@
 import { createClient, type SupabaseClient, type AuthChangeEvent, type Session } from '@supabase/supabase-js';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
-import type { RemoteMatch, MatchFilter } from '../types/match.types';
+import type { Player, ActiveMatchSnapshot, OnlineMoveResult, MatchTerminationResult } from '@ultimate-tricki/types';
+import type { RemoteMatch, RemoteMatchMove, MatchFilter } from '../types/match.types';
+import type { UserProfile, UserStats } from '../types/user.types';
+import type { RankingEntry } from '../types/api.types';
+import type { Achievement, AchievementWithStatus, UserAchievement } from '../types/achievement.types';
+import type { Friendship, FriendEntry, FriendRequest } from '../types/friends.types';
+
 
 export interface AuthSession {
   userId: string;
@@ -20,6 +26,7 @@ export interface AuthSession {
   accessToken: string;
   refreshToken: string;
   expiresAt: number;
+  isAnonymous: boolean;
 }
 
 export interface SupabaseError {
@@ -96,6 +103,8 @@ function throwAs(raw: unknown): never {
   throw toSupabaseError(raw);
 }
 
+let friendshipChannelSeq = 0;
+
 // ─── Row-to-domain mappers ────────────────────────────────────────────────────
 
 function rowToRemoteMatch(row: Record<string, unknown>): RemoteMatch {
@@ -112,6 +121,127 @@ function rowToRemoteMatch(row: Record<string, unknown>): RemoteMatch {
     startedAt: row.started_at as string,
     endedAt: row.ended_at as string,
     createdAt: row.created_at as string,
+  };
+}
+
+function rowToProfile(row: Record<string, unknown>): UserProfile {
+  return {
+    id: row.id as string,
+    username: row.username as string,
+    displayName: row.display_name as string,
+    avatarUrl: (row.avatar_url as string | null) ?? null,
+    countryCode: (row.country_code as string | null) ?? null,
+    bio: (row.bio as string | null) ?? null,
+    rating: row.rating as number,
+    createdAt: row.created_at as string,
+    updatedAt: row.updated_at as string,
+  };
+}
+
+function rowToStats(row: Record<string, unknown>): UserStats {
+  return {
+    userId: row.user_id as string,
+    totalMatches: row.total_matches as number,
+    wins: row.wins as number,
+    losses: row.losses as number,
+    draws: row.draws as number,
+    winStreak: row.win_streak as number,
+    bestWinStreak: row.best_win_streak as number,
+    totalMoves: row.total_moves as number,
+    averageMoveTimeMs: row.average_move_time_ms as number,
+    lastMatchAt: (row.last_match_at as string | null) ?? null,
+    updatedAt: row.updated_at as string,
+  };
+}
+
+function defaultStats(userId: string): UserStats {
+  return {
+    userId,
+    totalMatches: 0,
+    wins: 0,
+    losses: 0,
+    draws: 0,
+    winStreak: 0,
+    bestWinStreak: 0,
+    totalMoves: 0,
+    averageMoveTimeMs: 0,
+    lastMatchAt: null,
+    updatedAt: new Date(0).toISOString(),
+  };
+}
+
+// The `user_stats` join comes back as an object for a to-one FK relationship,
+// but PostgREST can also return it as an array (or omit it entirely for a
+// player with no recorded matches yet) depending on relationship inference.
+function rowToStatsOrDefault(userId: string, raw: unknown): UserStats {
+  const row = Array.isArray(raw) ? raw[0] : raw;
+  if (row === null || row === undefined || typeof row !== 'object') {
+    return defaultStats(userId);
+  }
+  return rowToStats(row as Record<string, unknown>);
+}
+
+function rowToRemoteMatchMove(row: Record<string, unknown>): RemoteMatchMove {
+  return {
+    id: row.id as number,
+    matchId: row.match_id as string,
+    moveNumber: row.move_number as number,
+    player: row.player as RemoteMatchMove['player'],
+    macroRow: row.macro_row as number,
+    macroCol: row.macro_col as number,
+    microRow: row.micro_row as number,
+    microCol: row.micro_col as number,
+    timestampMs: row.timestamp_ms as number,
+  };
+}
+
+function rpcPlayer(p: string): Player {
+  return p.toUpperCase() as Player;
+}
+
+function jsonToActiveMatchSnapshot(json: Record<string, unknown>): ActiveMatchSnapshot {
+  const moves = (json.moves as Record<string, unknown>[] | null) ?? [];
+  return {
+    id: json.id as string,
+    playerXId: json.playerXId as string,
+    playerOId: json.playerOId as string,
+    playerXName: json.playerXName as string,
+    playerOName: json.playerOName as string,
+    currentTurn: rpcPlayer(json.currentTurn as string),
+    timeRemainingX: json.timeRemainingX as number,
+    timeRemainingO: json.timeRemainingO as number,
+    lastTurnStartedAt: json.lastTurnStartedAt as string,
+    moveCount: json.moveCount as number,
+    moves: moves.map((m) => ({
+      moveNumber: m.moveNumber as number,
+      player: rpcPlayer(m.player as string),
+      sb: m.sb as number,
+      cell: m.cell as number,
+    })),
+  };
+}
+
+function jsonToOnlineMoveResult(json: Record<string, unknown>): OnlineMoveResult {
+  const winner = json.winner as string | null;
+  return {
+    ok: json.ok as boolean,
+    ignored: (json.ignored as boolean | undefined) ?? false,
+    moveCount: json.move_count as number,
+    nextTurn: rpcPlayer(json.next_turn as string),
+    timeRemainingX: json.time_remaining_x as number,
+    timeRemainingO: json.time_remaining_o as number,
+    subWinner: json.sub_winner ? rpcPlayer(json.sub_winner as string) : null,
+    gameOver: Boolean(json.game_over),
+    winner: winner === null ? null : winner === 'draw' ? 'draw' : rpcPlayer(winner),
+  };
+}
+
+function jsonToMatchTerminationResult(json: Record<string, unknown>): MatchTerminationResult {
+  return {
+    ok: json.ok as boolean,
+    winner: rpcPlayer(json.winner as string),
+    terminationReason: json.termination_reason as MatchTerminationResult['terminationReason'],
+    matchId: json.match_id as string,
   };
 }
 
@@ -135,6 +265,7 @@ function sessionToAuthSession(session: Session): AuthSession {
     accessToken: session.access_token,
     refreshToken: session.refresh_token,
     expiresAt: session.expires_at ?? 0,
+    isAnonymous: session.user.is_anonymous ?? false,
   };
 }
 
@@ -217,6 +348,37 @@ export const supabaseService = {
       }
     },
 
+    async saveMatchMoves(
+      matchId: string,
+      moves: Array<{
+        moveNumber: number;
+        player: 'x' | 'o';
+        macroRow: number;
+        macroCol: number;
+        microRow: number;
+        microCol: number;
+        timestampMs: number;
+      }>,
+    ): Promise<void> {
+      if (moves.length === 0) return;
+      try {
+        const rows = moves.map((m) => ({
+          match_id: matchId,
+          move_number: m.moveNumber,
+          player: m.player,
+          macro_row: m.macroRow,
+          macro_col: m.macroCol,
+          micro_row: m.microRow,
+          micro_col: m.microCol,
+          timestamp_ms: m.timestampMs,
+        }));
+        const { error } = await getClient().from('match_moves').insert(rows);
+        if (error) throwAs(error);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
     async getUserMatches(userId: string, filters?: MatchFilter): Promise<RemoteMatch[]> {
       try {
         let query = getClient()
@@ -227,6 +389,8 @@ export const supabaseService = {
 
         if (filters?.mode) query = query.eq('mode', filters.mode);
         if (filters?.result) query = query.eq('result', filters.result);
+        if (filters?.fromDate) query = query.gte('created_at', filters.fromDate);
+        if (filters?.toDate) query = query.lte('created_at', filters.toDate);
         if (filters?.limit) query = query.limit(filters.limit);
         if (filters?.offset !== undefined && filters?.limit !== undefined) {
           query = query.range(filters.offset, filters.offset + filters.limit - 1);
@@ -239,10 +403,495 @@ export const supabaseService = {
         throwAs(err);
       }
     },
+
+    async getMatch(matchId: string): Promise<RemoteMatch> {
+      try {
+        const { data, error } = await getClient().from('matches').select('*').eq('id', matchId).single();
+        if (error) throwAs(error);
+        return rowToRemoteMatch(data as Record<string, unknown>);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    async getMatchMoves(matchId: string): Promise<RemoteMatchMove[]> {
+      try {
+        const { data, error } = await getClient()
+          .from('match_moves')
+          .select('*')
+          .eq('match_id', matchId)
+          .order('move_number', { ascending: true });
+        if (error) throwAs(error);
+        return (data as Record<string, unknown>[]).map(rowToRemoteMatchMove);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    // ── Server-authoritative online match RPCs ──────────────────────────────
+    // Every call here is a single atomic Postgres transaction — see
+    // supabase/migrations/20260918000003_active_match_rpcs.sql. Errors carry
+    // one of the OnlineRpcErrorCode strings as `SupabaseError.message`.
+
+    async startOnlineMatch(params: {
+      matchId: string;
+      opponentId: string;
+      mySide: 'X' | 'O';
+      myName: string;
+      opponentName: string;
+      timeControlSeconds: number;
+    }): Promise<void> {
+      try {
+        const { error } = await getClient().rpc('start_online_match', {
+          p_match_id: params.matchId,
+          p_opponent_id: params.opponentId,
+          p_my_side: params.mySide.toLowerCase(),
+          p_my_name: params.myName,
+          p_opponent_name: params.opponentName,
+          p_time_control_seconds: params.timeControlSeconds,
+        });
+        if (error) throwAs(error);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    async getActiveMatch(): Promise<ActiveMatchSnapshot | null> {
+      try {
+        const { data, error } = await getClient().rpc('get_active_match');
+        if (error) throwAs(error);
+        if (!data) return null;
+        return jsonToActiveMatchSnapshot(data as Record<string, unknown>);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    async submitOnlineMove(matchId: string, moveNumber: number, sb: number, cell: number): Promise<OnlineMoveResult> {
+      try {
+        const { data, error } = await getClient().rpc('submit_online_move', {
+          p_match_id: matchId,
+          p_move_number: moveNumber,
+          p_sb: sb,
+          p_cell: cell,
+        });
+        if (error) throwAs(error);
+        return jsonToOnlineMoveResult(data as Record<string, unknown>);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    async resignOnlineMatch(matchId: string): Promise<MatchTerminationResult> {
+      try {
+        const { data, error } = await getClient().rpc('resign_online_match', { p_match_id: matchId });
+        if (error) throwAs(error);
+        return jsonToMatchTerminationResult(data as Record<string, unknown>);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    async claimOnlineTimeout(matchId: string): Promise<MatchTerminationResult> {
+      try {
+        const { data, error } = await getClient().rpc('claim_online_timeout', { p_match_id: matchId });
+        if (error) throwAs(error);
+        return jsonToMatchTerminationResult(data as Record<string, unknown>);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    async claimOnlineAbandonment(matchId: string): Promise<MatchTerminationResult> {
+      try {
+        const { data, error } = await getClient().rpc('claim_online_abandonment', { p_match_id: matchId });
+        if (error) throwAs(error);
+        return jsonToMatchTerminationResult(data as Record<string, unknown>);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    // Opens a Supabase Realtime Presence channel scoped to one match so
+    // useOnlineGame can detect an opponent disconnect without polling. Presence
+    // state diffing (not raw join/leave events) decides "opponent went from
+    // present to absent" vs. "opponent (re)appeared" — sync fires on every
+    // change to the shared presence state (including our own .track() call),
+    // so we compare against the previously-known opponent presence rather than
+    // reacting to leave/join events blindly.
+    watchPresence(
+      matchId: string,
+      myUserId: string,
+      onOpponentLeave: () => void,
+      onOpponentReturn: () => void
+    ): () => void {
+      const channel = getClient().channel(`presence:match:${matchId}`, {
+        config: { presence: { key: myUserId } },
+      });
+
+      let opponentPresent = false;
+
+      channel
+        .on('presence', { event: 'sync' }, () => {
+          const state = channel.presenceState();
+          const opponentNowPresent = Object.keys(state).some((key) => key !== myUserId);
+          if (opponentNowPresent && !opponentPresent) {
+            opponentPresent = true;
+            onOpponentReturn();
+          } else if (!opponentNowPresent && opponentPresent) {
+            opponentPresent = false;
+            onOpponentLeave();
+          }
+        })
+        .subscribe((status) => {
+          if (status === 'SUBSCRIBED') {
+            void channel.track({ online: true });
+          }
+        });
+
+      return () => {
+        void channel.untrack();
+        void getClient().removeChannel(channel);
+      };
+    },
+  },
+
+  profile: {
+    async getProfile(userId: string): Promise<UserProfile> {
+      try {
+        const { data, error } = await getClient().from('profiles').select('*').eq('id', userId).single();
+        if (error) throwAs(error);
+        return rowToProfile(data as Record<string, unknown>);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    async updateProfile(userId: string, updates: Partial<UserProfile>): Promise<UserProfile> {
+      try {
+        const dbUpdates: Record<string, unknown> = {};
+        if (updates.username !== undefined) dbUpdates.username = updates.username;
+        // display_name always mirrors username (also enforced by a DB trigger).
+        const displayName = updates.username ?? updates.displayName;
+        if (displayName !== undefined) dbUpdates.display_name = displayName;
+        if (updates.avatarUrl !== undefined) dbUpdates.avatar_url = updates.avatarUrl;
+        if (updates.countryCode !== undefined) dbUpdates.country_code = updates.countryCode;
+        if (updates.bio !== undefined) dbUpdates.bio = updates.bio;
+
+        const { data, error } = await getClient().from('profiles').update(dbUpdates).eq('id', userId).select().single();
+        if (error) throwAs(error);
+        return rowToProfile(data as Record<string, unknown>);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    async searchProfiles(query: string, limit = 10): Promise<UserProfile[]> {
+      try {
+        const { data, error } = await getClient()
+          .from('profiles')
+          .select('*')
+          .or(`username.ilike.%${query}%,display_name.ilike.%${query}%`)
+          .limit(limit);
+        if (error) throwAs(error);
+        return (data as Record<string, unknown>[]).map(rowToProfile);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    async checkUsernameAvailable(username: string): Promise<boolean> {
+      const { data } = await getClient().from('profiles').select('id').eq('username', username).maybeSingle();
+      return data === null;
+    },
+  },
+
+  stats: {
+    async getUserStats(userId: string): Promise<UserStats> {
+      try {
+        const { data, error } = await getClient().from('user_stats').select('*').eq('user_id', userId).single();
+        if (error) throwAs(error);
+        return rowToStats(data as Record<string, unknown>);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    async getGlobalRanking(limit = 50, offset = 0): Promise<RankingEntry[]> {
+      try {
+        const { data, error } = await getClient()
+          .from('profiles')
+          .select('*, user_stats(*)')
+          .order('rating', { ascending: false })
+          .range(offset, offset + limit - 1);
+        if (error) throwAs(error);
+
+        return (data as Record<string, unknown>[]).map((row, index) => {
+          const profile = rowToProfile(row);
+          return {
+            profile,
+            stats: rowToStatsOrDefault(profile.id, row.user_stats),
+            rank: offset + index + 1,
+          };
+        });
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+  },
+
+  achievements: {
+    async getAll(userId: string): Promise<AchievementWithStatus[]> {
+      try {
+        const [catalogRes, unlockedRes] = await Promise.all([
+          getClient().from('achievements').select('*').order('category'),
+          getClient().from('user_achievements').select('*').eq('user_id', userId),
+        ]);
+        if (catalogRes.error) throwAs(catalogRes.error);
+        if (unlockedRes.error) throwAs(unlockedRes.error);
+
+        const unlockedMap = new Map<string, string>(
+          (unlockedRes.data as Record<string, unknown>[]).map((row) => [
+            row.achievement_id as string,
+            row.unlocked_at as string,
+          ])
+        );
+
+        return (catalogRes.data as Record<string, unknown>[]).map((row): AchievementWithStatus => {
+          const id = row.id as string;
+          const unlockedAt = unlockedMap.get(id) ?? null;
+          return {
+            id,
+            emoji: row.emoji as string,
+            name: row.name as string,
+            description: row.description as string,
+            category: row.category as Achievement['category'],
+            isHidden: row.is_hidden as boolean,
+            unlocked: unlockedAt !== null,
+            unlockedAt,
+          };
+        });
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    async getUserUnlocked(userId: string): Promise<UserAchievement[]> {
+      try {
+        const { data, error } = await getClient().from('user_achievements').select('*').eq('user_id', userId);
+        if (error) throwAs(error);
+        return (data as Record<string, unknown>[]).map((row): UserAchievement => ({
+          userId: row.user_id as string,
+          achievementId: row.achievement_id as string,
+          unlockedAt: row.unlocked_at as string,
+        }));
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    async unlock(userId: string, achievementId: string): Promise<void> {
+      try {
+        const { error } = await getClient()
+          .from('user_achievements')
+          .upsert(
+            { user_id: userId, achievement_id: achievementId },
+            { onConflict: 'user_id,achievement_id', ignoreDuplicates: true }
+          );
+        if (error) throwAs(error);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+  },
+
+  friends: {
+    async getFriends(userId: string): Promise<FriendEntry[]> {
+      try {
+        const { data, error } = await getClient()
+          .from('friendships')
+          .select('*, requester:profiles!friendships_requester_id_fkey(*), addressee:profiles!friendships_addressee_id_fkey(*)')
+          .eq('status', 'accepted')
+          .or(`requester_id.eq.${userId},addressee_id.eq.${userId}`);
+        if (error) throwAs(error);
+
+        return (data as Record<string, unknown>[]).map((row): FriendEntry => {
+          const friendship: Friendship = {
+            id: row.id as string,
+            requesterId: row.requester_id as string,
+            addresseeId: row.addressee_id as string,
+            status: row.status as Friendship['status'],
+            createdAt: row.created_at as string,
+            updatedAt: row.updated_at as string,
+          };
+          const friendRow = (row.requester_id as string) === userId
+            ? row.addressee as Record<string, unknown>
+            : row.requester as Record<string, unknown>;
+          const profile = rowToProfile(friendRow);
+          return {
+            friendship,
+            profile,
+            onlineStatus: 'offline',
+            statusText: 'Sin conexión',
+          };
+        });
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    async getRequests(userId: string): Promise<FriendRequest[]> {
+      try {
+        const { data, error } = await getClient()
+          .from('friendships')
+          .select('*, requester:profiles!friendships_requester_id_fkey(*)')
+          .eq('addressee_id', userId)
+          .eq('status', 'pending');
+        if (error) throwAs(error);
+
+        return (data as Record<string, unknown>[]).map((row): FriendRequest => ({
+          friendship: {
+            id: row.id as string,
+            requesterId: row.requester_id as string,
+            addresseeId: row.addressee_id as string,
+            status: row.status as Friendship['status'],
+            createdAt: row.created_at as string,
+            updatedAt: row.updated_at as string,
+          },
+          profile: rowToProfile(row.requester as Record<string, unknown>),
+          mutualCount: 0,
+        }));
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    async sendRequest(requesterId: string, addresseeUsername: string): Promise<void> {
+      try {
+        // Case-insensitive, trimmed lookup. LIKE metacharacters are escaped so
+        // an underscore in a username matches only itself.
+        const username = addresseeUsername.trim();
+        const pattern = username.replace(/[\\%_]/g, (c) => `\\${c}`);
+        const { data: profileRows, error: profileError } = await getClient()
+          .from('profiles')
+          .select('id, username')
+          .ilike('username', pattern)
+          .limit(5);
+        if (profileError) throwAs(profileError);
+        const rows = (profileRows ?? []) as Array<{ id: string; username: string }>;
+        // Usernames are unique only case-sensitively, so prefer the exact match.
+        const addressee = rows.find((r) => r.username === username) ?? (rows.length === 1 ? rows[0] : undefined);
+        if (!addressee) throwAs({ code: 'USER_NOT_FOUND', message: `No player named "${username}"` });
+        const addresseeId = addressee.id;
+
+        const { error } = await getClient().from('friendships').insert({ requester_id: requesterId, addressee_id: addresseeId });
+        if (error) throwAs(error);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    // Calls onChange with the friendship id on any change touching userId.
+    // INSERT/UPDATE are filtered per side (RLS already limits them to the
+    // user's own rows). DELETE payloads carry only the primary key under RLS,
+    // so they can't be filtered by user — the caller decides by id whether a
+    // deletion concerns it. Returns an unsubscribe function.
+    subscribeToChanges(
+      userId: string,
+      onChange: (friendshipId: string, event: 'INSERT' | 'UPDATE' | 'DELETE') => void,
+    ): () => void {
+      const handle = (payload: { eventType: 'INSERT' | 'UPDATE' | 'DELETE'; new: unknown; old: unknown }): void => {
+        const row = (payload.eventType === 'DELETE' ? payload.old : payload.new) as Record<string, unknown>;
+        if (typeof row.id === 'string') onChange(row.id, payload.eventType);
+      };
+      // client.channel() returns an existing channel with the same topic, and
+      // adding listeners to one that already joined throws. A unique topic per
+      // call keeps every subscription on a fresh channel, even while a previous
+      // one is still tearing down asynchronously.
+      friendshipChannelSeq += 1;
+      const channel = getClient()
+        .channel(`friendships:${userId}:${friendshipChannelSeq}`)
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'friendships', filter: `requester_id=eq.${userId}` }, handle)
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'friendships', filter: `addressee_id=eq.${userId}` }, handle)
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'friendships', filter: `requester_id=eq.${userId}` }, handle)
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'friendships', filter: `addressee_id=eq.${userId}` }, handle)
+        .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'friendships' }, handle)
+        .subscribe();
+      return () => {
+        void getClient().removeChannel(channel);
+      };
+    },
+
+    async sendRequestById(requesterId: string, addresseeId: string): Promise<void> {
+      try {
+        const { error } = await getClient().from('friendships').insert({ requester_id: requesterId, addressee_id: addresseeId });
+        if (error) throwAs(error);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    async acceptRequest(friendshipId: string): Promise<void> {
+      try {
+        const { error } = await getClient().from('friendships').update({ status: 'accepted' }).eq('id', friendshipId);
+        if (error) throwAs(error);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    async rejectRequest(friendshipId: string): Promise<void> {
+      try {
+        const { error } = await getClient().from('friendships').delete().eq('id', friendshipId);
+        if (error) throwAs(error);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    async removeFriend(friendshipId: string): Promise<void> {
+      try {
+        const { error } = await getClient().from('friendships').delete().eq('id', friendshipId);
+        if (error) throwAs(error);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    async getSuggested(userId: string, limit = 5): Promise<UserProfile[]> {
+      try {
+        const { data: existing } = await getClient()
+          .from('friendships')
+          .select('requester_id, addressee_id')
+          .or(`requester_id.eq.${userId},addressee_id.eq.${userId}`);
+
+        const excludedIds = new Set<string>([userId]);
+        if (existing) {
+          for (const row of existing as Record<string, unknown>[]) {
+            excludedIds.add(row.requester_id as string);
+            excludedIds.add(row.addressee_id as string);
+          }
+        }
+
+        const { data, error } = await getClient()
+          .from('profiles')
+          .select('*')
+          .order('rating', { ascending: false })
+          .limit(limit + excludedIds.size);
+        if (error) throwAs(error);
+
+        return (data as Record<string, unknown>[])
+          .filter((row) => !excludedIds.has(row.id as string))
+          .slice(0, limit)
+          .map(rowToProfile);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
   },
 
   rooms: {
-    async create(data: { code: string; hostName: string; hostElo: number; timeControl: string; isPublic?: boolean }): Promise<RoomListing> {
+    async create(data: { code: string; hostName: string; hostElo: number; timeControl: string; isPublic?: boolean; hostId?: string | null }): Promise<RoomListing> {
       try {
         const { data: row, error } = await getClient()
           .from('rooms')
@@ -253,6 +902,7 @@ export const supabaseService = {
             time_control: data.timeControl,
             status: 'waiting',
             is_public: data.isPublic ?? false,
+            host_id: data.hostId ?? null,
           })
           .select()
           .single();
@@ -279,6 +929,85 @@ export const supabaseService = {
       } catch (err) {
         throwAs(err);
       }
+    },
+
+    // Deletes every waiting room this host previously created — called right
+    // before create() so a host can never have more than one waiting room
+    // listed at once (see openspec change authoritative-atomic-game-sessions).
+    async deleteAllWaitingForHost(hostId: string): Promise<void> {
+      try {
+        const { error } = await getClient().from('rooms').delete().eq('host_id', hostId).eq('status', 'waiting');
+        if (error) throwAs(error);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    async listWaiting(): Promise<RoomListing[]> {
+      try {
+        const cutoff = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+        const { data, error } = await getClient()
+          .from('rooms')
+          .select('*')
+          .eq('status', 'waiting')
+          .gte('created_at', cutoff)
+          .order('created_at', { ascending: false });
+        if (error) throwAs(error);
+        return (data as Record<string, unknown>[]).map(rowToRoomListing);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    // onDelete receives the room id: with RLS enabled, Realtime DELETE (and
+    // UPDATE old) payloads carry only the primary key, whatever the replica
+    // identity.
+    subscribeToWaiting(
+      onInsert: (r: RoomListing) => void,
+      onDelete: (id: string) => void,
+      onUpdate: (r: RoomListing) => void,
+    ): () => void {
+      const channel = getClient()
+        .channel('rooms-waiting')
+        .on(
+          'postgres_changes',
+          { event: 'INSERT', schema: 'public', table: 'rooms' },
+          (payload) => {
+            const row = payload.new as Record<string, unknown>;
+            if (row.status === 'waiting') {
+              onInsert(rowToRoomListing(row));
+            }
+          },
+        )
+        .on(
+          'postgres_changes',
+          { event: 'DELETE', schema: 'public', table: 'rooms' },
+          (payload) => {
+            const row = payload.old as Record<string, unknown>;
+            if (typeof row.id === 'string') {
+              onDelete(row.id);
+            }
+          },
+        )
+        .on(
+          'postgres_changes',
+          { event: 'UPDATE', schema: 'public', table: 'rooms' },
+          (payload) => {
+            const row = payload.new as Record<string, unknown>;
+            if (row.status !== 'waiting') {
+              if (typeof row.id === 'string') {
+                onDelete(row.id);
+              }
+            } else {
+              onUpdate(rowToRoomListing(row));
+            }
+          },
+        )
+        .subscribe();
+
+      return () => {
+        void getClient().removeChannel(channel);
+      };
     },
   },
 };

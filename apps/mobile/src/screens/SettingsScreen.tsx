@@ -1,0 +1,58 @@
+import { useEffect, useState, type FC } from 'react';
+import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { colors, radii } from '@ultimate-tricki/ui';
+import { storageService, type LanguagePreference } from '../services/storage.service';
+import { useUserStore } from '../stores/userStore';
+import { ScreenHeader } from '../components/ui/ScreenHeader';
+import appJson from '../../app.json';
+
+export const SettingsScreen: FC = () => {
+  const { session, isGuest, signOut } = useUserStore();
+  const [lang, setLang] = useState<LanguagePreference>('en');
+  const [cleared, setCleared] = useState(false);
+
+  useEffect(() => { void storageService.getLanguagePreference().then((l) => l && setLang(l)); }, []);
+
+  const pickLang = (l: LanguagePreference): void => { setLang(l); void storageService.setLanguagePreference(l); };
+
+  return (
+    <View style={styles.page}>
+      <ScreenHeader title="Settings" />
+      <View style={styles.body}>
+        <Text style={styles.section}>Language</Text>
+        <View style={styles.seg}>
+          {(['en', 'es'] as const).map((l) => (
+            <Pressable key={l} style={[styles.segItem, lang === l && styles.segOn]} onPress={() => pickLang(l)}>
+              <Text style={[styles.segText, lang === l && { color: colors.text }]}>{l === 'en' ? 'English' : 'Español'}</Text>
+            </Pressable>
+          ))}
+        </View>
+
+        <Text style={styles.section}>Data</Text>
+        <Pressable style={styles.row} onPress={() => void storageService.clearMatchHistory().then(() => setCleared(true))}>
+          <Text style={styles.rowText}>{cleared ? 'Local history cleared' : 'Clear local match history'}</Text>
+        </Pressable>
+
+        <Text style={styles.section}>Session</Text>
+        <Pressable style={styles.row} onPress={() => void signOut()}>
+          <Text style={[styles.rowText, { color: colors.redHi }]}>{session || isGuest ? 'Sign out' : 'Not signed in'}</Text>
+        </Pressable>
+
+        <Text style={styles.version}>Ultimate Tic Tac Toe · v{appJson.expo.version}</Text>
+      </View>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: colors.bg },
+  body: { paddingHorizontal: 16, gap: 10 },
+  section: { color: colors.text3, fontSize: 12, textTransform: 'uppercase', marginTop: 10 },
+  seg: { flexDirection: 'row', backgroundColor: colors.surface2, borderRadius: radii.md, padding: 4 },
+  segItem: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: radii.sm },
+  segOn: { backgroundColor: colors.cardHi },
+  segText: { color: colors.text3, fontWeight: '600' },
+  row: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, padding: 16 },
+  rowText: { color: colors.text, fontSize: 15 },
+  version: { color: colors.textDim, fontSize: 12, textAlign: 'center', marginTop: 20 },
+});

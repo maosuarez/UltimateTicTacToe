@@ -11,10 +11,18 @@ import { HomeScreen } from './src/screens/HomeScreen';
 import { LocalPlayScreen } from './src/screens/LocalPlayScreen';
 import { OnlineScreen } from './src/screens/OnlineScreen';
 import { AccountScreen } from './src/screens/AccountScreen';
+import { RankingScreen } from './src/screens/RankingScreen';
+import { HistoryScreen } from './src/screens/HistoryScreen';
+import { FriendsScreen } from './src/screens/FriendsScreen';
+import { AchievementsScreen } from './src/screens/AchievementsScreen';
+import { ProfileScreen } from './src/screens/ProfileScreen';
+import { SettingsScreen } from './src/screens/SettingsScreen';
+import { TabBar } from './src/components/ui/TabBar';
+import type { Screen } from './src/types/navigation.types';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { useAuthSession } from './src/hooks/useAuthSession';
 
-export type Screen = 'home' | 'local' | 'online' | 'account';
+export type { Screen };
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>('home');
@@ -51,6 +59,13 @@ export default function App() {
       {screen === 'local' && <LocalPlayScreen onNavigate={setScreen} />}
       {screen === 'online' && <OnlineScreen onNavigate={setScreen} />}
       {screen === 'account' && <AccountScreen onNavigate={setScreen} />}
+      {screen === 'ranking' && <RankingScreen />}
+      {screen === 'history' && <HistoryScreen />}
+      {screen === 'friends' && <FriendsScreen />}
+      {screen === 'achievements' && <AchievementsScreen />}
+      {screen === 'profile' && <ProfileScreen onNavigate={setScreen} />}
+      {screen === 'settings' && <SettingsScreen />}
+      {screen !== 'local' && screen !== 'online' && <TabBar current={screen} onNavigate={setScreen} />}
     </SafeAreaView>
   );
 }
