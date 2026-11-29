@@ -4,6 +4,7 @@
     "slug": "ultimatetictactoe",
     "version": "1.0.0",
     "orientation": "portrait",
+    "scheme": "tricki",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
@@ -30,7 +31,8 @@
     },
     "owner": "maosuarezs-team",
     "plugins": [
-      "expo-status-bar"
+      "expo-status-bar",
+      "expo-web-browser"
     ]
   }
 }

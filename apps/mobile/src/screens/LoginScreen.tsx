@@ -7,6 +7,7 @@
 import { useState, type FC } from 'react';
 import { View, Text, TextInput, Pressable, StyleSheet } from 'react-native';
 import { colors, radii } from '@ultimate-tricki/ui';
+import { OAuthButtons } from '../components/auth/OAuthButtons';
 
 interface LoginScreenProps {
   onSignIn: (email: string, password: string) => Promise<void>;
@@ -127,6 +128,7 @@ export const LoginScreen: FC<LoginScreenProps> = ({ onSignIn, onSignUp, onGuest 
             <Pressable style={styles.btn} onPress={() => void submit()} disabled={isSubmitting}>
               <Text style={styles.btnText}>{isSubmitting ? 'Loading...' : tab === 'signIn' ? 'Sign In' : 'Create Account'}</Text>
             </Pressable>
+            <OAuthButtons />
           </>
         )}
       </View>

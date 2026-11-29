@@ -12,6 +12,10 @@
 import { createClient, type SupabaseClient, type AuthChangeEvent, type Session } from '@supabase/supabase-js';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
+import * as WebBrowser from 'expo-web-browser';
+import { makeRedirectUri } from 'expo-auth-session';
+import type { OAuthProvider, OAuthOutcome } from '../types/user.types';
+import { parseOAuthCallback } from '../utils/oauthCallback';
 import type { Player, ActiveMatchSnapshot, OnlineMoveResult, MatchTerminationResult } from '@ultimate-tricki/types';
 import type { RemoteMatch, RemoteMatchMove, MatchFilter } from '../types/match.types';
 import type { UserProfile, UserStats } from '../types/user.types';
@@ -72,6 +76,56 @@ function getClient(): SupabaseClient {
     },
   });
   return client;
+}
+
+// ─── OAuth (PKCE) client ──────────────────────────────────────────────────────
+// Social sign-in runs on a separate PKCE client whose code verifier and session
+// stay in memory (the in-app browser session keeps the JS context alive); the
+// session is then installed on the main client with setSession, so the main
+// client's existing flows are untouched.
+
+const oauthMemory = new Map<string, string>();
+let oauthClient: SupabaseClient | null = null;
+
+function getOAuthClient(): SupabaseClient {
+  if (oauthClient) return oauthClient;
+  getClient(); // throws the standard config error when unconfigured
+  oauthClient = createClient(supabaseUrl as string, supabaseAnonKey as string, {
+    auth: {
+      flowType: 'pkce',
+      storageKey: 'tricki-oauth',
+      storage: {
+        getItem: (key: string) => oauthMemory.get(key) ?? null,
+        setItem: (key: string, value: string) => { oauthMemory.set(key, value); },
+        removeItem: (key: string) => { oauthMemory.delete(key); },
+      },
+      persistSession: true,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+  });
+  return oauthClient;
+}
+
+/** tricki://auth/callback in dev/production builds; an exp:// URL in Expo Go. */
+function oauthRedirectUrl(): string {
+  return makeRedirectUri({ scheme: 'tricki', path: 'auth/callback' });
+}
+
+async function installSession(accessToken: string, refreshToken: string): Promise<AuthSession> {
+  const { data, error } = await getClient().auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+  if (error) throwAs(error);
+  if (!data.session) throwAs({ code: 'NO_SESSION', message: 'No session after installing OAuth tokens' });
+  return sessionToAuthSession(data.session);
+}
+
+/** Opens the in-app auth session and completes the callback; 'cancelled' when dismissed. */
+async function runAuthSession(authUrl: string | null | undefined, redirectTo: string): Promise<OAuthOutcome> {
+  if (!authUrl) throwAs({ code: 'NO_URL', message: 'No authorization URL returned' });
+  const result = await WebBrowser.openAuthSessionAsync(authUrl, redirectTo);
+  if (result.type !== 'success') return 'cancelled';
+  await supabaseService.auth.completeOAuthCallback(result.url);
+  return 'signed_in';
 }
 
 /** Whether Supabase is configured in this environment (vs. falling back to local-only). */
@@ -290,6 +344,63 @@ export const supabaseService = {
         if (error) throwAs(error);
         if (!data.session) throwAs({ code: 'NO_SESSION', message: 'No session returned after sign-in' });
         return sessionToAuthSession(data.session);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    // Google/GitHub sign-in through an in-app browser session.
+    // Resolves 'signed_in' or 'cancelled'; provider/exchange failures throw.
+    async signInWithOAuth(provider: OAuthProvider): Promise<OAuthOutcome> {
+      try {
+        const redirectTo = oauthRedirectUrl();
+        const { data, error } = await getOAuthClient().auth.signInWithOAuth({
+          provider,
+          options: { redirectTo, skipBrowserRedirect: true },
+        });
+        if (error) throwAs(error);
+        return await runAuthSession(data.url, redirectTo);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    // Exchanges a PKCE code (single use) and installs the session on the main client.
+    async exchangeCodeForSession(code: string): Promise<AuthSession> {
+      try {
+        const { data, error } = await getOAuthClient().auth.exchangeCodeForSession(code);
+        if (error) throwAs(error);
+        if (!data.session) throwAs({ code: 'NO_SESSION', message: 'No session returned after code exchange' });
+        return await installSession(data.session.access_token, data.session.refresh_token);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    // Completes a callback URL: provider error, PKCE code (sign-in) or implicit
+    // tokens (linkIdentity on the main client).
+    async completeOAuthCallback(url: string): Promise<AuthSession> {
+      const parsed = parseOAuthCallback(url);
+      if (parsed.kind === 'error') throwAs({ code: parsed.code, message: parsed.message });
+      if (parsed.kind === 'invalid') throwAs({ code: 'invalid_callback', message: 'Invalid OAuth callback' });
+      if (parsed.kind === 'code') return supabaseService.auth.exchangeCodeForSession(parsed.code);
+      try {
+        return await installSession(parsed.accessToken, parsed.refreshToken);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    // Links a provider to the current (anonymous) user, keeping its auth.uid().
+    async linkIdentity(provider: OAuthProvider): Promise<OAuthOutcome> {
+      try {
+        const redirectTo = oauthRedirectUrl();
+        const { data, error } = await getClient().auth.linkIdentity({
+          provider,
+          options: { redirectTo, skipBrowserRedirect: true },
+        });
+        if (error) throwAs(error);
+        return await runAuthSession(data.url, redirectTo);
       } catch (err) {
         throwAs(err);
       }

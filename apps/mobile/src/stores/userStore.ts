@@ -5,7 +5,9 @@
 
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
+import type { OAuthProvider, OAuthErrorCode } from '../types/user.types';
 import { supabaseService, isSupabaseConfigured, type AuthSession, type SupabaseError } from '../services/supabase.service';
+import { toOAuthErrorCode } from '../utils/oauthCallback';
 
 interface UserStoreState {
   session: AuthSession | null;
@@ -20,6 +22,12 @@ interface UserStoreState {
   signUp: (email: string, password: string, username: string) => Promise<void>;
   signOut: () => Promise<void>;
   enterAsGuest: (name: string) => void;
+
+  /** Provider whose in-app browser session is open (buttons disabled while set). */
+  oauthPending: OAuthProvider | null;
+  oauthError: OAuthErrorCode | null;
+  /** Google/GitHub sign-in. Never throws; failures land in oauthError, cancel leaves no session. */
+  signInWithOAuth: (provider: OAuthProvider) => Promise<void>;
 }
 
 function extractErrorMessage(err: unknown): string {
@@ -36,6 +44,8 @@ export const useUserStore = create<UserStoreState>()(
       isGuest: false,
       guestName: null,
       error: null,
+      oauthPending: null,
+      oauthError: null,
 
       init: () => {
         if (initStarted) return;
@@ -89,6 +99,18 @@ export const useUserStore = create<UserStoreState>()(
           // Ignore sign-out errors — clear local state regardless
         }
         set({ session: null, isGuest: false, guestName: null });
+      },
+
+      signInWithOAuth: async (provider) => {
+        set({ oauthPending: provider, oauthError: null });
+        try {
+          const outcome = await supabaseService.auth.signInWithOAuth(provider);
+          const session = outcome === 'signed_in' ? await supabaseService.auth.getCurrentSession() : null;
+          if (session) set({ session, isGuest: false, guestName: null });
+          set({ oauthPending: null });
+        } catch (err) {
+          set({ oauthPending: null, oauthError: toOAuthErrorCode((err as SupabaseError | undefined)?.code) });
+        }
       },
 
       enterAsGuest: (name) => {
