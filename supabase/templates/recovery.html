@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="supported-color-schemes" content="dark">
+  <title>Restablece tu contraseña</title>
+</head>
+<body style="margin:0;padding:0;background-color:#0E0E10;">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;">Usa este enlace para crear una nueva contraseña.</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0E0E10" style="background-color:#0E0E10;">
+    <tr>
+      <td align="center" style="padding:40px 16px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px;font-family:'Inter',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+
+          <!-- Brand header -->
+          <tr>
+            <td style="padding:0 0 20px 4px;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td width="44" height="44" align="center" valign="middle" bgcolor="#3B82F6" style="width:44px;height:44px;border-radius:12px;background-color:#3B82F6;background-image:linear-gradient(140deg,#3B82F6,#8B5CF6);color:#FFFFFF;font-size:20px;font-weight:800;line-height:44px;">U</td>
+                  <td style="padding-left:12px;">
+                    <div style="color:#FAFAFA;font-size:18px;font-weight:800;letter-spacing:-0.01em;line-height:22px;">Ultimate</div>
+                    <div style="color:#71717A;font-size:12px;line-height:16px;">Tic Tac Toe</div>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Card -->
+          <tr>
+            <td bgcolor="#151517" style="background-color:#151517;border:1px solid #2A2A2F;border-radius:16px;padding:32px 28px;">
+              <div style="color:#8B5CF6;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;padding-bottom:8px;">Seguridad</div>
+              <h1 style="margin:0 0 12px 0;color:#FAFAFA;font-size:22px;font-weight:800;letter-spacing:-0.01em;line-height:28px;">Restablece tu contraseña</h1>
+              <p style="margin:0 0 24px 0;color:#A1A1AA;font-size:14px;line-height:22px;">
+                {{ if .Data.username }}Hola, <span style="color:#FAFAFA;">{{ .Data.username }}</span>. {{ end }}Recibimos una solicitud para cambiar la contraseña de la cuenta <span style="color:#FAFAFA;">{{ .Email }}</span>. Pulsa el botón para elegir una nueva.
+              </p>
+
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td align="center" bgcolor="#3B82F6" style="border-radius:10px;background-color:#3B82F6;background-image:linear-gradient(140deg,#3B82F6,#8B5CF6);">
+                    <a href="{{ .ConfirmationURL }}" target="_blank" style="display:inline-block;padding:12px 24px;color:#FFFFFF;font-size:14px;font-weight:700;text-decoration:none;border-radius:10px;">Crear nueva contraseña</a>
+                  </td>
+                </tr>
+              </table>
+
+              <p style="margin:28px 0 6px 0;color:#71717A;font-size:12px;line-height:18px;">¿El botón no funciona? Copia y pega este enlace en tu navegador:</p>
+              <p style="margin:0;padding:10px 12px;background-color:#1A1A1D;border:1px solid #2A2A2F;border-radius:8px;font-family:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;font-size:11px;line-height:16px;word-break:break-all;">
+                <a href="{{ .ConfirmationURL }}" target="_blank" style="color:#A1A1AA;text-decoration:none;">{{ .ConfirmationURL }}</a>
+              </p>
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td style="padding:20px 4px 0 4px;color:#71717A;font-size:12px;line-height:18px;">
+              Si no pediste este cambio, ignora este correo: tu contraseña actual sigue siendo válida.<br>
+              <a href="{{ .SiteURL }}" target="_blank" style="color:#A1A1AA;text-decoration:none;">Ultimate Tic Tac Toe</a>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

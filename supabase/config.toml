@@ -238,6 +238,19 @@ otp_expiry = 3600
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
+# Branded auth email templates (mirror these in Dashboard → Authentication → Emails for the hosted project).
+[auth.email.template.confirmation]
+subject = "Confirma tu cuenta de Ultimate Tic Tac Toe"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.recovery]
+subject = "Restablece tu contraseña de Ultimate Tic Tac Toe"
+content_path = "./supabase/templates/recovery.html"
+
+[auth.email.template.email_change]
+subject = "Confirma tu nuevo correo en Ultimate Tic Tac Toe"
+content_path = "./supabase/templates/email_change.html"
+
 # Uncomment to customize email template
 # [auth.email.template.invite]
 # subject = "You have been invited"
