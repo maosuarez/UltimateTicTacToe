@@ -75,7 +75,7 @@ export const LoginScreen: FC<LoginScreenProps> = ({ onSignIn, onSignUp, onGuest 
           </View>
           <View>
             <Text style={styles.brand}>Ultimate</Text>
-            <Text style={styles.caption}>Tic Tac Toe — the meta-game</Text>
+            <Text style={styles.caption}>Tic Tac Toe</Text>
           </View>
         </View>
 

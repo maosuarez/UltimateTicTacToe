@@ -198,7 +198,7 @@ export function ViewLogin({ onSignIn, onSignUp, onGuest, onForgotPassword }: Vie
           </div>
           <div>
             <div style={{ fontWeight: 800, fontSize: 18, letterSpacing: '-.01em' }}>Ultimate</div>
-            <div className="t-cap">Tic Tac Toe — the meta-game</div>
+            <div className="t-cap">Tic Tac Toe</div>
           </div>
         </div>
 
