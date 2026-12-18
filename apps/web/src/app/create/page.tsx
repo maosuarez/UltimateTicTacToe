@@ -42,7 +42,7 @@ function Section({ title, step, children }: { title: string; step: number; child
 }
 
 function Grid4({ children }: { children: React.ReactNode }): React.ReactElement {
-  return <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10 }}>{children}</div>;
+  return <div className="grid-4" style={{ gap: 10 }}>{children}</div>;
 }
 
 function Card2({ active, onClick, icon, title, desc, badge, disabled }: {
@@ -167,7 +167,7 @@ export default function CreatePage(): React.ReactElement {
   }, []);
 
   return (
-    <div className="fade-in" style={{ padding: 28, overflow: 'auto', height: '100%', position: 'relative' }}>
+    <div className="fade-in page-pad" style={{ overflow: 'auto', height: '100%', position: 'relative' }}>
       <ActiveMatchBlockedModal isOpen={isBlocked} onClose={closeBlockedModal} />
       <div style={{ maxWidth: 1080, margin: '0 auto' }}>
         <div style={{ marginBottom: 24 }}>
@@ -176,7 +176,7 @@ export default function CreatePage(): React.ReactElement {
           <div className="muted" style={{ fontSize: 13, marginTop: 4 }}>{t('create.subtitle')}</div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 320px', gap: 18 }}>
+        <div className="split" style={{ gap: 18 }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <Section title={t('create.gameMode')} step={1}>
               <Grid4>

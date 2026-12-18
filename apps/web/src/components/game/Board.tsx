@@ -22,8 +22,8 @@ export const Board: FC<BoardProps> = ({ game, canInteract, onMove, showCoordinat
   const containerStyle: CSSProperties = {
     display: 'grid',
     gridTemplateColumns: 'repeat(3, 1fr)',
-    gap: 8,
-    padding: 10,
+    gap: 'var(--board-gap, 8px)',
+    padding: 'var(--board-pad, 10px)',
     background: 'var(--surface)',
     border: '1px solid var(--border)',
     borderRadius: 'var(--r-lg)',

@@ -24,7 +24,7 @@ export function PlayerCard({ name, color, side, timeLabel, active, captures, isY
             : 'linear-gradient(140deg,var(--red),color-mix(in srgb, var(--red) 75%, black))'} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <span style={{ fontWeight: 700, fontSize: 13 }}>{name}</span>
+            <span className="ellipsis" style={{ fontWeight: 700, fontSize: 13 }}>{name}</span>
             {isYou && <span className="chip" style={{ padding: '1px 6px', fontSize: 9 }}>YOU</span>}
           </div>
           <div className="t-cap t-mono">Side {side}</div>

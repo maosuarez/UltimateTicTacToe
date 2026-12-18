@@ -15,7 +15,7 @@ function FriendRow({ friend }: { friend: FriendEntry }): React.ReactElement {
     }}>
       <Avatar name={friend.profile.username} size={34} status={friend.onlineStatus} />
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontWeight: 600, fontSize: 13 }}>
+        <div className="ellipsis" style={{ fontWeight: 600, fontSize: 13 }}>
           {friend.profile.username}
         </div>
         <div className="t-cap" style={{ color: 'var(--text-3)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -103,7 +103,7 @@ export default function FriendsPage(): React.ReactElement {
   };
 
   return (
-    <div className="fade-in" style={{ padding: 28, maxWidth: 1100, margin: '0 auto', display: 'grid', gridTemplateColumns: '1fr 320px', gap: 20 }}>
+    <div className="fade-in page-pad split" style={{ maxWidth: 1100, margin: '0 auto', gap: 20 }}>
       <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
         <div className="row" style={{ marginBottom: 16, alignItems: 'flex-start' }}>
           <div>
@@ -215,8 +215,8 @@ export default function FriendsPage(): React.ReactElement {
                 }}>
                   <div className="row" style={{ gap: 10 }}>
                     <Avatar name={r.profile.username} size={32} />
-                    <div style={{ flex: 1 }}>
-                      <div style={{ fontWeight: 600, fontSize: 13 }}>{r.profile.username}</div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div className="ellipsis" style={{ fontWeight: 600, fontSize: 13 }}>{r.profile.username}</div>
                       <div className="t-cap">ELO {r.profile.rating}</div>
                     </div>
                   </div>
@@ -244,7 +244,7 @@ export default function FriendsPage(): React.ReactElement {
                 <div key={s.id} className="row" style={{ gap: 10 }}>
                   <Avatar name={s.username} size={32} />
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontWeight: 600, fontSize: 13 }}>{s.username}</div>
+                    <div className="ellipsis" style={{ fontWeight: 600, fontSize: 13 }}>{s.username}</div>
                     <div className="t-cap">ELO {s.rating}</div>
                   </div>
                   <button className="btn sm" onClick={() => { void sendRequest(s.username); }}>

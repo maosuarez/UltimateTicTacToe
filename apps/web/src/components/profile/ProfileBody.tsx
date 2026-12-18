@@ -45,7 +45,7 @@ export function ProfileBody({ profile, stats, isSelf, friendRequestButton }: Pro
         background: `radial-gradient(500px 200px at 10% 0%, rgba(59,130,246,.20), transparent 70%), var(--card)`,
       }}>
         <div style={{ height: 80, background: 'linear-gradient(120deg, rgba(59,130,246,.18), rgba(139,92,246,.18))' }} />
-        <div style={{ padding: '0 22px 20px', display: 'grid', gridTemplateColumns: 'auto 1fr auto', gap: 18, alignItems: 'flex-end', marginTop: -28 }}>
+        <div className="profile-head">
           <ProfileAvatarButton
             displayName={displayName}
             avatarUrl={profile.avatarUrl}
@@ -53,8 +53,8 @@ export function ProfileBody({ profile, stats, isSelf, friendRequestButton }: Pro
             editLabel={t('profile.changeAvatar')}
             onEdit={() => setPickerOpen(true)}
           />
-          <div style={{ paddingBottom: 6 }}>
-            <div className="row" style={{ gap: 8 }}>
+          <div style={{ paddingBottom: 6, minWidth: 0, overflowWrap: 'anywhere' }}>
+            <div className="row wrap" style={{ gap: 8 }}>
               <div className="t-h1">{displayName}</div>
               {profile.username ? <span className="chip blue">@{profile.username}</span> : null}
             </div>
@@ -71,7 +71,7 @@ export function ProfileBody({ profile, stats, isSelf, friendRequestButton }: Pro
               <div style={{ marginTop: 6, fontSize: 12, color: 'var(--text-2)' }}>{profile.bio}</div>
             )}
           </div>
-          <div className="row" style={{ paddingBottom: 6, gap: 8 }}>
+          <div className="row profile-actions" style={{ paddingBottom: 6, gap: 8 }}>
             {isSelf ? (
               <button className="btn" disabled title="Coming soon">
                 <Icon name="settings" size={14} /> Edit Profile
@@ -83,9 +83,9 @@ export function ProfileBody({ profile, stats, isSelf, friendRequestButton }: Pro
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 320px', gap: 18 }}>
+      <div className="split" style={{ gap: 18 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
+          <div className="grid-4" style={{ gap: 12 }}>
             <Stat label="ELO" value={ratingValue} sub="current rating" accent="var(--blue)" />
             <Stat label="Matches" value={totalMatches} sub="total" />
             <Stat label="Winrate" value={`${winrate}%`} sub={winrateSub} accent="var(--green)" />

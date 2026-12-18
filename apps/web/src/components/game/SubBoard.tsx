@@ -31,7 +31,7 @@ export const SubBoard: FC<SubBoardProps> = ({
     background: isActive ? 'rgba(59,130,246,.08)' : 'var(--bg)',
     border: `1px solid ${isActive ? 'var(--blue)' : 'var(--border)'}`,
     borderRadius: 8,
-    padding: '5%',
+    padding: 'var(--subboard-pad, 5%)',
     aspectRatio: '1 / 1',
     boxShadow: isActive ? '0 0 0 1px var(--blue), 0 0 24px rgba(59,130,246,.18)' : 'none',
   };
@@ -39,7 +39,7 @@ export const SubBoard: FC<SubBoardProps> = ({
   const gridStyle: CSSProperties = {
     display: 'grid',
     gridTemplateColumns: 'repeat(3, 1fr)',
-    gap: 3,
+    gap: 'var(--cell-gap, 3px)',
     width: '100%',
     height: '100%',
   };

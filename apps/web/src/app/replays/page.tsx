@@ -107,7 +107,7 @@ export default function ReplaysPage(): React.ReactElement {
   }
 
   return (
-    <div className="fade-in" style={{ padding: 28, maxWidth: 900, margin: '0 auto' }}>
+    <div className="fade-in page-pad" style={{ maxWidth: 900, margin: '0 auto' }}>
       <div className="row" style={{ marginBottom: 20, alignItems: 'flex-start' }}>
         <div>
           <div className="t-h1" style={{ marginBottom: 6 }}>{t('replays.title')}</div>
@@ -132,7 +132,7 @@ export default function ReplaysPage(): React.ReactElement {
               {t('replays.noSavedReplays')}
             </div>
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 14 }}>
+            <div className="replay-cards">
               {replays.map((r) => (
                 <ReplayCard key={r.id} match={r} userId={userId} onView={(match) => router.push(`/replays/${match.id}`)} />
               ))}

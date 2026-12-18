@@ -37,16 +37,8 @@ export const ActiveMatchBlockedModal: FC<ActiveMatchBlockedModalProps> = ({
 
   return (
     <div
-      style={{
-        position: 'absolute',
-        inset: 0,
-        zIndex: 50,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: 'var(--overlay)',
-        backdropFilter: 'blur(4px)',
-      }}
+      className="match-dialog"
+      style={{ backdropFilter: 'blur(4px)' }}
       onClick={onClose}
     >
       <div

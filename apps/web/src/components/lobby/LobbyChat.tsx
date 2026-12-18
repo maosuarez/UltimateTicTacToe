@@ -63,7 +63,7 @@ export function LobbyChat({ online, onSend }: LobbyChatProps): React.ReactElemen
   }));
 
   return (
-    <div className="card" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+    <div className="card lobby-chat" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
       <div className="row" style={{ padding: '14px 14px 8px' }}>
         <div className="t-h3">{t('lobby.roomChat')}</div>
         <div className="spacer" />

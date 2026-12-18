@@ -15,7 +15,7 @@ const LINE_STAGGER = 0.18;
 export function IdleCard(): React.ReactElement {
   const router = useRouter();
   return (
-    <div className="fade-in game-grid" style={{ gap: 14, padding: 14, height: '100%', overflow: 'hidden' }}>
+    <div className="fade-in game-grid match-view">
       <style dangerouslySetInnerHTML={{ __html: IDLE_KEYFRAMES }} />
       <div className="game-panel-left" />
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 0 }}>

@@ -3,6 +3,7 @@ import { Board } from '@/components/game/Board';
 import { useGameStore } from '@/stores/gameStore';
 import { useNetworkStore } from '@/stores/network.store';
 import { useSettingsStore } from '@/stores/settingsStore';
+import { PlayerBar } from './PlayerBar';
 
 interface BoardPanelProps {
   onMove: (sb: number, cell: number) => void;
@@ -19,9 +20,9 @@ export function BoardPanel({ onMove, onResign }: BoardPanelProps): React.ReactEl
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, minHeight: 0 }}>
       <div className="row" style={{ marginBottom: 12 }}>
-        <div>
+        <div style={{ minWidth: 0 }}>
           <div className="t-h3" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span style={{ width: 8, height: 8, borderRadius: '50%', background: game.turn === 'X' ? 'var(--blue)' : 'var(--red)' }} />
+            <span style={{ flexShrink: 0, width: 8, height: 8, borderRadius: '50%', background: game.turn === 'X' ? 'var(--blue)' : 'var(--red)' }} />
             {game.turn === 'X' ? `${playerX}'s Turn` : `${playerO}'s Turn`}
           </div>
           <div className="t-cap" style={{ marginTop: 2 }}>
@@ -34,8 +35,10 @@ export function BoardPanel({ onMove, onResign }: BoardPanelProps): React.ReactEl
         <button className="btn danger sm" onClick={onResign}><Icon name="flag" size={13} /> Resign</button>
       </div>
 
+      <PlayerBar />
+
       <div style={{ flex: 1, display: 'grid', placeItems: 'center', minHeight: 0 }}>
-        <div style={{ width: 'min(100%, calc(100vh - 220px))', aspectRatio: '1/1', maxWidth: 680 }}>
+        <div className="board-box">
           <Board
             game={game}
             canInteract={canInteract}
@@ -46,6 +49,5 @@ export function BoardPanel({ onMove, onResign }: BoardPanelProps): React.ReactEl
         </div>
       </div>
     </div>
-
   );
 }

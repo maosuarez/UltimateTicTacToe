@@ -92,7 +92,7 @@ function CodeInput({ value, onChange }: CodeInputProps): React.ReactElement {
   function cellStyle(index: number): React.CSSProperties {
     const isFocused = focusedIndex === index;
     return {
-      width: 52, height: 60,
+      width: 52, minWidth: 0, flexShrink: 1, height: 60,
       background: 'var(--surface-2)',
       border: isFocused ? '1px solid var(--blue)' : '1px solid var(--border)',
       boxShadow: isFocused ? '0 0 0 3px var(--blue-dim)' : 'none',
@@ -224,7 +224,7 @@ export default function JoinPage(): React.ReactElement {
   };
 
   return (
-    <div className="fade-in" style={{ padding: 28, overflow: 'auto', height: '100%', position: 'relative' }}>
+    <div className="fade-in page-pad" style={{ overflow: 'auto', height: '100%', position: 'relative' }}>
       <ActiveMatchBlockedModal isOpen={isBlocked} onClose={closeBlockedModal} />
       <div className="row" style={{ marginBottom: 18 }}>
         <button className="btn ghost sm" onClick={() => router.push('/')}><Icon name="arrow-l" size={14} /> {t('nav.home')}</button>
@@ -240,7 +240,7 @@ export default function JoinPage(): React.ReactElement {
           value={joinCode.replace(/-/g, '')}
           onChange={(raw) => setJoinCode(raw.length > 3 ? `${raw.slice(0, 3)}-${raw.slice(3)}` : raw)}
         />
-        <div style={{ marginTop: 14, display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div className="row wrap" style={{ marginTop: 14, gap: 10 }}>
           <button className="btn primary lg" disabled={joinCode.length < 7} onClick={handleJoinCode}>
             {t('join.join')} <Icon name="arrow-r" size={14} />
           </button>
@@ -249,8 +249,8 @@ export default function JoinPage(): React.ReactElement {
       </div>
 
       <div className="card" style={{ padding: 14, marginBottom: 12 }}>
-        <div className="row" style={{ gap: 10 }}>
-          <div className="row" style={{ padding: '6px 10px', background: 'var(--surface-2)', borderRadius: 8, border: '1px solid var(--border)', flex: 1, gap: 8 }}>
+        <div className="row wrap" style={{ gap: 10 }}>
+          <div className="row" style={{ padding: '6px 10px', background: 'var(--surface-2)', borderRadius: 8, border: '1px solid var(--border)', flex: '1 1 200px', gap: 8 }}>
             <Icon name="search" size={14} style={{ color: 'var(--text-3)' }} />
             <input
               style={{ background: 'transparent', border: 'none', outline: 'none', color: 'var(--text)', fontSize: 13, width: '100%' }}
@@ -259,7 +259,7 @@ export default function JoinPage(): React.ReactElement {
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
-          <div className="row" style={{ gap: 4 }}>
+          <div className="row wrap" style={{ gap: 4 }}>
             {FILTERS.map(([k, l]) => (
               <button
                 key={k}
@@ -277,8 +277,8 @@ export default function JoinPage(): React.ReactElement {
       </div>
 
       <div className="card" style={{ overflow: 'hidden' }}>
-        <div style={{
-          display: 'grid', gridTemplateColumns: '110px 1fr 140px 120px 80px 110px', gap: 12, padding: '10px 16px',
+        <div className="room-row room-row-head" style={{
+          padding: '10px 16px',
           borderBottom: '1px solid var(--border)', background: 'var(--surface-2)',
           fontSize: 11, fontWeight: 600, letterSpacing: '.06em', textTransform: 'uppercase' as const, color: 'var(--text-3)',
         }}>
@@ -299,15 +299,14 @@ export default function JoinPage(): React.ReactElement {
         )}
 
         {!loading && filtered.map((r) => (
-          <div key={r.id} style={{
-            display: 'grid', gridTemplateColumns: '110px 1fr 140px 120px 80px 110px', gap: 12, padding: '12px 16px',
-            alignItems: 'center', borderBottom: '1px solid var(--border)', fontSize: 13,
+          <div key={r.id} className="room-row" style={{
+            padding: '12px 16px', borderBottom: '1px solid var(--border)', fontSize: 13,
           }}>
             <div className="t-mono" style={{ fontWeight: 600 }}>{r.code}</div>
-            <div className="row" style={{ gap: 10 }}>
+            <div className="row" style={{ gap: 10, minWidth: 0 }}>
               <Avatar name={r.hostName} size={26} status="online" />
-              <div>
-                <div style={{ fontWeight: 600 }}>{r.hostName}</div>
+              <div style={{ minWidth: 0 }}>
+                <div className="ellipsis" style={{ fontWeight: 600 }}>{r.hostName}</div>
                 <div className="t-cap t-mono">{r.hostElo > 0 ? `ELO ${r.hostElo}` : '—'}</div>
               </div>
             </div>

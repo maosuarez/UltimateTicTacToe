@@ -48,8 +48,8 @@ export default function LobbyPage(): React.ReactElement | null {
   }
 
   return (
-    <div className="fade-in" style={{ padding: 28, display: 'grid', gridTemplateColumns: '1fr 320px', gap: 20, height: '100%', overflow: 'hidden' }}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16, overflow: 'auto', minHeight: 0 }}>
+    <div className="fade-in page-pad split lobby-view">
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 16, overflow: 'auto', minHeight: 0, minWidth: 0 }}>
         <LobbyHeader online={online} onReady={sendReady} onStart={sendStartGame} onLeave={() => leaveTo('/')} />
         <LobbyPlayers />
       </div>

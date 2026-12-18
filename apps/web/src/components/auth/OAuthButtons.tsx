@@ -26,7 +26,7 @@ export function OAuthButtons({ mode = 'signin' }: OAuthButtonsProps): React.Reac
 
   return (
     <div>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 170px), 1fr))', gap: 8 }}>
         {PROVIDERS.map((p) => (
           <button
             key={p}

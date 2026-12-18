@@ -45,7 +45,7 @@ export function LobbyHeader({ online, onReady, onStart, onLeave }: LobbyHeaderPr
 
   return (
     <div>
-      <div className="row" style={{ marginBottom: 12, gap: 12 }}>
+      <div className="row wrap" style={{ marginBottom: 12, gap: 12 }}>
         <div className="card" style={{ padding: '10px 14px', display: 'flex', gap: 14, alignItems: 'center' }}>
           <div>
             <div className="t-tag">{t('lobby.roomCode')}</div>
@@ -59,12 +59,12 @@ export function LobbyHeader({ online, onReady, onStart, onLeave }: LobbyHeaderPr
         <button className="btn danger sm" onClick={onLeave}><Icon name="x" size={14} /> {t('lobby.leaveRoom')}</button>
       </div>
 
-      <div className="row" style={{ alignItems: 'flex-start' }}>
-        <div>
+      <div className="row wrap" style={{ alignItems: 'flex-start' }}>
+        <div style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
           <div className="t-h1" style={{ marginBottom: 4 }}>
             {isConnecting ? t('lobby.connectingToRoom') : t('lobby.roomOf', { name: myName })}
           </div>
-          <div className="row" style={{ gap: 8 }}>
+          <div className="row wrap" style={{ gap: 8 }}>
             <ConnectionChip />
             <span className="chip"><Icon name={isPublic ? 'globe' : 'lock'} size={11} /> {isPublic ? t('lobby.public') : t('lobby.private')}</span>
             {mySide && <span className="chip"><Icon name="user" size={11} /> {t('lobby.playingAs', { side: mySide })}</span>}

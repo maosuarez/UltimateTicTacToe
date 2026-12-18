@@ -71,8 +71,9 @@ export default function HomePage(): React.ReactElement {
   const showLoading = signedIn && loading;
 
   return (
-    <div className="fade-in" style={{ padding: 28 }}>
+    <div className="fade-in page-pad">
       <div
+        className="home-hero"
         style={{
           background: `
             radial-gradient(800px 220px at 20% 0%, rgba(59,130,246,.16), transparent 60%),
@@ -81,11 +82,6 @@ export default function HomePage(): React.ReactElement {
           `,
           border: '1px solid var(--border)',
           borderRadius: 'var(--r-xl)',
-          padding: '28px 32px',
-          display: 'grid',
-          gridTemplateColumns: '1fr auto',
-          gap: 28,
-          alignItems: 'center',
           marginBottom: 22,
         }}
       >
@@ -95,7 +91,7 @@ export default function HomePage(): React.ReactElement {
             {signedIn ? <Trans i18nKey="home.greeting" values={{ name: displayName }} components={{ name: <span style={{ color: 'var(--blue)' }} /> }} /> : t('home.choosePrompt')}
           </div>
           <div className="muted" style={{ fontSize: 14, marginBottom: 18, maxWidth: 540 }}>{lastMatchText}</div>
-          <div className="row" style={{ gap: 10 }}>
+          <div className="row wrap" style={{ gap: 10 }}>
             <button className="btn primary lg" onClick={playNow}>
               <Icon name="play" size={16} /> {t('home.playNow')}
             </button>
@@ -107,7 +103,7 @@ export default function HomePage(): React.ReactElement {
             </Link>
           </div>
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'center' }}>
+        <div className="home-hero-board">
           <MetaBoard game={SAMPLE_GAME} size={150} blueColor="var(--blue)" redColor="var(--red)" />
           <div className="t-cap">{t('home.boardTagline')}</div>
         </div>
@@ -115,7 +111,7 @@ export default function HomePage(): React.ReactElement {
 
       <DesktopInstallBanner />
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 22 }}>
+      <div className="grid-4" style={{ gap: 12, marginBottom: 22 }}>
         {showLoading ? (
           <>
             <Stat label={t('home.stats.elo')} value="…" sub={t('home.stats.loading')} accent="var(--text)" />
@@ -133,7 +129,7 @@ export default function HomePage(): React.ReactElement {
         )}
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 16 }}>
+      <div className="home-columns">
         <div className="card" style={{ padding: 20 }}>
           <div className="row" style={{ marginBottom: 14 }}>
             <div className="t-h2">{t('home.recentMatches')}</div>
@@ -160,11 +156,8 @@ export default function HomePage(): React.ReactElement {
                 return (
                   <div
                     key={match.id}
+                    className="home-match-row"
                     style={{
-                      display: 'grid',
-                      gridTemplateColumns: '24px 1fr auto auto auto auto',
-                      gap: 14,
-                      alignItems: 'center',
                       padding: '10px 12px',
                       borderRadius: 8,
                       background: 'var(--surface-2)',
@@ -179,18 +172,18 @@ export default function HomePage(): React.ReactElement {
                         background: result === 'win' ? 'var(--green)' : result === 'loss' ? 'var(--red)' : 'var(--text-3)',
                       }}
                     />
-                    <div className="row" style={{ gap: 10 }}>
+                    <div className="row" style={{ gap: 10, minWidth: 0 }}>
                       <Avatar name={opponent} size={28} />
-                      <div>
-                        <div style={{ fontWeight: 600, fontSize: 13 }}>vs {opponent}</div>
+                      <div style={{ minWidth: 0 }}>
+                        <div className="ellipsis" style={{ fontWeight: 600, fontSize: 13 }}>vs {opponent}</div>
                         <div className="t-cap">{formatRelative(match.createdAt)}</div>
                       </div>
                     </div>
                     <span className={`chip ${result === 'win' ? 'green' : result === 'loss' ? 'red' : ''}`}>
                       {result === 'win' ? t('game.victory') : result === 'loss' ? t('game.defeat') : t('game.draw')}
                     </span>
-                    <div className="t-cap t-mono">{t('home.movesCount', { count: match.totalMoves })}</div>
-                    <div className="t-cap t-mono">{formatDuration(match.durationSeconds)}</div>
+                    <div className="t-cap t-mono row-sub">{t('home.movesCount', { count: match.totalMoves })}</div>
+                    <div className="t-cap t-mono row-sub">{formatDuration(match.durationSeconds)}</div>
                     <div className="row" style={{ gap: 4 }}>
                       <Link href={`/replays/${match.id}`} className="btn sm ghost" title={t('replays.viewReplay')}>
                         <Icon name="replay" size={14} />
@@ -224,7 +217,7 @@ export default function HomePage(): React.ReactElement {
                     key={entry.profile.id}
                     style={{
                       display: 'grid',
-                      gridTemplateColumns: '24px 28px 1fr auto auto',
+                      gridTemplateColumns: '24px 28px minmax(0, 1fr) auto auto',
                       gap: 12,
                       alignItems: 'center',
                       padding: '8px 10px',
@@ -235,7 +228,7 @@ export default function HomePage(): React.ReactElement {
                   >
                     <div className="t-mono dim" style={{ fontSize: 12, textAlign: 'center' }}>#{entry.rank}</div>
                     <Avatar name={entry.profile.username} size={24} status={isMe ? 'online' : undefined} />
-                    <div style={{ fontWeight: isMe ? 700 : 500, fontSize: 13 }}>{entry.profile.username}</div>
+                    <div className="ellipsis" style={{ fontWeight: isMe ? 700 : 500, fontSize: 13 }}>{entry.profile.username}</div>
                     <div className="t-mono" style={{ fontSize: 12, color: 'var(--text-2)' }}>{entry.profile.rating}</div>
                     <div className="t-mono" style={{ fontSize: 11, color: 'var(--green)' }}>+{entry.stats.wins}W</div>
                   </div>

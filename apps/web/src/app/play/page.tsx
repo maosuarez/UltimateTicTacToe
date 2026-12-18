@@ -65,7 +65,7 @@ export default function PlayPage(): React.ReactElement {
       {showResign && <ResignDialog online={mode === 'online'} onCancel={() => setShowResign(false)} onConfirm={resign} />}
       {!resultDismissed && <MatchResult onClose={() => setResultDismissed(true)} onNavigateHome={() => router.push('/')} />}
 
-      <div className="fade-in game-grid" style={{ gap: 14, padding: 14, height: '100%', overflow: 'hidden' }}>
+      <div className="fade-in game-grid match-view">
         <MatchInfoPanel />
         <BoardPanel onMove={handleMove} onResign={() => (confirmResign ? setShowResign(true) : resign())} />
         <HistoryPanel onSendChat={sendChat} />

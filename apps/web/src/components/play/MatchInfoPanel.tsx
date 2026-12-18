@@ -1,5 +1,5 @@
-import { formatClock } from '@ultimate-tricki/game-core';
 import { Icon } from '@/components/ui';
+import { useMatchPlayers } from '@/hooks/useMatchPlayers';
 import { useGameStore } from '@/stores/gameStore';
 import { useNetworkStore } from '@/stores/network.store';
 import { BoardsOverview } from './BoardsOverview';
@@ -7,11 +7,9 @@ import { PlayerCard } from './PlayerCard';
 
 /** Left column of the match screen: mode, players with their clocks, connection and captured boards. */
 export function MatchInfoPanel(): React.ReactElement {
-  const { game, playerX, playerO, mode, timeX, timeO, timeControl, localSide } = useGameStore();
-  const { mySide: onlineSide, status: netStatus } = useNetworkStore();
-  const mySide = mode === 'online' ? onlineSide : localSide;
-  const captureX = game.sb.filter((s) => s.winner === 'X').length;
-  const captureO = game.sb.filter((s) => s.winner === 'O').length;
+  const { game, playerX, playerO, mode } = useGameStore();
+  const netStatus = useNetworkStore((s) => s.status);
+  const [x, o] = useMatchPlayers();
 
   return (
     <div className="game-panel-left" style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0 }}>
@@ -28,8 +26,8 @@ export function MatchInfoPanel(): React.ReactElement {
         <div style={{ fontSize: 14, fontWeight: 600 }}>{playerX} vs {playerO}</div>
       </div>
 
-      <PlayerCard name={playerO} color="var(--red)" side="O" timeLabel={formatClock(timeO, timeControl)} active={game.turn === 'O'} captures={captureO} isYou={mySide === 'O'} />
-      <PlayerCard name={playerX} color="var(--blue)" side="X" timeLabel={formatClock(timeX, timeControl)} active={game.turn === 'X'} captures={captureX} isYou={mySide === 'X'} />
+      <PlayerCard {...o} />
+      <PlayerCard {...x} />
 
       <div className="card" style={{ padding: 12 }}>
         <div className="row" style={{ marginBottom: 8 }}>
@@ -44,7 +42,7 @@ export function MatchInfoPanel(): React.ReactElement {
         </div>
       </div>
 
-      <BoardsOverview game={game} captureX={captureX} captureO={captureO} />
+      <BoardsOverview game={game} captureX={x.captures} captureO={o.captures} />
 
       <div className="spacer" />
     </div>

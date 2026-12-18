@@ -34,8 +34,8 @@ function PodiumCard({ entry, isMe }: { entry: RankingEntry; isMe: boolean }): Re
       {isMe && <span className="chip blue" style={{ position: 'absolute', top: 10, left: 10, fontSize: 10 }}>{t('lobby.you')}</span>}
       <div className="t-mono" style={{ fontSize: 11, color: s.iconColor, fontWeight: 700 }}>#{entry.rank}</div>
       <Avatar name={entry.profile.username} size={52} status="online" />
-      <div style={{ textAlign: 'center' }}>
-        <div style={{ fontWeight: 700, fontSize: 14 }}>{entry.profile.username}</div>
+      <div style={{ textAlign: 'center', maxWidth: '100%' }}>
+        <div className="ellipsis" style={{ fontWeight: 700, fontSize: 14 }}>{entry.profile.username}</div>
         <div className="t-mono" style={{ fontSize: 13, color: 'var(--text-2)', marginTop: 2 }}>{entry.profile.rating}</div>
       </div>
       <span className="chip green" style={{ fontSize: 11 }}>{t('ranking.winRate', { percent: wr })}</span>
@@ -51,7 +51,7 @@ export default function RankingPage(): React.ReactElement {
   const rest = entries.slice(3);
 
   return (
-    <div className="fade-in" style={{ padding: 28, maxWidth: 960, margin: '0 auto' }}>
+    <div className="fade-in page-pad" style={{ maxWidth: 960, margin: '0 auto' }}>
       <div className="row" style={{ marginBottom: 20, alignItems: 'flex-start' }}>
         <div>
           <Link href="/" className="btn ghost sm" style={{ marginBottom: 10 }}>
@@ -75,7 +75,7 @@ export default function RankingPage(): React.ReactElement {
       {!loading && !error && (
         <>
           {podium.length > 0 && (
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12, marginBottom: 20 }}>
+            <div className="podium">
               {podium.map((e) => <PodiumCard key={e.rank} entry={e} isMe={e.profile.id === myEntry?.profile.id} />)}
             </div>
           )}
@@ -86,10 +86,7 @@ export default function RankingPage(): React.ReactElement {
                 const wr = winRate(e);
                 const name = e.profile.username;
                 return (
-                  <div key={e.rank} style={{
-                    display: 'grid',
-                    gridTemplateColumns: '40px 36px 1fr 100px 80px 90px',
-                    gap: 'var(--density-gap)', padding: 'var(--density-item-py) 14px', alignItems: 'center',
+                  <div key={e.rank} className="ranking-row" style={{
                     borderBottom: i < rest.length - 1 ? '1px solid var(--border)' : 'none',
                     fontSize: 13,
                   }}>
@@ -97,9 +94,9 @@ export default function RankingPage(): React.ReactElement {
                       {e.rank}
                     </div>
                     <Avatar name={name} size={28} />
-                    <div style={{ fontWeight: 600 }}>{name}</div>
+                    <div className="ellipsis" style={{ fontWeight: 600 }}>{name}</div>
                     <div className="t-mono" style={{ fontSize: 12 }}>{e.profile.rating}</div>
-                    <div className="t-cap">{t('ranking.matches', { count: e.stats.totalMatches })}</div>
+                    <div className="t-cap row-sub">{t('ranking.matches', { count: e.stats.totalMatches })}</div>
                     <span className={`chip ${wr >= 60 ? 'green' : wr < 50 ? 'red' : ''}`} style={{ fontSize: 11 }}>
                       {t('ranking.winRate', { percent: wr })}
                     </span>
@@ -111,22 +108,19 @@ export default function RankingPage(): React.ReactElement {
 
           {/* My position — skipped when already highlighted on the podium */}
           {myEntry && myEntry.rank > 3 && (
-            <div style={{
-              display: 'grid',
-              gridTemplateColumns: '40px 36px 1fr 100px 80px 90px',
-              gap: 'var(--density-gap)', padding: 'var(--density-item-py) 14px', alignItems: 'center',
+            <div className="ranking-row" style={{
               background: 'var(--card-hi)',
               border: '1px solid var(--border-hi)',
               borderRadius: 10, fontSize: 13,
             }}>
               <div className="t-mono" style={{ fontWeight: 700, color: 'var(--text-2)', textAlign: 'right' }}>{myEntry.rank}</div>
               <Avatar name={myEntry.profile.username} size={28} status="online" />
-              <div>
-                <span style={{ fontWeight: 600 }}>{myEntry.profile.username}</span>
-                <span className="chip" style={{ marginLeft: 8, fontSize: 10 }}>{t('lobby.you')}</span>
+              <div className="row" style={{ gap: 8, minWidth: 0 }}>
+                <span className="ellipsis" style={{ fontWeight: 600 }}>{myEntry.profile.username}</span>
+                <span className="chip" style={{ fontSize: 10 }}>{t('lobby.you')}</span>
               </div>
               <div className="t-mono" style={{ fontSize: 12 }}>{myEntry.profile.rating}</div>
-              <div className="t-cap">{t('ranking.matches', { count: myEntry.stats.totalMatches })}</div>
+              <div className="t-cap row-sub">{t('ranking.matches', { count: myEntry.stats.totalMatches })}</div>
               <span className="chip" style={{ fontSize: 11 }}>{t('ranking.winRate', { percent: winRate(myEntry) })}</span>
             </div>
           )}

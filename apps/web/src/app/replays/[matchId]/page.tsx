@@ -121,7 +121,7 @@ export default function ReplayPage(): React.ReactElement {
 
   if (metaError) {
     return (
-      <div className="fade-in" style={{ padding: 28, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
+      <div className="fade-in page-pad" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
         <div className="t-cap" style={{ color: 'var(--red)' }}>Error loading match: {metaError}</div>
         <button className="btn ghost sm" onClick={() => router.push('/replays')}>
           <Icon name="arrow-l" size={13} /> Back
@@ -132,7 +132,7 @@ export default function ReplayPage(): React.ReactElement {
 
   if (!matchMeta || isLoading) {
     return (
-      <div className="fade-in" style={{ padding: 28, display: 'grid', placeItems: 'center', minHeight: '60vh' }}>
+      <div className="fade-in page-pad" style={{ display: 'grid', placeItems: 'center', minHeight: '60vh' }}>
         <div className="t-cap">Loading replay…</div>
       </div>
     );
@@ -140,7 +140,7 @@ export default function ReplayPage(): React.ReactElement {
 
   if (error) {
     return (
-      <div className="fade-in" style={{ padding: 28, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
+      <div className="fade-in page-pad" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
         <div className="t-cap" style={{ color: 'var(--red)' }}>Error loading replay: {error}</div>
         <button className="btn ghost sm" onClick={() => router.push('/replays')}>
           <Icon name="arrow-l" size={13} /> Back
@@ -158,7 +158,7 @@ export default function ReplayPage(): React.ReactElement {
   const durationLabel = formatDuration(matchMeta.durationSeconds);
 
   return (
-    <div className="fade-in game-grid" style={{ gap: 14, padding: 14 }}>
+    <div className="fade-in game-grid replay-view" style={{ gap: 14, padding: 14 }}>
       {/* LEFT PANEL */}
       <div className="game-panel-left" style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0 }}>
         <div className="card" style={{ padding: 14 }}>
@@ -205,15 +205,15 @@ export default function ReplayPage(): React.ReactElement {
       </div>
 
       {/* CENTER — Board + transport controls */}
-      <div style={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+      <div className="replay-board" style={{ display: 'flex', flexDirection: 'column', minHeight: 0, minWidth: 0 }}>
         <div style={{ flex: 1, display: 'grid', placeItems: 'center', minHeight: 0 }}>
-          <div style={{ width: 'min(100%, calc(100vh - 280px))', aspectRatio: '1/1', maxWidth: 680 }}>
+          <div className="board-box">
             <Board game={currentBoardState} canInteract={false} onMove={() => {}} showCoordinates={false} highlightLastMove />
           </div>
         </div>
 
         <div className="card" style={{ padding: 14, marginTop: 14 }}>
-          <div className="row" style={{ marginBottom: 10 }}>
+          <div className="row wrap" style={{ marginBottom: 10 }}>
             <button className="btn icon" title="Start" onClick={goToStart} disabled={currentMoveIndex === -1}>
               <Icon name="skip-b" size={14} />
             </button>

@@ -81,7 +81,7 @@ export default function AchievementsPage(): React.ReactElement {
   }
 
   return (
-    <div className="fade-in" style={{ padding: 28, maxWidth: 960, margin: '0 auto' }}>
+    <div className="fade-in page-pad" style={{ maxWidth: 960, margin: '0 auto' }}>
       <div className="row" style={{ marginBottom: 20, alignItems: 'flex-start' }}>
         <div>
           <Link href="/" className="btn ghost sm" style={{ marginBottom: 10 }}>

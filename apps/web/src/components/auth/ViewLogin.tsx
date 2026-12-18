@@ -177,9 +177,9 @@ export function ViewLogin({ onSignIn, onSignUp, onGuest, onForgotPassword }: Vie
   const pwStrength = calcPasswordStrength(password);
 
   return (
-    <div className="fade-in" style={{
+    <div className="fade-in auth-screen" style={{
       width: '100%', minHeight: '100vh', display: 'grid', placeItems: 'center',
-      padding: 40, boxSizing: 'border-box',
+      boxSizing: 'border-box',
       background: 'radial-gradient(800px 500px at 50% 0%, rgba(59,130,246,.10), transparent 70%)',
     }}>
       <div style={{

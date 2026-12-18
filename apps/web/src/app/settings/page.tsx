@@ -58,10 +58,10 @@ interface SettingsRowProps {
 function SettingsRow({ label, desc, control, last }: SettingsRowProps): React.ReactElement {
   return (
     <div
-      className="row"
+      className="row wrap"
       style={{ padding: 'calc(var(--density-pad) + 2px) 18px', borderBottom: last ? 'none' : '1px solid var(--border)', gap: 'var(--density-gap)' }}
     >
-      <div style={{ flex: 1, minWidth: 0 }}>
+      <div style={{ flex: '1 1 200px', minWidth: 0, overflowWrap: 'anywhere' }}>
         <div style={{ fontSize: 13.5, fontWeight: 600 }}>{label}</div>
         {desc && <div className="t-cap" style={{ marginTop: 2 }}>{desc}</div>}
       </div>
@@ -362,7 +362,7 @@ function SettingsAccount(): React.ReactElement {
         <SettingsRow
           label="Email"
           desc={t(session.emailConfirmed ? 'settings.account.emailVerified' : 'settings.account.emailUnverified', { email })}
-          control={<span className="t-mono" style={{ color: 'var(--fg-muted)' }}>{email}</span>}
+          control={<span className="t-mono" style={{ color: 'var(--fg-muted)', overflowWrap: 'anywhere' }}>{email}</span>}
         />
         {profile && (
           <SettingsRow
@@ -491,10 +491,9 @@ export default function SettingsPage(): React.ReactElement {
 
   return (
     <div
-      className="fade-in"
-      style={{ display: 'grid', gridTemplateColumns: '220px 1fr', height: '100%', overflow: 'hidden' }}
+      className="fade-in settings-layout"
     >
-      <div style={{ background: 'var(--surface)', borderRight: '1px solid var(--border)', padding: 16, overflow: 'auto' }}>
+      <div className="settings-nav">
         <div className="t-tag" style={{ padding: '4px 10px', marginBottom: 8 }}>Settings</div>
         {SECTIONS.map((s) => (
           <div
@@ -508,7 +507,7 @@ export default function SettingsPage(): React.ReactElement {
         ))}
       </div>
 
-      <div style={{ padding: 28, overflow: 'auto' }}>
+      <div className="page-pad settings-content">
         {section === 'appearance' && <SettingsAppearance />}
         {section === 'audio' && <SettingsAudio />}
         {section === 'gameplay' && <SettingsGameplay />}

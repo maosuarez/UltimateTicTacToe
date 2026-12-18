@@ -71,12 +71,8 @@ function MatchRow({ match, userId, onReplay }: MatchRowProps): React.ReactElemen
 
   return (
     <div
+      className="history-row"
       style={{
-        display: 'grid',
-        gridTemplateColumns: '8px 32px 1fr 120px 100px 80px 40px',
-        gap: 12,
-        padding: '11px 14px 11px 0',
-        alignItems: 'center',
         borderBottom: '1px solid var(--border)',
         fontSize: 13,
       }}
@@ -94,16 +90,16 @@ function MatchRow({ match, userId, onReplay }: MatchRowProps): React.ReactElemen
 
       <Avatar name={opponentName} size={26} />
 
-      <div>
-        <div style={{ fontWeight: 600 }}>vs {opponentName}</div>
+      <div style={{ minWidth: 0 }}>
+        <div className="ellipsis" style={{ fontWeight: 600 }}>vs {opponentName}</div>
         <div className="t-cap t-mono">{formatDate(match.endedAt)}</div>
       </div>
 
       <span className={RESULT_CHIP[localResult]}>{RESULT_LABEL[localResult]}</span>
 
-      <div className="t-cap t-mono">{MODE_LABEL[match.mode]}</div>
+      <div className="t-cap t-mono row-sub">{MODE_LABEL[match.mode]}</div>
 
-      <div className="t-cap t-mono">{formatDuration(match.durationSeconds)}</div>
+      <div className="t-cap t-mono row-sub">{formatDuration(match.durationSeconds)}</div>
 
       <div className="row" style={{ gap: 4, justifyContent: 'flex-end' }}>
         <button className="btn sm ghost" onClick={onReplay}>
@@ -136,7 +132,7 @@ export default function HistoryPage(): React.ReactElement {
   }
 
   return (
-    <div className="fade-in" style={{ padding: 28, maxWidth: 900, margin: '0 auto' }}>
+    <div className="fade-in page-pad" style={{ maxWidth: 900, margin: '0 auto' }}>
       <div className="row" style={{ marginBottom: 16, alignItems: 'flex-start' }}>
         <div>
           <div className="t-h1">History</div>

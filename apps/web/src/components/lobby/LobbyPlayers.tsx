@@ -19,7 +19,7 @@ export function LobbyPlayers(): React.ReactElement {
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {players.map((p) => (
-          <div key={p.playerId} className="row" style={{
+          <div key={p.playerId} className="row wrap" style={{
             padding: '12px 14px', borderRadius: 10,
             background: p.playerId === myPlayerId ? 'rgba(59,130,246,.05)' : 'var(--surface-2)',
             border: p.playerId === myPlayerId ? '1px solid rgba(59,130,246,.25)' : '1px solid var(--border)',
@@ -30,8 +30,8 @@ export function LobbyPlayers(): React.ReactElement {
                 : p.side === 'O'
                   ? 'linear-gradient(140deg,var(--red),color-mix(in srgb, var(--red) 75%, black))'
                   : 'linear-gradient(140deg,#71717A,#3F3F46)'} />
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <div style={{ minWidth: 0 }}>
+              <div className="row wrap" style={{ gap: 8 }}>
                 <b style={{ fontSize: 14 }}>{p.name}</b>
                 {p.playerId === myPlayerId && <span className="chip" style={{ fontSize: 9 }}>{t('lobby.you')}</span>}
                 {p.isHost && <span className="chip amber"><Icon name="crown" size={11} /> {t('lobby.host')}</span>}
