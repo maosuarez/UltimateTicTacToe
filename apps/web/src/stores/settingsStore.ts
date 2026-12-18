@@ -4,6 +4,8 @@
 
 import { create } from 'zustand';
 import { devtools, persist } from 'zustand/middleware';
+import { TIME_PRESETS } from '@ultimate-tricki/game-core';
+import type { TimeControl } from '@ultimate-tricki/types';
 import { buildAccentVars, buildRedVars } from '@ultimate-tricki/ui';
 import { setAppLanguage } from '../services/i18n';
 
@@ -25,6 +27,8 @@ interface SettingsState {
   showCoordinates: boolean;
   highlightLastMove: boolean;
   confirmResign: boolean;
+  /** Time control of the last local game, reused by Play Now. */
+  localTimeControl: TimeControl;
 
   // Accessibility
   reduceMotion: boolean;
@@ -44,6 +48,7 @@ interface SettingsState {
   setShowCoordinates: (v: boolean) => void;
   setHighlightLastMove: (v: boolean) => void;
   setConfirmResign: (v: boolean) => void;
+  setLocalTimeControl: (v: TimeControl) => void;
   setReduceMotion: (v: boolean) => void;
   setDeveloperMode: (v: boolean) => void;
 }
@@ -66,6 +71,7 @@ export const useSettingsStore = create<SettingsState>()(
         showCoordinates: true,
         highlightLastMove: true,
         confirmResign: true,
+        localTimeControl: TIME_PRESETS.blitz,
 
         reduceMotion: false,
 
@@ -86,6 +92,7 @@ export const useSettingsStore = create<SettingsState>()(
         setShowCoordinates: (showCoordinates) => set({ showCoordinates }),
         setHighlightLastMove: (highlightLastMove) => set({ highlightLastMove }),
         setConfirmResign: (confirmResign) => set({ confirmResign }),
+        setLocalTimeControl: (localTimeControl) => set({ localTimeControl }),
         setReduceMotion: (reduceMotion) => set({ reduceMotion }),
         setDeveloperMode: (developerMode) => set({ developerMode }),
       }),

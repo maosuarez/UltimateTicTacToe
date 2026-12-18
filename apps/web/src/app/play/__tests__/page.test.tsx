@@ -3,13 +3,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { TIME_PRESETS } from '@ultimate-tricki/game-core';
 
+const sendResign = vi.hoisted(() => vi.fn());
+const saveMatch = vi.hoisted(() => vi.fn(async (m: unknown) => m));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@/hooks/useOnlineGame', () => ({
-  useOnlineGame: () => ({ sendMove: vi.fn(), sendResign: vi.fn(), sendChat: vi.fn(), cleanupRoom: vi.fn(), reset: vi.fn() }),
+  useOnlineGame: () => ({ sendMove: vi.fn(), sendResign, sendChat: vi.fn(), cleanupRoom: vi.fn(), reset: vi.fn() }),
 }));
-vi.mock('@/services/supabase.service', () => ({ supabaseService: {}, isSupabaseConfigured: () => false }));
+vi.mock('@/services/supabase.service', () => ({
+  supabaseService: { matches: { saveMatch, saveMatchMoves: async () => {} } }, isSupabaseConfigured: () => true,
+}));
 
 import { useGameStore } from '@/stores/gameStore';
+import { useNetworkStore } from '@/stores/network.store';
+import { useSettingsStore } from '@/stores/settingsStore';
+import { useUserStore } from '@/stores/userStore';
 import PlayPage from '../page';
 
 const grid = (): HTMLElement => {
@@ -21,6 +28,10 @@ const grid = (): HTMLElement => {
 beforeEach(() => useGameStore.getState().startLocalGame('Ana', 'Luis', TIME_PRESETS.blitz));
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
+  vi.clearAllMocks();
+  useSettingsStore.setState({ confirmResign: true });
+  useNetworkStore.getState().reset();
   useGameStore.getState().resetGame();
 });
 
@@ -42,4 +53,66 @@ describe('PlayPage dialogs', () => {
     expect(grid()).not.toContainElement(screen.getByRole('dialog'));
     expect(grid().children).toHaveLength(panels);
   });
+});
+
+describe('PlayPage resign', () => {
+  const resign = (): void => { fireEvent.click(screen.getByRole('button', { name: 'Resign' })); };
+
+  it.each(['local', 'online'] as const)('asks first only when the setting is on (%s)', (mode) => {
+    const ended = (): boolean => (mode === 'online' ? sendResign.mock.calls.length > 0 : useGameStore.getState().gameWinner !== null);
+    if (mode === 'online') useGameStore.getState().startOnlineGame('Ana', 'Luis', TIME_PRESETS.blitz);
+    render(<PlayPage />);
+    resign();
+    expect(screen.getByText('Resign Match?')).toBeInTheDocument();
+    expect(ended()).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    act(() => useSettingsStore.setState({ confirmResign: false }));
+    resign();
+    expect(screen.queryByText('Resign Match?')).not.toBeInTheDocument();
+    expect(ended()).toBe(true);
+  });
+});
+
+describe('PlayPage result', () => {
+  it('shows and saves the same played time, then offers a rematch', async () => {
+    vi.useFakeTimers();
+    useUserStore.setState({ session: { userId: 'u1' } as never });
+    render(<PlayPage />);
+    act(() => { vi.advanceTimersByTime(90_000); });
+    act(() => useGameStore.getState().resignLocalGame());
+
+    expect(screen.getByText('01:30')).toBeInTheDocument();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save match' })); });
+    expect(saveMatch).toHaveBeenCalledWith(expect.objectContaining({ durationSeconds: 90, playerXId: 'u1', playerOId: null }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Rematch' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByText('Luis vs Ana')).toBeInTheDocument();
+    act(() => useGameStore.getState().resignLocalGame());
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save match' })); });
+    expect(saveMatch).toHaveBeenLastCalledWith(expect.objectContaining({ playerXId: null, playerOId: 'u1' }));
+    useUserStore.setState({ session: null });
+  });
+
+  it('does not offer a rematch online', () => {
+    useGameStore.getState().startOnlineGame('Ana', 'Luis', TIME_PRESETS.blitz);
+    useGameStore.getState().applyServerTermination('X', 'timeout');
+    render(<PlayPage />);
+    expect(screen.queryByRole('button', { name: 'Rematch' })).not.toBeInTheDocument();
+  });
+});
+
+it('lists every move of a long match', () => {
+  for (let i = 0; i < 30; i++) {
+    const { game, makeMove } = useGameStore.getState();
+    const sb = game.activeSb ?? game.sb.findIndex((b) => b.winner === null);
+    makeMove(sb, game.sb[sb].cells.lastIndexOf(null));
+  }
+  expect(useGameStore.getState().game.history).toHaveLength(30);
+  render(<PlayPage />);
+  const list = screen.getByTestId('move-list');
+  expect(list.children).toHaveLength(15);
+  expect(list).toHaveTextContent(/^1\.A9/);
+  expect(list).toHaveTextContent('15.');
 });

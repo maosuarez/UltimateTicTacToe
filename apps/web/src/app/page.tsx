@@ -9,6 +9,7 @@ import { Icon, Avatar, Stat } from '@/components/ui';
 import { MetaBoard } from '@/components/game/MetaBoard';
 import { DesktopInstallBanner } from '@/components/home/DesktopInstallBanner';
 import { useAuthSession } from '@/hooks/useAuthSession';
+import { usePlayNow } from '@/hooks/usePlayNow';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import type { RemoteMatch } from '@/types/match.types';
 
@@ -35,6 +36,7 @@ function formatDuration(seconds: number): string {
 export default function HomePage(): React.ReactElement {
   const { t } = useTranslation();
   const { session, configured } = useAuthSession();
+  const playNow = usePlayNow();
   const { profile, stats, globalRanking, recentMatches, weeklyPlaySeconds, loading } = useCurrentUser();
 
   function formatRelative(isoDate: string): string {
@@ -94,9 +96,9 @@ export default function HomePage(): React.ReactElement {
           </div>
           <div className="muted" style={{ fontSize: 14, marginBottom: 18, maxWidth: 540 }}>{lastMatchText}</div>
           <div className="row" style={{ gap: 10 }}>
-            <Link href="/play" className="btn primary lg" style={{ textDecoration: 'none' }}>
+            <button className="btn primary lg" onClick={playNow}>
               <Icon name="play" size={16} /> {t('home.playNow')}
-            </Link>
+            </button>
             <Link href="/create" className="btn lg" style={{ textDecoration: 'none' }}>
               <Icon name="plus" size={16} /> {t('nav.createGame')}
             </Link>

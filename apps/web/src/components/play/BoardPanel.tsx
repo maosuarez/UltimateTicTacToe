@@ -1,0 +1,51 @@
+import { Icon } from '@/components/ui';
+import { Board } from '@/components/game/Board';
+import { useGameStore } from '@/stores/gameStore';
+import { useNetworkStore } from '@/stores/network.store';
+import { useSettingsStore } from '@/stores/settingsStore';
+
+interface BoardPanelProps {
+  onMove: (sb: number, cell: number) => void;
+  onResign: () => void;
+}
+
+/** Center column of the match screen: whose turn it is, Resign and the board. */
+export function BoardPanel({ onMove, onResign }: BoardPanelProps): React.ReactElement {
+  const { game, playerX, playerO, gameWinner, mode } = useGameStore();
+  const mySide = useNetworkStore((s) => s.mySide);
+  const { showCoordinates, highlightLastMove } = useSettingsStore();
+  const canInteract = gameWinner === null && (mode !== 'online' || game.turn === mySide);
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, minHeight: 0 }}>
+      <div className="row" style={{ marginBottom: 12 }}>
+        <div>
+          <div className="t-h3" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span style={{ width: 8, height: 8, borderRadius: '50%', background: game.turn === 'X' ? 'var(--blue)' : 'var(--red)' }} />
+            {game.turn === 'X' ? `${playerX}'s Turn` : `${playerO}'s Turn`}
+          </div>
+          <div className="t-cap" style={{ marginTop: 2 }}>
+            {game.activeSb !== null
+              ? `Play must continue in sub-board ${['↖', '↑', '↗', '←', '●', '→', '↙', '↓', '↘'][game.activeSb]}`
+              : 'Play may continue in any open sub-board'}
+          </div>
+        </div>
+        <div className="spacer" />
+        <button className="btn danger sm" onClick={onResign}><Icon name="flag" size={13} /> Resign</button>
+      </div>
+
+      <div style={{ flex: 1, display: 'grid', placeItems: 'center', minHeight: 0 }}>
+        <div style={{ width: 'min(100%, calc(100vh - 220px))', aspectRatio: '1/1', maxWidth: 680 }}>
+          <Board
+            game={game}
+            canInteract={canInteract}
+            onMove={onMove}
+            showCoordinates={showCoordinates}
+            highlightLastMove={highlightLastMove}
+          />
+        </div>
+      </div>
+    </div>
+
+  );
+}

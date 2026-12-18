@@ -9,6 +9,7 @@ import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 import type { UserProfile, OAuthProvider, OAuthErrorCode } from '@/types/user.types';
 import { supabaseService, isSupabaseConfigured, type AuthSession, type SupabaseError } from '@/services/supabase.service';
+import { useGameStore } from '@/stores/gameStore';
 import { isUniqueViolation, validateUsername } from '@/utils/username';
 import { toOAuthErrorCode } from '@/utils/oauthCallback';
 
@@ -200,6 +201,8 @@ export const useUserStore = create<UserStoreState>()(
         } catch {
           // Ignore sign-out errors — clear local state regardless
         }
+        // Also deletes its stored copy, so the next person doesn't find it.
+        if (useGameStore.getState().mode === 'local') useGameStore.getState().resetGame();
         set(withSession(null));
       },
 

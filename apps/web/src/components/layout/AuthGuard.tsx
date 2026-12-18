@@ -5,9 +5,10 @@
 // route until session verification completes, then require either an active
 // session or an explicit guest choice before exposing Sidebar/children.
 
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { useAuthSession } from '@/hooks/useAuthSession';
+import { useGameStore } from '@/stores/gameStore';
 import { useResumeActiveMatch } from '@/hooks/useActiveMatchGuard';
 import { ViewLogin } from '@/components/auth/ViewLogin';
 import { Sidebar } from './Sidebar';
@@ -16,6 +17,9 @@ import { Sidebar } from './Sidebar';
 const PUBLIC_AUTH_ROUTES = ['/auth/callback', '/reset-password', '/confirmed'];
 
 export function AuthGuard({ children }: { children: ReactNode }): React.ReactElement {
+  // First effect of the shell: the pages render once the session is checked, so
+  // they find the match already there.
+  useEffect(() => useGameStore.getState().restoreLocalGame(), []);
   const { authChecked, session, isGuest, signIn, signUp, enterAsGuest, resetPasswordForEmail } = useAuthSession();
   const { resuming } = useResumeActiveMatch();
   const pathname = usePathname();

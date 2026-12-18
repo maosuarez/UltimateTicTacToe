@@ -1,60 +1,17 @@
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 import type { GameState, Player, TerminationReason, TimeControl } from '@ultimate-tricki/types';
-import { initGame, checkWin, checkMetaWin, reconcileClock, applyIncrement, startSeconds, TIME_PRESETS } from '@ultimate-tricki/game-core';
+import { initGame, reconcileClock, applyIncrement, startSeconds, TIME_PRESETS } from '@ultimate-tricki/game-core';
+import { applyMove } from '@/services/game-engine.service';
+import { clearLocalMatch, loadLocalMatch, saveLocalMatch } from '@/services/local-match.service';
 import { useNetworkStore } from '@/stores/network.store';
 
 // Web has no AI opponent (see openspec ai-engine spec: "Desktop-Only Availability"),
 // so mode is limited to local hot-seat and online multiplayer.
 export type GameMode = 'local' | 'online';
 
-export interface MoveApplicationResult {
-  nextState: GameState;
-  gameWinner: Player | 'draw' | null;
-  isValid: boolean;
-}
-
-function validateMove(game: GameState, sb: number, cell: number, gameWinner: Player | 'draw' | null): boolean {
-  if (gameWinner !== null) return false;
-  if (sb < 0 || sb > 8 || cell < 0 || cell > 8) return false;
-  if (game.sb[sb].winner !== null) return false;
-  if (game.sb[sb].cells[cell] !== null) return false;
-  if (game.activeSb !== null && game.activeSb !== sb) return false;
-  return true;
-}
-
-function applyMove(game: GameState, sb: number, cell: number): MoveApplicationResult {
-  if (!validateMove(game, sb, cell, null)) {
-    return { nextState: game, gameWinner: null, isValid: false };
-  }
-
-  const next: GameState = JSON.parse(JSON.stringify(game)) as GameState;
-  next.sb[sb].cells[cell] = next.turn;
-
-  const subResult = checkWin(next.sb[sb].cells);
-  if (subResult.winner) {
-    next.sb[sb].winner = subResult.winner;
-    next.sb[sb].winLine = subResult.line;
-  }
-
-  const metaResult = checkMetaWin(next.sb.map((s) => s.winner));
-  let gameWinner: Player | 'draw' | null = null;
-  if (metaResult.winner === 'X' || metaResult.winner === 'O') {
-    gameWinner = metaResult.winner;
-  } else if (metaResult.winner === 'draw') {
-    gameWinner = 'draw';
-  }
-
-  const targetSb = next.sb[cell];
-  next.activeSb = targetSb.winner ? null : cell;
-
-  const lastMoveNum = next.history[next.history.length - 1]?.n ?? 0;
-  next.history = [...next.history, { n: lastMoveNum + 1, by: game.turn, sb, cell }];
-  next.lastMove = { sb, cell };
-  next.turn = next.turn === 'X' ? 'O' : 'X';
-
-  return { nextState: next, gameWinner, isValid: true };
-}
+/** A longer gap between two ticks means the device slept, not that someone was playing. */
+const MAX_TICK_GAP_MS = 60_000;
 
 interface GameStore {
   game: GameState;
@@ -68,9 +25,24 @@ interface GameStore {
   timeX: number;
   timeO: number;
   timeControl: TimeControl;
+  /** Side of the person who owns this device in a local game. The other one is their guest. */
+  localSide: Player;
+  /** Time played so far, up to `clockAt`. */
+  playedMs: number;
+  /** When `playedMs` was last updated; null while nobody is playing (match closed or finished). */
+  clockAt: number | null;
 
-  startLocalGame: (nameX: string, nameO: string, timeControl: TimeControl) => void;
+  startLocalGame: (nameX: string, nameO: string, timeControl: TimeControl, localSide?: Player) => void;
   startOnlineGame: (nameX: string, nameO: string, timeControl: TimeControl) => void;
+  /** Brings back the unfinished local game of a previous page load, if there is a valid one. */
+  restoreLocalGame: () => void;
+  /** Starts a new local game with the same players and time control, on swapped sides. */
+  rematchLocalGame: () => void;
+  /** Ends a local game as a loss of the side to move. */
+  resignLocalGame: () => void;
+  /** Starts and stops measuring the played time, as the match is shown or left. */
+  resumePlayedTime: () => void;
+  pausePlayedTime: () => void;
   /** Overwrites the board directly — used to splice in a server-reconstructed state (see useResumeActiveMatch). */
   setGame: (game: GameState) => void;
   makeMove: (sb: number, cell: number) => void;
@@ -79,6 +51,13 @@ interface GameStore {
   resetGame: () => void;
   /** Applies a server-confirmed resignation, timeout or abandonment — never a locally-guessed outcome. */
   applyServerTermination: (winner: Player, reason: Extract<TerminationReason, 'resignation' | 'timeout' | 'abandonment'>) => void;
+}
+
+/** Adds the time since the last update to the played time. */
+function lap({ playedMs, clockAt }: Pick<GameStore, 'playedMs' | 'clockAt'>): Pick<GameStore, 'playedMs' | 'clockAt'> {
+  if (clockAt === null) return { playedMs, clockAt };
+  const now = Date.now();
+  return { playedMs: playedMs + Math.min(MAX_TICK_GAP_MS, Math.max(0, now - clockAt)), clockAt: now };
 }
 
 export const useGameStore = create<GameStore>()(
@@ -95,8 +74,11 @@ export const useGameStore = create<GameStore>()(
       timeX: 300,
       timeO: 300,
       timeControl: TIME_PRESETS.blitz,
+      localSide: 'X',
+      playedMs: 0,
+      clockAt: null,
 
-      startLocalGame: (nameX, nameO, timeControl) =>
+      startLocalGame: (nameX, nameO, timeControl, localSide = 'X') =>
         set({
           game: initGame(),
           playerX: nameX,
@@ -105,10 +87,13 @@ export const useGameStore = create<GameStore>()(
           terminationReason: null,
           isActive: true,
           mode: 'local',
+          localSide,
           startedAt: new Date().toISOString(),
           timeX: startSeconds(timeControl),
           timeO: startSeconds(timeControl),
           timeControl,
+          playedMs: 0,
+          clockAt: null,
         }),
 
       startOnlineGame: (nameX, nameO, timeControl) =>
@@ -124,7 +109,35 @@ export const useGameStore = create<GameStore>()(
           timeX: startSeconds(timeControl),
           timeO: startSeconds(timeControl),
           timeControl,
+          playedMs: 0,
+          clockAt: null,
         }),
+
+      restoreLocalGame: () => {
+        if (get().isActive) return;
+        const saved = loadLocalMatch();
+        if (saved) set({ ...saved, gameWinner: null, terminationReason: null, isActive: true, mode: 'local', clockAt: null });
+      },
+
+      rematchLocalGame: () => {
+        const { playerX, playerO, timeControl, localSide, startLocalGame } = get();
+        startLocalGame(playerO, playerX, timeControl, localSide === 'X' ? 'O' : 'X');
+      },
+
+      resignLocalGame: () => {
+        const { game, gameWinner, mode } = get();
+        if (mode !== 'local' || gameWinner !== null) return;
+        set({ ...lap(get()), gameWinner: game.turn === 'X' ? 'O' : 'X', terminationReason: 'resignation' });
+      },
+
+      resumePlayedTime: () => {
+        const { isActive, gameWinner } = get();
+        if (isActive && gameWinner === null) set({ clockAt: Date.now() });
+      },
+
+      pausePlayedTime: () => {
+        if (get().clockAt !== null) set({ ...lap(get()), clockAt: null });
+      },
 
       setGame: (game) => set({ game }),
 
@@ -137,6 +150,7 @@ export const useGameStore = create<GameStore>()(
           // deciding move doesn't wait for.
           const serverClock = mode === 'online' && useNetworkStore.getState().clockSync !== null;
           set({
+            ...lap(get()),
             ...(serverClock && result.gameWinner === null ? {} : applyIncrement({ timeX, timeO }, game.turn, timeControl)),
             game: result.nextState,
             gameWinner: result.gameWinner,
@@ -154,6 +168,7 @@ export const useGameStore = create<GameStore>()(
       tickTimer: () => {
         const { game, timeControl, gameWinner, mode } = get();
         if (gameWinner !== null) return;
+        set(lap(get()));
         if (timeControl.unlimited) return;
 
         // Online matches anchor the displayed countdown to the last
@@ -183,11 +198,19 @@ export const useGameStore = create<GameStore>()(
       },
 
       applyServerTermination: (winner, reason) =>
-        set({ gameWinner: winner, terminationReason: reason }),
+        set({ ...lap(get()), gameWinner: winner, terminationReason: reason }),
 
       resetGame: () =>
-        set({ game: initGame(), gameWinner: null, terminationReason: null, isActive: false, startedAt: null, timeX: 300, timeO: 300, timeControl: TIME_PRESETS.blitz }),
+        set({ game: initGame(), gameWinner: null, terminationReason: null, isActive: false, startedAt: null, timeX: 300, timeO: 300, timeControl: TIME_PRESETS.blitz, localSide: 'X', playedMs: 0, clockAt: null }),
     }),
     { name: 'WebGameStore' }
   )
 );
+
+// Keeps the stored copy of a local game in step with the store. An online match
+// leaves it alone: that one is kept by the server.
+useGameStore.subscribe((state) => {
+  if (state.mode !== 'local') return;
+  if (state.isActive && state.gameWinner === null) saveLocalMatch(state);
+  else clearLocalMatch();
+});

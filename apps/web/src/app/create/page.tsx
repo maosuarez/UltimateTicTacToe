@@ -15,6 +15,7 @@ import type { TimeControlKey } from '@ultimate-tricki/types';
 import { Icon } from '@/components/ui';
 import { CreateShortcutsCard } from '@/components/create/CreateShortcutsCard';
 import { useGameStore } from '@/stores/gameStore';
+import { useSettingsStore } from '@/stores/settingsStore';
 import { useOnlineGame } from '@/hooks/useOnlineGame';
 import { usePlayerName } from '@/hooks/usePlayerName';
 import { useActiveMatchGuard, resumeIfActiveMatchExists } from '@/hooks/useActiveMatchGuard';
@@ -91,6 +92,7 @@ export default function CreatePage(): React.ReactElement {
   const { isBlocked, closeBlockedModal } = useActiveMatchGuard();
   const { createRoom } = useOnlineGame(() => {});
   const startLocalGame = useGameStore((s) => s.startLocalGame);
+  const setLocalTimeControl = useSettingsStore((s) => s.setLocalTimeControl);
 
   const playerName = usePlayerName();
   const [mode, setMode] = useState<GameMode>('local');
@@ -111,6 +113,7 @@ export default function CreatePage(): React.ReactElement {
   const handleCreate = async (): Promise<void> => {
     const myName = playerName.trim() || 'Player 1';
     if (mode === 'local') {
+      setLocalTimeControl(timeControl);
       startLocalGame(myName, 'Player 2', timeControl);
       router.push('/play');
     } else if (mode === 'online') {

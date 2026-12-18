@@ -1,0 +1,44 @@
+import { Avatar } from '@/components/ui';
+
+interface PlayerCardProps {
+  name: string;
+  color: string;
+  side: 'X' | 'O';
+  timeLabel: string;
+  active: boolean;
+  captures: number;
+  isYou?: boolean;
+}
+
+export function PlayerCard({ name, color, side, timeLabel, active, captures, isYou }: PlayerCardProps): React.ReactElement {
+  return (
+    <div className="card" style={{
+      padding: 12,
+      border: active ? `1px solid ${color}` : '1px solid var(--border)',
+      position: 'relative',
+    }}>
+      <div className="row" style={{ gap: 10 }}>
+        <Avatar name={name} size={40} square status="online"
+          gradient={side === 'X'
+            ? 'linear-gradient(140deg,var(--blue),color-mix(in srgb, var(--blue) 75%, black))'
+            : 'linear-gradient(140deg,var(--red),color-mix(in srgb, var(--red) 75%, black))'} />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <span style={{ fontWeight: 700, fontSize: 13 }}>{name}</span>
+            {isYou && <span className="chip" style={{ padding: '1px 6px', fontSize: 9 }}>YOU</span>}
+          </div>
+          <div className="t-cap t-mono">Side {side}</div>
+        </div>
+        <div style={{ textAlign: 'right' }}>
+          <div className="t-mono" style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-.01em', color: active ? color : 'var(--text-2)' }}>
+            {timeLabel}
+          </div>
+          <div className="t-cap" style={{ textAlign: 'right' }}>{captures} boards</div>
+        </div>
+      </div>
+      {active && (
+        <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 3, background: color, borderRadius: '3px 0 0 3px' }} />
+      )}
+    </div>
+  );
+}

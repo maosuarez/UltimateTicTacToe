@@ -2,7 +2,6 @@
 import '@testing-library/jest-dom/vitest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { timed } from '@ultimate-tricki/game-core';
 import { ResultModal, resultHeader, type ResultModalProps } from '../ResultModal';
 
 function renderModal(overrides: Partial<ResultModalProps> = {}) {
@@ -15,9 +14,7 @@ function renderModal(overrides: Partial<ResultModalProps> = {}) {
     xCaptures: 3,
     oCaptures: 1,
     movesCount: 42,
-    timeX: 240,
-    timeO: 210,
-    timeControl: timed(300),
+    durationSeconds: 150,
     mode: 'ai',
     onClose: vi.fn(),
     onRematch: vi.fn(),
@@ -70,13 +67,13 @@ describe('ResultModal', () => {
   it('computes stats from captures, moves and elapsed clocks', () => {
     renderModal();
     expect(screen.getByText('42')).toBeInTheDocument();
-    expect(screen.getByText('02:30')).toBeInTheDocument(); // 60 + 90 seconds
+    expect(screen.getByText('02:30')).toBeInTheDocument();
     expect(screen.getByText('3 boards')).toBeInTheDocument();
     expect(screen.getByText('1 boards')).toBeInTheDocument();
   });
 
   it('shows --:-- when no time elapsed', () => {
-    renderModal({ timeX: 300, timeO: 300 });
+    renderModal({ durationSeconds: 0 });
     expect(screen.getByText('--:--')).toBeInTheDocument();
   });
 
