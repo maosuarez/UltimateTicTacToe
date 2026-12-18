@@ -435,7 +435,15 @@
     "connectingChat": "conectando…",
     "onlineChat": "en línea",
     "noMessagesYet": "Aún no hay mensajes",
-    "typeMessage": "Escribe un mensaje..."
+    "typeMessage": "Escribe un mensaje...",
+    "reconnecting": "Reconectando…",
+    "failedTitle": "No se pudo conectar a la sala",
+    "failedConfig": "No se pudo cargar la configuración del servidor de juego. Revisa tu conexión e inténtalo de nuevo.",
+    "failedBroker": "El servidor de juego no respondió. Revisa tu conexión e inténtalo de nuevo.",
+    "noHostTitle": "La sala no existe o el anfitrión no está",
+    "noHostBody": "Nadie respondió en esta sala. Revisa el código o pide al anfitrión que vuelva a abrirla.",
+    "backToJoin": "Volver a Unirse",
+    "notListed": "No se pudo añadir esta sala a la lista pública. Comparte el código para invitar a alguien."
   },
   "ranking": {
     "title": "Ranking Global",

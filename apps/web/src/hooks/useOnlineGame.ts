@@ -6,11 +6,14 @@
 // screen-name navigate() callback. Web has no matchStore (see
 // apps/web/src/stores — only gameStore/network.store track match state).
 import { useEffect, useRef } from 'react';
-import { wsService } from '@/services/transport/ws.service';
+import { wsService, WsConnectError } from '@/services/transport/ws.service';
 import { supabaseService, isSupabaseConfigured } from '@/services/supabase.service';
 import { useNetworkStore } from '@/stores/network.store';
 import { useGameStore } from '@/stores/gameStore';
 import { useUserStore } from '@/stores/userStore';
+
+/** How long a joiner waits for the host to answer. */
+export const JOIN_REPLY_TIMEOUT_MS = 10_000;
 
 function nowTime(): string {
   return new Date().toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' });
@@ -19,6 +22,8 @@ function nowTime(): string {
 export function useOnlineGame(onGameStart: () => void): {
   createRoom: (playerName: string, isPublic?: boolean, hostElo?: number, timeControl?: string, timeControlSeconds?: number) => string;
   joinRoom: (code: string, playerName: string) => void;
+  /** Reconnects to the same room with the same player id. Only acts on a failed connection. */
+  retryConnection: () => void;
   sendReady: (ready: boolean) => void;
   sendStartGame: () => void;
   sendChat: (text: string) => void;
@@ -93,7 +98,7 @@ export function useOnlineGame(onGameStart: () => void): {
 
   useEffect(() => {
     const unsubMsg = wsService.onMessage((msg) => {
-      const { isHost, players } = useNetworkStore.getState();
+      const { isHost } = useNetworkStore.getState();
 
       switch (msg.type) {
         case 'host_joined':
@@ -108,7 +113,7 @@ export function useOnlineGame(onGameStart: () => void): {
           addChatItem('system', `${msg.name} joined`, nowTime(), 'sys');
           if (msg.userId) useNetworkStore.getState().setOpponentUserId(msg.userId);
           if (isHost) {
-            const updatedPlayers = [...players, joiner];
+            const updatedPlayers = useNetworkStore.getState().players;
             wsService.send({ type: 'room_state', players: updatedPlayers });
             const { isPublic, roomCode, timeControlSeconds } = useNetworkStore.getState();
             if (isPublic && updatedPlayers.length >= 2 && roomCode) {
@@ -123,6 +128,7 @@ export function useOnlineGame(onGameStart: () => void): {
         }
 
         case 'room_state':
+          useNetworkStore.getState().setFailure(null);
           setPlayers(msg.players);
           addChatItem('system', 'Room synced', nowTime(), 'sys');
           break;
@@ -132,6 +138,7 @@ export function useOnlineGame(onGameStart: () => void): {
           break;
 
         case 'game_started':
+          useNetworkStore.getState().setFailure(null);
           useNetworkStore.getState().setTimeControlSeconds(msg.timeControlSeconds);
           applyGameStarted(msg.timeControlSeconds);
           break;
@@ -172,11 +179,7 @@ export function useOnlineGame(onGameStart: () => void): {
       }
     });
 
-    const unsubStatus = wsService.onStatus((s) => {
-      if (s === 'connected') setStatus('connected');
-      else if (s === 'disconnected') setStatus('disconnected');
-      else setStatus('error');
-    });
+    const unsubStatus = wsService.onStatus(setStatus);
 
     return () => {
       unsubMsg();
@@ -184,6 +187,19 @@ export function useOnlineGame(onGameStart: () => void): {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Nobody owns a room code, so an unknown one looks like a silent host. The
+  // wait is derived from the store because the page that called joinRoom
+  // unmounts right away: whichever page is mounted runs the timer.
+  const awaitingHost = useNetworkStore(
+    (s) => s.roomCode !== null && !s.isHost && s.phase === 'lobby' && s.players.length === 0
+      && s.status === 'connected' && s.failure === null,
+  );
+  useEffect(() => {
+    if (!awaitingHost) return;
+    const timer = setTimeout(() => useNetworkStore.getState().setFailure('no_host'), JOIN_REPLY_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [awaitingHost]);
 
   // Claims a timeout the instant the active player's displayed clock hits 0,
   // instead of declaring a winner locally — the server has the final say
@@ -264,31 +280,63 @@ export function useOnlineGame(onGameStart: () => void): {
     };
   }, [activeMatchId]);
 
+  const publishRoom = async (): Promise<void> => {
+    const { roomCode, isPublic, myUserId, myName, myPlayerId, timeControl, players } = useNetworkStore.getState();
+    if (!roomCode || !isSupabaseConfigured()) return;
+    const hostElo = players.find((p) => p.playerId === myPlayerId)?.elo ?? 0;
+    try {
+      if (myUserId) await supabaseService.rooms.deleteAllWaitingForHost(myUserId);
+      // The host may have left in the meantime; don't list an abandoned room.
+      if (!isPublic || useNetworkStore.getState().roomCode !== roomCode) return;
+      await supabaseService.rooms.create({ code: roomCode, hostName: myName, hostElo, timeControl, isPublic: true, hostId: myUserId });
+    } catch (err) {
+      console.error('[useOnlineGame] publishing the room failed:', err);
+      if (isPublic && useNetworkStore.getState().roomCode === roomCode) useNetworkStore.getState().setListingFailed(true);
+    }
+  };
+
+  /** Connects to the store's current room and announces this player. Shared by create, join and retry. */
+  const openConnection = (): void => {
+    const { roomCode, isHost, myName, myPlayerId, myUserId } = useNetworkStore.getState();
+    if (!roomCode) return;
+    const isCurrent = (): boolean => useNetworkStore.getState().myPlayerId === myPlayerId;
+    void (async () => {
+      try {
+        await wsService.connect(myPlayerId);
+      } catch (err) {
+        console.error('[WS] room connection failed:', err);
+        if (!isCurrent()) return;
+        wsService.disconnect();
+        useNetworkStore.getState().setFailure(err instanceof WsConnectError ? err.reason : 'broker');
+        return;
+      }
+      if (!isCurrent()) return;
+      // The 'connected' event can fire between two pages, with no hook mounted to hear it.
+      setStatus('connected');
+      wsService.joinGroup(roomCode);
+      const me = { name: myName, playerId: myPlayerId, userId: myUserId ?? undefined };
+      wsService.send(isHost ? { type: 'host_joined', side: 'X', ...me } : { type: 'player_joined', ...me });
+      if (isHost) await publishRoom();
+    })();
+  };
+
+  const retryConnection = (): void => {
+    const { failure, beginRetry } = useNetworkStore.getState();
+    if (failure === null) return;
+    beginRetry();
+    openConnection();
+  };
+
   const createRoom = (playerName: string, isPublic = false, hostElo = 0, timeControl = 'blitz', timeControlSeconds = 300): string => {
     // A dedicated connection id, not the display name, so the self-echo
     // filter in ws.service doesn't drop a real opponent's messages when
     // both players share a name (e.g. the "Player" default). Reused below
     // as the application-level playerId for room identity.
     const playerId = crypto.randomUUID();
-    const code = useNetworkStore.getState().createRoom(playerName, playerId, isPublic, hostElo, timeControlSeconds);
+    const code = useNetworkStore.getState().createRoom(playerName, playerId, isPublic, hostElo, timeControlSeconds, timeControl);
     const { session } = useUserStore.getState();
     if (session) useNetworkStore.getState().setMyUserId(session.userId);
-    void (async () => {
-      try {
-        await wsService.connect(playerId);
-        wsService.joinGroup(code);
-        wsService.send({ type: 'host_joined', name: playerName, playerId, side: 'X', userId: session ? session.userId : undefined });
-        if (session && isSupabaseConfigured()) {
-          await supabaseService.rooms.deleteAllWaitingForHost(session.userId);
-        }
-        if (isPublic && isSupabaseConfigured()) {
-          await supabaseService.rooms.create({ code, hostName: playerName, hostElo, timeControl, isPublic: true, hostId: session ? session.userId : null });
-        }
-      } catch (err) {
-        console.error('[WS] createRoom failed:', err);
-        useNetworkStore.getState().setStatus('error');
-      }
-    })();
+    openConnection();
     return code;
   };
 
@@ -297,16 +345,7 @@ export function useOnlineGame(onGameStart: () => void): {
     useNetworkStore.getState().joinRoom(code, playerName, playerId);
     const { session } = useUserStore.getState();
     if (session) useNetworkStore.getState().setMyUserId(session.userId);
-    void (async () => {
-      try {
-        await wsService.connect(playerId);
-        wsService.joinGroup(code);
-        wsService.send({ type: 'player_joined', name: playerName, playerId, userId: session ? session.userId : undefined });
-      } catch (err) {
-        console.error('[WS] joinRoom failed:', err);
-        useNetworkStore.getState().setStatus('error');
-      }
-    })();
+    openConnection();
   };
 
   const sendChat = (text: string): void => {
@@ -402,5 +441,5 @@ export function useOnlineGame(onGameStart: () => void): {
     useNetworkStore.getState().reset();
   };
 
-  return { createRoom, joinRoom, sendReady, sendStartGame, sendChat, sendMove, sendResign, cleanupRoom, reset };
+  return { createRoom, joinRoom, retryConnection, sendReady, sendStartGame, sendChat, sendMove, sendResign, cleanupRoom, reset };
 }

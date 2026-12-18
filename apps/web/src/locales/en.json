@@ -435,7 +435,15 @@
     "connectingChat": "connecting…",
     "onlineChat": "online",
     "noMessagesYet": "No messages yet",
-    "typeMessage": "Type a message..."
+    "typeMessage": "Type a message...",
+    "reconnecting": "Reconnecting…",
+    "failedTitle": "Could not connect to the room",
+    "failedConfig": "The game server settings could not be loaded. Check your connection and try again.",
+    "failedBroker": "The game server did not respond. Check your connection and try again.",
+    "noHostTitle": "Room not found or host is away",
+    "noHostBody": "Nobody answered in this room. Check the code, or ask the host to open the room again.",
+    "backToJoin": "Back to Join",
+    "notListed": "This room could not be added to the public list. Share the code to invite someone."
   },
   "ranking": {
     "title": "Global Ranking",
