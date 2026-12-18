@@ -10,6 +10,9 @@ export interface PythonAgentInfo {
   filename: string;
 }
 
+/** Result of the commands that write a file picked in a native dialog. */
+export type FileOutcome = { status: 'saved'; path: string } | { status: 'cancelled' };
+
 /** Game state sent to the Python agent subprocess. */
 export interface PythonGameStatePayload {
   board: number[][];

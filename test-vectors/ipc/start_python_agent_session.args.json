@@ -1,0 +1,6 @@
+{
+  "$schema": "Shared IPC contract fixture consumed by apps/desktop/src-tauri/src/ipc_tests/contract.rs (Rust) and apps/desktop/src/services/native/__tests__/ipcContract.test.ts (TS). Arguments of start_python_agent_session: the agent's name from list_python_agents, never a path.",
+  "sample": {
+    "agentName": "my_agent"
+  }
+}

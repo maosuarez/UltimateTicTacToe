@@ -13,7 +13,7 @@
 use serde::Deserialize;
 use serde_json::Value;
 
-use super::{build_app, invoke_ok, new_webview};
+use super::{build_app, invoke, invoke_ok, new_webview};
 use crate::agents::executor::{AgentMove, PythonAgentError, PythonAgentErrorKind, PythonMoveRequest};
 use crate::db::MatchReplay;
 use crate::game::types::{GameState, Move};
@@ -26,6 +26,7 @@ const TOURNAMENT_MOVE_EVENT: &str = include_str!("../../../../../test-vectors/ip
 const TOURNAMENT_SUMMARY: &str = include_str!("../../../../../test-vectors/ipc/tournament-summary.json");
 const PYTHON_AGENT_MAKE_MOVE_ARGS: &str = include_str!("../../../../../test-vectors/ipc/python_agent_make_move.args.json");
 const PYTHON_AGENT_MAKE_MOVE_RESULT: &str = include_str!("../../../../../test-vectors/ipc/python_agent_make_move.result.json");
+const START_PYTHON_AGENT_SESSION_ARGS: &str = include_str!("../../../../../test-vectors/ipc/start_python_agent_session.args.json");
 const PYTHON_AGENT_ERROR: &str = include_str!("../../../../../test-vectors/ipc/python_agent_error.json");
 const MATCH_REPLAY: &str = include_str!("../../../../../test-vectors/ipc/match-replay.json");
 
@@ -134,6 +135,18 @@ fn fixture_python_agent_make_move_args_deserialize_as_the_ipc_request() {
 fn fixture_python_agent_make_move_result_is_what_rust_serializes() {
     let mv = AgentMove { macro_row: 4, macro_col: 7 };
     assert_eq!(serde_json::to_value(mv).unwrap(), sample(PYTHON_AGENT_MAKE_MOVE_RESULT));
+}
+
+#[test]
+fn start_python_agent_session_takes_the_fixture_args_and_rejects_paths() {
+    let mut args = sample(START_PYTHON_AGENT_SESSION_ARGS);
+    assert_keys("start_python_agent_session args", &args, &["agentName"]);
+    args["agentName"] = serde_json::json!("../../tmp/evil");
+
+    let app = build_app();
+    let err = invoke(&new_webview(&app), "start_python_agent_session", args).err().expect("a path must be rejected");
+    assert_eq!(err["kind"], "spawnFailed", "{err}");
+    assert!(err["message"].as_str().unwrap().contains("path not allowed"), "{err}");
 }
 
 #[test]

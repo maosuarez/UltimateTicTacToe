@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
 use std::io::{BufRead, BufReader, Read, Write};
+use std::path::Path;
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -228,7 +229,7 @@ pub struct AgentProcess {
 
 impl AgentProcess {
     /// Spawns the Python wrapper for the agent at `agent_path`.
-    pub fn spawn(agent_path: &str) -> Result<Self, PythonAgentError> {
+    pub fn spawn(agent_path: &Path) -> Result<Self, PythonAgentError> {
         // Write wrapper script to a temp file.
         let mut wrapper_file = tempfile::Builder::new()
             .prefix("tricki_agent_wrapper_")
@@ -539,7 +540,7 @@ mod tests {
             return None;
         }
         let path = format!("{}/{path}", env!("CARGO_MANIFEST_DIR"));
-        Some(AgentSession::Running(AgentProcess::spawn(&path).unwrap()))
+        Some(AgentSession::Running(AgentProcess::spawn(Path::new(&path)).unwrap()))
     }
 
     fn opening() -> GameStatePayload {

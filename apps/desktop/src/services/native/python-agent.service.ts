@@ -1,4 +1,5 @@
 import type {
+  FileOutcome,
   PythonAgentInfo,
   PythonAgentMove,
   PythonGameStatePayload,
@@ -16,11 +17,11 @@ export const pythonAgentService = {
   },
 
   /**
-   * Spawns a Python agent subprocess for the file at `agentPath`.
+   * Spawns the Python agent called `agentName` (`PythonAgentInfo.name`).
    * Returns an opaque session ID used in subsequent calls.
    */
-  startSession(agentPath: string): Promise<string> {
-    return getLocalTransport().invoke<string>('start_python_agent_session', { agentPath });
+  startSession(agentName: string): Promise<string> {
+    return getLocalTransport().invoke<string>('start_python_agent_session', { agentName });
   },
 
   /**
@@ -60,13 +61,13 @@ export const pythonAgentService = {
     return getLocalTransport().invoke<void>('open_agents_folder');
   },
 
-  /** Copies a `.py` file from `sourcePath` into `~/.tricki/agents/`. */
-  importAgent(sourcePath: string): Promise<PythonAgentInfo> {
-    return getLocalTransport().invoke<PythonAgentInfo>('import_python_agent', { sourcePath });
+  /** Lets the user pick a `.py` file and copies it into `~/.tricki/agents/`. */
+  importAgent(): Promise<FileOutcome> {
+    return getLocalTransport().invoke<FileOutcome>('import_python_agent');
   },
 
-  /** Writes the bundled agent template to `destPath`. */
-  saveTemplate(destPath: string): Promise<string> {
-    return getLocalTransport().invoke<string>('save_agent_template', { destPath });
+  /** Lets the user pick where to save the bundled agent template. */
+  saveTemplate(): Promise<FileOutcome> {
+    return getLocalTransport().invoke<FileOutcome>('save_agent_template');
   },
 };

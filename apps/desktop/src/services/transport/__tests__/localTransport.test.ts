@@ -117,7 +117,7 @@ describe('localTransport (IPC / Web Environment Abstraction)', () => {
 
     it('should throw a descriptive error when trying to start Python agents on web', async () => {
       await expect(
-        webTransport.invoke('start_python_agent_session', { agentPath: '/test/agent.py' }),
+        webTransport.invoke('start_python_agent_session', { agentName: 'agent' }),
       ).rejects.toThrow(/desktop/i);
     });
   });

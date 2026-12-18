@@ -110,7 +110,7 @@ export class WebTransport implements ILocalTransport {
         throw new Error('Importing agent files requires the desktop application.');
 
       case 'save_agent_template':
-        return ((args?.destPath as string) || 'agent-template.py') as T;
+        throw new Error('Saving the agent template requires the desktop application.');
 
       default:
         console.warn(`[WebTransport] Unhandled command "${cmd}" in web mode`);

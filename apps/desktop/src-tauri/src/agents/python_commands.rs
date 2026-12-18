@@ -1,8 +1,10 @@
 use std::collections::HashMap;
+use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
-use tauri::State;
+use tauri::{AppHandle, State};
+use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 use uuid::Uuid;
 
 use super::commands::run_blocking;
@@ -10,7 +12,7 @@ use super::executor::{
     AgentMove, AgentProcess, AgentSession, GameStatePayload, KillHandle, PythonAgentError,
     PythonAgentErrorKind, PythonMoveRequest,
 };
-use super::loader::PythonAgentInfo;
+use super::loader::{self, FileOutcome, PythonAgentInfo};
 
 // ─── Registry ─────────────────────────────────────────────────────────────────
 
@@ -40,7 +42,7 @@ impl PythonAgentRegistry {
         self.sessions.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    fn start(&self, agent_path: &str) -> Result<String, PythonAgentError> {
+    fn start(&self, agent_path: &Path) -> Result<String, PythonAgentError> {
         let process = AgentProcess::spawn(agent_path)?;
         let entry = SessionEntry {
             kill: process.kill_handle(),
@@ -96,15 +98,20 @@ pub fn copy_agent_template() -> Result<String, String> {
     super::loader::copy_template()
 }
 
-/// Spawns a Python agent subprocess for the file at `agent_path`.
+/// Spawns the Python agent called `agent_name` (see `list_python_agents`), which
+/// must be a file of `~/.tricki/agents/`.
 /// Returns an opaque session ID to be used in subsequent calls.
 #[tauri::command]
 pub async fn start_python_agent_session(
-    agent_path: String,
+    agent_name: String,
     registry: State<'_, PythonAgentRegistry>,
 ) -> Result<String, PythonAgentError> {
     let registry = registry.inner().clone();
-    run_blocking(move || registry.start(&agent_path))
+    run_blocking(move || {
+        let path = loader::resolve_agent(&agent_name)
+            .map_err(|e| PythonAgentError::new(PythonAgentErrorKind::SpawnFailed, e))?;
+        registry.start(&path)
+    })
         .await
         .map_err(|e| PythonAgentError::new(PythonAgentErrorKind::SpawnFailed, e))?
 }
@@ -160,18 +167,40 @@ pub fn open_agents_folder() -> Result<(), String> {
     Ok(())
 }
 
-/// Copies a `.py` file from `source_path` into `~/.tricki/agents/`.
-/// Returns the metadata of the imported agent.
+/// Copies a `.py` file picked by the user in a native dialog into
+/// `~/.tricki/agents/`. Asks before replacing an agent with the same name.
 #[tauri::command]
-pub fn import_python_agent(source_path: String) -> Result<PythonAgentInfo, String> {
-    super::loader::import_agent(&source_path)
+pub async fn import_python_agent(app: AppHandle) -> Result<FileOutcome, String> {
+    run_blocking(move || {
+        let picked = app.dialog().file().add_filter("Python", &["py"]).blocking_pick_file();
+        let Some(source) = picked else { return Ok(FileOutcome::Cancelled) };
+        let source = source.into_path().map_err(|e| e.to_string())?;
+        loader::import_agent(&source, |filename| {
+            app.dialog()
+                .message(format!("An agent called {filename} already exists. Replace it?"))
+                .title("Replace agent")
+                .kind(MessageDialogKind::Warning)
+                .buttons(MessageDialogButtons::OkCancelCustom("Replace".into(), "Cancel".into()))
+                .blocking_show()
+        })
+    })
+    .await?
 }
 
-/// Writes the bundled agent template to `dest_path` chosen by the user.
-/// Returns the absolute path written.
+/// Writes the bundled agent template to a path picked by the user in a native dialog.
 #[tauri::command]
-pub fn save_agent_template(dest_path: String) -> Result<String, String> {
-    super::loader::save_template_to(&dest_path)
+pub async fn save_agent_template(app: AppHandle) -> Result<FileOutcome, String> {
+    run_blocking(move || {
+        let picked = app
+            .dialog()
+            .file()
+            .set_file_name("agent-template.py")
+            .add_filter("Python", &["py"])
+            .blocking_save_file();
+        let Some(dest) = picked else { return Ok(FileOutcome::Cancelled) };
+        loader::save_template_to(&dest.into_path().map_err(|e| e.to_string())?)
+    })
+    .await?
 }
 
 /// Terminates the Python agent subprocess and removes the session.
@@ -190,6 +219,7 @@ pub async fn end_python_agent_session(
 
 #[cfg(test)]
 mod tests {
+    use std::path::PathBuf;
     use std::time::Instant;
 
     use super::*;
@@ -224,8 +254,8 @@ mod tests {
         Some((id, pending))
     }
 
-    fn fixture(name: &str) -> String {
-        format!("{}/tests/fixtures/agents/{name}", env!("CARGO_MANIFEST_DIR"))
+    fn fixture(name: &str) -> PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/agents").join(name)
     }
 
     #[test]

@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { pythonAgentService } from '@/services/native/python-agent.service';
+import { getLocalTransport } from '@/services/transport/localTransport';
 import { IR_NODE_SPECS, SUPPORTED_IR_VERSIONS, TOURNAMENT_EVENTS } from '@ultimate-tricki/types';
 import type {
   GameState,
@@ -14,6 +16,7 @@ import type { PythonAgentError, PythonAgentMove, PythonGameStatePayload } from '
 import startArgsFile from '../../../../../../test-vectors/ipc/start_custom_model_session.args.json';
 import astTurnArgsFile from '../../../../../../test-vectors/ipc/execute_ast_turn.args.json';
 import moveArgsFile from '../../../../../../test-vectors/ipc/request_move.args.json';
+import pythonStartArgsFile from '../../../../../../test-vectors/ipc/start_python_agent_session.args.json';
 import pythonMoveArgsFile from '../../../../../../test-vectors/ipc/python_agent_make_move.args.json';
 import pythonMoveResultFile from '../../../../../../test-vectors/ipc/python_agent_make_move.result.json';
 import pythonErrorFile from '../../../../../../test-vectors/ipc/python_agent_error.json';
@@ -188,6 +191,13 @@ describe('IPC contract fixtures (shared with the Rust command tests)', () => {
     expect(Object.keys(args).sort()).toEqual(['deadlineMs', 'gameState', 'sessionId']);
     expect(isString(args.sessionId) && isCount(args.deadlineMs)).toBe(true);
     expectShape<GameState>(args.gameState, gameStateShape);
+  });
+
+  it('start_python_agent_session args: { agentName }, as pythonAgentService.startSession sends them', async () => {
+    const invoke = vi.spyOn(getLocalTransport(), 'invoke').mockResolvedValue('session');
+    await pythonAgentService.startSession(pythonStartArgsFile.sample.agentName);
+    expect(invoke).toHaveBeenCalledWith('start_python_agent_session', pythonStartArgsFile.sample);
+    invoke.mockRestore();
   });
 
   it('python_agent_make_move: { sessionId, gameState } in, { macroRow, macroCol } out', () => {

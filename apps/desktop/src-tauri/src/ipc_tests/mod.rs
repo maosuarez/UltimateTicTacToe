@@ -47,6 +47,7 @@ fn build_app() -> App<MockRuntime> {
     let conn: Connection = db::init_in_memory().expect("in-memory sqlite for tests");
     mock_builder()
         .manage(AgentRegistry::new())
+        .manage(crate::agents::python_commands::PythonAgentRegistry::new())
         .manage(Mutex::new(conn))
         // Fully-qualified paths (rather than `use`-imported bare names): the
         // hidden `__cmd__*` macro `#[tauri::command]` generates alongside
@@ -54,6 +55,7 @@ fn build_app() -> App<MockRuntime> {
         // that isn't the crate root.
         .invoke_handler(tauri::generate_handler![
             crate::agents::commands::list_agents,
+            crate::agents::python_commands::start_python_agent_session,
             crate::agents::commands::start_agent_session,
             crate::agents::commands::request_move,
             crate::agents::commands::stop_agent_session,

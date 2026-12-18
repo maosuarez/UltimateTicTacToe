@@ -1,5 +1,4 @@
 import { useState, useEffect, type FC } from 'react';
-import { open, save } from '@tauri-apps/plugin-dialog';
 import { Icon } from '../../components/ui';
 import type { ScreenName } from '@ultimate-tricki/types';
 import type { PythonAgentInfo } from '../../types/agent.types';
@@ -59,7 +58,7 @@ export const ViewDeveloperAgents: FC<ViewDeveloperAgentsProps> = ({ navigate }) 
     setError(null);
 
     pythonAgentService
-      .startSession(agent.path)
+      .startSession(agent.name)
       .then((sessionId) => {
         setAgentSession(sessionId, agent.name);
         startAgentGame(displayName, agent.name, 300);
@@ -97,13 +96,9 @@ export const ViewDeveloperAgents: FC<ViewDeveloperAgentsProps> = ({ navigate }) 
     }
     setCopyingTemplate(true);
     try {
-      const destPath = await save({
-        defaultPath: 'agent-template.py',
-        filters: [{ name: 'Python', extensions: ['py'] }],
-      });
-      if (!destPath) return;
-      const written = await pythonAgentService.saveTemplate(destPath);
-      setSavedTemplatePath(written);
+      const outcome = await pythonAgentService.saveTemplate();
+      if (outcome.status === 'cancelled') return;
+      setSavedTemplatePath(outcome.path);
       setTemplateCopied(true);
       setTimeout(() => {
         setTemplateCopied(false);
@@ -125,14 +120,8 @@ export const ViewDeveloperAgents: FC<ViewDeveloperAgentsProps> = ({ navigate }) 
     }
     setLoadingAgent(true);
     try {
-      const selected = await open({
-        filters: [{ name: 'Python', extensions: ['py'] }],
-        multiple: false,
-      });
-      if (!selected) return;
-      const sourcePath = typeof selected === 'string' ? selected : selected[0];
-      await pythonAgentService.importAgent(sourcePath);
-      loadAgents();
+      const outcome = await pythonAgentService.importAgent();
+      if (outcome.status === 'saved') loadAgents();
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : String(e);
       setError(`Could not load agent: ${msg}`);
