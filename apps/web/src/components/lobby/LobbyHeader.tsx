@@ -31,7 +31,8 @@ export function LobbyHeader({ online, onReady, onStart, onLeave }: LobbyHeaderPr
   const [copied, setCopied] = useState(false);
 
   const isReady = players.find((p) => p.playerId === myPlayerId)?.ready ?? false;
-  const allReady = players.length >= 2 && players.every((p) => p.ready);
+  // The host has no ready button: starting the match is how they say it.
+  const allReady = players.length >= 2 && players.every((p) => p.isHost || p.ready);
   const isConnecting = status === 'connecting' || status === 'idle';
 
   const copyCode = (): void => {

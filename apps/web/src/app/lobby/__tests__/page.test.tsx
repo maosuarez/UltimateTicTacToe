@@ -13,7 +13,7 @@ import type { ConnectionFailure, ConnectionStatus } from '@/types/network.types'
 import LobbyPage from '../page';
 
 const player = (playerId: string, isHost: boolean) =>
-  ({ playerId, name: playerId, side: isHost ? 'X' as const : 'O' as const, isHost, ready: true, elo: 0, ping: 0 });
+  ({ playerId, name: playerId, side: isHost ? 'X' as const : 'O' as const, isHost, ready: !isHost, elo: 0, ping: 0 });
 
 function renderRoom(status: ConnectionStatus, failure: ConnectionFailure | null = null, isHost = true): void {
   useNetworkStore.getState().reset();
@@ -62,6 +62,7 @@ describe('LobbyPage connection states', () => {
       expect(screen.getByPlaceholderText<HTMLInputElement>('Type a message...').disabled).toBe(!enabled);
       cleanup();
       renderRoom(status, null, false);
+      act(() => useNetworkStore.getState().setPlayerReady('me', true));
       expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Not Ready' }).disabled).toBe(!enabled);
       cleanup();
     }

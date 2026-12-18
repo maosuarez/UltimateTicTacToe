@@ -73,7 +73,8 @@ export function ViewLobby({ navigate, blueColor, redColor, onReady, onStartGame,
 
   const myPlayer = players.find(p => p.playerId === myPlayerId);
   const isReady = myPlayer?.ready ?? false;
-  const allReady = players.length >= 2 && players.every(p => p.ready);
+  // The host has no ready button: starting the match is how they say it.
+  const allReady = players.length >= 2 && players.every(p => p.isHost || p.ready);
 
   React.useEffect(() => {
     if (phase === 'playing') navigate('game');
