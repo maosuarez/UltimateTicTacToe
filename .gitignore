@@ -22,6 +22,7 @@ supabase/.temp
 
 # Claude Code agents and skills (auto-generated, cached locally)
 .agents/
+skills-lock.json
 
 # Editor directories and files
 .vscode/*
