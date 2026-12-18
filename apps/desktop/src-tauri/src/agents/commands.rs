@@ -14,6 +14,16 @@ use super::registry::AgentRegistry;
 // These functions are the stable public contract between React and the
 // agent engine. Their signatures MUST NOT change — only implementations evolve.
 
+/// Runs blocking agent work on a worker thread. Tauri runs non-async commands on
+/// the main thread, where computing a move would freeze the window.
+pub(super) async fn run_blocking<T: Send + 'static>(
+    work: impl FnOnce() -> T + Send + 'static,
+) -> Result<T, String> {
+    tokio::task::spawn_blocking(work)
+        .await
+        .map_err(|e| format!("agent worker failed: {e}"))
+}
+
 /// Returns the metadata of all available agents.
 #[tauri::command]
 pub fn list_agents(registry: State<'_, AgentRegistry>) -> Vec<AgentMeta> {
@@ -34,22 +44,27 @@ pub fn start_agent_session(
 /// Asks the agent for `session_id` to pick a move for `game_state`.
 /// `deadline_ms` is a soft budget — the engine enforces a hard timeout on top.
 #[tauri::command]
-pub fn request_move(
+pub async fn request_move(
     session_id: String,
     game_state: GameState,
     deadline_ms: Option<u64>,
     registry: State<'_, AgentRegistry>,
 ) -> Result<Move, String> {
     let deadline = Duration::from_millis(deadline_ms.unwrap_or(2_000));
-    registry
-        .request_move(&session_id, &game_state, deadline)
+    let registry = registry.inner().clone();
+    run_blocking(move || registry.request_move(&session_id, &game_state, deadline))
+        .await?
         .map_err(|e| e.to_string())
 }
 
 /// Ends the session and frees the agent's resources.
 #[tauri::command]
-pub fn stop_agent_session(session_id: String, registry: State<'_, AgentRegistry>) {
-    registry.stop_session(&session_id);
+pub async fn stop_agent_session(
+    session_id: String,
+    registry: State<'_, AgentRegistry>,
+) -> Result<(), String> {
+    let registry = registry.inner().clone();
+    run_blocking(move || registry.stop_session(&session_id)).await
 }
 
 /// Creates a session for a custom model from raw IR JSON, without saving it.
@@ -59,14 +74,18 @@ pub fn stop_agent_session(session_id: String, registry: State<'_, AgentRegistry>
 ///
 /// Note: Tauri exposes the argument to JS as `irJson`.
 #[tauri::command]
-pub fn start_custom_model_session(
+pub async fn start_custom_model_session(
     ir_json: String,
     registry: State<'_, AgentRegistry>,
 ) -> Result<String, String> {
-    let agent = CustomModelAgent::from_json(&ir_json).map_err(|e| e.to_string())?;
-    registry
-        .start_session_with_agent(Box::new(agent))
-        .map_err(|e| e.to_string())
+    let registry = registry.inner().clone();
+    run_blocking(move || {
+        let agent = CustomModelAgent::from_json(&ir_json).map_err(|e| e.to_string())?;
+        registry
+            .start_session_with_agent(Box::new(agent))
+            .map_err(|e| e.to_string())
+    })
+    .await?
 }
 
 /// Evaluates `ir_json` once against `game_state` and returns the chosen move.
@@ -82,13 +101,16 @@ pub fn start_custom_model_session(
 ///
 /// Note: Tauri exposes the arguments to JS as `irJson`, `gameState`, `deadlineMs`.
 #[tauri::command]
-pub fn execute_ast_turn(
+pub async fn execute_ast_turn(
     ir_json: String,
     game_state: GameState,
     deadline_ms: Option<u64>,
 ) -> Result<Move, String> {
-    let model = custom_model::parse_ir(&ir_json).map_err(|e| e.to_string())?;
-    let deadline = Duration::from_millis(deadline_ms.unwrap_or(2_000));
-    let mut rng = StdRng::from_entropy();
-    custom_model::choose_move(&model, &mut rng, &game_state, deadline).map_err(|e| e.to_string())
+    run_blocking(move || {
+        let model = custom_model::parse_ir(&ir_json).map_err(|e| e.to_string())?;
+        let deadline = Duration::from_millis(deadline_ms.unwrap_or(2_000));
+        let mut rng = StdRng::from_entropy();
+        custom_model::choose_move(&model, &mut rng, &game_state, deadline).map_err(|e| e.to_string())
+    })
+    .await?
 }

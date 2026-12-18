@@ -2,8 +2,8 @@ use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::process::{Child, ChildStdin, Command, Stdio};
-use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 use thiserror::Error;
@@ -143,7 +143,12 @@ impl PythonAgentError {
 
     /// Whether the process is gone, so the session cannot be used again.
     fn is_fatal(&self) -> bool {
-        matches!(self.kind, PythonAgentErrorKind::Timeout | PythonAgentErrorKind::Crashed)
+        matches!(
+            self.kind,
+            PythonAgentErrorKind::Timeout
+                | PythonAgentErrorKind::Crashed
+                | PythonAgentErrorKind::SessionTerminated
+        )
     }
 }
 
@@ -184,12 +189,38 @@ impl AgentSession {
 
 // ─── Process ──────────────────────────────────────────────────────────────────
 
+/// What a pending move request can be woken up by.
+enum AgentEvent {
+    Line(String),
+    /// The process closed its stdout.
+    Closed,
+    /// The session was ended from outside (`KillHandle`).
+    Ended,
+}
+
+/// Ends a process without access to its `AgentProcess`, which is locked while a
+/// move is in progress.
+pub struct KillHandle {
+    child: Arc<Mutex<Child>>,
+    events: Sender<AgentEvent>,
+}
+
+impl KillHandle {
+    /// Never blocks on the agent. A pending request fails with `sessionTerminated`.
+    pub fn end(&self) {
+        // Sent before the kill, so it is seen before the resulting `Closed`.
+        let _ = self.events.send(AgentEvent::Ended);
+        let _ = lock(&self.child).kill();
+    }
+}
+
 /// A running Python agent process.
 pub struct AgentProcess {
-    child: Child,
+    /// Only locked for instants, never while waiting for the agent.
+    child: Arc<Mutex<Child>>,
     stdin: ChildStdin,
-    /// Protocol lines read by a background thread; disconnects on EOF.
-    responses: Receiver<String>,
+    events: Receiver<AgentEvent>,
+    events_tx: Sender<AgentEvent>,
     stderr: StderrTail,
     /// Keeps the temp wrapper script alive for the lifetime of the process.
     _wrapper_file: tempfile::NamedTempFile,
@@ -227,23 +258,30 @@ impl AgentProcess {
             return Err(PythonAgentError::spawn_failed("process pipes are not available".into()));
         };
 
-        let (tx, responses) = mpsc::channel();
+        let (events_tx, events) = mpsc::channel();
+        let tx = events_tx.clone();
         std::thread::spawn(move || {
             for line in BufReader::new(stdout).lines() {
                 let Ok(line) = line else { break };
-                if tx.send(line).is_err() {
-                    break;
+                if tx.send(AgentEvent::Line(line)).is_err() {
+                    return;
                 }
             }
+            let _ = tx.send(AgentEvent::Closed);
         });
 
         Ok(Self {
-            child,
+            child: Arc::new(Mutex::new(child)),
             stdin,
-            responses,
+            events,
+            events_tx,
             stderr: StderrTail::capture(stderr),
             _wrapper_file: wrapper_file,
         })
+    }
+
+    pub fn kill_handle(&self) -> KillHandle {
+        KillHandle { child: Arc::clone(&self.child), events: self.events_tx.clone() }
     }
 
     /// Sends `game_state` to the Python agent and waits up to `timeout` for a move.
@@ -260,15 +298,17 @@ impl AgentProcess {
             return Err(self.crashed());
         }
 
-        match self.responses.recv_timeout(timeout) {
-            Ok(raw) => parse_agent_response(&raw, &game_state.valid_moves).map_err(|mut e| {
+        match self.events.recv_timeout(timeout) {
+            Ok(AgentEvent::Line(raw)) => parse_agent_response(&raw, &game_state.valid_moves).map_err(|mut e| {
                 let output = [self.stderr.text(), e.stderr_tail.take()];
                 let output: Vec<String> = output.into_iter().flatten().collect();
                 e.stderr_tail = (!output.is_empty()).then(|| output.join("\n"));
                 e
             }),
-            Err(RecvTimeoutError::Disconnected) => Err(self.crashed()),
-            Err(RecvTimeoutError::Timeout) => {
+            Ok(AgentEvent::Closed) => Err(self.crashed()),
+            Ok(AgentEvent::Ended) => Err(session_ended()),
+            // `events_tx` keeps the channel open, so this is always a timeout.
+            Err(_) => {
                 self.terminate();
                 self.stderr.wait_for_eof();
                 Err(PythonAgentError {
@@ -281,12 +321,15 @@ impl AgentProcess {
     }
 
     fn crashed(&mut self) -> PythonAgentError {
+        if self.events.try_iter().any(|e| matches!(e, AgentEvent::Ended)) {
+            return session_ended();
+        }
         // stdout closes just before the process exits; give it a moment so the
         // real exit status is reported instead of our own kill signal.
         let deadline = Instant::now() + Duration::from_millis(500);
         let mut status = None;
         while status.is_none() && Instant::now() < deadline {
-            status = self.child.try_wait().ok().flatten();
+            status = lock(&self.child).try_wait().ok().flatten();
             std::thread::sleep(Duration::from_millis(5));
         }
         self.terminate();
@@ -303,8 +346,9 @@ impl AgentProcess {
 
     /// Kills the child process and reaps it.
     pub fn terminate(&mut self) {
-        let _ = self.child.kill();
-        let _ = self.child.wait();
+        let mut child = lock(&self.child);
+        let _ = child.kill();
+        let _ = child.wait();
     }
 }
 
@@ -331,7 +375,7 @@ impl StderrTail {
                 if n == 0 {
                     break;
                 }
-                let mut buf = shared.lock().unwrap_or_else(PoisonError::into_inner);
+                let mut buf = lock(&shared);
                 buf.extend(&chunk[..n]);
                 let excess = buf.len().saturating_sub(STDERR_TAIL_BYTES);
                 buf.drain(..excess);
@@ -350,13 +394,21 @@ impl StderrTail {
     }
 
     fn text(&self) -> Option<String> {
-        let mut buf = self.buffer.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut buf = lock(&self.buffer);
         let text = String::from_utf8_lossy(buf.make_contiguous()).trim().to_string();
         (!text.is_empty()).then_some(text)
     }
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
+
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+fn session_ended() -> PythonAgentError {
+    PythonAgentError::new(PythonAgentErrorKind::SessionTerminated, "the agent session was ended")
+}
 
 fn which_python(name: &str) -> bool {
     Command::new(name).arg("--version").output().is_ok()
