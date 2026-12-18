@@ -16,6 +16,7 @@
 //! from the TypeScript side against the same types the frontend imports.
 
 mod contract;
+mod csp;
 
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
