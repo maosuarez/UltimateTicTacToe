@@ -1,9 +1,15 @@
+/// <reference types="vitest/config" />
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { fileURLToPath, URL } from "node:url";
 
-// @ts-expect-error process is a nodejs global
 const host = process.env.TAURI_DEV_HOST;
+
+// Newer Node versions define a global `localStorage` that is undefined without
+// `--localstorage-file` and hides the jsdom one. Older versions reject the flag.
+const testExecArgv = process.allowedNodeEnvironmentFlags.has("--experimental-webstorage")
+  ? ["--no-experimental-webstorage"]
+  : [];
 
 // https://vite.dev/config/
 export default defineConfig(async () => ({
@@ -14,6 +20,8 @@ export default defineConfig(async () => ({
       "@": fileURLToPath(new URL("./src", import.meta.url)),
     },
   },
+
+  test: { execArgv: testExecArgv },
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //

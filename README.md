@@ -37,7 +37,7 @@ The visual design is dark-first and focused: the board dominates the interface w
 
 ### Prerequisites
 
-- **Node.js**: >= 20.x
+- **Node.js**: 22 (>= 22.22.2), 24 (>= 24.15) or 26+
 - **pnpm**: >= 9.x (`npm install -g pnpm` or `corepack enable`)
 - **Rust**: Latest stable (`rustup update stable`)
 - **System Dependencies** for Tauri: See [Tauri Prerequisites Guide](https://v2.tauri.app/start/prerequisites/)

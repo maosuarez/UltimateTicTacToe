@@ -52,7 +52,7 @@ All feature additions, breaking changes, or refactoring must be managed through 
 ## 4. Development Setup
 
 ### Prerequisites
-- **Node.js**: >= 20.x
+- **Node.js**: 22 (>= 22.22.2), 24 (>= 24.15) or 26+
 - **pnpm**: >= 9.x (`npm install -g pnpm` or via `corepack enable`)
 - **Rust**: Latest stable (`rustup update stable`)
 - **System Dependencies** (for Tauri v2): See [Tauri Prerequisites Guide](https://v2.tauri.app/start/prerequisites/).
