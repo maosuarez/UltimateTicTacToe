@@ -26,6 +26,11 @@
 //! tournament: matches in progress are discarded and the aggregate, marked
 //! `cancelled`, covers the matches completed until then.
 //!
+//! Games are reproducible: each one takes its seed from the tournament's seed
+//! and its position in the schedule, so the number of workers and the load of
+//! the machine do not change them. Replays store the seed. The exception is a
+//! game with a move cut by the safety time limit, which is flagged.
+//!
 //! A failed replay write aborts the tournament (the error is returned), since
 //! a database failure would silently lose every following replay.
 
@@ -41,7 +46,9 @@ use thiserror::Error;
 use uuid::Uuid;
 
 use crate::agents::contract::Agent;
-use crate::agents::custom_model::{parse_ir, CustomModelAgent, CustomModelError, MOVE_TIMEOUT};
+use crate::agents::custom_model::{
+    derive_seed, parse_ir, random_seed, CustomModelAgent, CustomModelError, BUDGET_VERSION, MOVE_TIMEOUT,
+};
 use crate::agents::ir::{IrError, IrModel, SignedBy};
 use crate::db::{self, DbError, MatchReplay, MatchResult, ReplayMove};
 
@@ -87,6 +94,13 @@ pub struct MoveTimings {
     pub o: Vec<u64>,
 }
 
+/// Moves of a match cut by the safety time limit, by side.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
+pub struct TimedOutMoves {
+    pub x: u32,
+    pub o: u32,
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TournamentProgress {
@@ -101,6 +115,8 @@ pub struct TournamentProgress {
     pub result: Option<MatchResult>,
     /// `None` while the match is running.
     pub move_timings_ms: Option<MoveTimings>,
+    /// `None` while the match is running.
+    pub timed_out_moves: Option<TimedOutMoves>,
     /// Matches finished so far (including this one when `status` is `ended`).
     pub completed: usize,
     pub total: usize,
@@ -480,6 +496,8 @@ pub fn resolve_games_per_pairing(requested: Option<usize>) -> Result<usize, Tour
 pub struct TournamentConfig {
     pub min_move_gap: Duration,
     pub workers: usize,
+    /// Seed every game's seed derives from.
+    pub seed: u64,
 }
 
 impl Default for TournamentConfig {
@@ -489,6 +507,7 @@ impl Default for TournamentConfig {
             min_move_gap: MIN_MOVE_GAP,
             // Leave a core free for the UI and the OS.
             workers: cpus.saturating_sub(1).clamp(1, MAX_WORKERS),
+            seed: random_seed(),
         }
     }
 }
@@ -504,6 +523,7 @@ struct Shared {
     tournament_id: String,
     models: Vec<ModelEntry>,
     schedule: Vec<ScheduledGame>,
+    seed: u64,
     next_match: AtomicUsize,
     completed: AtomicUsize,
     aborted: AtomicBool,
@@ -520,11 +540,10 @@ impl Shared {
         &self,
         match_id: &str,
         game: ScheduledGame,
-        ended: Option<(MatchResult, MoveTimings)>,
+        ended: Option<&PlayedMatch>,
         completed: usize,
     ) -> TournamentProgress {
         let status = if ended.is_some() { MatchStatus::Ended } else { MatchStatus::Started };
-        let (result, move_timings_ms) = ended.unzip();
         TournamentProgress {
             tournament_id: self.tournament_id.clone(),
             match_id: match_id.to_string(),
@@ -532,8 +551,9 @@ impl Shared {
             model_x_id: self.models[game.x].id.clone(),
             model_o_id: self.models[game.o].id.clone(),
             game_index: game.game_index,
-            result,
-            move_timings_ms,
+            result: ended.map(|m| m.result),
+            move_timings_ms: ended.map(|m| m.timings.clone()),
+            timed_out_moves: ended.map(|m| m.timed_out),
             completed,
             total: self.schedule.len(),
         }
@@ -561,6 +581,7 @@ pub async fn run_tournament(
         tournament_id: running.id.clone(),
         models,
         schedule,
+        seed: config.seed,
         next_match: AtomicUsize::new(0),
         completed: AtomicUsize::new(0),
         aborted: AtomicBool::new(false),
@@ -641,9 +662,11 @@ fn play_and_record(
         .host
         .emit_progress(&shared.progress(&match_id, game, None, so_far));
 
-    let played = play_match(shared, &match_id, game.game_index, x, o)?;
+    let seed = derive_seed(shared.seed, index as u64);
+    let played = play_match(shared, &match_id, game.game_index, seed, x, o)?;
     shared.frames.discard(&match_id);
-    let Some(PlayedMatch { result, moves, timings }) = played else { return Ok(None) };
+    let Some(played) = played else { return Ok(None) };
+    let result = played.result;
 
     shared.host.save_replay(&MatchReplay {
         id: match_id.clone(),
@@ -651,13 +674,16 @@ fn play_and_record(
         model_x_id: x.id.clone(),
         model_o_id: o.id.clone(),
         result,
-        moves,
+        moves: played.moves.clone(),
+        seed: Some(seed),
+        budget_version: Some(BUDGET_VERSION),
+        timed_out: played.timed_out != TimedOutMoves::default(),
     })?;
 
     let completed = shared.completed.fetch_add(1, Ordering::Relaxed) + 1;
     shared
         .host
-        .emit_progress(&shared.progress(&match_id, game, Some((result, timings)), completed));
+        .emit_progress(&shared.progress(&match_id, game, Some(&played), completed));
 
     Ok(Some(MatchOutcome { index, match_id, result }))
 }
@@ -666,6 +692,7 @@ struct PlayedMatch {
     result: MatchResult,
     moves: Vec<ReplayMove>,
     timings: MoveTimings,
+    timed_out: TimedOutMoves,
 }
 
 /// Plays one game to completion, publishing the board after every move.
@@ -674,25 +701,27 @@ fn play_match(
     shared: &Shared,
     match_id: &str,
     game_index: usize,
+    seed: u64,
     x: &ModelEntry,
     o: &ModelEntry,
 ) -> Result<Option<PlayedMatch>, TournamentError> {
-    let mut agent_x = CustomModelAgent::new(x.ir.clone())?.cancelled_by(Arc::clone(&shared.cancelled));
-    let mut agent_o = CustomModelAgent::new(o.ir.clone())?.cancelled_by(Arc::clone(&shared.cancelled));
+    let mut agent_x = CustomModelAgent::with_seed(x.ir.clone(), seed)?.cancelled_by(Arc::clone(&shared.cancelled));
+    let mut agent_o = CustomModelAgent::with_seed(o.ir.clone(), seed)?.cancelled_by(Arc::clone(&shared.cancelled));
     let mut state = GameState::initial();
     let mut moves = Vec::new();
     let mut timings = MoveTimings::default();
+    let mut timed_out = TimedOutMoves::default();
 
     while game_result(&state).is_none() {
         let player = state.turn;
         let agent = match player {
-            Player::X => &mut agent_x,
-            Player::O => &mut agent_o,
+            Player::X => &agent_x,
+            Player::O => &agent_o,
         };
         // Only fails with `NoLegalMoves`, impossible in an undecided game;
         // stop instead of looping if it ever happens.
         let thinking = Instant::now();
-        let Ok(mv) = agent.next_move(&state, MOVE_TIMEOUT) else { break };
+        let Ok(choice) = agent.choose(&state, MOVE_TIMEOUT) else { break };
         // The search may have been cut short: this move does not count.
         if shared.is_cancelled() {
             return Ok(None);
@@ -700,9 +729,16 @@ fn play_match(
         let elapsed_ms = u64::try_from(thinking.elapsed().as_millis()).unwrap_or(u64::MAX);
 
         match player {
-            Player::X => timings.x.push(elapsed_ms),
-            Player::O => timings.o.push(elapsed_ms),
+            Player::X => {
+                timings.x.push(elapsed_ms);
+                timed_out.x += u32::from(choice.timed_out);
+            }
+            Player::O => {
+                timings.o.push(elapsed_ms);
+                timed_out.o += u32::from(choice.timed_out);
+            }
         }
+        let mv = choice.mv;
 
         state = apply_move(&state, mv);
         moves.push(ReplayMove { sb: mv.sb, cell: mv.cell, player });
@@ -720,7 +756,7 @@ fn play_match(
 
     agent_x.on_game_end();
     agent_o.on_game_end();
-    Ok(Some(PlayedMatch { result: result_of(game_result(&state)), moves, timings }))
+    Ok(Some(PlayedMatch { result: result_of(game_result(&state)), moves, timings, timed_out }))
 }
 
 fn result_of(result: Option<SubBoardResult>) -> MatchResult {
@@ -1087,10 +1123,19 @@ mod tests {
         min_move_gap: Duration,
         workers: usize,
     ) -> Result<TournamentSummary, TournamentError> {
+        run_seeded(host, models, games_per_pairing, TournamentConfig { min_move_gap, workers, seed: random_seed() })
+    }
+
+    fn run_seeded(
+        host: &Arc<TestHost>,
+        models: Vec<TournamentModelInput>,
+        games_per_pairing: usize,
+        config: TournamentConfig,
+    ) -> Result<TournamentSummary, TournamentError> {
         let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(1).build().unwrap();
         let models = load_models(models)?;
         let running = host.running.register();
-        runtime.block_on(run_tournament(host.clone(), &running, models, games_per_pairing, TournamentConfig { min_move_gap, workers }))
+        runtime.block_on(run_tournament(host.clone(), &running, models, games_per_pairing, config))
     }
 
     fn stored_replays(host: &TestHost) -> Vec<MatchReplay> {
@@ -1350,6 +1395,48 @@ mod tests {
         assert_eq!(host.running.cancel("unknown"), Err(CancelTournamentError::NotRunning));
     }
 
+    const NOISY_IR: &str = r#"{"version":3,"name":"Noisy","root":"best","nodes":[{"id":"best","type":"best_scored"},{"id":"noise","type":"random_noise","weight":5.0},{"id":"after","type":"after_my_move"},{"id":"mc","type":"eval_rollouts","points":3,"playouts":10}],"edges":[{"from":"noise","to":"best","to_port":"scorers"},{"from":"after","to":"best","to_port":"scorers"},{"from":"mc","to":"after","to_port":"evaluator"}]}"#;
+
+    /// Games of a run in schedule order: (seed, result, moves).
+    fn played_games(seed: u64, workers: usize) -> Vec<(Option<u64>, MatchResult, Vec<ReplayMove>)> {
+        let host = TestHost::new(false);
+        let models = vec![input("rnd", RANDOM_IR), input("noisy", NOISY_IR), input("guarded", GUARDED_IR)];
+        let config = TournamentConfig { min_move_gap: Duration::ZERO, workers, seed };
+        let summary = run_seeded(&host, models, DEFAULT_GAMES_PER_PAIRING, config).unwrap();
+        let replays = stored_replays(&host);
+        summary
+            .matches
+            .iter()
+            .map(|m| {
+                let r = replays.iter().find(|r| r.id == m.match_id).unwrap();
+                assert_eq!((r.budget_version, r.timed_out), (Some(BUDGET_VERSION), false));
+                (r.seed, r.result, r.moves.clone())
+            })
+            .collect()
+    }
+
+    #[test]
+    fn the_seed_reproduces_every_game_whatever_the_workers_and_the_load() {
+        let first = played_games(42, 1);
+        let busy = Arc::new(AtomicBool::new(true));
+        let load: Vec<_> = (0..2)
+            .map(|_| {
+                let busy = Arc::clone(&busy);
+                std::thread::spawn(move || while busy.load(Ordering::Relaxed) { std::hint::spin_loop() })
+            })
+            .collect();
+        let again = played_games(42, 4);
+        busy.store(false, Ordering::Relaxed);
+        load.into_iter().for_each(|t| t.join().unwrap());
+
+        assert_eq!(first, again);
+        let mut seeds: Vec<_> = first.iter().map(|g| g.0).collect();
+        seeds.sort_unstable();
+        seeds.dedup();
+        assert_eq!(seeds.len(), first.len(), "every game has its own seed");
+        assert_ne!(first, played_games(43, 4));
+    }
+
     #[test]
     fn replay_write_failure_aborts_the_tournament() {
         let host = TestHost::new(true);
@@ -1400,6 +1487,7 @@ mod tests {
             game_index: 3,
             result: None,
             move_timings_ms: None,
+            timed_out_moves: None,
             completed: 0,
             total: 2,
         };

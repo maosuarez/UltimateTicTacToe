@@ -1,6 +1,5 @@
 use std::time::Duration;
 
-use rand::{rngs::StdRng, SeedableRng};
 use tauri::State;
 
 use crate::game::types::{GameState, Move};
@@ -99,18 +98,24 @@ pub async fn start_custom_model_session(
 /// cap, random-legal-move fallback) are identical between this command and a
 /// registered custom-model session.
 ///
-/// Note: Tauri exposes the arguments to JS as `irJson`, `gameState`, `deadlineMs`.
+/// `seed` is the seed of the game: with it, the move is the one a tournament
+/// game with that seed plays in this position. A random one is used if omitted.
+///
+/// Note: Tauri exposes the arguments to JS as `irJson`, `gameState`, `deadlineMs`, `seed`.
 #[tauri::command]
 pub async fn execute_ast_turn(
     ir_json: String,
     game_state: GameState,
     deadline_ms: Option<u64>,
+    seed: Option<u64>,
 ) -> Result<Move, String> {
     run_blocking(move || {
         let model = custom_model::parse_ir(&ir_json).map_err(|e| e.to_string())?;
         let deadline = Duration::from_millis(deadline_ms.unwrap_or(2_000));
-        let mut rng = StdRng::from_entropy();
-        custom_model::choose_move(&model, &mut rng, &game_state, deadline, None).map_err(|e| e.to_string())
+        let seed = seed.unwrap_or_else(custom_model::random_seed);
+        custom_model::choose_move(&model, seed, &game_state, deadline, None)
+            .map(|choice| choice.mv)
+            .map_err(|e| e.to_string())
     })
     .await?
 }

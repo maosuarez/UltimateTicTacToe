@@ -520,7 +520,7 @@ fn run_local_tournament_events_are_well_shaped_and_at_least_16ms_apart() {
     assert_eq!(started, total_matches);
     assert_eq!(ended, total_matches);
     for e in progress.iter() {
-        for key in ["tournamentId", "matchId", "status", "modelXId", "modelOId", "gameIndex", "result", "moveTimingsMs", "completed", "total"] {
+        for key in ["tournamentId", "matchId", "status", "modelXId", "modelOId", "gameIndex", "result", "moveTimingsMs", "timedOutMoves", "completed", "total"] {
             assert!(e.get(key).is_some(), "tournament-progress missing {key}: {e}");
         }
         assert_eq!(e["total"].as_u64().unwrap(), total_matches);

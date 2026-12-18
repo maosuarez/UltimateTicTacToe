@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { FC } from 'react';
+import { useTranslation } from 'react-i18next';
 import { UltimateBoard } from '@/components/game';
 import { Icon } from '@/components/ui';
 import { REPLAY_SPEEDS, useMatchReplay } from '@/hooks/useMatchReplay';
@@ -17,6 +18,7 @@ const noop = (): void => undefined;
 
 /** Loads one recorded match and steps through it: first/prev/play/next/last, scrubber, speed. */
 export const ReplayPlayer: FC<ReplayPlayerProps> = ({ matchId, modelXName, modelOName, blueColor, redColor }) => {
+  const { t } = useTranslation();
   const r = useMatchReplay(matchId);
   const rootRef = useRef<HTMLDivElement>(null);
   const ready = r.frame !== null;
@@ -29,7 +31,7 @@ export const ReplayPlayer: FC<ReplayPlayerProps> = ({ matchId, modelXName, model
   }, [matchId, ready]);
 
   if (r.load.kind === 'loading') return <div className="card tournament-empty t-cap">Loading replay...</div>;
-  if (r.load.kind === 'error' || r.frame === null) {
+  if (r.load.kind !== 'ready' || r.frame === null) {
     return (
       <div className="tournament-alert err" role="alert" data-testid="replay-error">
         <Icon name="x" size={14} /> {r.load.kind === 'error' ? r.load.message : 'This replay has no data.'}
@@ -38,6 +40,8 @@ export const ReplayPlayer: FC<ReplayPlayerProps> = ({ matchId, modelXName, model
   }
 
   const { frame } = r;
+  const { seed, timedOut } = r.load.replay;
+  const notReproducible = timedOut ? 'timedOutHint' : seed === null ? 'legacyHint' : null;
   const mover = frame.move === null ? null : frame.move.player === 'X' ? modelXName : modelOName;
   const where = frame.move === null ? '' : `${SB_LABELS[frame.move.sb]}${frame.move.cell + 1}`;
 
@@ -54,6 +58,12 @@ export const ReplayPlayer: FC<ReplayPlayerProps> = ({ matchId, modelXName, model
           highlightLastMove
         />
       </div>
+      {notReproducible !== null && (
+        <div className="row" data-testid="not-reproducible">
+          <span className="chip amber">{t('replayReproducible.badge')}</span>
+          <span className="t-cap muted">{t(`replayReproducible.${notReproducible}`)}</span>
+        </div>
+      )}
       <div className="t-mono" data-testid="replay-status">
         {frame.move === null ? 'Start position' : `Move ${frame.moveNumber} / ${r.lastIndex} - ${mover} played ${where}`}
       </div>

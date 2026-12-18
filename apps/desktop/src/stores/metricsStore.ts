@@ -21,6 +21,7 @@ import {
   pushBounded,
   recordGame,
   recordMove,
+  recordTimedOutMoves,
 } from '@/utils/tournamentMetrics';
 import type { EngineMetrics, MetricsPoint } from '@/utils/tournamentMetrics';
 
@@ -44,6 +45,8 @@ interface MetricsState {
   reset(scope: MetricsScope): void;
   /** Per move; never re-renders on its own. */
   recordMove(agentId: string, elapsedMs: number): void;
+  /** Moves of a game cut by the safety time limit. */
+  recordTimedOutMoves(agentId: string, count: number): void;
   recordGame(agentIds: readonly [string, string], durationMs: number): void;
   /** Copies the pending engine aggregates into state. */
   flush(): void;
@@ -79,6 +82,10 @@ export const useMetricsStore = create<MetricsState>()(
 
         recordMove: (agentId, elapsedMs) => {
           pending = recordMove(pending, agentId, elapsedMs, Date.now());
+        },
+
+        recordTimedOutMoves: (agentId, count) => {
+          pending = recordTimedOutMoves(pending, agentId, count);
         },
 
         recordGame: (agentIds, durationMs) => {

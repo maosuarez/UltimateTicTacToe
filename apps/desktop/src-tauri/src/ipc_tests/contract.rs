@@ -164,7 +164,7 @@ fn fixture_python_agent_error_is_what_rust_serializes() {
 #[test]
 fn fixture_tournament_progress_event_shape() {
     let sample = sample(TOURNAMENT_PROGRESS_EVENT);
-    let keys = ["tournamentId", "matchId", "status", "modelXId", "modelOId", "gameIndex", "result", "moveTimingsMs", "completed", "total"];
+    let keys = ["tournamentId", "matchId", "status", "modelXId", "modelOId", "gameIndex", "result", "moveTimingsMs", "timedOutMoves", "completed", "total"];
     let started = &sample["started"];
     let ended = &sample["ended"];
     assert_keys("tournament-progress (started)", started, &keys);
@@ -174,6 +174,8 @@ fn fixture_tournament_progress_event_shape() {
     assert!(started["moveTimingsMs"].is_null());
     assert_eq!(ended["status"], "ended");
     assert_keys("moveTimingsMs", &ended["moveTimingsMs"], &["x", "o"]);
+    assert!(started["timedOutMoves"].is_null());
+    assert_keys("timedOutMoves", &ended["timedOutMoves"], &["x", "o"]);
     assert!(["x_wins", "o_wins", "draw"].contains(&ended["result"].as_str().unwrap()));
     // Same tournament/match/pairing on both ends of one match's lifecycle.
     for key in ["tournamentId", "matchId", "modelXId", "modelOId", "gameIndex", "total"] {

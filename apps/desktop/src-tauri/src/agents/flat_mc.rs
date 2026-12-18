@@ -105,26 +105,27 @@ fn evaluate(state: &GameState, player: Player, n: u32, rng: &mut impl Rng) -> f3
     let mut total_score = 0.0_f32;
 
     for _ in 0..n {
-        total_score += rollout(state, player, rng);
+        total_score += rollout(state, player, rng).0;
     }
 
     total_score / n as f32
 }
 
 /// Plays a single random game from `state` to a terminal and returns the score
-/// from `player`'s perspective: 1.0 = win, 0.5 = draw, 0.0 = loss.
+/// from `player`'s perspective (1.0 = win, 0.5 = draw, 0.0 = loss) and the
+/// number of moves it took.
 /// Shared with the custom-model interpreter's `eval_rollouts` block (the
 /// playout primitive only; the move choice stays in the user's blocks).
-pub(crate) fn rollout(state: &GameState, player: Player, rng: &mut impl Rng) -> f32 {
+pub(crate) fn rollout(state: &GameState, player: Player, rng: &mut impl Rng) -> (f32, u32) {
     let mut state = state.clone();
 
-    for _ in 0..MAX_ROLLOUT_DEPTH {
+    for played in 0..MAX_ROLLOUT_DEPTH {
         match game_result(&state) {
-            Some(result) => return score_result(result, player),
+            Some(result) => return (score_result(result, player), played),
             None => {
                 let moves = legal_moves(&state);
                 if moves.is_empty() {
-                    return 0.5; // unexpected draw
+                    return (0.5, played); // unexpected draw
                 }
                 let idx = rng.gen_range(0..moves.len());
                 state = apply_move(&state, moves[idx]);
@@ -133,7 +134,7 @@ pub(crate) fn rollout(state: &GameState, player: Player, rng: &mut impl Rng) -> 
     }
 
     // Reached depth cap without terminal — treat as draw
-    0.5
+    (0.5, MAX_ROLLOUT_DEPTH)
 }
 
 fn score_result(result: SubBoardResult, player: Player) -> f32 {

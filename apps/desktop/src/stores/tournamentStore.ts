@@ -108,6 +108,8 @@ export const useTournamentStore = create<TournamentState>()(
             const metrics = useMetricsStore.getState();
             ev.moveTimingsMs?.x.forEach((ms) => metrics.recordMove(match.x, ms));
             ev.moveTimingsMs?.o.forEach((ms) => metrics.recordMove(match.o, ms));
+            metrics.recordTimedOutMoves(match.x, ev.timedOutMoves?.x ?? 0);
+            metrics.recordTimedOutMoves(match.o, ev.timedOutMoves?.o ?? 0);
             metrics.recordGame([match.x, match.o], Date.now() - match.startedAt);
           }
           running.delete(ev.matchId);

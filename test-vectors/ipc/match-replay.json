@@ -1,5 +1,5 @@
 {
-  "$schema": "Shared IPC contract fixture consumed by apps/desktop/src-tauri/src/ipc_tests/contract.rs (Rust) and apps/desktop/src/services/native/__tests__/ipcContract.test.ts (TS). Return value of get_match_replay (TournamentMatchReplay). moves is a template array (a real replay has one entry per move).",
+  "$schema": "Shared IPC contract fixture consumed by apps/desktop/src-tauri/src/ipc_tests/contract.rs (Rust) and apps/desktop/src/services/native/__tests__/ipcContract.test.ts (TS). Return value of get_match_replay (TournamentMatchReplay). moves is a template array (a real replay has one entry per move). seed and budgetVersion are null in replays recorded before games had a seed.",
   "sample": {
     "id": "a91d6e42-5b03-4f78-b2c9-70e8d3a15c66",
     "tournamentId": "3f2b8c1e-9a47-4d6b-8e15-2c7a90b1d4f0",
@@ -22,6 +22,9 @@
         "cell": 2,
         "player": "X"
       }
-    ]
+    ],
+    "seed": 4503599627370497,
+    "budgetVersion": 1,
+    "timedOut": false
   }
 }

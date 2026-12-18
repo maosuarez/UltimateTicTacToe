@@ -98,6 +98,7 @@ const progressShape: Shape<TournamentProgressEvent> = {
   moveTimingsMs: nullable(
     object<NonNullable<TournamentProgressEvent['moveTimingsMs']>>({ x: arrayOf(isCount), o: arrayOf(isCount) }),
   ),
+  timedOutMoves: nullable(object<NonNullable<TournamentProgressEvent['timedOutMoves']>>({ x: isCount, o: isCount })),
   completed: isCount,
   total: isCount,
 };
@@ -142,6 +143,9 @@ const replayShape: Shape<TournamentMatchReplay> = {
   modelOId: isString,
   result,
   moves: arrayOf(object<TournamentMatchReplay['moves'][number]>({ sb: cell, cell, player })),
+  seed: nullable(Number.isSafeInteger),
+  budgetVersion: nullable(isCount),
+  timedOut: (v) => typeof v === 'boolean',
 };
 
 const irShape: Shape<IrModel> = {
@@ -181,13 +185,14 @@ describe('IPC contract fixtures (shared with the Rust command tests)', () => {
     expectShape<IrModel>(ir, irShape);
   });
 
-  it('execute_ast_turn args: { irJson, gameState, deadlineMs } holding a v2 IrModel', () => {
+  it('execute_ast_turn args: { irJson, gameState, deadlineMs, seed } holding a v2 IrModel', () => {
     // No `satisfies` here, as in the request_move case below: a JSON import
     // widens gameState.turn to `string`, so the shape is checked structurally.
     const args = astTurnArgsFile.sample;
-    expect(Object.keys(args).sort()).toEqual(['deadlineMs', 'gameState', 'irJson']);
+    expect(Object.keys(args).sort()).toEqual(['deadlineMs', 'gameState', 'irJson', 'seed']);
     expect(isString(args.irJson)).toBe(true);
     expect(isCount(args.deadlineMs)).toBe(true);
+    expect(Number.isSafeInteger(args.seed)).toBe(true);
     expectShape<GameState>(args.gameState, gameStateShape);
     const ir: unknown = JSON.parse(args.irJson);
     expectShape<IrModel>(ir, irShape);

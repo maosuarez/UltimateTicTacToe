@@ -24,6 +24,8 @@ export interface AgentEngineStats {
   moves: number;
   totalMoveMs: number;
   maxMoveMs: number;
+  /** Moves cut by the engine's safety time limit. */
+  timedOutMoves: number;
   games: number;
   totalGameMs: number;
 }
@@ -39,7 +41,7 @@ export interface EngineMetrics {
 export const EMPTY_ENGINE_METRICS: EngineMetrics = { agents: {}, gamesFinished: 0, startedAt: null };
 
 const emptyAgent = (agentId: string): AgentEngineStats => ({
-  agentId, moves: 0, totalMoveMs: 0, maxMoveMs: 0, games: 0, totalGameMs: 0,
+  agentId, moves: 0, totalMoveMs: 0, maxMoveMs: 0, timedOutMoves: 0, games: 0, totalGameMs: 0,
 });
 
 /** Records the time `agentId` took to choose one move. Negative or non-finite times are ignored. */
@@ -54,6 +56,13 @@ export function recordMove(m: EngineMetrics, agentId: string, elapsedMs: number,
       [agentId]: { ...a, moves: a.moves + 1, totalMoveMs: a.totalMoveMs + elapsedMs, maxMoveMs: Math.max(a.maxMoveMs, elapsedMs) },
     },
   };
+}
+
+/** Records how many moves of `agentId` the engine's safety time limit cut. */
+export function recordTimedOutMoves(m: EngineMetrics, agentId: string, count: number): EngineMetrics {
+  if (count <= 0) return m;
+  const a = m.agents[agentId] ?? emptyAgent(agentId);
+  return { ...m, agents: { ...m.agents, [agentId]: { ...a, timedOutMoves: a.timedOutMoves + count } } };
 }
 
 /** Records one finished game of `durationMs` between the two agents. */
@@ -91,6 +100,7 @@ export interface AgentEngineSummary {
   games: number;
   avgMoveMs: number;
   maxMoveMs: number;
+  timedOutMoves: number;
   avgGameMs: number;
 }
 
@@ -103,6 +113,7 @@ export function summarizeAgents(m: EngineMetrics): AgentEngineSummary[] {
       games: a.games,
       avgMoveMs: a.moves > 0 ? a.totalMoveMs / a.moves : 0,
       maxMoveMs: a.maxMoveMs,
+      timedOutMoves: a.timedOutMoves,
       avgGameMs: a.games > 0 ? a.totalGameMs / a.games : 0,
     }))
     .sort((a, b) => b.avgMoveMs - a.avgMoveMs || a.agentId.localeCompare(b.agentId));

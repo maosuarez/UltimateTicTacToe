@@ -2,9 +2,10 @@
 import '@testing-library/jest-dom/vitest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import '@/services/i18n';
 import type { TournamentMetricsView } from '@/hooks/useTournamentMetrics';
 import { Sparkline } from '@/components/charts/Sparkline';
-import { EMPTY_ENGINE_METRICS, recordGame, recordMove } from '@/utils/tournamentMetrics';
+import { EMPTY_ENGINE_METRICS, recordGame, recordMove, recordTimedOutMoves } from '@/utils/tournamentMetrics';
 import type { MetricsPoint } from '@/utils/tournamentMetrics';
 import { TournamentInfoPanel } from '../TournamentInfoPanel';
 
@@ -48,6 +49,13 @@ describe('TournamentInfoPanel', () => {
     expect(table.getByRole('row', { name: /Beta 30.0 ms 30.0 ms 4.0 s 1/ })).toBeInTheDocument();
     expect(table.getByRole('row', { name: /Alpha 10.0 ms 10.0 ms 4.0 s 1/ })).toBeInTheDocument();
     expect(screen.getByText(/1.0 games per minute/)).toBeInTheDocument();
+    expect(screen.queryByTestId('timed-out-moves')).toBeNull();
+  });
+
+  it('names the agents whose moves were cut by the time limit', () => {
+    const cut = metrics({ engine: recordTimedOutMoves(engine, 'b', 3) });
+    render(<TournamentInfoPanel metrics={cut} devices={[]} agentName={(id) => names[id] ?? id} onClose={vi.fn()} />);
+    expect(screen.getByTestId('timed-out-moves')).toHaveTextContent(/time limit.*Beta \(3\)$/);
   });
 
   it('shows the desktop-only notice in the web build', () => {

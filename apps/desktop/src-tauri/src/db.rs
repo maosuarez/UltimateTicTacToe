@@ -26,6 +26,14 @@ CREATE TABLE IF NOT EXISTS tournament_match_replays (
 );
 ";
 
+/// Columns added after the first release, as (name, declaration). Existing rows
+/// get the default.
+const ADDED_REPLAY_COLUMNS: [(&str, &str); 3] = [
+    ("seed", "INTEGER"),            // NULL: recorded before games had a seed
+    ("budget_version", "INTEGER"),  // NULL: recorded before the node budget
+    ("timed_out", "INTEGER NOT NULL DEFAULT 0"),
+];
+
 #[derive(Debug, Error)]
 pub enum DbError {
     #[error("could not create app data directory: {0}")]
@@ -90,12 +98,20 @@ pub struct MatchReplay {
     pub model_o_id: String,
     pub result: MatchResult,
     pub moves: Vec<ReplayMove>,
+    /// Seed of the game. With the two models and `budget_version` it
+    /// reproduces the moves; `None` in replays older than seeded games.
+    pub seed: Option<u64>,
+    /// `custom_model::BUDGET_VERSION` the game was played with.
+    pub budget_version: Option<u32>,
+    /// The safety time limit cut some move, so the game may not be reproducible.
+    pub timed_out: bool,
 }
 
 pub fn insert_match_replay(conn: &Connection, replay: &MatchReplay) -> Result<(), DbError> {
     conn.execute(
-        "INSERT INTO tournament_match_replays (id, tournament_id, model_x_id, model_o_id, result, moves_json)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        "INSERT INTO tournament_match_replays (id, tournament_id, model_x_id, model_o_id, result, moves_json,
+                                               seed, budget_version, timed_out)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
         params![
             replay.id,
             replay.tournament_id,
@@ -103,42 +119,43 @@ pub fn insert_match_replay(conn: &Connection, replay: &MatchReplay) -> Result<()
             replay.model_o_id,
             replay.result.as_db_str(),
             serde_json::to_string(&replay.moves)?,
+            // SQLite integers are signed; seeds have 53 bits.
+            replay.seed.map(|s| s as i64),
+            replay.budget_version,
+            replay.timed_out,
         ],
     )?;
     Ok(())
 }
 
 pub fn get_match_replay(conn: &Connection, match_id: &str) -> Result<MatchReplay, DbError> {
-    let row = conn
+    let (mut replay, result, moves_json) = conn
         .query_row(
-            "SELECT id, tournament_id, model_x_id, model_o_id, result, moves_json
+            "SELECT id, tournament_id, model_x_id, model_o_id, result, moves_json, seed, budget_version, timed_out
              FROM tournament_match_replays WHERE id = ?1",
             params![match_id],
             |row| {
-                Ok((
-                    row.get::<_, String>(0)?,
-                    row.get::<_, String>(1)?,
-                    row.get::<_, String>(2)?,
-                    row.get::<_, String>(3)?,
-                    row.get::<_, String>(4)?,
-                    row.get::<_, String>(5)?,
-                ))
+                let replay = MatchReplay {
+                    id: row.get(0)?,
+                    tournament_id: row.get(1)?,
+                    model_x_id: row.get(2)?,
+                    model_o_id: row.get(3)?,
+                    result: MatchResult::Draw, // replaced below
+                    moves: Vec::new(),         // replaced below
+                    seed: row.get::<_, Option<i64>>(6)?.map(|s| s as u64),
+                    budget_version: row.get(7)?,
+                    timed_out: row.get(8)?,
+                };
+                Ok((replay, row.get::<_, String>(4)?, row.get::<_, String>(5)?))
             },
         )
         .optional()?
         .ok_or_else(|| DbError::NotFound(match_id.to_string()))?;
 
-    let (id, tournament_id, model_x_id, model_o_id, result, moves_json) = row;
-    let result = MatchResult::from_db_str(&result)
-        .ok_or_else(|| DbError::Corrupt(format!("unknown result {result:?} for match {id}")))?;
-    Ok(MatchReplay {
-        id,
-        tournament_id,
-        model_x_id,
-        model_o_id,
-        result,
-        moves: serde_json::from_str(&moves_json)?,
-    })
+    replay.result = MatchResult::from_db_str(&result)
+        .ok_or_else(|| DbError::Corrupt(format!("unknown result {result:?} for match {match_id}")))?;
+    replay.moves = serde_json::from_str(&moves_json)?;
+    Ok(replay)
 }
 
 /// Opens `<app_data_dir>/tricki.db`, creating the directory and file if
@@ -160,6 +177,16 @@ pub fn init_in_memory() -> Result<Connection, DbError> {
 
 fn create_schema(conn: &Connection) -> Result<(), DbError> {
     conn.execute_batch(SCHEMA_SQL)?;
+    for (name, declaration) in ADDED_REPLAY_COLUMNS {
+        let exists: bool = conn.query_row(
+            "SELECT COUNT(*) > 0 FROM pragma_table_info('tournament_match_replays') WHERE name = ?1",
+            [name],
+            |row| row.get(0),
+        )?;
+        if !exists {
+            conn.execute_batch(&format!("ALTER TABLE tournament_match_replays ADD COLUMN {name} {declaration};"))?;
+        }
+    }
     Ok(())
 }
 
@@ -189,6 +216,9 @@ mod tests {
                 ReplayMove { sb: 0, cell: 8, player: Player::O },
                 ReplayMove { sb: 8, cell: 3, player: Player::X },
             ],
+            seed: Some((1 << 53) - 1),
+            budget_version: Some(1),
+            timed_out: true,
         }
     }
 
@@ -265,6 +295,24 @@ mod tests {
         create_schema(&conn).unwrap();
         create_schema(&conn).unwrap();
         assert!(table_exists(&conn));
+    }
+
+    #[test]
+    fn a_database_without_the_seed_columns_is_upgraded_and_keeps_its_replays() {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(SCHEMA_SQL).unwrap();
+        conn.execute(
+            "INSERT INTO tournament_match_replays (id, tournament_id, model_x_id, model_o_id, result, moves_json)
+             VALUES ('old', 't', 'a', 'b', 'x_wins', '[{\"sb\":4,\"cell\":0,\"player\":\"X\"}]')",
+            [],
+        )
+        .unwrap();
+
+        create_schema(&conn).unwrap();
+        let old = get_match_replay(&conn, "old").unwrap();
+        assert_eq!((old.seed, old.budget_version, old.timed_out), (None, None, false));
+        assert_eq!((old.result, old.moves.len()), (MatchResult::XWins, 1));
+        insert_match_replay(&conn, &replay("new", MatchResult::Draw)).unwrap();
     }
 
     #[test]

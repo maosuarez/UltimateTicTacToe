@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/ui';
 import type { TournamentMetricsView } from '@/hooks/useTournamentMetrics';
 import { gamesPerMinute, summarizeAgents } from '@/utils/tournamentMetrics';
@@ -17,7 +18,9 @@ const ms = (v: number): string => (v >= 1000 ? `${(v / 1000).toFixed(1)} s` : `$
 
 /** "View info": device CPU/RAM charts and engine metrics per agent. */
 export const TournamentInfoPanel: FC<TournamentInfoPanelProps> = ({ metrics, devices, agentName, onClose }) => {
+  const { t } = useTranslation();
   const agents = summarizeAgents(metrics.engine);
+  const timedOut = agents.filter((a) => a.timedOutMoves > 0);
   const throughput = gamesPerMinute(metrics.engine, metrics.device.at(-1)?.sampledAt ?? Date.now());
 
   return (
@@ -69,6 +72,12 @@ export const TournamentInfoPanel: FC<TournamentInfoPanelProps> = ({ metrics, dev
             ))}
           </tbody>
         </table>
+      )}
+      {timedOut.length > 0 && (
+        <div className="tournament-alert warn" role="status" data-testid="timed-out-moves">
+          <Icon name="flag" size={14} /> {t('replayReproducible.timedOutMoves')}{' '}
+          {timedOut.map((a) => `${agentName(a.agentId)} (${a.timedOutMoves})`).join(', ')}
+        </div>
       )}
     </section>
   );

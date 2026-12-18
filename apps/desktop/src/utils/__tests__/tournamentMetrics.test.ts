@@ -7,6 +7,7 @@ import {
   pushBounded,
   recordGame,
   recordMove,
+  recordTimedOutMoves,
   summarizeAgents,
 } from '@/utils/tournamentMetrics';
 
@@ -38,10 +39,12 @@ describe('engine metrics', () => {
     m = recordGame(m, ['A', 'B'], 6_000, T0 + 6_000);
     m = recordMove(m, 'A', 20, T0 + 6_100);
     m = recordGame(m, ['B', 'A'], 2_000, T0 + 8_000);
+    m = recordTimedOutMoves(m, 'A', 2);
+    m = recordTimedOutMoves(m, 'B', 0);
 
     expect(summarizeAgents(m)).toEqual([
-      { agentId: 'B', moves: 1, games: 2, avgMoveMs: 40, maxMoveMs: 40, avgGameMs: 4_000 },
-      { agentId: 'A', moves: 3, games: 2, avgMoveMs: 20, maxMoveMs: 30, avgGameMs: 4_000 },
+      { agentId: 'B', moves: 1, games: 2, avgMoveMs: 40, maxMoveMs: 40, timedOutMoves: 0, avgGameMs: 4_000 },
+      { agentId: 'A', moves: 3, games: 2, avgMoveMs: 20, maxMoveMs: 30, timedOutMoves: 2, avgGameMs: 4_000 },
     ]);
     expect(averageMoveMs(m)).toBe(25);
     expect(m.gamesFinished).toBe(2);

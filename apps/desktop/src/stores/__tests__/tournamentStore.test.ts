@@ -43,6 +43,7 @@ const progress = (
 ): TournamentProgressEvent => ({
   tournamentId: 't1', matchId, status, modelXId: 'a', modelOId: 'b', gameIndex, result, completed, total: 2,
   moveTimingsMs: status === 'ended' ? { x: [8, 2], o: [4] } : null,
+  timedOutMoves: status === 'ended' ? { x: 1, o: 0 } : null,
 });
 
 /** subscribe() resolves with a spy `detach`; the captured handler feeds progress events in. */
@@ -112,8 +113,8 @@ describe('tournamentStore.start', () => {
     finish(summary);
     await done;
     const { engine } = useMetricsStore.getState();
-    expect(engine.agents.a).toMatchObject({ moves: 2, totalMoveMs: 10, maxMoveMs: 8, games: 1 });
-    expect(engine.agents.b).toMatchObject({ moves: 1, totalMoveMs: 4, games: 1 });
+    expect(engine.agents.a).toMatchObject({ moves: 2, totalMoveMs: 10, maxMoveMs: 8, timedOutMoves: 1, games: 1 });
+    expect(engine.agents.b).toMatchObject({ moves: 1, totalMoveMs: 4, timedOutMoves: 0, games: 1 });
 
     // The next run starts a new scope with empty metrics.
     wireService();

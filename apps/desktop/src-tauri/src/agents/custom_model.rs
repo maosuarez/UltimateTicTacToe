@@ -10,15 +10,22 @@
 //! `select` (Decider → move), `condition` (Question → bool), `score`
 //! (Move Scorer → number for one candidate move), `check` (Move Check → bool
 //! for one candidate move) and `evaluate` (Evaluator → number for a position).
-//! Every entry checks the deadline and `MAX_EVAL_DEPTH` on each node.
+//! Every entry consumes node budget and checks `MAX_EVAL_DEPTH` on each node.
+//!
+//! The move is a pure function of the IR, the position and the game seed
+//! (openspec change `deterministic-model-budgets`): the search stops after
+//! `NODE_BUDGET` units of work, never because of the clock, and the random
+//! blocks draw from a generator seeded with the game seed and the number of
+//! moves already played. The one exception is the safety cap, see below.
 //!
 //! Guarantees of `CustomModelAgent::next_move`:
 //! - never panics and never returns an illegal move: any evaluation failure
-//!   (depth limit, timeout, malformed graph) falls back to the move of the
-//!   deepest completed search level, or to a random legal move;
-//! - per-move budget is `min(deadline, MOVE_TIMEOUT)`, enforced cooperatively
-//!   (checked on every node entry), so a move may overshoot slightly but
-//!   cannot run away;
+//!   (depth limit, exhausted budget, malformed graph) falls back to the move of
+//!   the deepest completed search level, or to a random legal move;
+//! - `min(deadline, MOVE_TIMEOUT)` is a safety cap for slow machines, enforced
+//!   cooperatively (checked on every node entry), so a move may overshoot
+//!   slightly but cannot run away. A move it cuts is flagged `timed_out`,
+//!   because it may differ from one machine to another;
 //! - node recursion depth is capped at `MAX_EVAL_DEPTH`; game-tree depth is
 //!   bounded by the number of reply blocks wired in the graph.
 //!
@@ -117,7 +124,16 @@ use super::ir::{
     find_removed_node_kind, IrComparison, IrCounter, IrError, IrModel, IrNodeKind, IrSpot, MAX_NODES, SIEVE_RULE_PORTS,
 };
 
-/// Hard cap on the time budget of one move, regardless of the caller's deadline.
+/// Work one move may use: one unit per node evaluated and per rollout move.
+/// Part of the engine contract: changing it, or what a unit is, requires
+/// bumping `BUDGET_VERSION`. Chosen by benchmark, see design.md of
+/// `deterministic-model-budgets`.
+pub const NODE_BUDGET: u64 = 500_000;
+
+/// Version of the budget and seeding rules, recorded in replays.
+pub const BUDGET_VERSION: u32 = 1;
+
+/// Safety cap on the time of one move, regardless of the caller's deadline.
 pub const MOVE_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// Node nesting limit. Equal to the node limit: an acyclic graph can never
@@ -158,7 +174,9 @@ pub enum CustomModelError {
 enum EvalError {
     #[error("evaluation depth limit exceeded")]
     DepthExceeded,
-    #[error("move time budget exhausted")]
+    #[error("move node budget exhausted")]
+    BudgetExhausted,
+    #[error("move time limit reached")]
     Timeout,
     #[error("the game was cancelled")]
     Cancelled,
@@ -184,19 +202,48 @@ pub fn parse_ir(ir_json: &str) -> Result<IrModel, CustomModelError> {
     Ok(model)
 }
 
+// ─── Seeds ────────────────────────────────────────────────────────────────────
+
+/// Derives an independent seed from `parent` (SplitMix64). Seeds have 53 bits,
+/// so they survive a round trip through a JavaScript number.
+pub fn derive_seed(parent: u64, index: u64) -> u64 {
+    let mut z = parent ^ index.wrapping_add(1).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    (z ^ (z >> 31)) >> 11
+}
+
+/// A seed nobody chose, for games that need not be reproduced.
+pub fn random_seed() -> u64 {
+    rand::random::<u64>() >> 11
+}
+
+/// Moves already played; distinguishes the generator of every move of a game.
+fn moves_played(state: &GameState) -> u64 {
+    state.sb.iter().flat_map(|sb| &sb.cells).filter(|cell| cell.is_some()).count() as u64
+}
+
 // ─── Agent ────────────────────────────────────────────────────────────────────
+
+/// A chosen move, and whether the safety cap cut its search.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Choice {
+    pub mv: Move,
+    pub timed_out: bool,
+}
 
 pub struct CustomModelAgent {
     meta: AgentMeta,
     model: IrModel,
-    rng: StdRng,
+    /// Seed of the game being played.
+    seed: u64,
     cancel: Option<Arc<AtomicBool>>,
 }
 
 impl CustomModelAgent {
     /// Validates `model` and wraps it. Unsigned models are accepted (test-play).
     pub fn new(model: IrModel) -> Result<Self, IrError> {
-        Self::with_rng(model, StdRng::from_entropy())
+        Self::with_seed(model, random_seed())
     }
 
     /// Parses raw IR JSON, then validates it.
@@ -204,7 +251,8 @@ impl CustomModelAgent {
         Ok(Self::new(parse_ir(ir_json)?)?)
     }
 
-    fn with_rng(model: IrModel, rng: StdRng) -> Result<Self, IrError> {
+    /// Like `new`, with the seed of the game to play.
+    pub fn with_seed(model: IrModel, seed: u64) -> Result<Self, IrError> {
         model.validate()?;
         let meta = AgentMeta {
             id: format!("custom.{}", model.name),
@@ -217,7 +265,7 @@ impl CustomModelAgent {
             difficulty: Difficulty::Medium, // no meaningful difficulty for custom models
             description: "Custom model built in the AI Builder.".into(),
         };
-        Ok(Self { meta, model, rng, cancel: None })
+        Ok(Self { meta, model, seed, cancel: None })
     }
 
     /// Cuts a running search short as soon as `cancel` is set. The move returned
@@ -225,6 +273,10 @@ impl CustomModelAgent {
     pub fn cancelled_by(mut self, cancel: Arc<AtomicBool>) -> Self {
         self.cancel = Some(cancel);
         self
+    }
+
+    pub fn choose(&self, state: &GameState, deadline: Duration) -> Result<Choice, AgentError> {
+        choose_move(&self.model, self.seed, state, deadline, self.cancel.as_deref())
     }
 }
 
@@ -234,7 +286,7 @@ impl Agent for CustomModelAgent {
     }
 
     fn next_move(&mut self, state: &GameState, deadline: Duration) -> Result<Move, AgentError> {
-        choose_move(&self.model, &mut self.rng, state, deadline, self.cancel.as_deref())
+        self.choose(state, deadline).map(|choice| choice.mv)
     }
 }
 
@@ -243,18 +295,19 @@ impl Agent for CustomModelAgent {
 /// command (`commands.rs`), so the two call paths cannot drift apart.
 pub(crate) fn choose_move(
     model: &IrModel,
-    rng: &mut StdRng,
+    game_seed: u64,
     state: &GameState,
     deadline: Duration,
     cancel: Option<&AtomicBool>,
-) -> Result<Move, AgentError> {
+) -> Result<Choice, AgentError> {
     let deadline_at = Instant::now() + deadline.min(MOVE_TIMEOUT);
     let legal = legal_moves(state);
     if legal.is_empty() {
         return Err(AgentError::NoLegalMoves);
     }
-    let run = run_levels(model, rng, state, deadline_at, cancel, true);
-    Ok(run.chosen.unwrap_or_else(|| random_move(&legal, rng)))
+    let rng = &mut StdRng::seed_from_u64(derive_seed(game_seed, moves_played(state)));
+    let run = run_levels(model, rng, state, NODE_BUDGET, deadline_at, cancel, true);
+    Ok(Choice { mv: run.chosen.unwrap_or_else(|| random_move(&legal, rng)), timed_out: run.timed_out })
 }
 
 /// Outcome of the iterative-deepening loop. `completed`/`levels` are read by
@@ -267,16 +320,21 @@ struct LevelRun {
     completed: usize,
     /// Levels the model needs (its longest reply chain + 1).
     levels: usize,
+    /// Units of work used.
+    used: u64,
+    /// The clock, not the budget, stopped the search.
+    timed_out: bool,
 }
 
-/// Runs deepening levels 0..=max chain length until `deadline_at` (design D3)
-/// or until `cancel` is set.
+/// Runs deepening levels 0..=max chain length until `budget` units of work are
+/// used, `deadline_at` passes or `cancel` is set.
 /// `prune` toggles alpha-beta and root reordering; the chosen move does not
 /// depend on it.
 fn run_levels(
     model: &IrModel,
     rng: &mut StdRng,
     state: &GameState,
+    budget: u64,
     deadline_at: Instant,
     cancel: Option<&AtomicBool>,
     prune: bool,
@@ -289,6 +347,7 @@ fn run_levels(
     let mut interpreter = Interpreter {
         index: &index,
         rng,
+        budget,
         deadline_at,
         cancel,
         me: state.turn,
@@ -296,7 +355,7 @@ fn run_levels(
         prune,
         root_order: HashMap::new(),
     };
-    let mut run = LevelRun { chosen: None, completed: 0, levels };
+    let mut run = LevelRun { chosen: None, completed: 0, levels, used: 0, timed_out: false };
     for level in 0..levels {
         interpreter.level = level;
         match interpreter.select(&model.root, &root, 0) {
@@ -304,9 +363,13 @@ fn run_levels(
                 run.chosen = Some(mv);
                 run.completed = level + 1;
             }
-            _ => break,
+            stopped => {
+                run.timed_out = matches!(stopped, Err(EvalError::Timeout));
+                break;
+            }
         }
     }
+    run.used = budget - interpreter.budget;
     run
 }
 
@@ -411,6 +474,8 @@ impl SearchCtx {
 struct Interpreter<'a, 'r> {
     index: &'a GraphIndex<'a>,
     rng: &'r mut StdRng,
+    /// Units of work left (see `NODE_BUDGET`).
+    budget: u64,
     deadline_at: Instant,
     cancel: Option<&'a AtomicBool>,
     /// The player to move at the root decision.
@@ -425,10 +490,18 @@ struct Interpreter<'a, 'r> {
 }
 
 impl<'a, 'r> Interpreter<'a, 'r> {
-    fn enter(&self, depth: usize) -> Result<(), EvalError> {
+    /// Every node entry: one unit of work, within the depth limit.
+    fn enter(&mut self, depth: usize) -> Result<(), EvalError> {
         if depth > MAX_EVAL_DEPTH {
             return Err(EvalError::DepthExceeded);
         }
+        self.consume(1)
+    }
+
+    /// Takes `units` from the budget. The budget goes first: when it runs out
+    /// the result is the same on every machine, whatever the clock says.
+    fn consume(&mut self, units: u64) -> Result<(), EvalError> {
+        self.budget = self.budget.checked_sub(units).ok_or(EvalError::BudgetExhausted)?;
         if Instant::now() >= self.deadline_at {
             return Err(EvalError::Timeout);
         }
@@ -753,7 +826,9 @@ impl<'a, 'r> Interpreter<'a, 'r> {
                     let mut total = 0.0;
                     for _ in 0..*playouts {
                         // rollout: 1 win, 0.5 draw, 0 loss -> +1 / 0 / -1.
-                        total += 2.0 * f64::from(flat_mc::rollout(state, me, self.rng)) - 1.0;
+                        let (score, moves) = flat_mc::rollout(state, me, self.rng);
+                        self.consume(u64::from(moves))?;
+                        total += 2.0 * f64::from(score) - 1.0;
                     }
                     total / f64::from(*playouts)
                 };
@@ -1170,7 +1245,7 @@ mod tests {
     }
 
     fn agent(model: IrModel, seed: u64) -> CustomModelAgent {
-        CustomModelAgent::with_rng(model, StdRng::seed_from_u64(seed)).unwrap()
+        CustomModelAgent::with_seed(model, seed).unwrap()
     }
 
     const BUDGET: Duration = Duration::from_secs(2);
@@ -1183,6 +1258,7 @@ mod tests {
         let mut interp = Interpreter {
             index: &index,
             rng: &mut rng,
+            budget: u64::MAX,
             deadline_at: Instant::now() + BUDGET,
             cancel: None,
             me: state.turn,
@@ -1526,8 +1602,7 @@ mod tests {
         let result = with_interp(&m, &state, |i| i.select("root", &state, 0));
         assert!(matches!(result, Err(EvalError::DepthExceeded)));
 
-        let mut rng = StdRng::seed_from_u64(1);
-        let mv = choose_move(&m, &mut rng, &state, BUDGET, None).unwrap();
+        let mv = choose_move(&m, 1, &state, BUDGET, None).unwrap().mv;
         assert_legal(&state, mv);
     }
 
@@ -1537,9 +1612,8 @@ mod tests {
         let scorer_root = single(IrNodeKind::PreferCenter { weight: 1.0 });
         let dangling = model("ghost", vec![node("a", IrNodeKind::RandomMove)], vec![]);
         let state = GameState::initial();
-        let mut rng = StdRng::seed_from_u64(1);
         for m in [missing_input, scorer_root, dangling] {
-            let mv = choose_move(&m, &mut rng, &state, BUDGET, None).unwrap();
+            let mv = choose_move(&m, 1, &state, BUDGET, None).unwrap().mv;
             assert_legal(&state, mv);
         }
     }
@@ -2009,12 +2083,32 @@ mod tests {
             );
         };
         // Robust, generous-margin relations only — see module header for exact
-        // semantics. `center` (best_scored[prefer_center] alone) is checked
-        // separately in `center_vs_random_larger_sample`, below: this table's
-        // 10 games per pairing is too small a sample to trust it on.
+        // semantics. `center` (best_scored[prefer_center] alone) and
+        // `guard_random` are checked separately, below: this table's 10 games
+        // per pairing is too small a sample to trust them on.
         assert_beats("mm3", "random", 0.7);
         assert_beats("mc50", "random", 0.6);
-        assert_beats("guard_random", "random", 0.6);
+    }
+
+    /// About 86% of the decisive games over 1,000 (both colors).
+    #[test]
+    fn guard_random_beats_random_over_a_larger_sample() {
+        let (mut wins, mut losses) = (0u32, 0u32);
+        for s in 0..200 {
+            let (guard, random) = (guard_sieve(None), single(IrNodeKind::RandomMove));
+            let guard_side = if s % 2 == 0 { Player::X } else { Player::O };
+            let winner = match guard_side {
+                Player::X => play_to_result(guard, random, s * 10),
+                Player::O => play_to_result(random, guard, s * 10),
+            };
+            match winner {
+                Some(p) if p == guard_side => wins += 1,
+                Some(_) => losses += 1,
+                None => {}
+            }
+        }
+        let rate = f64::from(wins) / f64::from(wins + losses);
+        assert!(rate >= 0.7, "guard_random won {wins} and lost {losses} ({rate:.2})");
     }
 
     /// `center` (best_scored[prefer_center] alone) has no blocking, no threat
@@ -2510,8 +2604,7 @@ mod tests {
         let result = with_interp(&m, &state, |i| i.condition("a", &state, 0));
         assert!(matches!(result, Err(EvalError::DepthExceeded)));
 
-        let mut rng = StdRng::seed_from_u64(1);
-        let mv = choose_move(&m, &mut rng, &state, BUDGET, None).unwrap();
+        let mv = choose_move(&m, 1, &state, BUDGET, None).unwrap().mv;
         assert_legal(&state, mv);
     }
 
@@ -2530,6 +2623,7 @@ mod tests {
         let mut interp = Interpreter {
             index: &index,
             rng: &mut rng,
+            budget: u64::MAX,
             deadline_at: Instant::now() + BUDGET,
             cancel: None,
             me,
@@ -2664,6 +2758,7 @@ mod tests {
             let mut interp = Interpreter {
                 index: &index,
                 rng: &mut rng,
+                budget: u64::MAX,
                 deadline_at: Instant::now() + BUDGET,
                 cancel: None,
                 me: Player::X,
@@ -2763,6 +2858,7 @@ mod tests {
         let mut interp = Interpreter {
             index: &index,
             rng: &mut rng,
+            budget: u64::MAX,
             deadline_at: Instant::now() + BUDGET,
             cancel: None,
             me: state.turn,
@@ -2798,8 +2894,8 @@ mod tests {
             }
             positions += 1;
             let m = &models[positions % models.len()];
-            let pruned = run_levels(m, &mut StdRng::seed_from_u64(1), &state, far, None, true);
-            let plain = run_levels(m, &mut StdRng::seed_from_u64(1), &state, far, None, false);
+            let pruned = run_levels(m, &mut StdRng::seed_from_u64(1), &state, u64::MAX, far, None, true);
+            let plain = run_levels(m, &mut StdRng::seed_from_u64(1), &state, u64::MAX, far, None, false);
             assert_eq!(pruned.completed, pruned.levels);
             assert_eq!(pruned.chosen, plain.chosen, "seed {seed}");
         }
@@ -2820,6 +2916,114 @@ mod tests {
         out
     }
 
+    // ── Deterministic budget ──
+
+    /// Needs far more than `NODE_BUDGET` on an open board.
+    fn over_budget_models() -> [IrModel; 2] {
+        [
+            chain(4, 0, hard_eval()),
+            chain(2, 0, vec![("mc", IrNodeKind::EvalRollouts { points: 100, playouts: 20 })]),
+        ]
+    }
+
+    /// Spec "Same move on fast and slow clocks": a small budget stands in for
+    /// a fast machine, so both clocks are longer than the budget needs.
+    #[test]
+    fn an_exhausted_budget_cuts_at_the_same_point_whatever_the_clock() {
+        for m in over_budget_models() {
+            for budget in [1, 500, 5_000] {
+                let state = random_position(3, 8);
+                let run = |clock: Duration| {
+                    run_levels(&m, &mut StdRng::seed_from_u64(1), &state, budget, Instant::now() + clock, None, true)
+                };
+                let (fast, slow) = (run(Duration::from_secs(2)), run(Duration::from_secs(60)));
+                assert!(!fast.timed_out && !slow.timed_out);
+                assert!(fast.completed < fast.levels);
+                assert_eq!((fast.chosen, fast.completed, fast.used), (slow.chosen, slow.completed, slow.used));
+            }
+        }
+    }
+
+    #[test]
+    fn rollout_moves_consume_budget() {
+        let m = single(IrNodeKind::EvalRollouts { points: 1, playouts: 10 });
+        let state = GameState::initial();
+        let left = with_interp(&m, &state, |i| {
+            i.evaluate("a", &state, SearchCtx::exact(1), 0).unwrap();
+            i.budget
+        });
+        // No game ends in fewer than 17 moves.
+        assert!(u64::MAX - left > 10 * 17, "used {}", u64::MAX - left);
+    }
+
+    #[test]
+    fn the_same_seed_reproduces_the_move_and_the_position_changes_the_generator() {
+        let m = single(IrNodeKind::RandomMove);
+        let opening = GameState::initial();
+        let a = agent(m, 7);
+        assert_eq!(a.choose(&opening, BUDGET).unwrap(), a.choose(&opening, BUDGET).unwrap());
+        let later = random_position(1, 20);
+        assert_ne!(derive_seed(7, moves_played(&opening)), derive_seed(7, moves_played(&later)));
+    }
+
+    #[test]
+    fn derived_seeds_are_stable_and_fit_a_javascript_number() {
+        // Part of the contract: stored replays depend on these values.
+        assert_eq!([derive_seed(0, 0), derive_seed(0, 1), derive_seed(42, 7)], [7_956_156_453_446_585, 3_886_858_653_415_212, 6_340_391_972_984_849]);
+        for i in 0..1_000 {
+            assert!(derive_seed(i, i) < 1 << 53);
+            assert!(random_seed() < 1 << 53);
+        }
+    }
+
+    #[test]
+    fn only_a_move_cut_by_the_clock_is_flagged() {
+        let state = GameState::initial();
+        let [deep, _] = over_budget_models();
+        assert!(agent(deep, 1).choose(&state, Duration::ZERO).unwrap().timed_out);
+        assert!(!agent(single(IrNodeKind::RandomMove), 1).choose(&state, BUDGET).unwrap().timed_out);
+    }
+
+    /// Benchmark behind `NODE_BUDGET` (design D1):
+    /// `cargo test --release node_budget_benchmark -- --ignored --nocapture`.
+    #[test]
+    #[ignore = "benchmark; run explicitly in release"]
+    fn node_budget_benchmark() {
+        let seeds: Vec<serde_json::Value> =
+            serde_json::from_str(include_str!("../../tests/fixtures/tournament_seed_models.json")).unwrap();
+        let mut models: Vec<(String, IrModel)> =
+            seeds.iter().map(|v| parse_ir(&v.to_string()).unwrap()).map(|m| (m.name.clone(), m)).collect();
+        models.extend(reference_models().into_iter().map(|(_, m)| (m.name.clone(), m)));
+        models.push(("chain of 4".into(), chain(4, 0, hard_eval())));
+        for (name, m) in models {
+            let (mut used, mut millis, mut slowest, mut complete, mut total) = (vec![], vec![], 0.0_f64, 0, 0);
+            for seed in 0..8 {
+                for moves in [0, 10, 25, 40] {
+                    let state = random_position(seed, moves);
+                    if game_result(&state).is_some() {
+                        continue;
+                    }
+                    let start = Instant::now();
+                    let far = start + Duration::from_secs(3);
+                    let run = run_levels(&m, &mut StdRng::seed_from_u64(seed), &state, u64::MAX, far, None, true);
+                    let ms = start.elapsed().as_secs_f64() * 1e3;
+                    total += 1;
+                    complete += usize::from(run.completed == run.levels);
+                    slowest = slowest.max(ms * 1e6 / run.used as f64);
+                    used.push(run.used);
+                    millis.push(ms);
+                }
+            }
+            used.sort_unstable();
+            millis.sort_by(f64::total_cmp);
+            let mid = used.len() / 2;
+            println!(
+                "{name:<26} units p50 {:>9} max {:>9} | ms p50 {:>8.2} max {:>8.2} | worst ns/unit {slowest:>8.0} | complete {complete}/{total}",
+                used[mid], used[used.len() - 1], millis[mid], millis[millis.len() - 1],
+            );
+        }
+    }
+
     /// Asserts the chain with `replies` reply blocks over the Hard evaluation
     /// picks a move with the same `replies + 1`-ply minimax value as the
     /// built-in agent searching that depth.
@@ -2827,7 +3031,7 @@ mod tests {
         let m = chain(replies, 0, hard_eval());
         let far = Instant::now() + Duration::from_secs(3600);
         for (i, state) in positions.iter().enumerate() {
-            let run = run_levels(&m, &mut StdRng::seed_from_u64(1), state, far, None, true);
+            let run = run_levels(&m, &mut StdRng::seed_from_u64(1), state, u64::MAX, far, None, true);
             assert_eq!(run.completed, run.levels, "position {i} did not complete");
             let ours = run.chosen.unwrap();
             let theirs = reference.next_move(state, Duration::from_secs(3600)).unwrap();

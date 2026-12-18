@@ -766,5 +766,11 @@
     "leaveBody": "Puede seguir en segundo plano o puedes cancelarlo ahora. En ambos casos se conservan las partidas ya terminadas.",
     "stay": "Quedarme aquí",
     "keepRunning": "Dejarlo en curso"
+  },
+  "replayReproducible": {
+    "badge": "No reproducible",
+    "legacyHint": "Se grabó antes de que las partidas guardaran su semilla.",
+    "timedOutHint": "El límite de tiempo cortó una jugada, así que repetirla puede dar otro resultado.",
+    "timedOutMoves": "Jugadas cortadas por el límite de tiempo, por lo que esas partidas no son reproducibles:"
   }
 }

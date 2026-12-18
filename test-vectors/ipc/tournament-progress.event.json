@@ -1,5 +1,5 @@
 {
-  "$schema": "Shared IPC contract fixture consumed by apps/desktop/src-tauri/src/ipc_tests/contract.rs (Rust) and apps/desktop/src/services/native/__tests__/ipcContract.test.ts (TS). Payloads of the tournament-progress event (TournamentProgressEvent): a match starting (result and moveTimingsMs null) and the same match ending. Numbers and ids are compared by type only.",
+  "$schema": "Shared IPC contract fixture consumed by apps/desktop/src-tauri/src/ipc_tests/contract.rs (Rust) and apps/desktop/src/services/native/__tests__/ipcContract.test.ts (TS). Payloads of the tournament-progress event (TournamentProgressEvent): a match starting (result, moveTimingsMs and timedOutMoves null) and the same match ending. Numbers and ids are compared by type only.",
   "sample": {
     "started": {
       "tournamentId": "3f2b8c1e-9a47-4d6b-8e15-2c7a90b1d4f0",
@@ -10,6 +10,7 @@
       "gameIndex": 0,
       "result": null,
       "moveTimingsMs": null,
+      "timedOutMoves": null,
       "completed": 0,
       "total": 30
     },
@@ -22,6 +23,7 @@
       "gameIndex": 0,
       "result": "x_wins",
       "moveTimingsMs": { "x": [3, 2, 4, 2, 1, 2, 3, 1, 1], "o": [12, 9, 15, 8, 11, 7, 6, 4] },
+      "timedOutMoves": { "x": 0, "o": 0 },
       "completed": 1,
       "total": 30
     }

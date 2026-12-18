@@ -47,7 +47,7 @@ export interface StartCustomModelSessionArgs {
 }
 
 /**
- * `invoke<AgentMove>('execute_ast_turn', { irJson, gameState, deadlineMs })`.
+ * `invoke<AgentMove>('execute_ast_turn', { irJson, gameState, deadlineMs, seed })`.
  * Stateless single-turn evaluation used by the AI Laboratory's "Test Brain"
  * mini-match: no session is created, so nothing needs stopping. Rejects with a
  * string when the IR is malformed or invalid. Unsigned IR is accepted.
@@ -56,8 +56,10 @@ export interface ExecuteAstTurnArgs {
   /** Serialized `IrModel`. */
   irJson: string;
   gameState: GameState;
-  /** Soft budget in milliseconds; Rust defaults to 2000 and caps it above. */
+  /** Safety limit in milliseconds; Rust defaults to 2000 and caps it above. The search stops on its node budget. */
   deadlineMs?: number;
+  /** Seed of the game (53 bits): the same seed and position give the same move. Random when omitted. */
+  seed?: number;
 }
 
 export interface TournamentModelInput {
@@ -117,6 +119,12 @@ export interface TournamentMatchReplay {
   result: TournamentMatchResult;
   /** Full move log, in play order (X first, players alternate). */
   moves: TournamentReplayMove[];
+  /** Seed of the game; null in replays recorded before games had one. */
+  seed: number | null;
+  /** Version of the engine's budget and seeding rules; null in those same replays. */
+  budgetVersion: number | null;
+  /** The safety time limit cut some move, so playing it again may differ. */
+  timedOut: boolean;
 }
 
 // ─── Events ──────────────────────────────────────────────────────────────────
@@ -136,6 +144,8 @@ export interface TournamentProgressEvent {
   result: TournamentMatchResult | null;
   /** Time of every move of the match, in order, by side; null while it is running. */
   moveTimingsMs: { x: number[]; o: number[] } | null;
+  /** Moves cut by the safety time limit, by side; null while it is running. */
+  timedOutMoves: { x: number; o: number } | null;
   /** Matches finished so far (includes this one when `status` is 'ended'). */
   completed: number;
   total: number;
