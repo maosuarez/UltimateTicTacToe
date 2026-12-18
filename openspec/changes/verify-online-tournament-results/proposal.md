@@ -12,8 +12,8 @@ The `online-tournaments` spec forbids the backend from computing moves, so "serv
 
 - Each reported game includes `seed`, `budgetVersion` and a hash of the move list.
 - The device that owns the O entry re-plays the game from the seed and both IRs (it already has them) and submits its own hash. Matching hashes ⇒ `verified`; mismatch ⇒ `disputed`, excluded from standings until the host resolves (re-run by a third device or host).
-- The DB stores `verification_status` per game; standings count `verified` games and `forfeited` games.
-- If the opponent is still absent when the tournament's absence timeout ends, they forfeit the unverified game and the connected player gets the points (status `forfeited`, shown with a badge). If both players are absent, nobody gets points for it.
+- The DB stores `verification_status` per game; standings count `verified` games and `unverified` games whose checker was absent, the latter with a badge.
+- Being offline never costs a participant a game. If the opponent is absent past the tournament's absence timeout, the host's device checks the game instead. If the host reported that game, another connected participant checks it. If nobody else is available, the reported result counts as `unverified`.
 - Leaderboards built from tournaments show the share of verified games.
 
 ## Non-goals
@@ -25,8 +25,9 @@ The `online-tournaments` spec forbids the backend from computing moves, so "serv
 
 - A tampered client reporting a wrong winner produces a `disputed` game that does not count in standings (integration test with a fake second client).
 - Honest games are `verified` without host action.
-- When the verifying player stays absent past the timeout, the connected player gets the win, whatever result was reported; before the timeout the game stays pending.
-- A player who returns before the timeout can still verify. A recorded forfeit is final.
+- With the opponent absent past the timeout, the host's device can verify the game, and the result is the one the agents played.
+- No game is won or lost because a participant is offline.
+- A game nobody else can check counts as reported, with an "unverified" badge, and can still be verified later.
 - Timed-out moves (`timedOut` flag) make a game `unverifiable`, shown as such.
 
 ## Capabilities
@@ -37,16 +38,14 @@ _None._
 
 ### Modified Capabilities
 
-- `online-tournaments`: adds peer verification of reported games and forfeit by absence.
+- `online-tournaments`: adds peer verification of reported games and substitute verification when the opponent is absent.
 
 ## Decision (project owner, 2026-12-18)
 
-- A player who leaves and cannot reconnect resigns, and the connected player gets the points. This replaces the earlier proposal to count the unverified result as reported.
-- Assumption: forfeited games count in the tournament standings but stay out of any global ranking, as first proposed.
-
-## Open question for the product owner
-
-- The existing "Host Takeover" rule lets the host play an absent participant's pending games, so an absent player can still win points. Should those games be forfeited too? This change leaves that rule as it is.
+- A tournament measures the agents, not their owners' connections. Ideally each participant runs their own games; if they cannot, the host runs the games they have not run yet, and the absent participant does not lose them.
+- The existing "Host Takeover of an Absent Participant's Games" requirement already allows this and stays unchanged, including its absence timeout.
+- This replaces an earlier idea, from the same day, that an absent player forfeits.
+- Assumption: `unverified` games count in the tournament standings but stay out of any global ranking.
 
 ## Impact
 
