@@ -1,5 +1,6 @@
 import type { FC } from 'react';
 import { useHostConsole } from '@/hooks/useHostConsole';
+import { DisputedGames } from './DisputedGames';
 import { HostConsoleParticipant } from './HostConsoleParticipant';
 
 /**
@@ -8,12 +9,13 @@ import { HostConsoleParticipant } from './HostConsoleParticipant';
  * participants (never automatic).
  */
 export const TournamentHostConsole: FC = () => {
-  const { rows, isHost, myUserId, adopted, now, entryName, accountName, takeOver } = useHostConsole();
+  const { rows, isHost, myUserId, adopted, now, entryName, accountName, takeOver, disputes, resolving, resolveDispute } = useHostConsole();
   if (rows.length === 0) return null;
 
   return (
     <section className="card console" aria-label="Participants progress">
       <div className="t-h3">{isHost ? 'Host console' : 'Participants'}</div>
+      <DisputedGames disputes={disputes} resolving={resolving} entryName={entryName} accountName={accountName} onResolve={resolveDispute} />
       <ul className="console-list">
         {rows.map((row) => (
           <HostConsoleParticipant

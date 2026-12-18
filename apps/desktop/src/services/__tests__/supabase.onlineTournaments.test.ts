@@ -76,18 +76,21 @@ describe('supabaseService.onlineTournaments', () => {
     },
   );
 
+  const proof = { seed: 7, budgetVersion: 1, movesHash: 'h' };
+
   it('reportMatch sends every field and maps the result', async () => {
     rpc.mockResolvedValue({ data: { match_id: 'm1', duplicate: false, completed: true, champion_participant_id: 'p1' }, error: null });
     const moveLog = [{ sb: 4, cell: 4 }];
 
     const result = await svc.reportMatch({
       tournamentId: T, playerXId: 'p1', playerOId: 'p2', gameIndex: 4, modelXHash: 'a'.repeat(64), modelOHash: 'b'.repeat(64),
-      winner: 'X', moveLog,
+      winner: 'X', moveLog, ...proof, timedOut: false,
     });
 
     expect(rpc).toHaveBeenCalledWith('report_tournament_match', {
       p_tournament_id: T, p_player_x_id: 'p1', p_player_o_id: 'p2', p_game_index: 4, p_model_x_hash: 'a'.repeat(64),
       p_model_o_hash: 'b'.repeat(64), p_winner: 'X', p_move_log: moveLog,
+      p_seed: 7, p_budget_version: 1, p_moves_hash: 'h', p_timed_out: false,
     });
     expect(result).toEqual({ matchId: 'm1', duplicate: false, completed: true, championParticipantId: 'p1' });
   });
@@ -95,7 +98,7 @@ describe('supabaseService.onlineTournaments', () => {
   it('rejects an unexpected RPC payload with INVALID_RESPONSE', async () => {
     rpc.mockResolvedValue({ data: { match_id: 1 }, error: null });
     await expect(
-      svc.reportMatch({ tournamentId: T, playerXId: 'p1', playerOId: 'p2', gameIndex: 0, modelXHash: '', modelOHash: '', winner: 'X', moveLog: [] }),
+      svc.reportMatch({ tournamentId: T, playerXId: 'p1', playerOId: 'p2', gameIndex: 0, modelXHash: '', modelOHash: '', winner: 'X', moveLog: [], ...proof, timedOut: false }),
     ).rejects.toMatchObject({ code: 'INVALID_RESPONSE' });
   });
 
@@ -133,12 +136,21 @@ describe('supabaseService.onlineTournaments', () => {
       data: [{
         match_id: 'm1', tournament_id: T, player_x_id: 'p2', player_o_id: 'p1', game_index: 3, winner: 'draw',
         move_count: 1, move_log: [{ sb: 4, cell: 4 }], reported_by: 'u1', created_at: '2026-09-22T10:05:00Z',
+        seed: 7, budget_version: 1, moves_hash: 'h', verification_status: 'disputed', verified_by: 'u2', verified_at: '2026-09-22T10:06:00Z',
       }],
       error: null,
     }));
     await expect(svc.listMatches(T)).resolves.toEqual([
-      expect.objectContaining({ matchId: 'm1', playerXId: 'p2', playerOId: 'p1', gameIndex: 3, reportedBy: 'u1' }),
+      expect.objectContaining({ matchId: 'm1', playerXId: 'p2', playerOId: 'p1', gameIndex: 3, reportedBy: 'u1', seed: 7, verificationStatus: 'disputed', verifiedBy: 'u2' }),
     ]);
+  });
+
+  it('submitVerification sends the replay and returns the resulting status', async () => {
+    rpc.mockResolvedValue({ data: { match_id: 'm1', verification_status: 'verified' }, error: null });
+    await expect(svc.submitVerification({ matchId: 'm1', winner: 'X', moveLog: [{ sb: 4, cell: 4 }], budgetVersion: 1 })).resolves.toBe('verified');
+    expect(rpc).toHaveBeenCalledWith('submit_game_verification', {
+      p_match_id: 'm1', p_winner: 'X', p_move_log: [{ sb: 4, cell: 4 }], p_budget_version: 1,
+    });
   });
 
   it('rejects a tournament row without series settings', async () => {

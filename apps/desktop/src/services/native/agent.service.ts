@@ -1,12 +1,12 @@
-import type { AgentMeta, AgentMove } from '@/types/agent';
+import type { AgentMeta, AgentMove, AstTurn } from '@/types/agent';
 import type { GameState } from '@ultimate-tricki/types';
 import { getLocalTransport } from '@/services/transport/localTransport';
 
 /** Narrows a raw IPC response to a move, so no response needs an unchecked cast. */
-function isAgentMove(value: unknown): value is AgentMove {
+function isAstTurn(value: unknown): value is AstTurn {
   if (typeof value !== 'object' || value === null) return false;
-  const { sb, cell } = value as Record<'sb' | 'cell', unknown>;
-  return typeof sb === 'number' && typeof cell === 'number';
+  const { sb, cell, timedOut } = value as Record<'sb' | 'cell' | 'timedOut', unknown>;
+  return typeof sb === 'number' && typeof cell === 'number' && typeof timedOut === 'boolean';
 }
 
 /**
@@ -46,12 +46,15 @@ export const agentService = {
    * which steps a board forward one turn at a time.
    *
    * Rejects if Rust rejects the IR (malformed, invalid, or a v2 node kind in a
-   * v1 model). Unsigned IR is fine.
+   * v1 model). Unsigned IR is fine. With the `seed` of a game, the move is the
+   * one every device plays in that position; without it, the seed is random.
    */
-  async executeAstTurn(irJson: string, gameState: GameState, deadlineMs = 2_000): Promise<AgentMove> {
-    const move = await getLocalTransport().invoke<unknown>('execute_ast_turn', { irJson, gameState, deadlineMs });
+  async executeAstTurn(irJson: string, gameState: GameState, deadlineMs = 2_000, seed?: number): Promise<AstTurn> {
+    const move = await getLocalTransport().invoke<unknown>('execute_ast_turn', {
+      irJson, gameState, deadlineMs, ...(seed === undefined ? {} : { seed }),
+    });
     // The browser fallback transport answers unknown commands with `undefined`.
-    if (!isAgentMove(move)) throw new Error('Testing a custom AI requires the desktop application.');
+    if (!isAstTurn(move)) throw new Error('Testing a custom AI requires the desktop application.');
     return move;
   },
 

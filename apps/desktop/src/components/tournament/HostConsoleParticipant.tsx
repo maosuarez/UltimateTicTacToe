@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { ParticipantGame, ParticipantProgress } from '@/utils/onlineTournamentSchedule';
 
 export interface HostConsoleParticipantProps {
@@ -29,6 +30,7 @@ function describeGame(g: ParticipantGame, row: ParticipantProgress, entryName: H
 export const HostConsoleParticipant: FC<HostConsoleParticipantProps> = ({
   row, canTakeOver, adopted, now, entryName, accountName, onTakeOver,
 }) => {
+  const { t } = useTranslation();
   const hasPending = row.pending > 0;
 
   return (
@@ -64,6 +66,7 @@ export const HostConsoleParticipant: FC<HostConsoleParticipantProps> = ({
           {row.games.map((g) => (
             <li key={g.key} className={`t-cap console-game ${g.status}`}>
               {describeGame(g, row, entryName, accountName)}
+              {g.verification !== null && ` - ${t(`onlineVerification.status.${g.verification}`)}`}
             </li>
           ))}
         </ul>

@@ -9,6 +9,8 @@ import type { Player, ActiveMatchSnapshot, OnlineMoveResult, MatchTerminationRes
 import { TOURNAMENT_BUS_EVENTS } from '@ultimate-tricki/types';
 import type {
   CommunityModel,
+  GameVerificationStatus,
+  SubmitGameVerificationInput,
   CommunityModelDetail,
   CreateOnlineTournamentInput,
   CreateOnlineTournamentResult,
@@ -27,6 +29,7 @@ import type { Friendship, FriendEntry, FriendRequest } from '@/types/friends.typ
 import {
   parseAll,
   parseCommunityModel,
+  parseVerificationStatus,
   parseMatch,
   parseOnlineTournament,
   parseParticipant,
@@ -1236,9 +1239,41 @@ export const supabaseService = {
           p_model_o_hash: input.modelOHash,
           p_winner: input.winner,
           p_move_log: input.moveLog,
+          p_seed: input.seed,
+          p_budget_version: input.budgetVersion,
+          p_moves_hash: input.movesHash,
+          p_timed_out: input.timedOut,
         });
         if (error) throwAs(error);
         return parseReportResult(data) ?? invalidResponse('report_tournament_match');
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    // Submits this device's replay of a game someone else reported. The server
+    // compares it with the recorded one and decides who may do it.
+    async submitVerification(input: SubmitGameVerificationInput): Promise<GameVerificationStatus> {
+      try {
+        const { data, error } = await client.rpc('submit_game_verification', {
+          p_match_id: input.matchId,
+          p_winner: input.winner,
+          p_move_log: input.moveLog,
+          p_budget_version: input.budgetVersion,
+        });
+        if (error) throwAs(error);
+        return parseVerificationStatus((data as Record<string, unknown> | null)?.verification_status) ?? invalidResponse('submit_game_verification');
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    // Re-derives the totals once a timeout has passed; resolves true when the tournament is completed.
+    async settle(tournamentId: string): Promise<boolean> {
+      try {
+        const { data, error } = await client.rpc('settle_online_tournament', { p_tournament_id: tournamentId });
+        if (error) throwAs(error);
+        return data === true;
       } catch (err) {
         throwAs(err);
       }
@@ -1279,7 +1314,8 @@ export const supabaseService = {
           if (p !== null) handlers.onParticipant(p);
           else handlers.onTournamentChange();
         })
-        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'tournament_matches', filter }, (payload) => {
+        // Inserted when reported, updated when verified.
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'tournament_matches', filter }, (payload) => {
           const m = parseMatch(payload.new);
           if (m !== null) handlers.onMatch(m);
         })

@@ -95,7 +95,8 @@ export function parseBusEvent(tournamentId: string, event: string, raw: unknown)
     const winner = parseWinner(r.winner);
     const moves = parseMoveLog(r.moves);
     if (winner === null || moves === null || typeof r.moveCount !== 'number') return null;
-    return { type: 'match:finished', payload: { ...pairing, winner, moveCount: r.moveCount, moves } };
+    if (!isCount(r.seed) || !isCount(r.budgetVersion) || typeof r.movesHash !== 'string') return null;
+    return { type: 'match:finished', payload: { ...pairing, winner, moveCount: r.moveCount, moves, seed: r.seed, budgetVersion: r.budgetVersion, movesHash: r.movesHash } };
   }
 
   return null;

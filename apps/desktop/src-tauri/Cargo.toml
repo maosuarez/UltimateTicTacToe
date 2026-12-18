@@ -48,3 +48,5 @@ tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
 # production (Cargo never compiles [dev-dependencies] into a release/`cargo
 # check` build of the binary).
 tauri = { version = "2", features = ["test"] }
+# Checks the move hash vectors shared with game-core and the database.
+sha2 = "0.10"

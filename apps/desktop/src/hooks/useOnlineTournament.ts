@@ -4,10 +4,14 @@
 
 import { useMemo } from 'react';
 import type { OnlineTournament, OnlineTournamentMatch, OnlineTournamentParticipant } from '@ultimate-tricki/types';
+import { useNow } from '@/hooks/useNow';
 import { useOnlineTournamentStore } from '@/stores/tournamentStore';
 import type { OnlineRunnerStatus } from '@/stores/tournamentStore';
 import { computeOnlineStandings, seriesTotalGames } from '@/utils/onlineTournamentSchedule';
 import type { OnlineStandingRow } from '@/utils/onlineTournamentSchedule';
+
+/** How often an unverified game is checked against its timeout on screen. */
+const STANDINGS_TICK_MS = 5_000;
 
 export function useOnlineTournament(): {
   tournament: OnlineTournament | null;
@@ -41,7 +45,11 @@ export function useOnlineTournament(): {
   const close = useOnlineTournamentStore((s) => s.close);
   const clearActionError = useOnlineTournamentStore((s) => s.clearActionError);
 
-  const standings = useMemo(() => computeOnlineStandings(participants, matches), [participants, matches]);
+  const now = useNow(tournament?.status === 'in_progress', STANDINGS_TICK_MS);
+  const standings = useMemo(
+    () => (tournament === null ? [] : computeOnlineStandings(participants, matches, tournament, now)),
+    [tournament, participants, matches, now],
+  );
   const isHost = tournament !== null && myUserId !== null && tournament.hostId === myUserId;
   const myParticipant = participants.find((p) => p.userId === myUserId) ?? null;
 

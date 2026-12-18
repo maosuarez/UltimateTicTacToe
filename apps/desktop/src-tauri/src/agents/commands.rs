@@ -1,5 +1,6 @@
 use std::time::Duration;
 
+use serde::Serialize;
 use tauri::State;
 
 use crate::game::types::{GameState, Move};
@@ -87,6 +88,16 @@ pub async fn start_custom_model_session(
     .await?
 }
 
+/// What `execute_ast_turn` returns: the move, and whether the safety time limit
+/// cut its search (replaying the game may then give a different move).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AstTurn {
+    #[serde(flatten)]
+    pub mv: Move,
+    pub timed_out: bool,
+}
+
 /// Evaluates `ir_json` once against `game_state` and returns the chosen move.
 /// Stateless: no session is created, so nothing needs stopping. Used by the
 /// AI Laboratory's "Test Brain" mini-match, which re-parses and re-evaluates
@@ -108,13 +119,13 @@ pub async fn execute_ast_turn(
     game_state: GameState,
     deadline_ms: Option<u64>,
     seed: Option<u64>,
-) -> Result<Move, String> {
+) -> Result<AstTurn, String> {
     run_blocking(move || {
         let model = custom_model::parse_ir(&ir_json).map_err(|e| e.to_string())?;
         let deadline = Duration::from_millis(deadline_ms.unwrap_or(2_000));
         let seed = seed.unwrap_or_else(custom_model::random_seed);
         custom_model::choose_move(&model, seed, &game_state, deadline, None)
-            .map(|choice| choice.mv)
+            .map(|choice| AstTurn { mv: choice.mv, timed_out: choice.timed_out })
             .map_err(|e| e.to_string())
     })
     .await?

@@ -3,6 +3,8 @@ import '@testing-library/jest-dom/vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { OnlineTournament, OnlineTournamentMatch, OnlineTournamentParticipant } from '@ultimate-tricki/types';
+import '@/services/i18n';
+import i18n from 'i18next';
 import { useOnlineTournamentStore } from '@/stores/tournamentStore';
 import { TournamentHostConsole } from '../TournamentHostConsole';
 
@@ -20,15 +22,17 @@ const tournament: OnlineTournament = {
 };
 const at = (ms: number) => new Date(NOW + ms).toISOString();
 const game = (x: string, o: string, gameIndex: number, reportedBy: string, createdAt: string): OnlineTournamentMatch => ({
-  matchId: `${x}${o}${gameIndex}`, tournamentId: 't', playerXId: x, playerOId: o, gameIndex, winner: 'X', moveCount: 0,
+  seed: null, budgetVersion: null, movesHash: null, verificationStatus: 'unverified', verifiedBy: null, verifiedAt: null, matchId: `${x}${o}${gameIndex}`, tournamentId: 't', playerXId: x, playerOId: o, gameIndex, winner: 'X', moveCount: 0,
   moveLog: [], reportedBy, createdAt,
 });
 const takeOver = vi.fn();
+const resolveDispute = vi.fn();
 
-beforeEach(() => {
+beforeEach(async () => {
+  await i18n.changeLanguage('en');
   vi.useFakeTimers({ now: NOW, toFake: ['Date', 'setInterval', 'clearInterval'] });
   useOnlineTournamentStore.setState({
-    tournament, participants: roster, myUserId: 'host', adopted: [], takeOver,
+    tournament, participants: roster, myUserId: 'host', adopted: [], resolving: [], takeOver, resolveDispute,
     // u2 reported 2 minutes ago (not absent); u3 never reported (absent since the start + 5 min).
     matches: [game('b', 'a', 1, 'u2', at(-3 * MIN)), game('b', 'c', 0, 'host', at(-2 * MIN)), game('b', 'a', 3, 'u2', at(-2 * MIN))],
     live: { 'b:a:5': { key: 'b:a:5', playerXId: 'b', playerOId: 'a', gameIndex: 5, moves: [], status: 'running', winner: null, updatedAt: NOW } },
@@ -87,5 +91,22 @@ describe('TournamentHostConsole', () => {
     useOnlineTournamentStore.setState({ tournament: { ...tournament, status: 'registering', startedAt: null } });
     const { container } = render(<TournamentHostConsole />);
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it('shows a disputed game and lets only the host re-run it', () => {
+    const disputed: OnlineTournamentMatch = {
+      ...game('b', 'c', 0, 'u2', at(-2 * MIN)), seed: 1, budgetVersion: 1, verificationStatus: 'disputed', verifiedBy: 'u3', verifiedAt: at(-MIN),
+    };
+    useOnlineTournamentStore.setState({ matches: [disputed] });
+    render(<TournamentHostConsole />);
+    const panel = within(screen.getByTestId('disputed-games'));
+    expect(panel.getByText(/B vs C, game 1, reported by Bob/)).toBeInTheDocument();
+    fireEvent.click(panel.getByRole('button', { name: 'Re-run on this device' }));
+    expect(resolveDispute).toHaveBeenCalledWith(disputed.matchId);
+
+    act(() => useOnlineTournamentStore.setState({ resolving: [disputed.matchId] }));
+    expect(panel.getByRole('button', { name: 'Re-running...' })).toBeDisabled();
+    act(() => useOnlineTournamentStore.setState({ myUserId: 'u2' }));
+    expect(panel.queryByRole('button')).toBeNull();
   });
 });

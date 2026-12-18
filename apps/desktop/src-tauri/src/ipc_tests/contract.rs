@@ -21,6 +21,8 @@ use crate::game::types::{GameState, Move};
 const START_CUSTOM_MODEL_SESSION_ARGS: &str = include_str!("../../../../../test-vectors/ipc/start_custom_model_session.args.json");
 const REQUEST_MOVE_ARGS: &str = include_str!("../../../../../test-vectors/ipc/request_move.args.json");
 const EXECUTE_AST_TURN_ARGS: &str = include_str!("../../../../../test-vectors/ipc/execute_ast_turn.args.json");
+const EXECUTE_AST_TURN_RESULT: &str = include_str!("../../../../../test-vectors/ipc/execute_ast_turn.result.json");
+const MOVE_HASH_VECTORS: &str = include_str!("../../../../../test-vectors/move-hash.json");
 const TOURNAMENT_PROGRESS_EVENT: &str = include_str!("../../../../../test-vectors/ipc/tournament-progress.event.json");
 const TOURNAMENT_MOVE_EVENT: &str = include_str!("../../../../../test-vectors/ipc/tournament-move.event.json");
 const TOURNAMENT_SUMMARY: &str = include_str!("../../../../../test-vectors/ipc/tournament-summary.json");
@@ -117,7 +119,9 @@ fn fixture_execute_ast_turn_args_is_accepted_by_the_real_command() {
     // Behavior-level: the real IPC command accepts these exact args and returns a legal move.
     let app = build_app();
     let webview = new_webview(&app);
-    let mv: Move = invoke_ok(&webview, "execute_ast_turn", sample);
+    let turn: serde_json::Value = invoke_ok(&webview, "execute_ast_turn", sample);
+    assert_eq!(turn, self::sample(EXECUTE_AST_TURN_RESULT));
+    let mv: Move = serde_json::from_value(turn).expect("the result carries the move");
     assert!(crate::game::rules::legal_moves(&parsed.game_state).contains(&mv));
 }
 
@@ -248,4 +252,35 @@ fn fixture_match_replay_deserializes_as_a_real_match_replay() {
         let expected = if i % 2 == 0 { crate::game::types::Player::X } else { crate::game::types::Player::O };
         assert_eq!(mv.player, expected, "move {i} should be played by {expected:?}");
     }
+}
+
+// ─── Online verification ──────────────────────────────────────────────────────
+
+/// The hash two devices compare is defined once, for TS, SQL and Rust.
+#[test]
+fn move_hash_vectors_are_the_sha256_of_the_documented_text() {
+    use sha2::{Digest, Sha256};
+    #[derive(Deserialize)]
+    struct Case {
+        name: String,
+        moves: Vec<Move>,
+        winner: String,
+        hash: String,
+    }
+    let vectors: serde_json::Value = serde_json::from_str(MOVE_HASH_VECTORS).unwrap();
+    let cases: Vec<Case> = serde_json::from_value(vectors["cases"].clone()).unwrap();
+    assert!(!cases.is_empty());
+    for case in cases {
+        let digits: String = case.moves.iter().map(|m| format!("{}{}", m.sb, m.cell)).collect();
+        let hash = Sha256::digest(format!("{digits}:{}", case.winner));
+        assert_eq!(format!("{hash:x}"), case.hash, "{}", case.name);
+    }
+}
+
+/// Devices only verify each other's games under the same budget semantics, so
+/// the version the frontend reports must be the engine's.
+#[test]
+fn match_replay_fixture_carries_the_current_budget_version() {
+    let replay = sample(include_str!("../../../../../test-vectors/ipc/match-replay.json"));
+    assert_eq!(replay["budgetVersion"], crate::agents::custom_model::BUDGET_VERSION);
 }

@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { hashMoves } from '@ultimate-tricki/game-core';
+import { BUDGET_VERSION } from '@ultimate-tricki/types';
 import type {
+  GameVerificationStatus,
+  SubmitGameVerificationInput,
   OnlineTournament,
   OnlineTournamentMatch,
   OnlineTournamentPairing,
@@ -14,6 +18,8 @@ const api = {
   getModel: vi.fn(),
   reportMatch: vi.fn(),
   start: vi.fn(),
+  submitVerification: vi.fn(),
+  settle: vi.fn(),
   subscribeToTournament: vi.fn(() => () => undefined),
 };
 let authListener: (session: { userId: string } | null) => void = () => undefined;
@@ -50,7 +56,8 @@ vi.mock('@/utils/onlineMatchRunner', () => ({ playPairing: (...a: unknown[]) => 
 
 const { useOnlineTournamentStore, applyBusEvent } = await import('@/stores/tournamentStore');
 const { useMetricsStore } = await import('@/stores/metricsStore');
-const { buildSeriesSchedule, gameKey } = await import('@/utils/onlineTournamentSchedule');
+const { buildSeriesSchedule, computeOnlineStandings, gameKey } = await import('@/utils/onlineTournamentSchedule');
+const { deriveGameSeed } = await import('@/utils/onlineVerification');
 const store = () => useOnlineTournamentStore.getState();
 const MIN = 60_000;
 
@@ -68,6 +75,7 @@ type Played = OnlineTournamentPairing & Pick<ReportTournamentMatchInput, 'winner
 const asMatch = (r: Played, reportedBy: string, createdAt = new Date().toISOString()): OnlineTournamentMatch => ({
   matchId: gameKey(r), tournamentId: 't', playerXId: r.playerXId, playerOId: r.playerOId, gameIndex: r.gameIndex,
   winner: r.winner, moveCount: r.moveLog.length, moveLog: r.moveLog, reportedBy, createdAt,
+  seed: null, budgetVersion: null, movesHash: null, verificationStatus: 'unverified', verifiedBy: null, verifiedAt: null,
 });
 /** Every game of entry `x` in the default series, as recorded by `by`. */
 const recordedGamesOf = (x: string, by: string): OnlineTournamentMatch[] =>
@@ -100,11 +108,11 @@ beforeEach(() => {
     return { matchId: 'm', duplicate: false, completed: false, championParticipantId: null };
   });
   for (const fn of Object.values(bus)) fn.mockResolvedValue(undefined);
-  executeAstTurn.mockResolvedValue({ sb: 0, cell: 0 });
+  executeAstTurn.mockResolvedValue({ sb: 0, cell: 0, timedOut: false });
   playPairing.mockImplementation(async (movers: { x: (s: unknown) => Promise<unknown>; o: (s: unknown) => Promise<unknown> }) => {
     await movers.x({});
     await movers.o({});
-    return { kind: 'finished', winner: 'X', moves: [{ sb: 4, cell: 4 }], forfeit: null };
+    return { kind: 'finished', winner: 'X', moves: [{ sb: 4, cell: 4 }], forfeit: null, timedOut: false };
   });
 });
 
@@ -120,7 +128,11 @@ describe('online tournament runner', () => {
     expect(reportedKeys()).toEqual(B_GAMES);
     expect(api.reportMatch.mock.calls[0][0]).toMatchObject({
       tournamentId: 't', gameIndex: 1, modelXHash: 'b'.repeat(64), modelOHash: 'a'.repeat(64), winner: 'X',
+      seed: deriveGameSeed('t', { playerXId: 'b', playerOId: 'a', gameIndex: 1 }), budgetVersion: BUDGET_VERSION,
+      movesHash: hashMoves([{ sb: 4, cell: 4 }], 'X'), timedOut: false,
     });
+    // Both sides play with the seed of the game, so any device can repeat it.
+    expect(executeAstTurn.mock.calls[0][3]).toBe(api.reportMatch.mock.calls[0][0].seed);
     // Both sides ran on the native engine with the registered IR of each entry.
     expect(executeAstTurn.mock.calls.slice(0, 2).map((c) => c[0])).toEqual(['ir-b', 'ir-a']);
     expect(executeAstTurn.mock.calls.slice(-2).map((c) => c[0])).toEqual(['ir-b', 'ir-c']);
@@ -238,7 +250,7 @@ describe('online tournament runner', () => {
     playPairing.mockImplementationOnce(
       (_m: unknown, hooks: { cancelled: () => boolean }) =>
         new Promise((resolve) => {
-          release = () => resolve(hooks.cancelled() ? { kind: 'cancelled' } : { kind: 'finished', winner: 'X', moves: [], forfeit: null });
+          release = () => resolve(hooks.cancelled() ? { kind: 'cancelled' } : { kind: 'finished', winner: 'X', moves: [], forfeit: null, timedOut: false });
         }),
     );
     await store().open('t', 'me');
@@ -308,6 +320,122 @@ describe('host takeover', () => {
   });
 });
 
+describe('verification of games reported by others', () => {
+  const G = { playerXId: 'c', playerOId: 'b', gameIndex: 1 };
+  /** A game u3 reported against this node's entry; the mocked engine always gives X with one move. */
+  const fromU3 = (over: Partial<OnlineTournamentMatch> = {}): OnlineTournamentMatch => ({
+    ...asMatch({ ...G, winner: 'X', moveLog: [{ sb: 4, cell: 4 }] }, 'u3'),
+    seed: 42, budgetVersion: BUDGET_VERSION, movesHash: hashMoves([{ sb: 4, cell: 4 }], 'X'), ...over,
+  });
+  /** Stands in for the server: compares, and records the status. */
+  const server = async (v: SubmitGameVerificationInput): Promise<GameVerificationStatus> => {
+    const m = reported.find((r) => r.matchId === v.matchId) as OnlineTournamentMatch;
+    const verificationStatus = hashMoves(v.moveLog, v.winner) === m.movesHash ? 'verified' : 'disputed';
+    reported = reported.map((r) => (r === m ? { ...m, verificationStatus, verifiedBy: 'me', verifiedAt: new Date().toISOString() } : r));
+    return verificationStatus;
+  };
+  const statusOfGame = () => store().matches.find((m) => m.matchId === gameKey(G))?.verificationStatus;
+
+  beforeEach(() => {
+    reported = recordedGamesOf('b', 'me');
+    api.submitVerification.mockImplementation(server);
+  });
+
+  it('replays an honest game with its seed and gets it verified, without any action', async () => {
+    reported.push(fromU3());
+    await store().open('t', 'me');
+    await waitForRunner();
+    expect(executeAstTurn.mock.calls.map((c) => [c[0], c[3]])).toEqual([['ir-c', 42], ['ir-b', 42]]);
+    expect(api.submitVerification).toHaveBeenCalledWith({
+      matchId: gameKey(G), winner: 'X', moveLog: [{ sb: 4, cell: 4 }], budgetVersion: BUDGET_VERSION,
+    });
+    expect(statusOfGame()).toBe('verified');
+    expect(api.reportMatch).not.toHaveBeenCalled();
+  });
+
+  it('a tampered report ends up disputed and out of the standings', async () => {
+    // u3's modified client claims a win for O that the agents do not play.
+    reported.push(fromU3({ winner: 'O', movesHash: hashMoves([{ sb: 4, cell: 4 }], 'O') }));
+    await store().open('t', 'me');
+    await waitForRunner();
+    expect(playPairing).toHaveBeenCalledTimes(2);
+    expect(statusOfGame()).toBe('disputed');
+    const rows = computeOnlineStandings(roster, store().matches.filter((m) => m.playerXId === 'c'), running, Date.now() + 60 * MIN);
+    expect(rows.every((r) => r.played === 0)).toBe(true);
+    // One attempt: the node does not keep replaying it.
+    expect(api.submitVerification).toHaveBeenCalledTimes(1);
+  });
+
+  it('never disputes when its own replays disagree or hit the time limit', async () => {
+    const result = (over: object) => ({ kind: 'finished', winner: 'O', moves: [], forfeit: null, timedOut: false, ...over });
+    playPairing.mockReset();
+    playPairing.mockResolvedValueOnce(result({})).mockResolvedValueOnce(result({ winner: 'draw' }));
+    reported.push(fromU3());
+    await store().open('t', 'me');
+    await waitForRunner();
+    playPairing.mockResolvedValueOnce(result({ timedOut: true }));
+    await store().open('t', 'me');
+    await waitForRunner();
+    expect(playPairing).toHaveBeenCalledTimes(3);
+    expect(api.submitVerification).not.toHaveBeenCalled();
+  });
+
+  it('verifies a game that arrives while the tournament is open', async () => {
+    await store().open('t', 'me');
+    await waitForRunner();
+    reported.push(fromU3());
+    const [, handlers] = api.subscribeToTournament.mock.calls[0] as unknown as [string, { onMatch: (m: OnlineTournamentMatch) => void }];
+    handlers.onMatch(fromU3());
+    await vi.waitFor(() => expect(statusOfGame()).toBe('verified'));
+  });
+
+  it('the host verifies for an absent opponent when the timeout ends', async () => {
+    vi.useFakeTimers();
+    try {
+      reported = [...recordedGamesOf('a', 'host'), fromU3({ createdAt: new Date().toISOString() })];
+      await store().open('t', 'host');
+      await vi.advanceTimersByTimeAsync(4 * MIN);
+      expect(api.submitVerification).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(2 * MIN);
+      expect(api.submitVerification).toHaveBeenCalledTimes(1);
+      expect(statusOfGame()).toBe('verified');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('the host settles a dispute only when asked', async () => {
+    reported = [...recordedGamesOf('a', 'host'), fromU3({ verificationStatus: 'disputed', verifiedBy: 'me', verifiedAt: new Date().toISOString() })];
+    await store().open('t', 'host');
+    await waitForRunner();
+    expect(playPairing).not.toHaveBeenCalled();
+
+    store().resolveDispute(gameKey(G));
+    expect(store().resolving).toEqual([gameKey(G)]);
+    await vi.waitFor(() => expect(statusOfGame()).toBe('verified'));
+    expect(store()).toMatchObject({ resolving: [], actionError: null });
+  });
+
+  it('closes the tournament once every game is reported and the last timeout ends', async () => {
+    vi.useFakeTimers();
+    try {
+      reported = ['a', 'b', 'c'].flatMap((x) => recordedGamesOf(x, x === 'b' ? 'me' : x === 'a' ? 'host' : 'u3'));
+      api.settle.mockImplementation(async () => {
+        api.get.mockResolvedValue({ ...running, status: 'completed' });
+        return true;
+      });
+      await store().open('t', 'me');
+      await vi.advanceTimersByTimeAsync(4 * MIN);
+      expect(api.settle).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(2 * MIN);
+      expect(api.settle).toHaveBeenCalledTimes(1);
+      expect(store().tournament?.status).toBe('completed');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe('account switch', () => {
   it('closes the open tournament and forgets the user when another account signs in', async () => {
     api.get.mockResolvedValue({ ...running, status: 'registering', startedAt: null });
@@ -346,7 +474,7 @@ describe('applyBusEvent', () => {
     s = applyBusEvent(s.live, s.followedKey, { type: 'match:started', payload: { tournamentId: 't', ...q } }, 4);
     expect(s.followedKey).toBe('x:o:0');
     // …but once the followed one is finished, the next start takes over.
-    s = applyBusEvent(s.live, s.followedKey, { type: 'match:finished', payload: { tournamentId: 't', ...p, winner: 'O', moveCount: 2, moves: [{ sb: 4, cell: 4 }, { sb: 4, cell: 0 }] } }, 5);
+    s = applyBusEvent(s.live, s.followedKey, { type: 'match:finished', payload: { tournamentId: 't', ...p, winner: 'O', moveCount: 2, moves: [{ sb: 4, cell: 4 }, { sb: 4, cell: 0 }], seed: 1, budgetVersion: 1, movesHash: 'h' } }, 5);
     expect(s.live['x:o:0']).toMatchObject({ status: 'finished', winner: 'O', moves: [{ sb: 4, cell: 4 }, { sb: 4, cell: 0 }] });
     s = applyBusEvent(s.live, s.followedKey, { type: 'match:started', payload: { tournamentId: 't', ...q } }, 6);
     expect(s.followedKey).toBe('o:x:1');

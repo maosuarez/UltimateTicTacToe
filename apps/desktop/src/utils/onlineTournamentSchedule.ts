@@ -14,12 +14,14 @@
 // console button.
 
 import type {
+  GameVerificationStatus,
   OnlineMatchWinner,
   OnlineTournament,
   OnlineTournamentMatch,
   OnlineTournamentPairing,
   OnlineTournamentParticipant,
 } from '@ultimate-tricki/types';
+import { countsInStandings } from '@/utils/onlineVerification';
 
 /** Identifies one game of a series: `x:o:gameIndex`. Used by the bus, the live map and the reported set. */
 export function gameKey(p: OnlineTournamentPairing): string {
@@ -125,6 +127,8 @@ export interface ParticipantGame extends OnlineTournamentPairing {
   /** Account that reported the game; null until done. */
   reportedBy: string | null;
   winner: OnlineMatchWinner | null;
+  /** Null until reported. */
+  verification: GameVerificationStatus | null;
 }
 
 export interface ParticipantProgress {
@@ -148,7 +152,7 @@ export interface ParticipantProgress {
 export function participantProgress(input: {
   tournament: Pick<OnlineTournament, 'startedAt' | 'absenceTimeoutMinutes' | 'gamesPerPairing'>;
   participants: readonly OnlineTournamentParticipant[];
-  reported: readonly Pick<OnlineTournamentMatch, 'playerXId' | 'playerOId' | 'gameIndex' | 'reportedBy' | 'createdAt' | 'winner'>[];
+  reported: readonly Pick<OnlineTournamentMatch, 'playerXId' | 'playerOId' | 'gameIndex' | 'reportedBy' | 'createdAt' | 'winner' | 'verificationStatus'>[];
   runningElsewhere: ReadonlySet<string>;
   now: number;
 }): ParticipantProgress[] {
@@ -162,8 +166,8 @@ export function participantProgress(input: {
       .map((g): ParticipantGame => {
         const key = gameKey(g);
         const m = byKey.get(key);
-        if (m !== undefined) return { ...g, key, status: 'done', reportedBy: m.reportedBy, winner: m.winner };
-        return { ...g, key, status: runningElsewhere.has(key) ? 'running' : 'pending', reportedBy: null, winner: null };
+        if (m !== undefined) return { ...g, key, status: 'done', reportedBy: m.reportedBy, winner: m.winner, verification: m.verificationStatus };
+        return { ...g, key, status: runningElsewhere.has(key) ? 'running' : 'pending', reportedBy: null, winner: null, verification: null };
       });
     const count = (s: SeriesGameStatus): number => games.filter((g) => g.status === s).length;
     return {
@@ -190,21 +194,26 @@ export interface OnlineStandingRow {
   losses: number;
   draws: number;
   played: number;
+  /** Of `played`, the games another device confirmed. */
+  verified: number;
 }
 
 /**
- * Standings summed over every recorded game (never from a node's claim),
+ * Standings summed over every recorded game that counts (never from a node's
+ * claim): not the disputed ones, and unverified ones only after the timeout,
  * sorted like the server picks the champion: wins, then draws, then fewer
  * losses, then entry order.
  */
 export function computeOnlineStandings(
   participants: readonly OnlineTournamentParticipant[],
-  matches: readonly Pick<OnlineTournamentMatch, 'playerXId' | 'playerOId' | 'gameIndex' | 'winner'>[],
+  matches: readonly Pick<OnlineTournamentMatch, 'playerXId' | 'playerOId' | 'gameIndex' | 'winner' | 'verificationStatus' | 'createdAt'>[],
+  tournament: Pick<OnlineTournament, 'absenceTimeoutMinutes'>,
+  now: number,
 ): OnlineStandingRow[] {
   const rows = new Map<string, OnlineStandingRow>(
     participants.map((p) => [
       p.participantId,
-      { participantId: p.participantId, modelName: p.modelName, authorName: p.signedBy.display_name, wins: 0, losses: 0, draws: 0, played: 0 },
+      { participantId: p.participantId, modelName: p.modelName, authorName: p.signedBy.display_name, wins: 0, losses: 0, draws: 0, played: 0, verified: 0 },
     ]),
   );
   const seen = new Set<string>();
@@ -214,7 +223,12 @@ export function computeOnlineStandings(
     const o = rows.get(m.playerOId);
     if (seen.has(key) || x === undefined || o === undefined) continue;
     seen.add(key);
+    if (!countsInStandings(m, tournament, now)) continue;
     tally(x, o, m.winner);
+    if (m.verificationStatus === 'verified') {
+      x.verified += 1;
+      o.verified += 1;
+    }
   }
   return [...rows.values()].sort((a, b) => b.wins - a.wins || b.draws - a.draws || a.losses - b.losses);
 }

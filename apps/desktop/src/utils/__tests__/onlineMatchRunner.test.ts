@@ -27,13 +27,20 @@ describe('playPairing', () => {
 
   it('a side whose engine throws forfeits', async () => {
     const outcome = await playPairing({ x: firstLegal, o: () => Promise.reject(new Error('bad IR')) }, hooks());
-    expect(outcome).toEqual({ kind: 'finished', winner: 'X', moves: [expect.any(Object)], forfeit: 'O' });
+    expect(outcome).toEqual({ kind: 'finished', winner: 'X', moves: [expect.any(Object)], forfeit: 'O', timedOut: false });
   });
 
   it('an illegal move forfeits and is not recorded', async () => {
     const illegal = async (): Promise<AgentMove> => ({ sb: 9, cell: 9 });
     const outcome = await playPairing({ x: illegal, o: firstLegal }, hooks());
-    expect(outcome).toEqual({ kind: 'finished', winner: 'O', moves: [], forfeit: 'X' });
+    expect(outcome).toEqual({ kind: 'finished', winner: 'O', moves: [], forfeit: 'X', timedOut: false });
+  });
+
+  it('flags a game in which a move was cut by the time limit', async () => {
+    let moves = 0;
+    const slowOnce = async (state: GameState) => ({ ...(await firstLegal(state)), timedOut: ++moves === 2 });
+    await expect(playPairing({ x: slowOnce, o: firstLegal }, hooks())).resolves.toMatchObject({ kind: 'finished', timedOut: true });
+    await expect(playPairing({ x: firstLegal, o: firstLegal }, hooks())).resolves.toMatchObject({ timedOut: false });
   });
 
   it('stops without a result when cancelled', async () => {

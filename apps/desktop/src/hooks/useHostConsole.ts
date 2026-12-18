@@ -4,10 +4,13 @@
 // activity, absence, and the host-only manual takeover. The clock ticks while
 // the tournament runs so the takeover action appears once the timeout passes.
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
+import type { OnlineTournamentMatch } from '@ultimate-tricki/types';
+import { useNow } from '@/hooks/useNow';
 import { useOnlineTournamentStore, runningGameKeys } from '@/stores/tournamentStore';
 import { participantProgress } from '@/utils/onlineTournamentSchedule';
 import type { ParticipantProgress } from '@/utils/onlineTournamentSchedule';
+import { canSettleDispute } from '@/utils/onlineVerification';
 
 /** How often absence is re-evaluated on screen. */
 const CONSOLE_TICK_MS = 5_000;
@@ -24,6 +27,11 @@ export interface HostConsoleView {
   /** Display name of a reporting account (entrant or host). */
   accountName: (userId: string) => string;
   takeOver: (userId: string) => void;
+  /** Games whose replay differs from the report; `canResolve` when the viewer is a host who can replay them. */
+  disputes: { match: OnlineTournamentMatch; canResolve: boolean }[];
+  /** Match ids this node is replaying or about to. */
+  resolving: readonly string[];
+  resolveDispute: (matchId: string) => void;
 }
 
 export function useHostConsole(): HostConsoleView {
@@ -34,14 +42,22 @@ export function useHostConsole(): HostConsoleView {
   const myUserId = useOnlineTournamentStore((s) => s.myUserId);
   const adopted = useOnlineTournamentStore((s) => s.adopted);
   const takeOver = useOnlineTournamentStore((s) => s.takeOver);
-  const [now, setNow] = useState(() => Date.now());
+  const resolving = useOnlineTournamentStore((s) => s.resolving);
+  const resolveDispute = useOnlineTournamentStore((s) => s.resolveDispute);
+  const now = useNow(tournament?.status === 'in_progress', CONSOLE_TICK_MS);
 
-  const inProgress = tournament?.status === 'in_progress';
-  useEffect(() => {
-    if (!inProgress) return;
-    const timer = setInterval(() => setNow(Date.now()), CONSOLE_TICK_MS);
-    return () => clearInterval(timer);
-  }, [inProgress]);
+  const disputes = useMemo(
+    () =>
+      matches
+        .filter((m) => m.verificationStatus === 'disputed')
+        .map((match) => ({
+          match,
+          canResolve:
+            tournament !== null && myUserId !== null && tournament.hostId === myUserId &&
+            canSettleDispute(match, { tournament, participants, matches, myUserId }),
+        })),
+    [matches, tournament, participants, myUserId],
+  );
 
   const rows = useMemo(
     () =>
@@ -73,5 +89,8 @@ export function useHostConsole(): HostConsoleView {
     entryName,
     accountName,
     takeOver,
+    disputes,
+    resolving,
+    resolveDispute,
   };
 }

@@ -88,7 +88,7 @@ describe('useLiveMatchSpectator replay fallback', () => {
     signedBy: { user_id: `u-${id}`, display_name: `${name}-author` }, wins: 0, losses: 0, draws: 0, registeredAt: '',
   });
   const game = (matchId: string, createdAt: string, moveLog: { sb: number; cell: number }[]): OnlineTournamentMatch => ({
-    matchId, tournamentId: 't', playerXId: 'a', playerOId: 'b', gameIndex: 0, winner: 'X', moveCount: moveLog.length,
+    seed: null, budgetVersion: null, movesHash: null, verificationStatus: 'unverified', verifiedBy: null, verifiedAt: null, matchId, tournamentId: 't', playerXId: 'a', playerOId: 'b', gameIndex: 0, winner: 'X', moveCount: moveLog.length,
     moveLog, reportedBy: 'u-a', createdAt,
   });
   const log = [{ sb: 4, cell: 4 }, { sb: 4, cell: 0 }, { sb: 0, cell: 4 }];

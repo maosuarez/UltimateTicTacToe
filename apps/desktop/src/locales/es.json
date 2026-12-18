@@ -780,5 +780,20 @@
     "export": "Copiar como JSON",
     "exported": "Copiado",
     "exportFailed": "No se pudo copiar el modelo."
+  },
+  "onlineVerification": {
+    "column": "Verificadas",
+    "columnHint": "Partidas contadas que otro dispositivo repitió con el mismo resultado",
+    "status": {
+      "unverified": "sin verificar",
+      "verified": "verificada",
+      "unverifiable": "no verificable (una jugada llegó al límite de tiempo)",
+      "disputed": "en disputa"
+    },
+    "disputedTitle_one": "1 partida en disputa: al repetirla dio otro resultado. No cuenta hasta que se resuelva.",
+    "disputedTitle_other": "{{count}} partidas en disputa: al repetirlas dieron otro resultado. No cuentan hasta que se resuelvan.",
+    "disputedGame": "{{x}} contra {{o}}, partida {{game}}, reportada por {{reporter}}",
+    "rerun": "Repetir en este dispositivo",
+    "rerunning": "Repitiendo..."
   }
 }

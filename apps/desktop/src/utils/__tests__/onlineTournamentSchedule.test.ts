@@ -25,7 +25,7 @@ const tournament: OnlineTournament = {
 };
 const at = (ms: number): string => new Date(START + ms).toISOString();
 const game = (x: string, o: string, gameIndex: number, reportedBy: string, createdAt: string, winner: OnlineTournamentMatch['winner'] = 'draw') =>
-  ({ playerXId: x, playerOId: o, gameIndex, reportedBy, createdAt, winner });
+  ({ playerXId: x, playerOId: o, gameIndex, reportedBy, createdAt, winner, verificationStatus: 'verified' as const });
 const base = { tournament, participants: roster, reported: [], runningElsewhere: new Set<string>(), adopted: new Set<string>() };
 
 // Parity with the PGlite harness of 20260924000001_tournament_series.sql: the
@@ -129,7 +129,7 @@ describe('participantProgress', () => {
     expect(b).toMatchObject({ userId: 'u2', modelName: 'B', authorName: 'u2-name', done: 3, running: 1, pending: 6, absent: true });
     expect(b?.lastActivityAt).toBe(START + 2 * MIN);
     expect(b?.absentAt).toBe(START + 7 * MIN);
-    expect(b?.games.find((g) => g.key === 'b:c:0')).toMatchObject({ status: 'done', reportedBy: 'host', winner: 'draw' });
+    expect(b?.games.find((g) => g.key === 'b:c:0')).toMatchObject({ status: 'done', reportedBy: 'host', winner: 'draw', verification: 'verified' });
     expect(b?.games.find((g) => g.key === 'b:a:5')).toMatchObject({ status: 'running', reportedBy: null });
     const a = rows.find((r) => r.participantId === 'a');
     // The host reported (a takeover) at 9 min: that is the host's activity, not u2's.
@@ -139,18 +139,31 @@ describe('participantProgress', () => {
 
 describe('computeOnlineStandings', () => {
   it('sums every recorded game once and sorts by wins, draws, losses', () => {
+    const ok = { verificationStatus: 'verified', createdAt: at(0) } as const;
     const rows = computeOnlineStandings(roster, [
-      { playerXId: 'a', playerOId: 'b', gameIndex: 0, winner: 'O' },
-      { playerXId: 'a', playerOId: 'b', gameIndex: 0, winner: 'O' },
-      { playerXId: 'a', playerOId: 'b', gameIndex: 2, winner: 'O' },
-      { playerXId: 'c', playerOId: 'a', gameIndex: 1, winner: 'draw' },
-      { playerXId: 'b', playerOId: 'c', gameIndex: 0, winner: 'X' },
-    ]);
+      { playerXId: 'a', playerOId: 'b', gameIndex: 0, winner: 'O', ...ok },
+      { playerXId: 'a', playerOId: 'b', gameIndex: 0, winner: 'O', ...ok },
+      { playerXId: 'a', playerOId: 'b', gameIndex: 2, winner: 'O', ...ok },
+      { playerXId: 'c', playerOId: 'a', gameIndex: 1, winner: 'draw', ...ok },
+      { playerXId: 'b', playerOId: 'c', gameIndex: 0, winner: 'X', ...ok },
+    ], tournament, START);
     expect(rows.map((r) => [r.participantId, r.wins, r.losses, r.draws, r.played])).toEqual([
       ['b', 3, 0, 0, 3],
       ['c', 0, 1, 1, 2],
       ['a', 0, 2, 1, 3],
     ]);
     expect(rows[0].authorName).toBe('u2-name');
+  });
+
+  it('leaves out disputed games, and unverified ones until the timeout ends', () => {
+    const g = { playerXId: 'a', playerOId: 'b', winner: 'X' } as const;
+    const games = [
+      { ...g, gameIndex: 0, verificationStatus: 'verified' as const, createdAt: at(0) },
+      { ...g, gameIndex: 2, verificationStatus: 'disputed' as const, createdAt: at(0) },
+      { ...g, gameIndex: 4, verificationStatus: 'unverified' as const, createdAt: at(0) },
+    ];
+    const a = (now: number) => computeOnlineStandings(roster, games, tournament, now).find((r) => r.participantId === 'a');
+    expect(a(START)).toMatchObject({ wins: 1, played: 1, verified: 1 });
+    expect(a(START + tournament.absenceTimeoutMinutes * MIN)).toMatchObject({ wins: 2, played: 2, verified: 1 });
   });
 });

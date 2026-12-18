@@ -13,7 +13,8 @@
 
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
-import { SERIES_LIMITS } from '@ultimate-tricki/types';
+import { hashMoves } from '@ultimate-tricki/game-core';
+import { BUDGET_VERSION, SERIES_LIMITS } from '@ultimate-tricki/types';
 import type {
   CreateOnlineTournamentInput,
   GameState,
@@ -35,7 +36,9 @@ import type { TournamentBus } from '@/services/tournamentBus.service';
 import { tournamentFrameBuffer } from '@/services/tournamentFrameBuffer';
 import { isTauri } from '@/services/transport/localTransport';
 import { playPairing } from '@/utils/onlineMatchRunner';
-import { gameKey, gamesForNode, isAbsent } from '@/utils/onlineTournamentSchedule';
+import type { PairingHooks, PairingMovers } from '@/utils/onlineMatchRunner';
+import { gameKey, gamesForNode, isAbsent, seriesTotalGames } from '@/utils/onlineTournamentSchedule';
+import { canSettleDispute, deriveGameSeed, mayVerifyFrom, tournamentSettlesAt, verificationsForNode } from '@/utils/onlineVerification';
 import { describeOnlineTournamentError, describeTournamentError, onlineErrorCode } from '@/utils/tournamentSetup';
 import {
   EMPTY_LIVE_TOURNAMENT,
@@ -192,14 +195,24 @@ export const useTournamentStore = create<TournamentState>()(
 // server re-checks the absence; a rejection un-adopts the participant.
 // Transient failures are retried with back-off.
 //
+// Once its own games are done, this node replays the games others reported that
+// it has to verify (utils/onlineVerification.ts) and submits what it got; the
+// server compares. A timer wakes the runner when an absence timeout ends.
+//
 // Standings are never computed from a node's claim: they come from reported
 // games (see computeOnlineStandings). The live board of every running game,
 // this node's and everyone else's, is fed from the bus.
 
 /** Delay between moves of the game being watched, so it can be followed on the board. */
 const ONLINE_MOVE_DELAY_MS = 150;
-/** Soft per-move budget for the native engine. */
-const ONLINE_MOVE_DEADLINE_MS = 2_000;
+/**
+ * Safety cap per move: the engine's own maximum (`MOVE_TIMEOUT`). The node
+ * budget ends a search long before on most machines; a move cut by this cap
+ * makes the game unverifiable.
+ */
+const ONLINE_MOVE_DEADLINE_MS = 5_000;
+/** Wait before asking the server again for something it refused because of its clock. */
+const SERVER_CLOCK_RETRY_MS = 30_000;
 /** Back-off after a runner failure (network, re-sync). */
 const RUNNER_RETRY_MS = 5_000;
 /** Consecutive runner failures (network, re-sync) tolerated before giving up. */
@@ -208,7 +221,7 @@ const RUNNER_MAX_FAILURES = 3;
 const LIVE_STALE_MS = 30_000;
 
 export type OnlineLobbyStatus = 'idle' | 'loading' | 'ready' | 'error';
-export type OnlineRunnerStatus = 'idle' | 'running' | 'waiting' | 'done' | 'error';
+export type OnlineRunnerStatus = 'idle' | 'running' | 'verifying' | 'waiting' | 'done' | 'error';
 
 /** A game as seen on the result bus. */
 export interface OnlineLiveMatch extends OnlineTournamentPairing {
@@ -239,6 +252,8 @@ interface OnlineTournamentState {
   followedKey: string | null;
   /** Host only: users whose pending games this node runs (see takeOver). */
   adopted: string[];
+  /** Host only: disputed games (match ids) this node was asked to replay (see resolveDispute). */
+  resolving: string[];
 
   runnerStatus: OnlineRunnerStatus;
   runnerError: string | null;
@@ -269,6 +284,8 @@ interface OnlineTournamentState {
    * is not absent (the console hides the action then).
    */
   takeOver(userId: string): void;
+  /** Host only: replays a disputed game on this node to settle it. */
+  resolveDispute(matchId: string): void;
   /** Publishes this device's metrics sample on the bus (at most every 2 s). */
   publishMetrics(point: MetricsPoint): void;
   clearActionError(): void;
@@ -281,6 +298,7 @@ const ONLINE_IDLE = {
   live: {},
   followedKey: null,
   adopted: [],
+  resolving: [],
   runnerStatus: 'idle',
   runnerError: null,
 } satisfies Partial<OnlineTournamentState>;
@@ -335,6 +353,12 @@ export const useOnlineTournamentStore = create<OnlineTournamentState>()(
       let session = 0;
       /** The session whose runner loop is active; guards against two loops at once. */
       let runnerSession: number | null = null;
+      /** Wakes the runner when a timeout ends (a substitute may verify, or the tournament can close). */
+      let wakeTimer: ReturnType<typeof setTimeout> | null = null;
+      /** Epoch ms before which a match id (or SETTLE) is not retried; Infinity when this node cannot settle it. */
+      const notBefore = new Map<string, number>();
+      const SETTLE = 'settle';
+      const allowedAt = (key: string): number => notBefore.get(key) ?? 0;
       /** Set up on the first open(): an account switch closes the tournament (see below). */
       let unwatchAuth: (() => void) | null = null;
 
@@ -378,13 +402,17 @@ export const useOnlineTournamentStore = create<OnlineTournamentState>()(
         });
 
       const addMatch = (m: OnlineTournamentMatch): void =>
-        set((s) => (s.matches.some((x) => x.matchId === m.matchId) ? s : { matches: [...s.matches, m] }));
+        set((s) => ({
+          matches: s.matches.some((x) => x.matchId === m.matchId)
+            ? s.matches.map((x) => (x.matchId === m.matchId ? m : x))
+            : [...s.matches, m],
+        }));
 
       /** A mover through the native engine that records its thinking time for the entry. */
-      const timedMover = (participantId: string, irJson: string) => async (state: GameState) => {
+      const timedMover = (participantId: string, irJson: string, seed: number) => async (state: GameState) => {
         const started = performance.now();
         try {
-          return await agentService.executeAstTurn(irJson, state, ONLINE_MOVE_DEADLINE_MS);
+          return await agentService.executeAstTurn(irJson, state, ONLINE_MOVE_DEADLINE_MS, seed);
         } finally {
           useMetricsStore.getState().recordMove(participantId, performance.now() - started);
         }
@@ -407,13 +435,14 @@ export const useOnlineTournamentStore = create<OnlineTournamentState>()(
         const key = gameKey(game);
         const cancelled = (): boolean => mine !== session;
 
+        const seed = deriveGameSeed(tournament.id, game);
         const [irX, irO] = await Promise.all([loadIr(x.modelHash), loadIr(o.modelHash)]);
         if (cancelled()) return false;
 
         const startedAt = Date.now();
         await activeBus.publishStarted(game).catch(() => undefined);
         const outcome = await playPairing(
-          { x: timedMover(x.participantId, irX), o: timedMover(o.participantId, irO) },
+          { x: timedMover(x.participantId, irX, seed), o: timedMover(o.participantId, irO, seed) },
           {
             onMove: (_state, move, moveNumber, player) =>
               activeBus.publishMove({ ...game, moveNumber, player, move }).catch(() => undefined),
@@ -425,8 +454,9 @@ export const useOnlineTournamentStore = create<OnlineTournamentState>()(
         if (outcome.kind === 'cancelled') return false;
         useMetricsStore.getState().recordGame([x.participantId, o.participantId], Date.now() - startedAt);
 
+        const evidence = { seed, budgetVersion: BUDGET_VERSION, movesHash: hashMoves(outcome.moves, outcome.winner) };
         await activeBus
-          .publishFinished({ ...game, winner: outcome.winner, moveCount: outcome.moves.length, moves: outcome.moves })
+          .publishFinished({ ...game, winner: outcome.winner, moveCount: outcome.moves.length, moves: outcome.moves, ...evidence })
           .catch(() => undefined);
 
         try {
@@ -437,6 +467,8 @@ export const useOnlineTournamentStore = create<OnlineTournamentState>()(
             modelOHash: o.modelHash,
             winner: outcome.winner,
             moveLog: outcome.moves,
+            ...evidence,
+            timedOut: outcome.timedOut,
           });
         } catch (err) {
           // Another node got there first, or the tournament moved on: re-sync and carry on.
@@ -451,12 +483,93 @@ export const useOnlineTournamentStore = create<OnlineTournamentState>()(
         return mine === session;
       };
 
+      /**
+       * Replays a reported game and submits the outcome. Nothing is submitted
+       * when this device cannot give a reliable answer: a move hit the time
+       * limit, or two replays that contradict the report also differ from each
+       * other. Returns false when the session ended mid-way.
+       */
+      const verifyOne = async (match: OnlineTournamentMatch, mine: number): Promise<boolean> => {
+        const { tournament, participants } = get();
+        const x = participants.find((p) => p.participantId === match.playerXId);
+        const o = participants.find((p) => p.participantId === match.playerOId);
+        const { seed } = match;
+        if (tournament === null || x === undefined || o === undefined || seed === null) return false;
+
+        const [irX, irO] = await Promise.all([loadIr(x.modelHash), loadIr(o.modelHash)]);
+        const mover = (irJson: string) => (state: GameState) => agentService.executeAstTurn(irJson, state, ONLINE_MOVE_DEADLINE_MS, seed);
+        const movers: PairingMovers = { x: mover(irX), o: mover(irO) };
+        const hooks: PairingHooks = { onMove: () => undefined, cancelled: () => mine !== session, pause: () => Promise.resolve() };
+
+        const replay = await playPairing(movers, hooks);
+        if (replay.kind === 'cancelled') return false;
+        const hash = hashMoves(replay.moves, replay.winner);
+        let reliable = !replay.timedOut;
+        if (reliable && hash !== match.movesHash) {
+          const again = await playPairing(movers, hooks);
+          if (again.kind === 'cancelled') return false;
+          reliable = !again.timedOut && hashMoves(again.moves, again.winner) === hash;
+        }
+
+        // One attempt per game: whatever happens below, the runner moves on to the next one.
+        notBefore.set(match.matchId, Number.POSITIVE_INFINITY);
+        let settled = false;
+        if (reliable) {
+          try {
+            const status = await supabaseService.onlineTournaments.submitVerification({
+              matchId: match.matchId, winner: replay.winner, moveLog: replay.moves, budgetVersion: BUDGET_VERSION,
+            });
+            settled = status !== 'disputed';
+          } catch (err) {
+            const code = onlineErrorCode(err);
+            if (code === null) {
+              notBefore.delete(match.matchId);
+              throw err;
+            }
+            // Most likely this device's clock is ahead: the opponent is not absent yet.
+            if (code === 'NOT_AUTHORIZED_VERIFIER') notBefore.set(match.matchId, Date.now() + SERVER_CLOCK_RETRY_MS);
+          }
+        }
+        if (mine !== session) return false;
+        if (get().resolving.includes(match.matchId)) {
+          set((s) => ({
+            resolving: s.resolving.filter((id) => id !== match.matchId),
+            actionError: settled ? s.actionError : 'The replay on this device did not settle the disputed game. It stays out of the standings.',
+          }));
+        }
+        await refreshTournament(tournament.id, mine);
+        return mine === session;
+      };
+
+      /** Runs the runner again when the next timeout ends. */
+      const scheduleWake = (mine: number): void => {
+        if (wakeTimer !== null) clearTimeout(wakeTimer);
+        wakeTimer = null;
+        const { tournament, participants, matches, myUserId } = get();
+        if (tournament === null || myUserId === null) return;
+        const times = matches.map((m) => {
+          const from = mayVerifyFrom(m, { tournament, participants, matches, myUserId });
+          return from === null ? Number.POSITIVE_INFINITY : Math.max(from, allowedAt(m.matchId));
+        });
+        if (tournament.status === 'in_progress') {
+          const closes = tournamentSettlesAt(matches, tournament, seriesTotalGames(participants.length, tournament.gamesPerPairing));
+          if (closes !== null) times.push(Math.max(closes, allowedAt(SETTLE)));
+        }
+        const now = Date.now();
+        const next = Math.min(...times.filter((t) => t > now), Number.POSITIVE_INFINITY);
+        if (!Number.isFinite(next)) return;
+        wakeTimer = setTimeout(() => {
+          if (mine === session) void get().runPairings();
+        }, next - now);
+      };
+
       /** One scheduling decision. Resolves true when the runner should stop. */
       const runnerStep = async (mine: number): Promise<boolean> => {
         const s = get();
         if (mine !== session || s.tournament === null || s.myUserId === null) return true;
-        if (s.tournament.status !== 'in_progress') {
-          set({ runnerStatus: s.tournament.status === 'completed' ? 'done' : 'idle' });
+        const { tournament, participants, matches, myUserId } = s;
+        if (tournament.status !== 'in_progress' && tournament.status !== 'completed') {
+          set({ runnerStatus: 'idle' });
           return true;
         }
 
@@ -468,12 +581,32 @@ export const useOnlineTournamentStore = create<OnlineTournamentState>()(
           myUserId: s.myUserId,
           adopted: new Set(s.adopted),
         });
-        if (due.length === 0) {
-          set({ runnerStatus: 'done', runnerError: null });
-          return true;
+        if (due.length > 0) {
+          set({ runnerStatus: 'running', runnerError: null });
+          return !(await playOne(due[0], mine));
         }
-        set({ runnerStatus: 'running', runnerError: null });
-        return !(await playOne(due[0], mine));
+
+        // Also after the end: a late verification can still correct the result.
+        const now = Date.now();
+        const toVerify = verificationsForNode({ tournament, participants, matches, myUserId }, new Set(s.resolving), now)
+          .find((m) => now >= allowedAt(m.matchId));
+        if (toVerify !== undefined) {
+          set({ runnerStatus: 'verifying', runnerError: null });
+          return !(await verifyOne(toVerify, mine));
+        }
+
+        if (tournament.status === 'in_progress') {
+          const closes = tournamentSettlesAt(matches, tournament, seriesTotalGames(participants.length, tournament.gamesPerPairing));
+          if (closes !== null && now >= Math.max(closes, allowedAt(SETTLE))) {
+            notBefore.set(SETTLE, now + SERVER_CLOCK_RETRY_MS);
+            await supabaseService.onlineTournaments.settle(tournament.id);
+            await refreshTournament(tournament.id, mine);
+            return mine !== session;
+          }
+        }
+        set({ runnerStatus: 'done', runnerError: null });
+        scheduleWake(mine);
+        return true;
       };
 
       return {
@@ -538,7 +671,10 @@ export const useOnlineTournamentStore = create<OnlineTournamentState>()(
               if (mine === session) upsertParticipant(p);
             },
             onMatch: (m) => {
-              if (mine === session) addMatch(m);
+              if (mine !== session) return;
+              addMatch(m);
+              // It may be a game this node has to verify.
+              void get().runPairings();
             },
           });
           bus = openTournamentBus(
@@ -566,6 +702,9 @@ export const useOnlineTournamentStore = create<OnlineTournamentState>()(
 
         close: () => {
           session += 1;
+          if (wakeTimer !== null) clearTimeout(wakeTimer);
+          wakeTimer = null;
+          notBefore.clear();
           unsubscribeRows?.();
           unsubscribeRows = null;
           bus?.close();
@@ -646,6 +785,16 @@ export const useOnlineTournamentStore = create<OnlineTournamentState>()(
           if (adopted.includes(userId) || !participants.some((p) => p.userId === userId)) return;
           if (!isAbsent(tournament, matches, userId, Date.now())) return;
           set({ adopted: [...adopted, userId], actionError: null });
+          void get().runPairings();
+        },
+
+        resolveDispute: (matchId) => {
+          const { tournament, myUserId, matches, participants, resolving } = get();
+          const match = matches.find((m) => m.matchId === matchId);
+          if (tournament === null || myUserId === null || match === undefined || resolving.includes(matchId)) return;
+          if (!canSettleDispute(match, { tournament, participants, matches, myUserId })) return;
+          notBefore.delete(matchId);
+          set({ resolving: [...resolving, matchId], actionError: null });
           void get().runPairings();
         },
 

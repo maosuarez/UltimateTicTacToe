@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { pythonAgentService } from '@/services/native/python-agent.service';
 import { getLocalTransport } from '@/services/transport/localTransport';
-import { IR_NODE_SPECS, SUPPORTED_IR_VERSIONS, TOURNAMENT_EVENTS } from '@ultimate-tricki/types';
+import { agentService } from '@/services/native/agent.service';
+import { BUDGET_VERSION, IR_NODE_SPECS, SUPPORTED_IR_VERSIONS, TOURNAMENT_EVENTS } from '@ultimate-tricki/types';
 import type {
   CancelLocalTournamentArgs,
   CancelTournamentError,
@@ -17,6 +18,7 @@ import { PYTHON_AGENT_ERROR_KINDS } from '@/types/agent.types';
 import type { PythonAgentError, PythonAgentMove, PythonGameStatePayload } from '@/types/agent.types';
 import startArgsFile from '../../../../../../test-vectors/ipc/start_custom_model_session.args.json';
 import astTurnArgsFile from '../../../../../../test-vectors/ipc/execute_ast_turn.args.json';
+import astTurnResultFile from '../../../../../../test-vectors/ipc/execute_ast_turn.result.json';
 import moveArgsFile from '../../../../../../test-vectors/ipc/request_move.args.json';
 import pythonStartArgsFile from '../../../../../../test-vectors/ipc/start_python_agent_session.args.json';
 import pythonMoveArgsFile from '../../../../../../test-vectors/ipc/python_agent_make_move.args.json';
@@ -198,6 +200,18 @@ describe('IPC contract fixtures (shared with the Rust command tests)', () => {
     expectShape<IrModel>(ir, irShape);
     // The Laboratory's reason for existing: this fixture exercises a v2 rule block.
     expect(ir).toMatchObject({ version: 2 });
+  });
+
+  it('execute_ast_turn result: the move and whether the time limit cut it', async () => {
+    const invoke = vi.spyOn(getLocalTransport(), 'invoke').mockResolvedValue(astTurnResultFile.sample);
+    const { irJson, gameState, deadlineMs, seed } = astTurnArgsFile.sample;
+    await expect(agentService.executeAstTurn(irJson, gameState as unknown as GameState, deadlineMs, seed)).resolves.toEqual(astTurnResultFile.sample);
+    expect(invoke).toHaveBeenCalledWith('execute_ast_turn', astTurnArgsFile.sample);
+    invoke.mockRestore();
+  });
+
+  it('BUDGET_VERSION is the one the engine records', () => {
+    expect(replayFile.sample.budgetVersion).toBe(BUDGET_VERSION);
   });
 
   it('request_move args: { sessionId, gameState, deadlineMs } as agentService.requestMove sends them', () => {

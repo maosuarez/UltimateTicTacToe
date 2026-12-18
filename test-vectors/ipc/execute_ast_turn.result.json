@@ -1,0 +1,8 @@
+{
+  "$schema": "Shared IPC contract fixture consumed by apps/desktop/src-tauri/src/ipc_tests/contract.rs (Rust) and apps/desktop/src/services/native/__tests__/ipcContract.test.ts (TS). Return value of execute_ast_turn (AstTurn) for the arguments in execute_ast_turn.args.json: the move, and whether the safety time limit cut its search.",
+  "sample": {
+    "sb": 0,
+    "cell": 4,
+    "timedOut": false
+  }
+}

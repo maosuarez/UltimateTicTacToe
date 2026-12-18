@@ -6,6 +6,7 @@
 
 import type {
   CommunityModel,
+  GameVerificationStatus,
   OnlineMatchWinner,
   OnlineTournament,
   OnlineTournamentMatch,
@@ -87,6 +88,12 @@ export function parseMoveLog(json: unknown): { sb: number; cell: number }[] | nu
   return moves.every((m): m is { sb: number; cell: number } => m !== null) ? moves : null;
 }
 
+const VERIFICATION_STATUSES: readonly GameVerificationStatus[] = ['unverified', 'verified', 'unverifiable', 'disputed'];
+
+export function parseVerificationStatus(v: unknown): GameVerificationStatus | null {
+  return VERIFICATION_STATUSES.find((s) => s === v) ?? null;
+}
+
 export function parseWinner(v: unknown): OnlineMatchWinner | null {
   return WINNERS.find((w) => w === v) ?? null;
 }
@@ -96,7 +103,9 @@ export function parseMatch(json: unknown): OnlineTournamentMatch | null {
   if (r === null) return null;
   const winner = parseWinner(r.winner);
   const moveLog = parseMoveLog(r.move_log);
+  const verificationStatus = parseVerificationStatus(r.verification_status);
   if (
+    verificationStatus === null ||
     !str(r.match_id) || !str(r.tournament_id) || !str(r.player_x_id) || !str(r.player_o_id) || !num(r.game_index) ||
     winner === null ||
     !num(r.move_count) || moveLog === null || !str(r.reported_by) || !str(r.created_at)
@@ -106,6 +115,9 @@ export function parseMatch(json: unknown): OnlineTournamentMatch | null {
   return {
     matchId: r.match_id, tournamentId: r.tournament_id, playerXId: r.player_x_id, playerOId: r.player_o_id,
     gameIndex: r.game_index, winner, moveCount: r.move_count, moveLog, reportedBy: r.reported_by, createdAt: r.created_at,
+    seed: num(r.seed) ? r.seed : null, budgetVersion: num(r.budget_version) ? r.budget_version : null,
+    movesHash: str(r.moves_hash) ? r.moves_hash : null, verificationStatus,
+    verifiedBy: str(r.verified_by) ? r.verified_by : null, verifiedAt: str(r.verified_at) ? r.verified_at : null,
   };
 }
 

@@ -30,3 +30,9 @@ export interface AgentMove {
   sb: number;
   cell: number;
 }
+
+/** Return value of `execute_ast_turn`. */
+export interface AstTurn extends AgentMove {
+  /** The safety time limit cut the search: replaying the game may give another move. */
+  timedOut: boolean;
+}

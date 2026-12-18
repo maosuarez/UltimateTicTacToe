@@ -289,6 +289,23 @@ export interface CreateOnlineTournamentResult {
 export type OnlineMatchWinner = Player | 'draw';
 
 /**
+ * Semantics of the engine's per-move node budget. Mirrors Rust
+ * `custom_model::BUDGET_VERSION` (checked by the IPC contract tests): only games
+ * played with the same version can be replayed move by move.
+ */
+export const BUDGET_VERSION = 1;
+
+/**
+ * Whether another participant's device confirmed a reported game
+ * (supabase/migrations/20261218000002_tournament_verification.sql):
+ * - `unverified`: nobody replayed it yet; counts once the absence timeout has passed.
+ * - `verified`: a replay gave the same game.
+ * - `unverifiable`: a move was cut by the safety time limit, so a replay may differ. Counts.
+ * - `disputed`: a replay gave another game. Does not count until a third replay settles it.
+ */
+export type GameVerificationStatus = 'unverified' | 'verified' | 'unverifiable' | 'disputed';
+
+/**
  * One game of the round-robin of series: every unordered pair of entries plays
  * `gamesPerPairing` games, X alternating by `gameIndex` (the entry registered
  * first is X at even indices).
@@ -309,6 +326,15 @@ export interface OnlineTournamentMatch extends OnlineTournamentPairing {
   moveLog: { sb: number; cell: number }[];
   reportedBy: string;
   createdAt: string;
+  /** Null in games reported before verification existed; those cannot be replayed. */
+  seed: number | null;
+  budgetVersion: number | null;
+  /** `hashMoves` (game-core) of the recorded result. */
+  movesHash: string | null;
+  verificationStatus: GameVerificationStatus;
+  /** Account whose replay set the current status. */
+  verifiedBy: string | null;
+  verifiedAt: string | null;
 }
 
 export interface ReportTournamentMatchInput extends OnlineTournamentPairing {
@@ -319,6 +345,20 @@ export interface ReportTournamentMatchInput extends OnlineTournamentPairing {
   winner: OnlineMatchWinner;
   /** 0..=81 moves, X first (0 when X forfeited its first move). */
   moveLog: { sb: number; cell: number }[];
+  /** Derived from the game's identity; the server rejects any other. */
+  seed: number;
+  budgetVersion: number;
+  movesHash: string;
+  /** True when the safety time limit cut a move: the game cannot be verified. */
+  timedOut: boolean;
+}
+
+/** The outcome of replaying a reported game on this device (`submit_game_verification`). */
+export interface SubmitGameVerificationInput {
+  matchId: string;
+  winner: OnlineMatchWinner;
+  moveLog: { sb: number; cell: number }[];
+  budgetVersion: number;
 }
 
 export interface ReportTournamentMatchResult {
@@ -349,7 +389,9 @@ export type OnlineTournamentErrorCode =
   | 'NOT_AUTHORIZED_REPORTER'
   | 'INVALID_REPORT'
   | 'MATCH_ALREADY_REPORTED'
-  | 'TOURNAMENT_FINISHED';
+  | 'TOURNAMENT_FINISHED'
+  | 'MATCH_NOT_FOUND'
+  | 'NOT_AUTHORIZED_VERIFIER';
 
 // ─── Realtime result bus (`tournament:<id>` broadcast channel) ───────────────
 
@@ -384,6 +426,9 @@ export interface TournamentBusMatchFinished extends OnlineTournamentPairing {
   moveCount: number;
   /** Full move log, X first; spectators rebuild the final board from it. */
   moves: { sb: number; cell: number }[];
+  seed: number;
+  budgetVersion: number;
+  movesHash: string;
 }
 
 /** One node's periodic device and engine sample. Never persisted. */

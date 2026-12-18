@@ -14,9 +14,12 @@ import type { AgentMove } from '@/types/agent';
 import { gameEngineService } from '@/services/game-engine.service';
 import { MAX_MOVES } from '@/utils/testBrainMatch';
 
+/** `timedOut`: the engine's safety time limit cut the search. */
+export type PairingMove = AgentMove & { timedOut?: boolean };
+
 export interface PairingMovers {
-  x: (state: GameState) => Promise<AgentMove>;
-  o: (state: GameState) => Promise<AgentMove>;
+  x: (state: GameState) => Promise<PairingMove>;
+  o: (state: GameState) => Promise<PairingMove>;
 }
 
 export interface PairingHooks {
@@ -27,7 +30,7 @@ export interface PairingHooks {
 }
 
 export type PairingOutcome =
-  | { kind: 'finished'; winner: OnlineMatchWinner; moves: { sb: number; cell: number }[]; forfeit: Player | null }
+  | { kind: 'finished'; winner: OnlineMatchWinner; moves: { sb: number; cell: number }[]; forfeit: Player | null; timedOut: boolean }
   | { kind: 'cancelled' };
 
 const other = (p: Player): OnlineMatchWinner => (p === 'X' ? 'O' : 'X');
@@ -35,14 +38,17 @@ const other = (p: Player): OnlineMatchWinner => (p === 'X' ? 'O' : 'X');
 export async function playPairing(movers: PairingMovers, hooks: PairingHooks): Promise<PairingOutcome> {
   let state = initGame();
   const moves: { sb: number; cell: number }[] = [];
-  const forfeit = (side: Player): PairingOutcome => ({ kind: 'finished', winner: other(side), moves, forfeit: side });
+  let timedOut = false;
+  const finished = (winner: OnlineMatchWinner, side: Player | null = null): PairingOutcome =>
+    ({ kind: 'finished', winner, moves, forfeit: side, timedOut });
+  const forfeit = (side: Player): PairingOutcome => finished(other(side), side);
 
   for (let played = 0; played < MAX_MOVES; played++) {
     await hooks.pause();
     if (hooks.cancelled()) return { kind: 'cancelled' };
 
     const side = state.turn;
-    let move: AgentMove;
+    let move: PairingMove;
     try {
       move = side === 'X' ? await movers.x(state) : await movers.o(state);
     } catch {
@@ -50,6 +56,7 @@ export async function playPairing(movers: PairingMovers, hooks: PairingHooks): P
       return forfeit(side);
     }
     if (hooks.cancelled()) return { kind: 'cancelled' };
+    timedOut ||= move.timedOut === true;
 
     const applied = gameEngineService.applyMove(state, move.sb, move.cell);
     if (!applied.isValid) return forfeit(side);
@@ -59,8 +66,8 @@ export async function playPairing(movers: PairingMovers, hooks: PairingHooks): P
     moves.push(played1);
     await hooks.onMove(state, played1, played + 1, side);
 
-    if (applied.gameWinner !== null) return { kind: 'finished', winner: applied.gameWinner, moves, forfeit: null };
-    if (gameEngineService.getLegalMoves(state).length === 0) return { kind: 'finished', winner: 'draw', moves, forfeit: null };
+    if (applied.gameWinner !== null) return finished(applied.gameWinner);
+    if (gameEngineService.getLegalMoves(state).length === 0) return finished('draw');
   }
-  return { kind: 'finished', winner: 'draw', moves, forfeit: null };
+  return finished('draw');
 }

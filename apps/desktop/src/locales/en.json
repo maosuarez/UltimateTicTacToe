@@ -780,5 +780,20 @@
     "export": "Copy as JSON",
     "exported": "Copied",
     "exportFailed": "The model could not be copied."
+  },
+  "onlineVerification": {
+    "column": "Verified",
+    "columnHint": "Counted games that another device replayed with the same result",
+    "status": {
+      "unverified": "unverified",
+      "verified": "verified",
+      "unverifiable": "unverifiable (a move hit the time limit)",
+      "disputed": "disputed"
+    },
+    "disputedTitle_one": "1 disputed game: a replay gave another result. It does not count until it is settled.",
+    "disputedTitle_other": "{{count}} disputed games: a replay gave another result. They do not count until they are settled.",
+    "disputedGame": "{{x}} vs {{o}}, game {{game}}, reported by {{reporter}}",
+    "rerun": "Re-run on this device",
+    "rerunning": "Re-running..."
   }
 }

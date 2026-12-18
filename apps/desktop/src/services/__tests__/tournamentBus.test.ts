@@ -29,6 +29,8 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
+const evidence = { seed: 1, budgetVersion: 1, movesHash: 'h' };
+
 describe('parseBusEvent', () => {
   it('parses the four event kinds', () => {
     expect(parseBusEvent(T, 'match:started', { tournamentId: T, ...pairing })).toEqual({
@@ -36,7 +38,7 @@ describe('parseBusEvent', () => {
     });
     expect(parseBusEvent(T, 'match:move', { tournamentId: T, ...pairing, moveNumber: 1, player: 'X', move: { sb: 4, cell: 0 } }))
       .toMatchObject({ type: 'match:move', payload: { moveNumber: 1, move: { sb: 4, cell: 0 } } });
-    expect(parseBusEvent(T, 'match:finished', { tournamentId: T, ...pairing, winner: 'draw', moveCount: 1, moves: [{ sb: 0, cell: 0 }] }))
+    expect(parseBusEvent(T, 'match:finished', { tournamentId: T, ...pairing, winner: 'draw', moveCount: 1, moves: [{ sb: 0, cell: 0 }], ...evidence }))
       .toMatchObject({ type: 'match:finished', payload: { winner: 'draw', moves: [{ sb: 0, cell: 0 }], gameIndex: 3 } });
     expect(parseBusEvent(T, 'metrics:sample', { tournamentId: T, ...metrics })).toEqual({
       type: 'metrics:sample', payload: { tournamentId: T, ...metrics },
@@ -61,7 +63,7 @@ describe('parseBusEvent', () => {
   it('drops malformed payloads and other tournaments', () => {
     expect(parseBusEvent(T, 'match:started', { tournamentId: 'other', ...pairing })).toBeNull();
     expect(parseBusEvent(T, 'match:move', { tournamentId: T, ...pairing, moveNumber: 1, player: 'Z', move: { sb: 0, cell: 0 } })).toBeNull();
-    expect(parseBusEvent(T, 'match:finished', { tournamentId: T, ...pairing, winner: 'X', moveCount: 1, moves: 'no' })).toBeNull();
+    expect(parseBusEvent(T, 'match:finished', { tournamentId: T, ...pairing, winner: 'X', moveCount: 1, moves: 'no', ...evidence })).toBeNull();
     expect(parseBusEvent(T, 'match:unknown', { tournamentId: T, ...pairing })).toBeNull();
     expect(parseBusEvent(T, 'match:started', null)).toBeNull();
   });
@@ -118,7 +120,7 @@ describe('openTournamentBus', () => {
     void bus.publishStarted(pairing);
     const m1 = bus.publishMove({ ...pairing, moveNumber: 1, player: 'X', move: { sb: 4, cell: 4 } });
     const m2 = bus.publishMove({ ...pairing, moveNumber: 2, player: 'O', move: { sb: 4, cell: 0 } });
-    const fin = bus.publishFinished({ ...pairing, winner: 'X', moveCount: 2, moves: [] });
+    const fin = bus.publishFinished({ ...pairing, winner: 'X', moveCount: 2, moves: [], ...evidence });
 
     await vi.advanceTimersByTimeAsync(0);
     expect(send.mock.calls.map((c) => c[0])).toEqual(['match:started', 'match:move']);
@@ -134,7 +136,7 @@ describe('openTournamentBus', () => {
     const bus = openTournamentBus(T, () => undefined);
 
     await expect(bus.publishStarted(pairing)).rejects.toThrow('offline');
-    await bus.publishFinished({ ...pairing, winner: 'O', moveCount: 0, moves: [] });
+    await bus.publishFinished({ ...pairing, winner: 'O', moveCount: 0, moves: [], ...evidence });
     expect(send).toHaveBeenCalledTimes(2);
 
     bus.close();

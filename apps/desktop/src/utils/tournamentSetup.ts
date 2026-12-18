@@ -83,6 +83,8 @@ const ONLINE_ERROR_TEXT: Record<OnlineTournamentErrorCode, string> = {
   INVALID_REPORT: 'The server rejected the match report.',
   MATCH_ALREADY_REPORTED: 'That match was already reported with a different result.',
   TOURNAMENT_FINISHED: 'This tournament has already ended.',
+  MATCH_NOT_FOUND: 'That game is no longer recorded.',
+  NOT_AUTHORIZED_VERIFIER: 'This account is not allowed to verify that game.',
 };
 
 function isOnlineErrorCode(v: string): v is OnlineTournamentErrorCode {
