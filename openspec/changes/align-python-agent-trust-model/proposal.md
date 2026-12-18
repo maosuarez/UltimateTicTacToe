@@ -36,9 +36,9 @@ _None._
 
 - `desktop-native`: "Python Agent Subprocess Execution" states the real trust model and adds local-only + consent.
 
-## Open question for the product owner
+## Decision (project owner, 2026-12-18)
 
-- Is "local-only, unsandboxed, with consent" acceptable for the next release, or must a real sandbox block the release? This change assumes the former.
+- "Local-only, unsandboxed, with consent" is enough for now. A real sandbox does not block the release.
 
 ## Impact
 
