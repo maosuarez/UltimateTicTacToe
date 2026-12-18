@@ -218,7 +218,7 @@ function SettingsAudio(): React.ReactElement {
         />
         <SettingsRow
           label="Game Sound Effects"
-          desc={`Click, capture, victory, timer · ${volumeSfx}%`}
+          desc={`Moves, captures, results · ${volumeSfx}%`}
           control={
             <input
               type="range" aria-label="Game Sound Effects" min={0} max={100} value={volumeSfx}
@@ -229,7 +229,7 @@ function SettingsAudio(): React.ReactElement {
         />
         <SettingsRow
           label="Ambient Music"
-          desc={`Lobby and menus · ${volumeMusic}%`}
+          desc={`While the tab is visible · ${volumeMusic}%`}
           last
           control={
             <input

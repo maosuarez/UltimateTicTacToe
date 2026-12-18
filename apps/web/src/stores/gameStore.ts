@@ -33,7 +33,8 @@ interface GameStore {
   clockAt: number | null;
 
   startLocalGame: (nameX: string, nameO: string, timeControl: TimeControl, localSide?: Player) => void;
-  startOnlineGame: (nameX: string, nameO: string, timeControl: TimeControl) => void;
+  /** `game` is the position of a match that is resumed. */
+  startOnlineGame: (nameX: string, nameO: string, timeControl: TimeControl, game?: GameState) => void;
   /** Brings back the unfinished local game of a previous page load, if there is a valid one. */
   restoreLocalGame: () => void;
   /** Starts a new local game with the same players and time control, on swapped sides. */
@@ -43,8 +44,6 @@ interface GameStore {
   /** Starts and stops measuring the played time, as the match is shown or left. */
   resumePlayedTime: () => void;
   pausePlayedTime: () => void;
-  /** Overwrites the board directly — used to splice in a server-reconstructed state (see useResumeActiveMatch). */
-  setGame: (game: GameState) => void;
   makeMove: (sb: number, cell: number) => void;
   applyRemoteMove: (sb: number, cell: number) => void;
   tickTimer: () => void;
@@ -96,9 +95,9 @@ export const useGameStore = create<GameStore>()(
           clockAt: null,
         }),
 
-      startOnlineGame: (nameX, nameO, timeControl) =>
+      startOnlineGame: (nameX, nameO, timeControl, game = initGame()) =>
         set({
-          game: initGame(),
+          game,
           playerX: nameX,
           playerO: nameO,
           gameWinner: null,
@@ -138,8 +137,6 @@ export const useGameStore = create<GameStore>()(
       pausePlayedTime: () => {
         if (get().clockAt !== null) set({ ...lap(get()), clockAt: null });
       },
-
-      setGame: (game) => set({ game }),
 
       makeMove: (sb, cell) => {
         const { game, gameWinner, mode, timeX, timeO, timeControl } = get();

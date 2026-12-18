@@ -60,8 +60,7 @@ async function rehydrateFromSnapshot(snapshot: ActiveMatchSnapshot, myUserId: st
   );
 
   const gameStore = useGameStore.getState();
-  gameStore.startOnlineGame(snapshot.playerXName, snapshot.playerOName, snapshot.timeControl);
-  gameStore.setGame(reconstructed);
+  gameStore.startOnlineGame(snapshot.playerXName, snapshot.playerOName, snapshot.timeControl, reconstructed);
 
   const networkStore = useNetworkStore.getState();
   networkStore.reset();

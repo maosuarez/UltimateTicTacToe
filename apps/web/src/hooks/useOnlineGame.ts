@@ -6,6 +6,7 @@
 // screen-name navigate() callback. Web has no matchStore (see
 // apps/web/src/stores — only gameStore/network.store track match state).
 import { useEffect, useRef } from 'react';
+import { playMatchFound } from '@/services/audio.service';
 import { wsService, WsConnectError } from '@/services/transport/ws.service';
 import { supabaseService, isSupabaseConfigured } from '@/services/supabase.service';
 import { TIME_PRESETS, timeControlFromWire, timeControlToWire, withoutIncrement } from '@ultimate-tricki/game-core';
@@ -76,6 +77,7 @@ export function useOnlineGame(onGameStart: () => void): {
     const nameO = mySide === 'O' ? myName : opponent?.name ?? 'Opponent';
     setPhase('playing');
     startOnlineGame(nameX, nameO, timeControl);
+    playMatchFound();
     onGameStart();
 
     // Only the host creates the authoritative row (deterministic — avoids

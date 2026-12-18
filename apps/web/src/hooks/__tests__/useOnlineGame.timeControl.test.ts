@@ -22,6 +22,9 @@ vi.mock('@/services/supabase.service', () => ({
   isSupabaseConfigured: () => true,
 }));
 
+vi.mock('@/services/audio.service', () => ({ playMatchFound: vi.fn() }));
+
+import { playMatchFound } from '@/services/audio.service';
 import { useGameStore } from '@/stores/gameStore';
 import { useNetworkStore } from '@/stores/network.store';
 import { useOnlineGame } from '../useOnlineGame';
@@ -43,6 +46,7 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   startOnlineMatch.mockReset().mockResolvedValue(undefined);
   ws.send.mockClear();
+  vi.mocked(playMatchFound).mockClear();
   useNetworkStore.getState().reset();
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
@@ -85,5 +89,6 @@ describe('useOnlineGame time control', () => {
     expect(sent('player_joined')).toMatchObject({ appliesIncrement: true });
     receive(msg);
     expect(playing()).toEqual(expected);
+    expect(playMatchFound).toHaveBeenCalledTimes(1);
   });
 });
