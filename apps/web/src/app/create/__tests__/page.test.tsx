@@ -55,6 +55,16 @@ describe('CreatePage (web)', () => {
     expect(localStorage.getItem('tricki_templates')).toBeNull();
   });
 
+  it('offers game mode and time as radio groups', () => {
+    render(<CreatePage />);
+    const groups = screen.getAllByRole('radiogroup');
+    expect(groups).toHaveLength(2);
+    expect(screen.getByRole('radio', { name: /^Local/ })).toBeChecked();
+    fireEvent.click(screen.getByRole('radio', { name: /^Private Room/ }));
+    expect(screen.getByRole('radio', { name: /^Private Room/ })).toBeChecked();
+    expect(screen.getByRole('radio', { name: /^Local/ })).not.toBeChecked();
+  });
+
   it('shows Ctrl on Windows/Linux and ⌘ on macOS', () => {
     render(<CreatePage />);
     expect(screen.getByText('Ctrl')).toBeInTheDocument();

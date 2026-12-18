@@ -110,7 +110,7 @@ export default function ReplaysPage(): React.ReactElement {
     <div className="fade-in page-pad" style={{ maxWidth: 900, margin: '0 auto' }}>
       <div className="row" style={{ marginBottom: 20, alignItems: 'flex-start' }}>
         <div>
-          <div className="t-h1" style={{ marginBottom: 6 }}>{t('replays.title')}</div>
+          <h1 className="t-h1" style={{ marginBottom: 6 }}>{t('replays.title')}</h1>
           <div className="row" style={{ gap: 8 }}>
             <span className="chip"><Icon name="history" size={11} /> {t('replays.saved', { count: replays.length })}</span>
           </div>
@@ -120,7 +120,7 @@ export default function ReplaysPage(): React.ReactElement {
 
       {loading && <div className="t-cap" style={{ textAlign: 'center', padding: 32 }}>{t('replays.loading')}</div>}
       {error && !loading && (
-        <div className="t-cap" style={{ textAlign: 'center', padding: 32, color: 'var(--red)' }}>
+        <div className="t-cap" style={{ textAlign: 'center', padding: 32, color: 'var(--red-text)' }}>
           {t('replays.errorLoading', { error })}
         </div>
       )}

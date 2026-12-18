@@ -9,6 +9,7 @@ export interface MatchPlayer {
   side: Player;
   name: string;
   color: string;
+  textColor: string;
   timeLabel: string;
   active: boolean;
   captures: number;
@@ -24,6 +25,7 @@ export function useMatchPlayers(): [MatchPlayer, MatchPlayer] {
     side,
     name: side === 'X' ? playerX : playerO,
     color: side === 'X' ? 'var(--blue)' : 'var(--red)',
+    textColor: side === 'X' ? 'var(--blue-text)' : 'var(--red-text)',
     timeLabel: formatClock(side === 'X' ? timeX : timeO, timeControl),
     active: game.turn === side,
     captures: game.sb.filter((s) => s.winner === side).length,

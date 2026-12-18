@@ -38,8 +38,8 @@ export function MoveList({ history }: { history: MoveHistory[] }): React.ReactEl
         {pairMoves(history).map((pair, i) => (
           <div key={i} style={{ display: 'contents' }}>
             <div style={{ color: 'var(--text-3)', padding: '2px 8px 2px 0' }}>{i + 1}.</div>
-            <div style={{ color: 'var(--blue)', padding: '2px 8px' }}>{pair.X ? moveStr(pair.X) : '—'}</div>
-            <div style={{ color: 'var(--red)', padding: '2px 8px' }}>{pair.O ? moveStr(pair.O) : '—'}</div>
+            <div style={{ color: 'var(--blue-text)', padding: '2px 8px' }}>{pair.X ? moveStr(pair.X) : '—'}</div>
+            <div style={{ color: 'var(--red-text)', padding: '2px 8px' }}>{pair.O ? moveStr(pair.O) : '—'}</div>
           </div>
         ))}
       </div>

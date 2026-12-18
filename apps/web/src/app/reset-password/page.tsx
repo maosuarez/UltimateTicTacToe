@@ -82,8 +82,9 @@ export default function ResetPasswordPage(): React.ReactElement {
       <div className="t-tag" style={{ marginBottom: 16 }}>Set a new password</div>
       <form onSubmit={(e) => void handleSubmit(e)}>
         <div style={{ marginBottom: 12 }}>
-          <label className="t-cap" style={{ marginBottom: 4, display: 'block' }}>New password</label>
+          <label className="t-cap" htmlFor="new-password" style={{ marginBottom: 4, display: 'block' }}>New password</label>
           <input
+            id="new-password"
             className="input"
             type="password"
             placeholder="••••••••"
@@ -92,8 +93,9 @@ export default function ResetPasswordPage(): React.ReactElement {
           />
         </div>
         <div style={{ marginBottom: 16 }}>
-          <label className="t-cap" style={{ marginBottom: 4, display: 'block' }}>Confirm password</label>
+          <label className="t-cap" htmlFor="confirm-password" style={{ marginBottom: 4, display: 'block' }}>Confirm password</label>
           <input
+            id="confirm-password"
             className="input"
             type="password"
             placeholder="••••••••"
@@ -101,7 +103,7 @@ export default function ResetPasswordPage(): React.ReactElement {
             onChange={(e) => setConfirmPassword(e.target.value)}
           />
         </div>
-        {errorMsg && <div style={{ color: 'var(--red)', fontSize: 12, marginBottom: 10 }}>{errorMsg}</div>}
+        {errorMsg && <div style={{ color: 'var(--red-text)', fontSize: 12, marginBottom: 10 }}>{errorMsg}</div>}
         <button type="submit" className="btn primary lg" style={{ width: '100%' }} disabled={isSubmitting}>
           {isSubmitting ? 'Updating...' : 'Update password'}
         </button>

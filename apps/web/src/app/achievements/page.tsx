@@ -40,16 +40,15 @@ function AchievementCard({ achievement: a }: { achievement: AchievementWithStatu
   return (
     <div className="card" style={{
       padding: 'calc(var(--density-pad) + 6px)',
-      opacity: a.unlocked ? 1 : 0.5,
       border: a.unlocked ? '1px solid var(--border-hi)' : '1px solid var(--border)',
       background: a.unlocked
         ? 'linear-gradient(135deg, rgba(34,197,94,.06), var(--surface))'
         : 'var(--surface)',
     }}>
       <div className="row" style={{ alignItems: 'flex-start', gap: 14 }}>
-        <div style={{ fontSize: 40, lineHeight: 1 }}>{a.emoji}</div>
+        <div style={{ fontSize: 40, lineHeight: 1, opacity: a.unlocked ? 1 : 0.5, filter: a.unlocked ? undefined : 'grayscale(1)' }}>{a.emoji}</div>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 3 }}>{name}</div>
+          <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 3, color: a.unlocked ? 'var(--text)' : 'var(--text-2)' }}>{name}</div>
           <div className="t-cap" style={{ marginBottom: 8, color: 'var(--text-3)' }}>{description}</div>
           {a.unlocked
             ? <span className="chip green" style={{ fontSize: 11 }}><Icon name="check" size={10} /> {t('achievements.unlockedChip')}</span>
@@ -87,7 +86,7 @@ export default function AchievementsPage(): React.ReactElement {
           <Link href="/" className="btn ghost sm" style={{ marginBottom: 10 }}>
             <Icon name="arrow-l" size={14} /> {t('achievements.backToHome')}
           </Link>
-          <div className="t-h1" style={{ marginBottom: 6 }}>{t('achievements.title')}</div>
+          <h1 className="t-h1" style={{ marginBottom: 6 }}>{t('achievements.title')}</h1>
           <div className="row" style={{ gap: 8 }}>
             <span className="chip green"><Icon name="trophy" size={11} /> {t('achievements.unlockedCount', { unlocked, total })}</span>
           </div>
@@ -105,7 +104,7 @@ export default function AchievementsPage(): React.ReactElement {
 
       {loading && <div className="t-cap" style={{ textAlign: 'center', padding: 32 }}>{t('achievements.loading')}</div>}
       {error && !loading && (
-        <div className="t-cap" style={{ textAlign: 'center', padding: 32, color: 'var(--red)' }}>
+        <div className="t-cap" style={{ textAlign: 'center', padding: 32, color: 'var(--red-text)' }}>
           {t('achievements.errorLoading', { error })}
         </div>
       )}

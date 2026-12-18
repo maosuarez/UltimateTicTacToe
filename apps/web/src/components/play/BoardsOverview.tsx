@@ -18,7 +18,7 @@ export function BoardsOverview({ game, captureX, captureO }: BoardsOverviewProps
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, flex: 1 }}>
           <div>
             <div className="row" style={{ marginBottom: 3 }}>
-              <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--blue)' }}>X</span>
+              <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--blue-text)' }}>X</span>
               <div className="spacer" />
               <span className="t-mono" style={{ fontSize: 11, color: 'var(--text-2)' }}>{captureX}/9</span>
             </div>
@@ -26,7 +26,7 @@ export function BoardsOverview({ game, captureX, captureO }: BoardsOverviewProps
           </div>
           <div>
             <div className="row" style={{ marginBottom: 3 }}>
-              <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--red)' }}>O</span>
+              <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--red-text)' }}>O</span>
               <div className="spacer" />
               <span className="t-mono" style={{ fontSize: 11, color: 'var(--text-2)' }}>{captureO}/9</span>
             </div>

@@ -13,7 +13,7 @@
   --overlay:    rgba(8,8,10,.72);
   --text:       #FAFAFA;
   --text-2:     #A1A1AA;
-  --text-3:     #71717A;
+  --text-3:     #9A9AA3;
   --text-dim:   #52525B;
   --blue:       #3B82F6;
   --blue-hi:    #60A5FA;
@@ -28,6 +28,18 @@
   --green:      #22C55E;
   --amber:      #F59E0B;
   --error:      #DC2626;
+  /* Tones with AA contrast (see contrast.ts): -fill behind white text, -text for
+     text. Apps override the blue and red ones from the player colors. */
+  --blue-fill:          #3472D8;
+  --blue-text-on-dark:  #6AA0F8;
+  --blue-text-on-light: #2C60B6;
+  --red-fill:           #D73D3D;
+  --red-text-on-dark:   #F37575;
+  --red-text-on-light:  #B13232;
+  --blue-text:  var(--blue-text-on-dark);
+  --red-text:   var(--red-text-on-dark);
+  --green-text: #22C55E;
+  --amber-text: #F59E0B;
   --violet:     #8B5CF6;
   --r-xs: 4px; --r-sm: 6px; --r-md: 10px; --r-lg: 14px; --r-xl: 20px;
   --shadow-sm: 0 1px 0 rgba(255,255,255,.04) inset, 0 1px 2px rgba(0,0,0,.4);
@@ -71,7 +83,7 @@
   --overlay:    rgba(255,255,255,.72);
   --text:       #09090B;
   --text-2:     #52525B;
-  --text-3:     #A1A1AA;
+  --text-3:     #63636B;
   --text-dim:   #D4D4D8;
   --blue:       #2563EB;
   --blue-hi:    #3B82F6;
@@ -82,6 +94,10 @@
   --green:      #16A34A;
   --amber:      #D97706;
   --error:      #B91C1C;
+  --blue-text:  var(--blue-text-on-light);
+  --red-text:   var(--red-text-on-light);
+  --green-text: #147638;
+  --amber-text: #8E5C06;
   --violet:     #7C3AED;
   --rose:       #E11D48;
   --shadow-sm:  0 1px 2px rgba(0,0,0,.08);

@@ -57,7 +57,7 @@ export default function RankingPage(): React.ReactElement {
           <Link href="/" className="btn ghost sm" style={{ marginBottom: 10 }}>
             <Icon name="arrow-l" size={14} /> {t('nav.home')}
           </Link>
-          <div className="t-h1" style={{ marginBottom: 6 }}>{t('ranking.title')}</div>
+          <h1 className="t-h1" style={{ marginBottom: 6 }}>{t('ranking.title')}</h1>
         </div>
         <div className="spacer" />
         <span className="chip amber" style={{ alignSelf: 'flex-end', marginBottom: 2, fontSize: 11 }}>
@@ -67,7 +67,7 @@ export default function RankingPage(): React.ReactElement {
 
       {loading && <div className="t-cap" style={{ textAlign: 'center', padding: 32 }}>{t('ranking.loading')}</div>}
       {error && !loading && (
-        <div className="t-cap" style={{ textAlign: 'center', padding: 32, color: 'var(--red)' }}>
+        <div className="t-cap" style={{ textAlign: 'center', padding: 32, color: 'var(--red-text)' }}>
           {t('ranking.errorLoading', { error })}
         </div>
       )}

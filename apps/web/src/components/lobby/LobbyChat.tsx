@@ -79,13 +79,14 @@ export function LobbyChat({ online, onSend }: LobbyChatProps): React.ReactElemen
         <input
           className="input"
           placeholder={t('lobby.typeMessage')}
+          aria-label={t('lobby.typeMessage')}
           value={chatInput}
           onChange={(e) => setChatInput(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') handleSendChat(); }}
           style={{ padding: '7px 10px', fontSize: 12 }}
           disabled={!online}
         />
-        <button className="btn icon ghost" onClick={handleSendChat} disabled={!online}>
+        <button className="btn icon ghost" aria-label={t('lobby.sendMessage')} onClick={handleSendChat} disabled={!online}>
           <Icon name="send" size={14} />
         </button>
       </div>

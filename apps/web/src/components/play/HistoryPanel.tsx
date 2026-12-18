@@ -1,7 +1,10 @@
 import { useState } from 'react';
+import { TabList, TabPanel } from '@/components/ui';
 import { useGameStore } from '@/stores/gameStore';
 import { MatchChat } from './MatchChat';
 import { MoveList } from './MoveList';
+
+const TABS = [{ key: 'Events', label: 'Events' }, { key: 'Moves', label: 'Moves' }] as const;
 
 /** Right column of the match screen: move history and events. */
 export function HistoryPanel({ onSendChat }: { onSendChat: (text: string) => void }): React.ReactElement {
@@ -10,17 +13,18 @@ export function HistoryPanel({ onSendChat }: { onSendChat: (text: string) => voi
 
   return (
     <div className="game-panel-right" style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0 }}>
-      <div className="card" style={{ padding: 4, display: 'flex', gap: 2 }}>
-        {(['Events', 'Moves'] as const).map((t) => (
-          <div key={t} onClick={() => setActiveTab(t)} style={{
-            flex: 1, padding: '7px 0', textAlign: 'center', fontSize: 12, fontWeight: 600, borderRadius: 6,
-            background: activeTab === t ? 'var(--card-hi)' : 'transparent',
-            color: activeTab === t ? 'var(--text)' : 'var(--text-3)', cursor: 'pointer',
-          }}>{t}</div>
-        ))}
-      </div>
+      <TabList
+        id="match-history"
+        label="Match history"
+        className="card"
+        style={{ padding: 4, display: 'flex', gap: 2 }}
+        tabs={TABS}
+        value={activeTab}
+        onChange={setActiveTab}
+        tabClassName={(selected) => `seg-tab${selected ? ' active' : ''}`}
+      />
 
-      <div className="card" style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, overflow: 'hidden' }}>
+      <TabPanel id="match-history" value={activeTab} className="card" style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, overflow: 'hidden' }}>
         {activeTab === 'Moves' && <MoveList history={game.history} />}
 
         {activeTab === 'Events' && (
@@ -30,7 +34,7 @@ export function HistoryPanel({ onSendChat }: { onSendChat: (text: string) => voi
             </div>
           )
         )}
-      </div>
+      </TabPanel>
     </div>
   );
 }

@@ -402,6 +402,8 @@
     }
   },
   "join": {
+    "codeCharacter": "Character {{position}} of 6",
+    "joinHost": "Join {{name}}",
     "title": "Join Game",
     "subtitle": "Enter a room code or browse public games.",
     "privateRoomCode": "Private Room Code",
@@ -419,6 +421,7 @@
     "minAgo": "{{count}} min ago"
   },
   "lobby": {
+    "sendMessage": "Send message",
     "matchAboutToBegin": "Match is about to begin",
     "createOrJoinHint": "Create a room and share the code with your opponent, or join an existing match to begin.",
     "enterCode": "Enter Code",
@@ -466,7 +469,27 @@
     "winRate": "{{percent}}% WR",
     "matches": "{{count}} matches"
   },
+  "board": {
+    "label": "Ultimate Tic Tac Toe board",
+    "name": "Board {{board}}",
+    "cell": "Board {{board}}, cell {{cell}}, {{content}}",
+    "empty": "empty",
+    "playable": "playable",
+    "drawn": "drawn",
+    "wonBy": "won by {{side}}",
+    "announce": {
+      "move": "{{name}} played board {{board}}, cell {{cell}}.",
+      "boardWon": "{{name}} won board {{board}}.",
+      "boardDrawn": "Board {{board}} is drawn.",
+      "nextBoard": "{{name}} must play in board {{board}}.",
+      "anyBoard": "{{name}} can play in any open board.",
+      "matchWon": "{{name}} wins the match.",
+      "matchDrawn": "The match is a draw."
+    }
+  },
   "replays": {
+    "heading": "Replay",
+    "position": "Move shown",
     "title": "Saved Replays",
     "signInToSee": "Sign in to see your saved replays.",
     "saved": "{{count}} saved",

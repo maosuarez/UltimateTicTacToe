@@ -87,7 +87,7 @@ export default function AccountPage() {
 
         <div style={{ width: '100%', maxWidth: 480 }}>
           <h2 className="t-h2" style={{ marginBottom: 10 }}>Match history</h2>
-          {matchesError && <p className="t-cap" style={{ color: 'var(--red)' }}>{matchesError}</p>}
+          {matchesError && <p className="t-cap" style={{ color: 'var(--red-text)' }}>{matchesError}</p>}
           {matches.length === 0 && !matchesError && <p className="t-cap">No saved matches yet.</p>}
           <ul style={{ listStyle: 'none', padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
             {matches.map((m) => (
@@ -169,15 +169,16 @@ export default function AccountPage() {
           }}>
             <span style={{ fontWeight: 800, color: '#fff', fontSize: 20 }}>U</span>
           </div>
-          <div>
-            <div style={{ fontWeight: 800, fontSize: 18, letterSpacing: '-.01em' }}>Ultimate</div>
-            <div className="t-cap">Tic Tac Toe</div>
-          </div>
+          <h1 style={{ margin: 0 }}>
+            <span style={{ display: 'block', fontWeight: 800, fontSize: 18, letterSpacing: '-.01em' }}>Ultimate</span>
+            <span className="t-cap" style={{ display: 'block' }}>Tic Tac Toe</span>
+          </h1>
         </div>
 
         <div className="view-tabs" style={{ borderRadius: 8, padding: 3, marginBottom: 20, background: 'var(--surface-2)', minHeight: 0 }}>
           <button
             type="button"
+            aria-pressed={mode === 'signIn'}
             className={`view-tab${mode === 'signIn' ? ' active' : ''}`}
             style={{ flex: 1, justifyContent: 'center' }}
             onClick={() => { setMode('signIn'); setFormError(null); }}
@@ -186,6 +187,7 @@ export default function AccountPage() {
           </button>
           <button
             type="button"
+            aria-pressed={mode === 'signUp'}
             className={`view-tab${mode === 'signUp' ? ' active' : ''}`}
             style={{ flex: 1, justifyContent: 'center' }}
             onClick={() => { setMode('signUp'); setFormError(null); }}
@@ -196,8 +198,9 @@ export default function AccountPage() {
 
         <form onSubmit={(e) => void submit(e)}>
           <div style={{ marginBottom: 12 }}>
-            <label className="t-cap" style={{ marginBottom: 4, display: 'block' }}>{mode === 'signIn' ? 'Email or username' : 'Email address'}</label>
+            <label className="t-cap" htmlFor="account-email" style={{ marginBottom: 4, display: 'block' }}>{mode === 'signIn' ? 'Email or username' : 'Email address'}</label>
             <input
+              id="account-email"
               className="input"
               placeholder={mode === 'signIn' ? 'player@example.com or player' : 'player@example.com'}
               type={mode === 'signIn' ? 'text' : 'email'}
@@ -208,23 +211,23 @@ export default function AccountPage() {
 
           {mode === 'signUp' && (
             <div style={{ marginBottom: 12 }}>
-              <label className="t-cap" style={{ marginBottom: 4, display: 'block' }}>Username</label>
-              <input className="input" placeholder="@player" value={username} onChange={(e) => setUsername(e.target.value)} />
+              <label className="t-cap" htmlFor="account-username" style={{ marginBottom: 4, display: 'block' }}>Username</label>
+              <input id="account-username" className="input" placeholder="@player" value={username} onChange={(e) => setUsername(e.target.value)} />
               <div className="row" style={{ marginTop: 4, gap: 6 }}>
                 {checkingUsername && <span style={{ fontSize: 11, color: 'var(--text-3)' }}>Checking…</span>}
                 {!checkingUsername && usernameAvailable === true && (
-                  <><Icon name="check" size={12} style={{ color: 'var(--green)' }} /><span style={{ fontSize: 11, color: 'var(--green)' }}>Username available</span></>
+                  <><Icon name="check" size={12} style={{ color: 'var(--green-text)' }} /><span style={{ fontSize: 11, color: 'var(--green-text)' }}>Username available</span></>
                 )}
                 {!checkingUsername && usernameAvailable === false && (
-                  <><Icon name="x" size={12} style={{ color: 'var(--red)' }} /><span style={{ fontSize: 11, color: 'var(--red)' }}>Username taken</span></>
+                  <><Icon name="x" size={12} style={{ color: 'var(--red-text)' }} /><span style={{ fontSize: 11, color: 'var(--red-text)' }}>Username taken</span></>
                 )}
               </div>
             </div>
           )}
 
           <div style={{ marginBottom: 16 }}>
-            <label className="t-cap" style={{ marginBottom: 4, display: 'block' }}>Password</label>
-            <input className="input" type="password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} />
+            <label className="t-cap" htmlFor="account-password" style={{ marginBottom: 4, display: 'block' }}>Password</label>
+            <input id="account-password" className="input" type="password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} />
             {mode === 'signUp' && (
               <div style={{ display: 'flex', gap: 4, marginTop: 6 }}>
                 {[1, 2, 3, 4].map((i) => (
@@ -242,7 +245,7 @@ export default function AccountPage() {
             )}
           </div>
 
-          {(formError ?? error) && <p className="t-cap" style={{ color: 'var(--red)', marginBottom: 10 }}>{formError ?? error}</p>}
+          {(formError ?? error) && <p className="t-cap" style={{ color: 'var(--red-text)', marginBottom: 10 }}>{formError ?? error}</p>}
 
           <button type="submit" className="btn primary lg" style={{ width: '100%', marginBottom: 14 }} disabled={isSubmitting}>
             {isSubmitting ? 'Loading…' : mode === 'signIn' ? 'Sign In' : 'Create Account'}

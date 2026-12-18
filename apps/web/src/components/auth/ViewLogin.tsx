@@ -7,7 +7,7 @@
 
 import { useState, useEffect, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Icon } from '@/components/ui';
+import { Icon, Switch, TabList, TabPanel } from '@/components/ui';
 import { OAuthButtons } from './OAuthButtons';
 import { supabaseService } from '@/services/supabase.service';
 
@@ -20,11 +20,11 @@ interface ViewLoginProps {
 
 type LoginTab = 'login' | 'register' | 'guest';
 
-const TAB_LABELS: Record<LoginTab, string> = {
-  login: 'Sign In',
-  register: 'Create Account',
-  guest: 'Guest',
-};
+const TABS = [
+  { key: 'login', label: 'Sign In' },
+  { key: 'register', label: 'Create Account' },
+  { key: 'guest', label: 'Guest' },
+] as const;
 
 function calcPasswordStrength(pw: string): number {
   let score = 0;
@@ -199,32 +199,23 @@ export function ViewLogin({ onSignIn, onSignUp, onGuest, onForgotPassword }: Vie
           }}>
             <span style={{ fontWeight: 800, color: '#fff', fontSize: 20 }}>U</span>
           </div>
-          <div>
-            <div style={{ fontWeight: 800, fontSize: 18, letterSpacing: '-.01em' }}>Ultimate</div>
-            <div className="t-cap">Tic Tac Toe</div>
-          </div>
+          <h1 style={{ margin: 0 }}>
+            <span style={{ display: 'block', fontWeight: 800, fontSize: 18, letterSpacing: '-.01em' }}>Ultimate</span>
+            <span className="t-cap" style={{ display: 'block' }}>Tic Tac Toe</span>
+          </h1>
         </div>
 
-        <div style={{ display: 'flex', background: 'var(--surface-2)', borderRadius: 8, padding: 3, marginBottom: 20 }}>
-          {(['login', 'register', 'guest'] as LoginTab[]).map((k) => (
-            <button
-              key={k}
-              type="button"
-              onClick={() => handleTabChange(k)}
-              className="btn"
-              style={{
-                flex: 1, padding: '8px 10px',
-                background: tab === k ? 'var(--card-hi)' : 'transparent',
-                border: 'none',
-                color: tab === k ? 'var(--text)' : 'var(--text-3)',
-                fontSize: 12,
-              }}
-            >
-              {TAB_LABELS[k]}
-            </button>
-          ))}
-        </div>
+        <TabList
+          id="login"
+          label="Access"
+          style={{ display: 'flex', background: 'var(--surface-2)', borderRadius: 8, padding: 3, marginBottom: 20 }}
+          tabs={TABS}
+          value={tab}
+          onChange={handleTabChange}
+          tabClassName={(selected) => `seg-tab${selected ? ' active' : ''}`}
+        />
 
+        <TabPanel id="login" value={tab}>
         {tab === 'guest' ? (
           <form onSubmit={(e) => void handleGuest(e)}>
             <div className="t-tag" style={{ marginBottom: 8 }}>Guest Mode</div>
@@ -234,7 +225,7 @@ export function ViewLogin({ onSignIn, onSignUp, onGuest, onForgotPassword }: Vie
             <div className="muted" style={{ fontSize: 13, marginBottom: 18 }}>
               A guest name will be generated for you automatically.
             </div>
-            {errorMsg && <div style={{ color: 'var(--red)', fontSize: 12, marginBottom: 10 }}>{errorMsg}</div>}
+            {errorMsg && <div style={{ color: 'var(--red-text)', fontSize: 12, marginBottom: 10 }}>{errorMsg}</div>}
             <button type="submit" className="btn primary lg" style={{ width: '100%' }} disabled={isSubmitting}>
               {isSubmitting ? 'Loading...' : <>Continue as Guest <Icon name="arrow-r" size={14} /></>}
             </button>
@@ -242,10 +233,11 @@ export function ViewLogin({ onSignIn, onSignUp, onGuest, onForgotPassword }: Vie
         ) : (
           <form onSubmit={(e) => void (tab === 'login' ? handleSignIn(e) : handleSignUp(e))}>
             <div style={{ marginBottom: 12 }}>
-              <label className="t-cap" style={{ marginBottom: 4, display: 'block' }}>
+              <label className="t-cap" htmlFor="login-email" style={{ marginBottom: 4, display: 'block' }}>
                 {tab === 'login' && !forgotPasswordMode ? 'Email or username' : 'Email address'}
               </label>
               <input
+                id="login-email"
                 className="input"
                 placeholder={tab === 'login' && !forgotPasswordMode ? 'player@example.com or player' : 'player@example.com'}
                 value={email}
@@ -254,15 +246,15 @@ export function ViewLogin({ onSignIn, onSignUp, onGuest, onForgotPassword }: Vie
             </div>
             {tab === 'register' && (
               <div style={{ marginBottom: 12 }}>
-                <label className="t-cap" style={{ marginBottom: 4, display: 'block' }}>Username</label>
-                <input className="input" placeholder="@player" value={username} onChange={(e) => setUsername(e.target.value)} />
+                <label className="t-cap" htmlFor="login-username" style={{ marginBottom: 4, display: 'block' }}>Username</label>
+                <input id="login-username" className="input" placeholder="@player" value={username} onChange={(e) => setUsername(e.target.value)} />
                 <div className="row" style={{ marginTop: 4, gap: 6 }}>
                   {checkingUsername && <span style={{ fontSize: 11, color: 'var(--text-3)' }}>Checking...</span>}
                   {!checkingUsername && usernameAvailable === true && (
-                    <><Icon name="check" size={12} style={{ color: 'var(--green)' }} /><span style={{ fontSize: 11, color: 'var(--green)' }}>Username available</span></>
+                    <><Icon name="check" size={12} style={{ color: 'var(--green-text)' }} /><span style={{ fontSize: 11, color: 'var(--green-text)' }}>Username available</span></>
                   )}
                   {!checkingUsername && usernameAvailable === false && (
-                    <><Icon name="x" size={12} style={{ color: 'var(--red)' }} /><span style={{ fontSize: 11, color: 'var(--red)' }}>Username taken</span></>
+                    <><Icon name="x" size={12} style={{ color: 'var(--red-text)' }} /><span style={{ fontSize: 11, color: 'var(--red-text)' }}>Username taken</span></>
                   )}
                 </div>
               </div>
@@ -270,7 +262,7 @@ export function ViewLogin({ onSignIn, onSignUp, onGuest, onForgotPassword }: Vie
             {tab === 'login' && forgotPasswordMode ? (
               <>
                 {forgotSent ? (
-                  <div style={{ color: 'var(--green)', fontSize: 13, marginBottom: 16 }}>
+                  <div style={{ color: 'var(--green-text)', fontSize: 13, marginBottom: 16 }}>
                     If that email exists, we&apos;ve sent a reset link.
                   </div>
                 ) : (
@@ -278,7 +270,7 @@ export function ViewLogin({ onSignIn, onSignUp, onGuest, onForgotPassword }: Vie
                     <div className="muted" style={{ fontSize: 13, marginBottom: 16 }}>
                       Enter your email above and we&apos;ll send you a link to reset your password.
                     </div>
-                    {errorMsg && <div style={{ color: 'var(--red)', fontSize: 12, marginBottom: 10 }}>{errorMsg}</div>}
+                    {errorMsg && <div style={{ color: 'var(--red-text)', fontSize: 12, marginBottom: 10 }}>{errorMsg}</div>}
                     <button
                       type="button"
                       className="btn primary lg"
@@ -297,8 +289,8 @@ export function ViewLogin({ onSignIn, onSignUp, onGuest, onForgotPassword }: Vie
             ) : (
               <>
                 <div style={{ marginBottom: 16 }}>
-                  <label className="t-cap" style={{ marginBottom: 4, display: 'block' }}>Password</label>
-                  <input className="input" type="password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} />
+                  <label className="t-cap" htmlFor="login-password" style={{ marginBottom: 4, display: 'block' }}>Password</label>
+                  <input id="login-password" className="input" type="password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} />
                   {tab === 'register' && (
                     <div style={{ display: 'flex', gap: 4, marginTop: 6 }}>
                       {[1, 2, 3, 4].map((i) => (
@@ -314,21 +306,18 @@ export function ViewLogin({ onSignIn, onSignUp, onGuest, onForgotPassword }: Vie
                 </div>
                 {tab === 'login' && (
                   <div className="row" style={{ marginBottom: 18 }}>
-                    <label className="row" style={{ gap: 6, fontSize: 12, color: 'var(--text-2)' }}>
-                      <span className={`switch${rememberMe ? ' on' : ''}`} onClick={() => setRememberMe((r) => !r)} style={{ cursor: 'pointer' }} />
-                      Remember me
-                    </label>
+                    <div className="row" style={{ gap: 6, fontSize: 12, color: 'var(--text-2)' }}>
+                      <Switch label="Remember me" on={rememberMe} onChange={setRememberMe} />
+                      <span aria-hidden="true">Remember me</span>
+                    </div>
                     <div className="spacer" />
-                    <span
-                      style={{ fontSize: 12, color: 'var(--blue)', cursor: 'pointer' }}
-                      onClick={() => setForgotPasswordMode(true)}
-                    >
+                    <button type="button" className="link-btn" style={{ fontSize: 12 }} onClick={() => setForgotPasswordMode(true)}>
                       Forgot?
-                    </span>
+                    </button>
                   </div>
                 )}
-                {infoMsg && <div style={{ color: 'var(--green)', fontSize: 12, marginBottom: 10 }}>{infoMsg}</div>}
-                {errorMsg && <div style={{ color: 'var(--red)', fontSize: 12, marginBottom: 10 }}>{errorMsg}</div>}
+                {infoMsg && <div style={{ color: 'var(--green-text)', fontSize: 12, marginBottom: 10 }}>{infoMsg}</div>}
+                {errorMsg && <div style={{ color: 'var(--red-text)', fontSize: 12, marginBottom: 10 }}>{errorMsg}</div>}
                 <button type="submit" className="btn primary lg" style={{ width: '100%', marginBottom: 14 }} disabled={isSubmitting}>
                   {isSubmitting ? 'Loading...' : <>{tab === 'login' ? 'Sign In' : 'Create Account'} <Icon name="arrow-r" size={14} /></>}
                 </button>
@@ -342,6 +331,7 @@ export function ViewLogin({ onSignIn, onSignUp, onGuest, onForgotPassword }: Vie
             )}
           </form>
         )}
+        </TabPanel>
       </div>
     </div>
   );

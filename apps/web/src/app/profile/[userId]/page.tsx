@@ -33,7 +33,7 @@ export default function PublicProfilePage() {
   if (error || !profile) {
     return (
       <main className="page">
-        <div className="t-cap" style={{ color: 'var(--red)' }}>{error ?? 'Could not load profile'}</div>
+        <div className="t-cap" style={{ color: 'var(--red-text)' }}>{error ?? 'Could not load profile'}</div>
         <Link href="/" className="btn ghost sm" style={{ textDecoration: 'none' }}>&larr; Home</Link>
       </main>
     );
@@ -50,7 +50,7 @@ export default function PublicProfilePage() {
         {requestSent ? 'Request Sent' : requestLoading ? 'Sending…' : 'Add Friend'}
       </button>
       {requestError && (
-        <span className="t-cap" style={{ color: 'var(--red)', fontSize: 11 }}>{requestError}</span>
+        <span className="t-cap" style={{ color: 'var(--red-text)', fontSize: 11 }}>{requestError}</span>
       )}
     </div>
   );

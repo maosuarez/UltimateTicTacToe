@@ -49,7 +49,7 @@ export function IdleCard(): React.ReactElement {
               </g>
             </svg>
           </div>
-          <div className="t-h2" style={{ marginBottom: 8 }}>No Active Game</div>
+          <h1 className="t-h2" style={{ marginBottom: 8 }}>No Active Game</h1>
           <div className="t-cap" style={{ marginBottom: 24 }}>
             Create a new game or join an existing room to start playing.
           </div>

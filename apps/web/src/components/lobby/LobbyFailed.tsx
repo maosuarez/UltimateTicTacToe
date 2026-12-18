@@ -24,7 +24,7 @@ export function LobbyFailed({ reason, roomCode, onRetry, onLeave }: LobbyFailedP
   return (
     <div className="fade-in" style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
       <div className="card" role="alert" style={{ padding: 32, textAlign: 'center', maxWidth: 420 }}>
-        <div className="t-h2" style={{ marginBottom: 8 }}>{t(noHost ? 'lobby.noHostTitle' : 'lobby.failedTitle')}</div>
+        <h1 className="t-h2" style={{ marginBottom: 8 }}>{t(noHost ? 'lobby.noHostTitle' : 'lobby.failedTitle')}</h1>
         <div className="t-cap" style={{ marginBottom: 18 }}>{t(BODY_KEY[reason])}</div>
         <div className="t-tag">{t('lobby.roomCode')}</div>
         <div className="t-mono" style={{ fontSize: 20, fontWeight: 700, letterSpacing: '.16em', marginBottom: 22 }}>{roomCode}</div>

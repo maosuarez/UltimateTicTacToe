@@ -73,7 +73,7 @@ export function LobbyIdle(): React.ReactElement {
           }} />
         </div>
 
-        <div className="t-h2" style={{ marginBottom: 8 }}>{t('lobby.matchAboutToBegin')}</div>
+        <h1 className="t-h2" style={{ marginBottom: 8 }}>{t('lobby.matchAboutToBegin')}</h1>
         <div className="t-cap" style={{ marginBottom: 24, maxWidth: 320, marginInline: 'auto' }}>
           {t('lobby.createOrJoinHint')}
         </div>

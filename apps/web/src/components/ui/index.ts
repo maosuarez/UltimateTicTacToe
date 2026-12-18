@@ -4,4 +4,8 @@ export { AvatarPickerModal } from './AvatarPickerModal';
 export { default as ProgressBar } from './ProgressBar';
 export { default as Stat } from './Stat';
 export { default as Kbd } from './Kbd';
+export { ColorChoice, RadioCard } from './RadioCard';
+export { Dialog } from './Dialog';
+export { Switch } from './Switch';
+export { TabList, TabPanel } from './Tabs';
 export { ErrorFallback } from './ErrorFallback';

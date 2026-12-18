@@ -12,7 +12,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { TIME_PRESETS, customTimeControl, formatTimeControl } from '@ultimate-tricki/game-core';
 import type { TimeControlKey } from '@ultimate-tricki/types';
-import { Icon } from '@/components/ui';
+import { Icon, RadioCard } from '@/components/ui';
 import { CreateShortcutsCard } from '@/components/create/CreateShortcutsCard';
 import { useGameStore } from '@/stores/gameStore';
 import { useSettingsStore } from '@/stores/settingsStore';
@@ -41,28 +41,31 @@ function Section({ title, step, children }: { title: string; step: number; child
   );
 }
 
-function Grid4({ children }: { children: React.ReactNode }): React.ReactElement {
-  return <div className="grid-4" style={{ gap: 10 }}>{children}</div>;
+function Grid4({ label, children }: { label: string; children: React.ReactNode }): React.ReactElement {
+  return <div role="radiogroup" aria-label={label} className="grid-4" style={{ gap: 10 }}>{children}</div>;
 }
 
-function Card2({ active, onClick, icon, title, desc, badge, disabled }: {
-  active: boolean; onClick: () => void; icon: string; title: string; desc: string; badge?: string; disabled?: boolean;
+function Card2({ name, active, onClick, icon, title, desc, badge, disabled }: {
+  name: string; active: boolean; onClick: () => void; icon: string; title: string; desc: string; badge?: string; disabled?: boolean;
 }): React.ReactElement {
   return (
-    <div
-      onClick={disabled ? undefined : onClick}
+    <RadioCard
+      name={name}
+      checked={active}
+      disabled={disabled}
+      onSelect={onClick}
+      label={`${title}, ${badge ?? desc}`}
       style={{
         padding: 14, borderRadius: 10,
         background: active ? 'rgba(59,130,246,.10)' : 'var(--surface-2)',
         border: active ? '1px solid var(--blue)' : '1px solid var(--border)',
-        cursor: disabled ? 'not-allowed' : 'default',
+        cursor: disabled ? 'not-allowed' : 'pointer',
         opacity: disabled ? 0.4 : 1,
         pointerEvents: disabled ? 'none' : 'auto',
         transition: 'all var(--t-fast) var(--ease)',
-        position: 'relative',
       }}
     >
-      <Icon name={icon} size={18} style={{ color: active ? 'var(--blue)' : 'var(--text-2)', marginBottom: 10 }} />
+      <Icon name={icon} size={18} style={{ color: active ? 'var(--blue-text)' : 'var(--text-2)', marginBottom: 10 }} />
       <div style={{ fontSize: 13, fontWeight: 700 }}>{title}</div>
       <div className="t-cap" style={{ marginTop: 2 }}>{desc}</div>
       {badge && (
@@ -73,7 +76,7 @@ function Card2({ active, onClick, icon, title, desc, badge, disabled }: {
           <Icon name="check" size={11} style={{ color: '#fff' }} />
         </div>
       )}
-    </div>
+    </RadioCard>
   );
 }
 
@@ -172,37 +175,37 @@ export default function CreatePage(): React.ReactElement {
       <div style={{ maxWidth: 1080, margin: '0 auto' }}>
         <div style={{ marginBottom: 24 }}>
           <button className="btn ghost sm" onClick={() => router.push('/')}><Icon name="arrow-l" size={14} /> {t('nav.home')}</button>
-          <div className="t-h1" style={{ marginTop: 12 }}>{t('create.title')}</div>
+          <h1 className="t-h1" style={{ marginTop: 12 }}>{t('create.title')}</h1>
           <div className="muted" style={{ fontSize: 13, marginTop: 4 }}>{t('create.subtitle')}</div>
         </div>
 
         <div className="split" style={{ gap: 18 }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <Section title={t('create.gameMode')} step={1}>
-              <Grid4>
-                <Card2 active={mode === 'local'} onClick={() => setMode('local')} icon="users" title={t('create.modes.local')} desc={t('create.modes.localDesc')} />
-                <Card2 active={false} onClick={() => {}} icon="cpu" title={t('create.modes.ai')} desc={t('create.modes.aiDesc')} badge={t('create.modes.aiBadge')} disabled />
-                <Card2 active={mode === 'online'} onClick={() => setMode('online')} icon="globe" title={t('create.modes.online')} desc={t('create.modes.onlineDesc')} />
-                <Card2 active={mode === 'private'} onClick={() => setMode('private')} icon="lock" title={t('create.modes.private')} desc={t('create.modes.privateDesc')} />
+              <Grid4 label={t('create.gameMode')}>
+                <Card2 name="mode" active={mode === 'local'} onClick={() => setMode('local')} icon="users" title={t('create.modes.local')} desc={t('create.modes.localDesc')} />
+                <Card2 name="mode" active={false} onClick={() => {}} icon="cpu" title={t('create.modes.ai')} desc={t('create.modes.aiDesc')} badge={t('create.modes.aiBadge')} disabled />
+                <Card2 name="mode" active={mode === 'online'} onClick={() => setMode('online')} icon="globe" title={t('create.modes.online')} desc={t('create.modes.onlineDesc')} />
+                <Card2 name="mode" active={mode === 'private'} onClick={() => setMode('private')} icon="lock" title={t('create.modes.private')} desc={t('create.modes.privateDesc')} />
               </Grid4>
             </Section>
 
             <Section title={t('create.timeControl')} step={2}>
-              <Grid4>
-                <Card2 active={time === 'none'} onClick={() => setTime('none')} icon="clock" title={t('create.times.none')} desc={t('create.times.noneDesc')} />
-                <Card2 active={time === 'blitz'} onClick={() => setTime('blitz')} icon="bolt" title={t('create.times.blitz')} desc={t('create.times.blitzDesc')} />
-                <Card2 active={time === 'rapid'} onClick={() => setTime('rapid')} icon="clock" title={t('create.times.rapid')} desc={t('create.times.rapidDesc')} />
-                <Card2 active={time === 'custom'} onClick={() => setTime('custom')} icon="settings" title={t('create.times.custom')} desc={t('create.times.customDesc')} />
+              <Grid4 label={t('create.timeControl')}>
+                <Card2 name="time" active={time === 'none'} onClick={() => setTime('none')} icon="clock" title={t('create.times.none')} desc={t('create.times.noneDesc')} />
+                <Card2 name="time" active={time === 'blitz'} onClick={() => setTime('blitz')} icon="bolt" title={t('create.times.blitz')} desc={t('create.times.blitzDesc')} />
+                <Card2 name="time" active={time === 'rapid'} onClick={() => setTime('rapid')} icon="clock" title={t('create.times.rapid')} desc={t('create.times.rapidDesc')} />
+                <Card2 name="time" active={time === 'custom'} onClick={() => setTime('custom')} icon="settings" title={t('create.times.custom')} desc={t('create.times.customDesc')} />
               </Grid4>
               {time === 'custom' && (
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 12 }}>
                   <div>
                     <div className="t-cap" style={{ marginBottom: 4 }}>{t('create.baseMinutes')}</div>
-                    <input className="input mono" value={customMinutes} onChange={(e) => setCustomMinutes(Math.min(60, Math.max(1, parseInt(e.target.value) || 1)))} type="number" min="1" max="60" />
+                    <input className="input mono" aria-label={t('create.baseMinutes')} value={customMinutes} onChange={(e) => setCustomMinutes(Math.min(60, Math.max(1, parseInt(e.target.value) || 1)))} type="number" min="1" max="60" />
                   </div>
                   <div>
                     <div className="t-cap" style={{ marginBottom: 4 }}>{t('create.incrementPerMove')}</div>
-                    <input className="input mono" value={customIncrement} onChange={(e) => setCustomIncrement(Math.min(60, Math.max(0, parseInt(e.target.value) || 0)))} type="number" min="0" max="60" />
+                    <input className="input mono" aria-label={t('create.incrementPerMove')} value={customIncrement} onChange={(e) => setCustomIncrement(Math.min(60, Math.max(0, parseInt(e.target.value) || 0)))} type="number" min="0" max="60" />
                   </div>
                 </div>
               )}

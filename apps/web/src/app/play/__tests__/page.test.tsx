@@ -88,7 +88,7 @@ describe('PlayPage result', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Rematch' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.getByText('Luis vs Ana')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Luis vs Ana' })).toBeInTheDocument();
     act(() => useGameStore.getState().resignLocalGame());
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save match' })); });
     expect(saveMatch).toHaveBeenLastCalledWith(expect.objectContaining({ playerXId: null, playerOId: 'u1' }));

@@ -1,3 +1,5 @@
+import { fillTone, textTone } from './contrast';
+
 /**
  * Derives the master accent custom properties from a single base color (the
  * user's Player X color). Hover/dim tones use CSS `color-mix()` so any valid
@@ -14,6 +16,9 @@ export function buildAccentVars(primary: string): Record<string, string> {
     '--blue': primary,
     '--blue-hi': hi,
     '--blue-dim': dim,
+    '--blue-fill': fillTone(primary),
+    '--blue-text-on-dark': textTone(primary, 'dark'),
+    '--blue-text-on-light': textTone(primary, 'light'),
   };
 }
 
@@ -28,5 +33,8 @@ export function buildRedVars(secondary: string): Record<string, string> {
     '--red': secondary,
     '--red-hi': `color-mix(in srgb, ${secondary} 80%, white)`,
     '--red-dim': `color-mix(in srgb, ${secondary} 14%, transparent)`,
+    '--red-fill': fillTone(secondary),
+    '--red-text-on-dark': textTone(secondary, 'dark'),
+    '--red-text-on-light': textTone(secondary, 'light'),
   };
 }

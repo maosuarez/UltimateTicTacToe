@@ -87,9 +87,9 @@ export default function HomePage(): React.ReactElement {
       >
         <div>
           <div className="t-tag" style={{ marginBottom: 10 }}>{signedIn ? t('home.welcomeBack') : t('home.tagline')}</div>
-          <div className="t-display" style={{ marginBottom: 6 }}>
-            {signedIn ? <Trans i18nKey="home.greeting" values={{ name: displayName }} components={{ name: <span style={{ color: 'var(--blue)' }} /> }} /> : t('home.choosePrompt')}
-          </div>
+          <h1 className="t-display" style={{ marginBottom: 6 }}>
+            {signedIn ? <Trans i18nKey="home.greeting" values={{ name: displayName }} components={{ name: <span style={{ color: 'var(--blue-text)' }} /> }} /> : t('home.choosePrompt')}
+          </h1>
           <div className="muted" style={{ fontSize: 14, marginBottom: 18, maxWidth: 540 }}>{lastMatchText}</div>
           <div className="row wrap" style={{ gap: 10 }}>
             <button className="btn primary lg" onClick={playNow}>
@@ -115,15 +115,15 @@ export default function HomePage(): React.ReactElement {
         {showLoading ? (
           <>
             <Stat label={t('home.stats.elo')} value="…" sub={t('home.stats.loading')} accent="var(--text)" />
-            <Stat label={t('home.stats.wins')} value="…" sub={t('home.stats.loading')} accent="var(--green)" />
-            <Stat label={t('home.stats.streak')} value="…" sub={t('home.stats.loading')} accent="var(--blue)" />
+            <Stat label={t('home.stats.wins')} value="…" sub={t('home.stats.loading')} accent="var(--green-text)" />
+            <Stat label={t('home.stats.streak')} value="…" sub={t('home.stats.loading')} accent="var(--blue-text)" />
             <Stat label={t('home.stats.totalTime')} value="…" sub={t('home.stats.thisWeek')} />
           </>
         ) : (
           <>
             <Stat label={t('home.stats.elo')} value={eloDisplay} sub={t('home.stats.currentRating')} accent="var(--text)" />
-            <Stat label={t('home.stats.wins')} value={winsDisplay} sub={winrateSub} accent="var(--green)" />
-            <Stat label={t('home.stats.streak')} value={streakDisplay} sub={streakSub} accent="var(--blue)" />
+            <Stat label={t('home.stats.wins')} value={winsDisplay} sub={winrateSub} accent="var(--green-text)" />
+            <Stat label={t('home.stats.streak')} value={streakDisplay} sub={streakSub} accent="var(--blue-text)" />
             <Stat label={t('home.stats.totalTime')} value={totalTimeDisplay} sub={t('home.stats.thisWeek')} />
           </>
         )}
@@ -185,7 +185,7 @@ export default function HomePage(): React.ReactElement {
                     <div className="t-cap t-mono row-sub">{t('home.movesCount', { count: match.totalMoves })}</div>
                     <div className="t-cap t-mono row-sub">{formatDuration(match.durationSeconds)}</div>
                     <div className="row" style={{ gap: 4 }}>
-                      <Link href={`/replays/${match.id}`} className="btn sm ghost" title={t('replays.viewReplay')}>
+                      <Link href={`/replays/${match.id}`} className="btn sm ghost" title={t('replays.viewReplay')} aria-label={`${t('replays.viewReplay')} ${t('replays.vs', { name: opponent })}`}>
                         <Icon name="replay" size={14} />
                       </Link>
                     </div>
@@ -230,7 +230,7 @@ export default function HomePage(): React.ReactElement {
                     <Avatar name={entry.profile.username} size={24} status={isMe ? 'online' : undefined} />
                     <div className="ellipsis" style={{ fontWeight: isMe ? 700 : 500, fontSize: 13 }}>{entry.profile.username}</div>
                     <div className="t-mono" style={{ fontSize: 12, color: 'var(--text-2)' }}>{entry.profile.rating}</div>
-                    <div className="t-mono" style={{ fontSize: 11, color: 'var(--green)' }}>+{entry.stats.wins}W</div>
+                    <div className="t-mono" style={{ fontSize: 11, color: 'var(--green-text)' }}>+{entry.stats.wins}W</div>
                   </div>
                 );
               })

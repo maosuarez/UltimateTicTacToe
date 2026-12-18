@@ -14,7 +14,7 @@ export const colors = {
   overlay: 'rgba(8,8,10,.72)',
   text: '#FAFAFA',
   text2: '#A1A1AA',
-  text3: '#71717A',
+  text3: '#9A9AA3',
   textDim: '#52525B',
   blue: '#3B82F6',
   blueHi: '#60A5FA',
@@ -49,3 +49,4 @@ export const motion = {
 } as const;
 
 export { buildAccentVars, buildRedVars } from './accent';
+export { AA_TEXT, contrastRatio, fillTone, textTone } from './contrast';

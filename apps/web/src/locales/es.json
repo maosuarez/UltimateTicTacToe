@@ -402,6 +402,8 @@
     }
   },
   "join": {
+    "codeCharacter": "Carácter {{position}} de 6",
+    "joinHost": "Unirse a {{name}}",
     "title": "Unirse a Partida",
     "subtitle": "Introduce un código de sala o explora partidas públicas.",
     "privateRoomCode": "Código de Sala Privada",
@@ -419,6 +421,7 @@
     "minAgo": "hace {{count}} min"
   },
   "lobby": {
+    "sendMessage": "Enviar mensaje",
     "matchAboutToBegin": "La partida está por comenzar",
     "createOrJoinHint": "Crea una sala y comparte el código con tu rival, o únete a una partida existente para empezar.",
     "enterCode": "Introducir Código",
@@ -466,7 +469,27 @@
     "winRate": "{{percent}}% VP",
     "matches": "{{count}} partidas"
   },
+  "board": {
+    "label": "Tablero de Ultimate Tic Tac Toe",
+    "name": "Tablero {{board}}",
+    "cell": "Tablero {{board}}, casilla {{cell}}, {{content}}",
+    "empty": "vacía",
+    "playable": "jugable",
+    "drawn": "empatado",
+    "wonBy": "ganado por {{side}}",
+    "announce": {
+      "move": "{{name}} jugó en el tablero {{board}}, casilla {{cell}}.",
+      "boardWon": "{{name}} ganó el tablero {{board}}.",
+      "boardDrawn": "El tablero {{board}} quedó empatado.",
+      "nextBoard": "{{name}} debe jugar en el tablero {{board}}.",
+      "anyBoard": "{{name}} puede jugar en cualquier tablero abierto.",
+      "matchWon": "{{name}} gana la partida.",
+      "matchDrawn": "La partida terminó en empate."
+    }
+  },
   "replays": {
+    "heading": "Repetición",
+    "position": "Movimiento mostrado",
     "title": "Repeticiones Guardadas",
     "signInToSee": "Inicia sesión para ver tus repeticiones guardadas.",
     "saved": "{{count}} guardadas",

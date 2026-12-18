@@ -61,9 +61,9 @@ export function LobbyHeader({ online, onReady, onStart, onLeave }: LobbyHeaderPr
 
       <div className="row wrap" style={{ alignItems: 'flex-start' }}>
         <div style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-          <div className="t-h1" style={{ marginBottom: 4 }}>
+          <h1 className="t-h1" style={{ marginBottom: 4 }}>
             {isConnecting ? t('lobby.connectingToRoom') : t('lobby.roomOf', { name: myName })}
-          </div>
+          </h1>
           <div className="row wrap" style={{ gap: 8 }}>
             <ConnectionChip />
             <span className="chip"><Icon name={isPublic ? 'globe' : 'lock'} size={11} /> {isPublic ? t('lobby.public') : t('lobby.private')}</span>
@@ -85,7 +85,7 @@ export function LobbyHeader({ online, onReady, onStart, onLeave }: LobbyHeaderPr
       </div>
 
       {listingFailed && (
-        <div role="status" className="card" style={{ marginTop: 12, padding: '10px 14px', fontSize: 13, color: 'var(--amber)' }}>
+        <div role="status" className="card" style={{ marginTop: 12, padding: '10px 14px', fontSize: 13, color: 'var(--amber-text)' }}>
           {t('lobby.notListed')}
         </div>
       )}

@@ -8,12 +8,12 @@ export function PlayerBar(): React.ReactElement {
       {players.map((p) => (
         <div key={p.side} className="card" style={{ padding: '8px 10px', minWidth: 0, border: `1px solid ${p.active ? p.color : 'var(--border)'}` }}>
           <div className="row" style={{ gap: 6 }}>
-            <b className="t-mono" style={{ color: p.color, fontSize: 13 }}>{p.side}</b>
+            <b className="t-mono" style={{ color: p.textColor, fontSize: 13 }}>{p.side}</b>
             <span className="ellipsis" style={{ flex: 1, minWidth: 0, fontSize: 12, fontWeight: 600 }}>{p.name}</span>
             {p.isYou && <span className="chip" style={{ padding: '1px 6px', fontSize: 9 }}>YOU</span>}
           </div>
           <div className="row" style={{ gap: 6 }}>
-            <span className="t-mono" style={{ fontSize: 18, fontWeight: 700, color: p.active ? p.color : 'var(--text-2)' }}>{p.timeLabel}</span>
+            <span className="t-mono" style={{ fontSize: 18, fontWeight: 700, color: p.active ? p.textColor : 'var(--text-2)' }}>{p.timeLabel}</span>
             <div className="spacer" />
             <span className="t-cap">{p.captures} boards</span>
           </div>

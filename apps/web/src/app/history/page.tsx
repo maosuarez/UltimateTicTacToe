@@ -102,7 +102,7 @@ function MatchRow({ match, userId, onReplay }: MatchRowProps): React.ReactElemen
       <div className="t-cap t-mono row-sub">{formatDuration(match.durationSeconds)}</div>
 
       <div className="row" style={{ gap: 4, justifyContent: 'flex-end' }}>
-        <button className="btn sm ghost" onClick={onReplay}>
+        <button className="btn sm ghost" aria-label={`View replay vs ${opponentName}`} onClick={onReplay}>
           <Icon name="replay" size={13} />
         </button>
       </div>
@@ -135,7 +135,7 @@ export default function HistoryPage(): React.ReactElement {
     <div className="fade-in page-pad" style={{ maxWidth: 900, margin: '0 auto' }}>
       <div className="row" style={{ marginBottom: 16, alignItems: 'flex-start' }}>
         <div>
-          <div className="t-h1">History</div>
+          <h1 className="t-h1">History</h1>
           <div className="muted" style={{ fontSize: 13, marginTop: 4 }}>
             {loading
               ? 'Loading matches…'
@@ -152,7 +152,7 @@ export default function HistoryPage(): React.ReactElement {
       )}
 
       {error && !loading && (
-        <div className="t-cap" style={{ textAlign: 'center', padding: 48, color: 'var(--red)' }}>
+        <div className="t-cap" style={{ textAlign: 'center', padding: 48, color: 'var(--red-text)' }}>
           Error loading history: {error}
         </div>
       )}

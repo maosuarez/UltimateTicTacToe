@@ -23,14 +23,13 @@ export function applyMove(game: GameState, sb: number, cell: number): MoveApplic
     return { nextState: game, gameWinner: null, isValid: false };
   }
 
-  const next: GameState = JSON.parse(JSON.stringify(game)) as GameState;
-  next.sb[sb].cells[cell] = next.turn;
-
-  const subResult = checkWin(next.sb[sb].cells);
-  if (subResult.winner) {
-    next.sb[sb].winner = subResult.winner;
-    next.sb[sb].winLine = subResult.line;
-  }
+  // Only the played sub-board is a new object: the board renders by reference.
+  const cells = game.sb[sb].cells.map((c, i) => (i === cell ? game.turn : c));
+  const subResult = checkWin(cells);
+  const played = subResult.winner
+    ? { ...game.sb[sb], cells, winner: subResult.winner, winLine: subResult.line }
+    : { ...game.sb[sb], cells };
+  const next: GameState = { ...game, sb: game.sb.map((s, i) => (i === sb ? played : s)) };
 
   const metaResult = checkMetaWin(next.sb.map((s) => s.winner));
   let gameWinner: Player | 'draw' | null = null;

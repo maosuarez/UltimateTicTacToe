@@ -31,9 +31,10 @@ export default function AuthCallbackPage(): React.ReactElement {
   return (
     <div className="fade-in" style={{ width: '100%', minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 40 }}>
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, maxWidth: 360, textAlign: 'center' }}>
+        <h1 className="sr-only">{t('auth.signIn')}</h1>
         {failed ? (
           <>
-            <div role="alert" style={{ color: 'var(--red)', fontSize: 13 }}>
+            <div role="alert" style={{ color: 'var(--red-text)', fontSize: 13 }}>
               {t(`auth.oauth.errors.${error ?? 'failed'}`)}
             </div>
             <button type="button" className="btn primary" onClick={() => router.replace('/')}>

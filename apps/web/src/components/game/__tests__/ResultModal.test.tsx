@@ -79,10 +79,10 @@ describe('ResultModal', () => {
 
   it('closes on Escape and stops listening after unmount', () => {
     const props = renderModal();
-    fireEvent.keyDown(window, { key: 'Escape' });
+    fireEvent.keyDown(document.body, { key: 'Escape' });
     expect(props.onClose).toHaveBeenCalledTimes(1);
     cleanup();
-    fireEvent.keyDown(window, { key: 'Escape' });
+    fireEvent.keyDown(document.body, { key: 'Escape' });
     expect(props.onClose).toHaveBeenCalledTimes(1);
   });
 

@@ -44,7 +44,7 @@ export default function ProfilePage() {
   if (error || !profile) {
     return (
       <main className="page">
-        <div className="t-cap" style={{ color: 'var(--red)' }}>{error ?? t('profile.couldNotLoad')}</div>
+        <div className="t-cap" style={{ color: 'var(--red-text)' }}>{error ?? t('profile.couldNotLoad')}</div>
         <Link href="/" className="btn ghost sm" style={{ textDecoration: 'none' }}>&larr; {t('nav.home')}</Link>
       </main>
     );

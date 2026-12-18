@@ -55,7 +55,7 @@ export function ProfileBody({ profile, stats, isSelf, friendRequestButton }: Pro
           />
           <div style={{ paddingBottom: 6, minWidth: 0, overflowWrap: 'anywhere' }}>
             <div className="row wrap" style={{ gap: 8 }}>
-              <div className="t-h1">{displayName}</div>
+              <h1 className="t-h1">{displayName}</h1>
               {profile.username ? <span className="chip blue">@{profile.username}</span> : null}
             </div>
             <div className="row" style={{ gap: 14, marginTop: 6, color: 'var(--text-2)', fontSize: 12 }}>
@@ -86,10 +86,10 @@ export function ProfileBody({ profile, stats, isSelf, friendRequestButton }: Pro
       <div className="split" style={{ gap: 18 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div className="grid-4" style={{ gap: 12 }}>
-            <Stat label="ELO" value={ratingValue} sub="current rating" accent="var(--blue)" />
+            <Stat label="ELO" value={ratingValue} sub="current rating" accent="var(--blue-text)" />
             <Stat label="Matches" value={totalMatches} sub="total" />
-            <Stat label="Winrate" value={`${winrate}%`} sub={winrateSub} accent="var(--green)" />
-            <Stat label="Streak" value={streakValue} sub="current" accent="var(--amber)" />
+            <Stat label="Winrate" value={`${winrate}%`} sub={winrateSub} accent="var(--green-text)" />
+            <Stat label="Streak" value={streakValue} sub="current" accent="var(--amber-text)" />
           </div>
 
           <div className="card" style={{ padding: 20 }}>

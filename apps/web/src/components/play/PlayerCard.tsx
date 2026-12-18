@@ -3,6 +3,7 @@ import { Avatar } from '@/components/ui';
 interface PlayerCardProps {
   name: string;
   color: string;
+  textColor: string;
   side: 'X' | 'O';
   timeLabel: string;
   active: boolean;
@@ -10,7 +11,7 @@ interface PlayerCardProps {
   isYou?: boolean;
 }
 
-export function PlayerCard({ name, color, side, timeLabel, active, captures, isYou }: PlayerCardProps): React.ReactElement {
+export function PlayerCard({ name, color, textColor, side, timeLabel, active, captures, isYou }: PlayerCardProps): React.ReactElement {
   return (
     <div className="card" style={{
       padding: 12,
@@ -30,7 +31,7 @@ export function PlayerCard({ name, color, side, timeLabel, active, captures, isY
           <div className="t-cap t-mono">Side {side}</div>
         </div>
         <div style={{ textAlign: 'right' }}>
-          <div className="t-mono" style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-.01em', color: active ? color : 'var(--text-2)' }}>
+          <div className="t-mono" style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-.01em', color: active ? textColor : 'var(--text-2)' }}>
             {timeLabel}
           </div>
           <div className="t-cap" style={{ textAlign: 'right' }}>{captures} boards</div>

@@ -42,12 +42,13 @@ export function MatchChat({ onSend }: { onSend: (text: string) => void }): React
         <input
           className="input"
           placeholder="Type a message..."
+          aria-label="Type a message"
           value={chatInput}
           onChange={(e) => setChatInput(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') handleSendChat(); }}
           style={{ padding: '7px 10px', fontSize: 12 }}
         />
-        <button className="btn icon ghost" onClick={handleSendChat}><Icon name="send" size={14} /></button>
+        <button className="btn icon ghost" aria-label="Send message" onClick={handleSendChat}><Icon name="send" size={14} /></button>
       </div>
     </>
   );

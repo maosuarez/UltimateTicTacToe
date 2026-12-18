@@ -27,7 +27,7 @@ function FriendRow({ friend }: { friend: FriendEntry }): React.ReactElement {
           <Icon name="play" size={13} /> Invite
         </button>
       )}
-      <Link href={`/profile/${friend.profile.id}`} className="btn icon ghost" title="View profile">
+      <Link href={`/profile/${friend.profile.id}`} className="btn icon ghost" title="View profile" aria-label={`View profile of ${friend.profile.username}`}>
         <Icon name="user" size={14} />
       </Link>
       <button className="btn icon ghost" title="More options"><Icon name="more" size={14} /></button>
@@ -110,7 +110,7 @@ export default function FriendsPage(): React.ReactElement {
             <Link href="/" className="btn ghost sm" style={{ marginBottom: 10 }}>
               <Icon name="arrow-l" size={14} /> Home
             </Link>
-            <div className="t-h1">My Friends</div>
+            <h1 className="t-h1">My Friends</h1>
           </div>
           <div className="spacer" />
           <button
@@ -129,6 +129,7 @@ export default function FriendsPage(): React.ReactElement {
               <input
                 className="input"
                 placeholder="Username..."
+                aria-label="Username"
                 value={addInput}
                 onChange={(e) => setAddInput(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') void handleSendRequest(); }}
@@ -137,11 +138,11 @@ export default function FriendsPage(): React.ReactElement {
               <button className="btn primary sm" onClick={() => void handleSendRequest()}>
                 <Icon name="send" size={13} /> Send Request
               </button>
-              <button className="btn ghost sm" onClick={() => { setShowAdd(false); setSendError(null); }}>
+              <button className="btn ghost sm" aria-label="Close" onClick={() => { setShowAdd(false); setSendError(null); }}>
                 <Icon name="x" size={13} />
               </button>
             </div>
-            {sendError && <div className="t-cap" style={{ marginTop: 8, color: 'var(--red)' }}>{sendError}</div>}
+            {sendError && <div className="t-cap" style={{ marginTop: 8, color: 'var(--red-text)' }}>{sendError}</div>}
           </div>
         )}
 
@@ -151,8 +152,9 @@ export default function FriendsPage(): React.ReactElement {
         }}>
           <Icon name="search" size={14} style={{ color: 'var(--text-3)' }} />
           <input
-            style={{ background: 'transparent', border: 'none', outline: 'none', color: 'var(--text)', fontSize: 13, width: '100%' }}
+            style={{ background: 'transparent', border: 'none', color: 'var(--text)', fontSize: 13, width: '100%' }}
             placeholder="Search friends..."
+            aria-label="Search friends"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -160,7 +162,7 @@ export default function FriendsPage(): React.ReactElement {
 
         {loading && <div className="t-cap" style={{ textAlign: 'center', padding: 32 }}>Loading…</div>}
         {error && !loading && (
-          <div className="t-cap" style={{ textAlign: 'center', padding: 32, color: 'var(--red)' }}>{error}</div>
+          <div className="t-cap" style={{ textAlign: 'center', padding: 32, color: 'var(--red-text)' }}>{error}</div>
         )}
 
         {!loading && (

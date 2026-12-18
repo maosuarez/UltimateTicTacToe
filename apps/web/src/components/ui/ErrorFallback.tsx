@@ -21,7 +21,7 @@ export function ErrorFallback({ error, onRetry }: ErrorFallbackProps): React.Rea
     <div role="alert" style={{ flex: 1, height: '100%', display: 'grid', placeItems: 'center', padding: 24 }}>
       <div className="card" style={{ maxWidth: 420, padding: 24, display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'center', textAlign: 'center' }}>
         <Icon name="x" size={22} />
-        <div className="t-h2">Something went wrong</div>
+        <h1 className="t-h2">Something went wrong</h1>
         <div className="t-cap">This view hit an unexpected error. The rest of the app is still working.</div>
         <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
           <button type="button" className="btn primary sm" onClick={onRetry}>Retry</button>

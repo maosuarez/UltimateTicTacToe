@@ -29,10 +29,10 @@ export function AuthCard({ centered = false, children }: AuthCardProps): React.R
           }}>
             <span style={{ fontWeight: 800, color: '#fff', fontSize: 20 }}>U</span>
           </div>
-          <div style={{ textAlign: 'left' }}>
-            <div style={{ fontWeight: 800, fontSize: 18, letterSpacing: '-.01em' }}>Ultimate</div>
-            <div className="t-cap">Tic Tac Toe</div>
-          </div>
+          <h1 style={{ margin: 0, textAlign: 'left' }}>
+            <span style={{ display: 'block', fontWeight: 800, fontSize: 18, letterSpacing: '-.01em' }}>Ultimate</span>
+            <span className="t-cap" style={{ display: 'block' }}>Tic Tac Toe</span>
+          </h1>
         </div>
         {children}
       </div>

@@ -118,7 +118,7 @@ export default function ReplayPage(): React.ReactElement {
   } = useReplay(matchId, matchMeta);
 
   const moveListRef = React.useRef<HTMLDivElement>(null);
-  const activeMoveRef = React.useRef<HTMLDivElement>(null);
+  const activeMoveRef = React.useRef<HTMLButtonElement>(null);
 
   React.useEffect(() => {
     activeMoveRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -146,12 +146,12 @@ export default function ReplayPage(): React.ReactElement {
       <div className="game-panel-left" style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0 }}>
         <div className="card" style={{ padding: 14 }}>
           <div className="row" style={{ marginBottom: 8 }}>
-            <button className="btn sm ghost" onClick={() => router.push('/replays')}>
+            <button className="btn sm ghost" aria-label={t('replays.back')} onClick={() => router.push('/replays')}>
               <Icon name="arrow-l" size={13} />
             </button>
             <span className="chip blue">REPLAY</span>
           </div>
-          <div className="t-h3">{title}</div>
+          <h1 className="t-h3">{title}</h1>
           <div className="t-cap" style={{ marginTop: 2 }}>
             {matchMeta.mode.toUpperCase()} · {dateLabel} · {durationLabel}
           </div>
@@ -169,7 +169,7 @@ export default function ReplayPage(): React.ReactElement {
               <div className="row" style={{ marginBottom: 8, gap: 8, fontSize: 12 }}>
                 <span className="muted">Player</span>
                 <div className="spacer" />
-                <span className="chip" style={{ background: currentMove.by === 'X' ? 'var(--blue)' : 'var(--red)', color: '#fff' }}>
+                <span className="chip" style={{ background: currentMove.by === 'X' ? 'var(--blue-fill)' : 'var(--red-fill)', color: '#fff' }}>
                   {currentMove.by === 'X' ? matchMeta.playerXName : matchMeta.playerOName}
                 </span>
               </div>
@@ -235,6 +235,7 @@ export default function ReplayPage(): React.ReactElement {
               <button
                 key={opt.label}
                 className="btn sm"
+                aria-pressed={playbackSpeed === opt.ms}
                 style={playbackSpeed === opt.ms ? { background: 'var(--card-hi)' } : undefined}
                 onClick={() => setPlaybackSpeed(opt.ms)}
               >
@@ -245,6 +246,7 @@ export default function ReplayPage(): React.ReactElement {
 
           <input
             type="range"
+            aria-label={t('replays.position')}
             min={0}
             max={totalMoves}
             value={sliderValue}
@@ -264,28 +266,38 @@ export default function ReplayPage(): React.ReactElement {
           {movePairs.map((pair, pairIdx) => {
             const xMoveIdx = pair.xMove ? moves.findIndex((m) => m === pair.xMove) : -1;
             const oMoveIdx = pair.oMove ? moves.findIndex((m) => m === pair.oMove) : -1;
-            const xActive = xMoveIdx === currentMoveIndex;
-            const oActive = oMoveIdx === currentMoveIndex;
+            const xActive = xMoveIdx !== -1 && xMoveIdx === currentMoveIndex;
+            const oActive = oMoveIdx !== -1 && oMoveIdx === currentMoveIndex;
 
             return (
               <React.Fragment key={pairIdx}>
                 <div style={{ color: 'var(--text-3)', padding: '4px 8px 4px 0' }}>{pair.n}.</div>
 
-                <div
-                  ref={xActive ? activeMoveRef : undefined}
-                  style={{ color: 'var(--blue)', padding: '4px 8px', borderRadius: 4, background: xActive ? 'var(--card-hi)' : 'transparent', cursor: pair.xMove ? 'pointer' : 'default' }}
-                  onClick={() => { if (xMoveIdx !== -1) { pause(); goToMove(xMoveIdx); } }}
-                >
-                  {pair.xMove ? moveLabel(pair.xMove) : '—'}
-                </div>
+                {pair.xMove ? (
+                  <button
+                    type="button"
+                    ref={xActive ? activeMoveRef : undefined}
+                    className={`replay-move${xActive ? ' active' : ''}`}
+                    aria-current={xActive}
+                    style={{ color: 'var(--blue-text)' }}
+                    onClick={() => { pause(); goToMove(xMoveIdx); }}
+                  >
+                    {moveLabel(pair.xMove)}
+                  </button>
+                ) : <span style={{ padding: '4px 8px' }}>—</span>}
 
-                <div
-                  ref={oActive ? activeMoveRef : undefined}
-                  style={{ color: 'var(--red)', padding: '4px 8px', borderRadius: 4, background: oActive ? 'var(--card-hi)' : 'transparent', cursor: pair.oMove ? 'pointer' : 'default' }}
-                  onClick={() => { if (oMoveIdx !== -1) { pause(); goToMove(oMoveIdx); } }}
-                >
-                  {pair.oMove ? moveLabel(pair.oMove) : '—'}
-                </div>
+                {pair.oMove ? (
+                  <button
+                    type="button"
+                    ref={oActive ? activeMoveRef : undefined}
+                    className={`replay-move${oActive ? ' active' : ''}`}
+                    aria-current={oActive}
+                    style={{ color: 'var(--red-text)' }}
+                    onClick={() => { pause(); goToMove(oMoveIdx); }}
+                  >
+                    {moveLabel(pair.oMove)}
+                  </button>
+                ) : <span style={{ padding: '4px 8px' }}>—</span>}
               </React.Fragment>
             );
           })}

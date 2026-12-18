@@ -65,7 +65,7 @@ export function UsernameEditor({ username, onSave }: UsernameEditorProps): React
           Cancel
         </button>
       </div>
-      {error && <span style={{ fontSize: 11, color: 'var(--red)', maxWidth: 320, textAlign: 'right' }}>{error}</span>}
+      {error && <span style={{ fontSize: 11, color: 'var(--red-text)', maxWidth: 320, textAlign: 'right' }}>{error}</span>}
     </form>
   );
 }

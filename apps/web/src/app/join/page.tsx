@@ -23,6 +23,7 @@ interface CodeInputProps {
 }
 
 function CodeInput({ value, onChange }: CodeInputProps): React.ReactElement {
+  const { t } = useTranslation();
   const refs = [
     useRef<HTMLInputElement>(null),
     useRef<HTMLInputElement>(null),
@@ -111,6 +112,7 @@ function CodeInput({ value, onChange }: CodeInputProps): React.ReactElement {
         ref={refs[i]}
         value={chars[i]}
         maxLength={2}
+        aria-label={t('join.codeCharacter', { position: i + 1 })}
         onKeyDown={(e) => handleKeyDown(i, e)}
         onChange={(e) => handleChange(i, e)}
         onPaste={handlePaste}
@@ -123,7 +125,7 @@ function CodeInput({ value, onChange }: CodeInputProps): React.ReactElement {
   }
 
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+    <div role="group" aria-label={t('join.privateRoomCode')} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
       {([0, 1, 2] as const).map(renderCell)}
       <span style={{ color: 'var(--text-3)', fontSize: 20, fontWeight: 700, lineHeight: 1, userSelect: 'none', paddingBottom: 2, fontFamily: 'var(--font-mono)' }}>—</span>
       {([3, 4, 5] as const).map(renderCell)}
@@ -231,7 +233,7 @@ export default function JoinPage(): React.ReactElement {
         <div className="spacer" />
         <button className="btn primary" onClick={() => router.push('/create')}><Icon name="plus" size={14} /> {t('nav.createGame')}</button>
       </div>
-      <div className="t-h1" style={{ marginBottom: 4 }}>{t('join.title')}</div>
+      <h1 className="t-h1" style={{ marginBottom: 4 }}>{t('join.title')}</h1>
       <div className="muted" style={{ fontSize: 13, marginBottom: 22 }}>{t('join.subtitle')}</div>
 
       <div className="card" style={{ padding: 20, marginBottom: 18 }}>
@@ -253,8 +255,9 @@ export default function JoinPage(): React.ReactElement {
           <div className="row" style={{ padding: '6px 10px', background: 'var(--surface-2)', borderRadius: 8, border: '1px solid var(--border)', flex: '1 1 200px', gap: 8 }}>
             <Icon name="search" size={14} style={{ color: 'var(--text-3)' }} />
             <input
-              style={{ background: 'transparent', border: 'none', outline: 'none', color: 'var(--text)', fontSize: 13, width: '100%' }}
+              style={{ background: 'transparent', border: 'none', color: 'var(--text)', fontSize: 13, width: '100%' }}
               placeholder={t('join.searchPlaceholder')}
+              aria-label={t('join.searchPlaceholder')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -265,6 +268,7 @@ export default function JoinPage(): React.ReactElement {
                 key={k}
                 onClick={() => setFilter(k)}
                 className="btn sm"
+                aria-pressed={filter === k}
                 style={{
                   background: filter === k ? 'var(--card-hi)' : 'transparent',
                   border: filter === k ? '1px solid var(--border-hi)' : '1px solid transparent',
@@ -313,7 +317,7 @@ export default function JoinPage(): React.ReactElement {
             <div className="t-mono" style={{ fontSize: 12 }}>{r.exactTime ?? timeControlLabel(t, r.timeControl)}</div>
             <div className="t-mono" style={{ fontSize: 12, color: 'var(--text-2)' }}>{relativeTime(t, r.createdAt)}</div>
             <div className="t-mono" style={{ fontSize: 12, color: 'var(--text-2)' }}>1/2</div>
-            <button className="btn sm primary" onClick={() => handleJoinRoom(r.code)}>{t('join.join')}</button>
+            <button className="btn sm primary" aria-label={t('join.joinHost', { name: r.hostName })} onClick={() => handleJoinRoom(r.code)}>{t('join.join')}</button>
           </div>
         ))}
       </div>
