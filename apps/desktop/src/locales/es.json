@@ -745,5 +745,13 @@
       "invalid_move": "El agente hizo una jugada ilegal",
       "engine_error": "El agente no pudo generar una jugada"
     }
+  },
+  "pythonTrust": {
+    "title": "Usa solo agentes de Python en los que confíes",
+    "body": "Un agente de Python es un programa que se ejecuta en este equipo con tus propios permisos. No está aislado: puede leer y modificar tus archivos y usar la red. Usa solo código que hayas escrito o revisado tú.",
+    "accept": {
+      "run": "Entiendo, ejecutarlo",
+      "import": "Entiendo, elegir archivo"
+    }
   }
 }

@@ -169,9 +169,9 @@ def to_matrix(board: list) -> list[list[int]]:
 
 ## Restricciones
 
-- Solo librerías estándar de Python. `numpy` está permitido.
-- No usar `torch`, `tensorflow`, ni otras librerías pesadas.
-- El agente se ejecuta en un subprocess aislado — no tiene acceso a la red ni a archivos del juego.
+- **El agente no corre en un entorno aislado.** Es un proceso normal con tus permisos: puede leer y modificar tus archivos y usar la red. Ejecuta solo código que hayas escrito o revisado tú.
+- Los agentes Python son locales: la aplicación no los sube, descarga ni comparte.
+- Puedes usar cualquier librería instalada en tu Python. Se desaconsejan `torch`, `tensorflow` y otras librerías pesadas por rendimiento: la carga cuenta dentro de los 5 segundos del primer movimiento.
 - El estado entre turnos se mantiene en atributos de la instancia `Agent` (Rust llama a `mount()` una sola vez y reutiliza el proceso durante toda la partida).
 
 ---

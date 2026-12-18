@@ -30,6 +30,8 @@ interface SettingsState {
 
   // Desarrollador
   developerMode: boolean;
+  /** The user accepted that Python agents run with their own permissions. */
+  pythonAgentsTrusted: boolean;
 
   // Acciones
   setTheme: (v: SettingsState['theme']) => void;
@@ -46,6 +48,7 @@ interface SettingsState {
   setConfirmResign: (v: boolean) => void;
   setReduceMotion: (v: boolean) => void;
   setDeveloperMode: (v: boolean) => void;
+  trustPythonAgents: () => void;
 }
 
 export const useSettingsStore = create<SettingsState>()(
@@ -71,6 +74,7 @@ export const useSettingsStore = create<SettingsState>()(
         reduceMotion: false,
 
         developerMode: false,
+        pythonAgentsTrusted: false,
 
         // Setters
         setTheme: (theme) => set({ theme }),
@@ -90,6 +94,7 @@ export const useSettingsStore = create<SettingsState>()(
         setConfirmResign: (confirmResign) => set({ confirmResign }),
         setReduceMotion: (reduceMotion) => set({ reduceMotion }),
         setDeveloperMode: (developerMode) => set({ developerMode }),
+        trustPythonAgents: () => set({ pythonAgentsTrusted: true }),
       }),
       {
         name: 'tricki-settings',

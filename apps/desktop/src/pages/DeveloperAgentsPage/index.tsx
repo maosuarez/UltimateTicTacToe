@@ -8,6 +8,8 @@ import { isTauri } from '@/services/transport/localTransport';
 import { useGameStore } from '../../stores/gameStore';
 import { useMatchStore } from '../../stores/matchStore';
 import { useUserStore } from '../../stores/userStore';
+import { useSettingsStore } from '../../stores/settingsStore';
+import { PythonTrustDialog } from './PythonTrustDialog';
 
 export interface ViewDeveloperAgentsProps {
   navigate: (screen: ScreenName) => void;
@@ -30,6 +32,11 @@ export const ViewDeveloperAgents: FC<ViewDeveloperAgentsProps> = ({ navigate }) 
       return new Set();
     }
   });
+
+  /** Action waiting for the user to accept the trust warning. */
+  const [trustPrompt, setTrustPrompt] = useState<{ run: PythonAgentInfo } | 'import' | null>(null);
+  const pythonAgentsTrusted = useSettingsStore((s) => s.pythonAgentsTrusted);
+  const trustPythonAgents = useSettingsStore((s) => s.trustPythonAgents);
 
   const startAgentGame = useGameStore((s) => s.startAgentGame);
   const setAgentSession = useMatchStore((s) => s.setAgentSession);
@@ -54,6 +61,21 @@ export const ViewDeveloperAgents: FC<ViewDeveloperAgentsProps> = ({ navigate }) 
 
   const handlePlay = (agent: PythonAgentInfo) => {
     if (startingAgent) return;
+    if (pythonAgentsTrusted) playAgent(agent);
+    else setTrustPrompt({ run: agent });
+  };
+
+  const handleTrustAccepted = () => {
+    if (trustPrompt === 'import') {
+      void importAgent();
+    } else if (trustPrompt) {
+      trustPythonAgents();
+      playAgent(trustPrompt.run);
+    }
+    setTrustPrompt(null);
+  };
+
+  const playAgent = (agent: PythonAgentInfo) => {
     setStartingAgent(agent.path);
     setError(null);
 
@@ -112,12 +134,16 @@ export const ViewDeveloperAgents: FC<ViewDeveloperAgentsProps> = ({ navigate }) 
     }
   };
 
-  const handleLoadAgent = async () => {
+  const handleLoadAgent = () => {
     if (loadingAgent) return;
     if (!isTauri()) {
       setError('Loading agents from the local filesystem requires the desktop version.');
       return;
     }
+    setTrustPrompt('import');
+  };
+
+  const importAgent = async () => {
     setLoadingAgent(true);
     try {
       const outcome = await pythonAgentService.importAgent();
@@ -145,6 +171,14 @@ export const ViewDeveloperAgents: FC<ViewDeveloperAgentsProps> = ({ navigate }) 
 
   return (
     <div className="fade-in" style={{ padding: 28, overflow: 'auto', height: '100%' }}>
+      {trustPrompt && (
+        <PythonTrustDialog
+          action={trustPrompt === 'import' ? 'import' : 'run'}
+          onAccept={handleTrustAccepted}
+          onDecline={() => setTrustPrompt(null)}
+        />
+      )}
+
       {/* Header */}
       <div style={{ marginBottom: 24, display: 'flex', alignItems: 'center', gap: 12 }}>
         <button className="btn ghost sm" onClick={() => navigate('home')}>
@@ -203,7 +237,7 @@ export const ViewDeveloperAgents: FC<ViewDeveloperAgentsProps> = ({ navigate }) 
         </button>
         <button
           className="btn ghost sm"
-          onClick={() => void handleLoadAgent()}
+          onClick={handleLoadAgent}
           disabled={loadingAgent}
         >
           <Icon name="plus" size={13} /> Load agent

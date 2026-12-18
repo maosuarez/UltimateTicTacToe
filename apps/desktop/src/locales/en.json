@@ -745,5 +745,13 @@
       "invalid_move": "The agent played an illegal move",
       "engine_error": "The agent could not produce a move"
     }
+  },
+  "pythonTrust": {
+    "title": "Only use Python agents you trust",
+    "body": "A Python agent is a program that runs on this computer with your own permissions. It is not sandboxed: it can read and change your files and use the network. Only use code that you wrote or that you have reviewed.",
+    "accept": {
+      "run": "I understand, run it",
+      "import": "I understand, choose a file"
+    }
   }
 }

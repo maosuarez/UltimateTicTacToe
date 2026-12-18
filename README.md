@@ -84,7 +84,7 @@ All architecture, game rules, contracts, and system capabilities reside formally
 |---|---|---|
 | Architecture | `openspec/specs/architecture/spec.md` | Layering, unidirectional data flow, and persistence |
 | Game Engine | `openspec/specs/game-engine/spec.md` | 3×3 sub-board rules, validation, turns, and replays |
-| Desktop Native | `openspec/specs/desktop-native/spec.md` | Tauri v2 IPC, SQLite, and Python agent sandbox |
+| Desktop Native | `openspec/specs/desktop-native/spec.md` | Tauri v2 IPC, SQLite, and Python agent runner |
 | Cloud Backend | `openspec/specs/cloud-backend/spec.md` | Supabase Auth, PostgreSQL, Achievements, and Social |
 | AI Engine | `openspec/specs/ai-engine/spec.md` | Minimax, Alpha-Beta, MCTS, and Python runtime bridge |
 | Multiplayer | `openspec/specs/multiplayer/spec.md` | WebSocket transport, room lifecycle, and synchronization |

@@ -46,7 +46,7 @@ ultimate-tricki-app/
 │       ├── game-engine/          # Rules, math, and board state
 │       ├── desktop-native/       # Tauri v2 IPC, SQLite, and runtime
 │       ├── cloud-backend/        # Supabase (Auth, DB, Realtime, Social)
-│       ├── ai-engine/            # Minimax, MCTS, and Python sandbox
+│       ├── ai-engine/            # Minimax, MCTS, and Python runtime bridge
 │       ├── multiplayer/          # WebSocket transport and synchronization
 │       └── ui-design-system/     # Design tokens, components, and UX
 ├── src/                          # Frontend React 19 + TypeScript
