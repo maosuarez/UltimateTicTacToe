@@ -123,7 +123,7 @@ describe('applyProgressEvent', () => {
 describe('applySummary', () => {
   it('replaces the live matches with the authoritative schedule and completes the run', () => {
     const summary: TournamentSummary = {
-      tournamentId: 't1', gamesPerPairing: 10, totalMatches: 2, standings: [],
+      tournamentId: 't1', outcome: 'completed', gamesPerPairing: 10, totalMatches: 2, standings: [],
       matches: [
         { matchId: 'm1', modelXId: 'a', modelOId: 'b', gameIndex: 0, result: 'x_wins' },
         { matchId: 'm2', modelXId: 'b', modelOId: 'a', gameIndex: 1, result: 'draw' },

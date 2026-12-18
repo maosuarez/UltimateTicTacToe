@@ -110,7 +110,7 @@ pub async fn execute_ast_turn(
         let model = custom_model::parse_ir(&ir_json).map_err(|e| e.to_string())?;
         let deadline = Duration::from_millis(deadline_ms.unwrap_or(2_000));
         let mut rng = StdRng::from_entropy();
-        custom_model::choose_move(&model, &mut rng, &game_state, deadline).map_err(|e| e.to_string())
+        custom_model::choose_move(&model, &mut rng, &game_state, deadline, None).map_err(|e| e.to_string())
     })
     .await?
 }

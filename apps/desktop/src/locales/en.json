@@ -753,5 +753,18 @@
       "run": "I understand, run it",
       "import": "I understand, choose a file"
     }
+  },
+  "tournamentCancel": {
+    "cancel": "Cancel tournament",
+    "cancelling": "Cancelling...",
+    "confirm": "Cancel this tournament?",
+    "yes": "Yes, cancel",
+    "no": "No",
+    "cancelledTitle": "Tournament cancelled",
+    "cancelledChip": "Cancelled",
+    "leaveTitle": "A tournament is running",
+    "leaveBody": "It can go on in the background, or you can cancel it now. The matches already completed are kept either way.",
+    "stay": "Stay here",
+    "keepRunning": "Keep it running"
   }
 }

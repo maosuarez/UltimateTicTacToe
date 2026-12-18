@@ -1,0 +1,54 @@
+{
+  "$schema": "Shared IPC contract fixture consumed by apps/desktop/src-tauri/src/ipc_tests/contract.rs (Rust) and apps/desktop/src/services/native/__tests__/ipcContract.test.ts (TS). Return value of run_local_tournament after cancel_local_tournament: totalMatches is what was scheduled, standings and matches only cover the completed matches.",
+  "sample": {
+    "tournamentId": "3f2b8c1e-9a47-4d6b-8e15-2c7a90b1d4f0",
+    "outcome": "cancelled",
+    "gamesPerPairing": 10,
+    "totalMatches": 30,
+    "standings": [
+      {
+        "modelId": "rnd",
+        "name": "Rnd",
+        "signedBy": {
+          "user_id": "u-ada",
+          "display_name": "Ada"
+        },
+        "wins": 0,
+        "losses": 1,
+        "draws": 1
+      },
+      {
+        "modelId": "center",
+        "name": "Center",
+        "signedBy": null,
+        "wins": 1,
+        "losses": 0,
+        "draws": 1
+      },
+      {
+        "modelId": "guarded",
+        "name": "Guarded",
+        "signedBy": null,
+        "wins": 0,
+        "losses": 0,
+        "draws": 0
+      }
+    ],
+    "matches": [
+      {
+        "matchId": "a91d6e42-5b03-4f78-b2c9-70e8d3a15c66",
+        "modelXId": "rnd",
+        "modelOId": "center",
+        "gameIndex": 0,
+        "result": "o_wins"
+      },
+      {
+        "matchId": "0c5e7f19-d842-4a3b-9f60-b1e2a7c4d853",
+        "modelXId": "center",
+        "modelOId": "rnd",
+        "gameIndex": 1,
+        "result": "draw"
+      }
+    ]
+  }
+}

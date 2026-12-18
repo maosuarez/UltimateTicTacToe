@@ -13,7 +13,7 @@ use agents::commands::{
     execute_ast_turn, list_agents, request_move, start_agent_session,
     start_custom_model_session, stop_agent_session,
 };
-use game::tournament::{get_match_replay, run_local_tournament};
+use game::tournament::{cancel_local_tournament, get_match_replay, run_local_tournament, RunningTournaments};
 use metrics::{system_metrics, SystemMetricsState};
 use agents::python_commands::{
     copy_agent_template, end_python_agent_session, get_agents_dir_path, import_python_agent,
@@ -46,6 +46,7 @@ pub fn run() {
         .manage(AgentRegistry::new())
         .manage(PythonAgentRegistry::new())
         .manage(SystemMetricsState::new())
+        .manage(RunningTournaments::default())
         .setup(|app| {
             let app_data_dir = app.path().app_data_dir()?;
             app.manage(Mutex::new(db::init(&app_data_dir)?));
@@ -68,6 +69,7 @@ pub fn run() {
             start_custom_model_session,
             execute_ast_turn,
             run_local_tournament,
+            cancel_local_tournament,
             get_match_replay,
             system_metrics,
             list_python_agents,

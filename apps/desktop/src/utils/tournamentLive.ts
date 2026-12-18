@@ -135,7 +135,7 @@ export function applySummary(live: LiveTournament, summary: TournamentSummary): 
     ...live,
     tournamentId: summary.tournamentId,
     total: summary.totalMatches,
-    completed: summary.totalMatches,
+    completed: summary.matches.length,
     matches: summary.matches.map((m) => ({
       matchId: m.matchId,
       modelXId: m.modelXId,

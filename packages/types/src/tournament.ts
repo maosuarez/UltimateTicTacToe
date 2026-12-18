@@ -69,7 +69,7 @@ export interface TournamentModelInput {
 
 /**
  * `invoke<TournamentSummary>('run_local_tournament', { models, gamesPerPairing })`.
- * Resolves once every match is played and persisted; rejects with a string
+ * Resolves once every match is played and persisted, or cancelled; rejects with a string
  * (invalid/duplicate models, model count outside TOURNAMENT_LIMITS, series
  * length outside SERIES_LIMITS, DB error).
  */
@@ -77,6 +77,20 @@ export interface RunLocalTournamentArgs {
   models: TournamentModelInput[];
   /** SERIES_LIMITS.min..=max; Rust uses SERIES_LIMITS.default when omitted. */
   gamesPerPairing?: number;
+}
+
+/**
+ * `invoke('cancel_local_tournament', { tournamentId })`, with the id of the
+ * progress events. `run_local_tournament` then resolves with a `cancelled`
+ * outcome. Rejects with a `CancelTournamentError`.
+ */
+export interface CancelLocalTournamentArgs {
+  tournamentId: string;
+}
+
+/** `notRunning`: unknown id, or the tournament has already finished. */
+export interface CancelTournamentError {
+  kind: 'notRunning';
 }
 
 /** `invoke<TournamentMatchReplay>('get_match_replay', { matchId })`; rejects with a string if unknown. */
@@ -174,9 +188,11 @@ export interface TournamentMatchSummary {
 /** Return value of `run_local_tournament`. */
 export interface TournamentSummary {
   tournamentId: string;
+  /** When `cancelled`, `standings` and `matches` only cover the completed matches. */
+  outcome: 'completed' | 'cancelled';
   /** Length of every series. */
   gamesPerPairing: number;
-  /** gamesPerPairing * n * (n - 1) / 2. */
+  /** Scheduled matches: gamesPerPairing * n * (n - 1) / 2. */
   totalMatches: number;
   /** In the order the models were given. */
   standings: TournamentModelStanding[];

@@ -18,9 +18,12 @@ export function useTournamentRun(): {
   standings: StandingRow[];
   summary: TournamentSummary | null;
   followedMatchId: string | null;
+  /** A cancellation is on its way. */
+  cancelling: boolean;
   /** modelId -> display name (disambiguated when two models share a name). */
   labels: Record<string, string>;
   followMatch: (matchId: string) => void;
+  cancel: () => Promise<void>;
   reset: () => void;
 } {
   const status = useTournamentStore((s) => s.status);
@@ -32,8 +35,12 @@ export function useTournamentRun(): {
   const followedMatchId = useTournamentStore((s) => s.followedMatchId);
   const participants = useTournamentStore((s) => s.participants);
   const followMatch = useTournamentStore((s) => s.followMatch);
+  const cancelling = useTournamentStore((s) => s.cancelling);
+  const cancel = useTournamentStore((s) => s.cancel);
   const reset = useTournamentStore((s) => s.reset);
   const labels = useMemo(() => buildModelLabels(participants), [participants]);
 
-  return { status, completed, total, matches, standings, summary, followedMatchId, labels, followMatch, reset };
+  return {
+    status, completed, total, matches, standings, summary, followedMatchId, cancelling, labels, followMatch, cancel, reset,
+  };
 }

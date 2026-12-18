@@ -106,6 +106,15 @@ describe('tournamentService commands', () => {
     await expect(tournamentService.run([])).rejects.toBe('duplicate model id: a');
   });
 
+  it('cancel invokes cancel_local_tournament with the id and propagates the typed error', async () => {
+    const invoke = vi.fn().mockResolvedValue(null);
+    setLocalTransport({ isNative: true, invoke });
+    await tournamentService.cancel('t1');
+    expect(invoke).toHaveBeenCalledWith('cancel_local_tournament', { tournamentId: 't1' });
+    invoke.mockRejectedValue({ kind: 'notRunning' });
+    await expect(tournamentService.cancel('t1')).rejects.toEqual({ kind: 'notRunning' });
+  });
+
   it('getMatchReplay invokes get_match_replay with the match id', async () => {
     const invoke = vi.fn().mockResolvedValue({ id: 'm1', moves: [] });
     setLocalTransport({ isNative: true, invoke });

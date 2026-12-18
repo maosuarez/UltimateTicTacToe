@@ -3,6 +3,8 @@ import { pythonAgentService } from '@/services/native/python-agent.service';
 import { getLocalTransport } from '@/services/transport/localTransport';
 import { IR_NODE_SPECS, SUPPORTED_IR_VERSIONS, TOURNAMENT_EVENTS } from '@ultimate-tricki/types';
 import type {
+  CancelLocalTournamentArgs,
+  CancelTournamentError,
   GameState,
   IrModel,
   StartCustomModelSessionArgs,
@@ -23,6 +25,9 @@ import pythonErrorFile from '../../../../../../test-vectors/ipc/python_agent_err
 import progressFile from '../../../../../../test-vectors/ipc/tournament-progress.event.json';
 import moveEventFile from '../../../../../../test-vectors/ipc/tournament-move.event.json';
 import summaryFile from '../../../../../../test-vectors/ipc/tournament-summary.json';
+import cancelledSummaryFile from '../../../../../../test-vectors/ipc/tournament-summary.cancelled.json';
+import cancelArgsFile from '../../../../../../test-vectors/ipc/cancel_local_tournament.args.json';
+import cancelErrorFile from '../../../../../../test-vectors/ipc/cancel_local_tournament.error.json';
 import replayFile from '../../../../../../test-vectors/ipc/match-replay.json';
 
 // Golden fixtures shared with apps/desktop/src-tauri/src/ipc_tests/contract.rs:
@@ -110,6 +115,7 @@ const moveEventShape: Shape<TournamentMoveEvent> = {
 
 const summaryShape: Shape<TournamentSummary> = {
   tournamentId: isString,
+  outcome: oneOf('completed', 'cancelled'),
   gamesPerPairing: isCount,
   totalMatches: isCount,
   standings: arrayOf(
@@ -219,9 +225,15 @@ describe('IPC contract fixtures (shared with the Rust command tests)', () => {
     });
   });
 
+  it('cancel_local_tournament: { tournamentId } in, { kind } on rejection', () => {
+    expectShape<CancelLocalTournamentArgs>(cancelArgsFile.sample, { tournamentId: isString });
+    expectShape<CancelTournamentError>(cancelErrorFile.sample, { kind: oneOf('notRunning') });
+  });
+
   it('get_match_replay / tournament results use camelCase, IR authorship stays snake_case', () => {
     expectShape<TournamentMatchReplay>(replayFile.sample, replayShape);
     expectShape<TournamentSummary>(summaryFile.sample, summaryShape);
+    expectShape<TournamentSummary>(cancelledSummaryFile.sample, summaryShape);
     const withAuthor = summaryFile.sample.standings.find((s) => s.signedBy !== null);
     expect(Object.keys(withAuthor?.signedBy ?? {}).sort()).toEqual(['display_name', 'user_id']);
   });

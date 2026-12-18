@@ -99,6 +99,8 @@
 //! with the lowest legal index.
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use rand::{rngs::StdRng, Rng, SeedableRng};
@@ -158,6 +160,8 @@ enum EvalError {
     DepthExceeded,
     #[error("move time budget exhausted")]
     Timeout,
+    #[error("the game was cancelled")]
+    Cancelled,
     #[error("model references missing node {0}")]
     MissingNode(String),
     #[error("node {node} is missing its {port} input")]
@@ -186,6 +190,7 @@ pub struct CustomModelAgent {
     meta: AgentMeta,
     model: IrModel,
     rng: StdRng,
+    cancel: Option<Arc<AtomicBool>>,
 }
 
 impl CustomModelAgent {
@@ -212,7 +217,14 @@ impl CustomModelAgent {
             difficulty: Difficulty::Medium, // no meaningful difficulty for custom models
             description: "Custom model built in the AI Builder.".into(),
         };
-        Ok(Self { meta, model, rng })
+        Ok(Self { meta, model, rng, cancel: None })
+    }
+
+    /// Cuts a running search short as soon as `cancel` is set. The move returned
+    /// then is legal but meaningless: the caller must check the flag.
+    pub fn cancelled_by(mut self, cancel: Arc<AtomicBool>) -> Self {
+        self.cancel = Some(cancel);
+        self
     }
 }
 
@@ -222,7 +234,7 @@ impl Agent for CustomModelAgent {
     }
 
     fn next_move(&mut self, state: &GameState, deadline: Duration) -> Result<Move, AgentError> {
-        choose_move(&self.model, &mut self.rng, state, deadline)
+        choose_move(&self.model, &mut self.rng, state, deadline, self.cancel.as_deref())
     }
 }
 
@@ -234,13 +246,14 @@ pub(crate) fn choose_move(
     rng: &mut StdRng,
     state: &GameState,
     deadline: Duration,
+    cancel: Option<&AtomicBool>,
 ) -> Result<Move, AgentError> {
     let deadline_at = Instant::now() + deadline.min(MOVE_TIMEOUT);
     let legal = legal_moves(state);
     if legal.is_empty() {
         return Err(AgentError::NoLegalMoves);
     }
-    let run = run_levels(model, rng, state, deadline_at, true);
+    let run = run_levels(model, rng, state, deadline_at, cancel, true);
     Ok(run.chosen.unwrap_or_else(|| random_move(&legal, rng)))
 }
 
@@ -256,10 +269,18 @@ struct LevelRun {
     levels: usize,
 }
 
-/// Runs deepening levels 0..=max chain length until `deadline_at` (design D3).
+/// Runs deepening levels 0..=max chain length until `deadline_at` (design D3)
+/// or until `cancel` is set.
 /// `prune` toggles alpha-beta and root reordering; the chosen move does not
 /// depend on it.
-fn run_levels(model: &IrModel, rng: &mut StdRng, state: &GameState, deadline_at: Instant, prune: bool) -> LevelRun {
+fn run_levels(
+    model: &IrModel,
+    rng: &mut StdRng,
+    state: &GameState,
+    deadline_at: Instant,
+    cancel: Option<&AtomicBool>,
+    prune: bool,
+) -> LevelRun {
     let legal = legal_moves(state);
     // Agents never read `history`; dropping it keeps every search clone small.
     let root = GameState { history: Vec::new(), ..state.clone() };
@@ -269,6 +290,7 @@ fn run_levels(model: &IrModel, rng: &mut StdRng, state: &GameState, deadline_at:
         index: &index,
         rng,
         deadline_at,
+        cancel,
         me: state.turn,
         level: 0,
         prune,
@@ -390,6 +412,7 @@ struct Interpreter<'a, 'r> {
     index: &'a GraphIndex<'a>,
     rng: &'r mut StdRng,
     deadline_at: Instant,
+    cancel: Option<&'a AtomicBool>,
     /// The player to move at the root decision.
     me: Player,
     /// Current iterative-deepening level.
@@ -408,6 +431,9 @@ impl<'a, 'r> Interpreter<'a, 'r> {
         }
         if Instant::now() >= self.deadline_at {
             return Err(EvalError::Timeout);
+        }
+        if self.cancel.is_some_and(|c| c.load(Ordering::Relaxed)) {
+            return Err(EvalError::Cancelled);
         }
         Ok(())
     }
@@ -1158,6 +1184,7 @@ mod tests {
             index: &index,
             rng: &mut rng,
             deadline_at: Instant::now() + BUDGET,
+            cancel: None,
             me: state.turn,
             level: usize::MAX,
             prune: true,
@@ -1500,7 +1527,7 @@ mod tests {
         assert!(matches!(result, Err(EvalError::DepthExceeded)));
 
         let mut rng = StdRng::seed_from_u64(1);
-        let mv = choose_move(&m, &mut rng, &state, BUDGET).unwrap();
+        let mv = choose_move(&m, &mut rng, &state, BUDGET, None).unwrap();
         assert_legal(&state, mv);
     }
 
@@ -1512,7 +1539,7 @@ mod tests {
         let state = GameState::initial();
         let mut rng = StdRng::seed_from_u64(1);
         for m in [missing_input, scorer_root, dangling] {
-            let mv = choose_move(&m, &mut rng, &state, BUDGET).unwrap();
+            let mv = choose_move(&m, &mut rng, &state, BUDGET, None).unwrap();
             assert_legal(&state, mv);
         }
     }
@@ -2484,7 +2511,7 @@ mod tests {
         assert!(matches!(result, Err(EvalError::DepthExceeded)));
 
         let mut rng = StdRng::seed_from_u64(1);
-        let mv = choose_move(&m, &mut rng, &state, BUDGET).unwrap();
+        let mv = choose_move(&m, &mut rng, &state, BUDGET, None).unwrap();
         assert_legal(&state, mv);
     }
 
@@ -2504,6 +2531,7 @@ mod tests {
             index: &index,
             rng: &mut rng,
             deadline_at: Instant::now() + BUDGET,
+            cancel: None,
             me,
             level: usize::MAX,
             prune: true,
@@ -2637,6 +2665,7 @@ mod tests {
                 index: &index,
                 rng: &mut rng,
                 deadline_at: Instant::now() + BUDGET,
+                cancel: None,
                 me: Player::X,
                 level: 0,
                 prune: true,
@@ -2735,6 +2764,7 @@ mod tests {
             index: &index,
             rng: &mut rng,
             deadline_at: Instant::now() + BUDGET,
+            cancel: None,
             me: state.turn,
             level: 0,
             prune: true,
@@ -2768,8 +2798,8 @@ mod tests {
             }
             positions += 1;
             let m = &models[positions % models.len()];
-            let pruned = run_levels(m, &mut StdRng::seed_from_u64(1), &state, far, true);
-            let plain = run_levels(m, &mut StdRng::seed_from_u64(1), &state, far, false);
+            let pruned = run_levels(m, &mut StdRng::seed_from_u64(1), &state, far, None, true);
+            let plain = run_levels(m, &mut StdRng::seed_from_u64(1), &state, far, None, false);
             assert_eq!(pruned.completed, pruned.levels);
             assert_eq!(pruned.chosen, plain.chosen, "seed {seed}");
         }
@@ -2797,7 +2827,7 @@ mod tests {
         let m = chain(replies, 0, hard_eval());
         let far = Instant::now() + Duration::from_secs(3600);
         for (i, state) in positions.iter().enumerate() {
-            let run = run_levels(&m, &mut StdRng::seed_from_u64(1), state, far, true);
+            let run = run_levels(&m, &mut StdRng::seed_from_u64(1), state, far, None, true);
             assert_eq!(run.completed, run.levels, "position {i} did not complete");
             let ours = run.chosen.unwrap();
             let theirs = reference.next_move(state, Duration::from_secs(3600)).unwrap();

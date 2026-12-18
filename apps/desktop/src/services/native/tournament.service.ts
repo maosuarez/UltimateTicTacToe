@@ -28,9 +28,10 @@ function quietly(unlisten: () => unknown): void {
 export const tournamentService = {
   /**
    * Runs the whole round-robin of series (`gamesPerPairing` games per pair of
-   * models) and resolves with the summary once every match is done. Rejects
+   * models) and resolves with the summary once every match is done, or with a
+   * `cancelled` one covering the completed matches after `cancel`. Rejects
    * with a string (bad model count, series length outside SERIES_LIMITS,
-   * invalid IR, DB failure). There is no cancellation.
+   * invalid IR, DB failure).
    */
   async run(models: TournamentModelInput[], gamesPerPairing: number = SERIES_LIMITS.default): Promise<TournamentSummary> {
     const summary = await getLocalTransport().invoke<TournamentSummary | undefined>('run_local_tournament', {
@@ -40,6 +41,11 @@ export const tournamentService = {
     // The browser fallback transport answers unknown commands with `undefined`.
     if (summary === undefined) throw new Error(DESKTOP_ONLY);
     return summary;
+  },
+
+  /** Asks a running tournament to stop; `run` then resolves. Rejects with a `CancelTournamentError`. */
+  async cancel(tournamentId: string): Promise<void> {
+    await getLocalTransport().invoke<void>('cancel_local_tournament', { tournamentId });
   },
 
   /** Loads the recorded moves of a match; rejects with a string if unknown. */

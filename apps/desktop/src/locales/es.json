@@ -753,5 +753,18 @@
       "run": "Entiendo, ejecutarlo",
       "import": "Entiendo, elegir archivo"
     }
+  },
+  "tournamentCancel": {
+    "cancel": "Cancelar torneo",
+    "cancelling": "Cancelando...",
+    "confirm": "¿Cancelar este torneo?",
+    "yes": "Sí, cancelar",
+    "no": "No",
+    "cancelledTitle": "Torneo cancelado",
+    "cancelledChip": "Cancelado",
+    "leaveTitle": "Hay un torneo en curso",
+    "leaveBody": "Puede seguir en segundo plano o puedes cancelarlo ahora. En ambos casos se conservan las partidas ya terminadas.",
+    "stay": "Quedarme aquí",
+    "keepRunning": "Dejarlo en curso"
   }
 }

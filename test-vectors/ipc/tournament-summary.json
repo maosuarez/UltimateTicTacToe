@@ -2,6 +2,7 @@
   "$schema": "Shared IPC contract fixture consumed by apps/desktop/src-tauri/src/ipc_tests/contract.rs (Rust) and apps/desktop/src/services/native/__tests__/ipcContract.test.ts (TS). Return value of run_local_tournament (TournamentSummary): a round-robin of 10-game series. Arrays are templates: every element must look like the first. Null fields (signedBy) may be null or an object.",
   "sample": {
     "tournamentId": "3f2b8c1e-9a47-4d6b-8e15-2c7a90b1d4f0",
+    "outcome": "completed",
     "gamesPerPairing": 10,
     "totalMatches": 30,
     "standings": [

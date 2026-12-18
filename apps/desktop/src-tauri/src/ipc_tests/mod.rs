@@ -49,6 +49,7 @@ fn build_app() -> App<MockRuntime> {
     mock_builder()
         .manage(AgentRegistry::new())
         .manage(crate::agents::python_commands::PythonAgentRegistry::new())
+        .manage(crate::game::tournament::RunningTournaments::default())
         .manage(Mutex::new(conn))
         // Fully-qualified paths (rather than `use`-imported bare names): the
         // hidden `__cmd__*` macro `#[tauri::command]` generates alongside
@@ -63,6 +64,7 @@ fn build_app() -> App<MockRuntime> {
             crate::agents::commands::start_custom_model_session,
             crate::agents::commands::execute_ast_turn,
             crate::game::tournament::run_local_tournament,
+            crate::game::tournament::cancel_local_tournament,
             crate::game::tournament::get_match_replay,
         ])
         // The REAL context (same macro `lib.rs::run()` uses), not
@@ -445,7 +447,7 @@ fn run_local_tournament_over_ipc_returns_a_well_shaped_summary() {
 
     let summary: Value = invoke_ok(&webview, "run_local_tournament", json!({ "models": models_json(&models) }));
 
-    for key in ["tournamentId", "gamesPerPairing", "totalMatches", "standings", "matches"] {
+    for key in ["tournamentId", "outcome", "gamesPerPairing", "totalMatches", "standings", "matches"] {
         assert!(summary.get(key).is_some(), "TournamentSummary is missing {key}: {summary}");
     }
     // No gamesPerPairing sent: series of the default 10 games.

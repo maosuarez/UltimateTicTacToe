@@ -1,5 +1,5 @@
 // tournamentStore.ts — the local tournament run, kept at module level so it
-// survives leaving the page (the engine cannot be cancelled and keeps running).
+// survives leaving the page (the engine keeps running until it ends or `cancel()`).
 //
 // `start()` attaches the event listeners BEFORE invoking the command and
 // detaches them in `finally` once the command settles — never on component
@@ -63,6 +63,8 @@ interface TournamentState extends LiveTournament {
   /** Set when the command resolves. */
   summary: TournamentSummary | null;
   error: string | null;
+  /** A cancellation was requested and the run has not settled yet. */
+  cancelling: boolean;
 
   /**
    * Plays a round-robin of series of `gamesPerPairing` games (SERIES_LIMITS,
@@ -70,13 +72,15 @@ interface TournamentState extends LiveTournament {
    * land in `error`.
    */
   start(models: readonly TournamentParticipant[], gamesPerPairing?: number): Promise<void>;
+  /** Stops the running tournament; `start` then settles with the completed matches. No-op when not running. */
+  cancel(): Promise<void>;
   /** Point the fast-forward viewer at another running match. */
   followMatch(matchId: string): void;
   /** Back to the setup screen. No-op while running. */
   reset(): void;
 }
 
-const IDLE: Omit<TournamentState, 'start' | 'followMatch' | 'reset'> = {
+const IDLE: Omit<TournamentState, 'start' | 'cancel' | 'followMatch' | 'reset'> = {
   ...EMPTY_LIVE_TOURNAMENT,
   status: 'idle',
   gamesPerPairing: SERIES_LIMITS.default,
@@ -84,6 +88,7 @@ const IDLE: Omit<TournamentState, 'start' | 'followMatch' | 'reset'> = {
   standings: [],
   summary: null,
   error: null,
+  cancelling: false,
 };
 
 export const useTournamentStore = create<TournamentState>()(
@@ -133,14 +138,26 @@ export const useTournamentStore = create<TournamentState>()(
             );
             set((s) => {
               const live = applySummary(s, summary);
-              return { ...live, status: 'finished', summary, standings: computeStandings(s.participants, live.matches) };
+              return { ...live, status: 'finished', cancelling: false, summary, standings: computeStandings(s.participants, live.matches) };
             });
           } catch (err) {
-            set({ status: 'error', error: describeTournamentError(err), followedMatchId: null });
+            set({ status: 'error', cancelling: false, error: describeTournamentError(err), followedMatchId: null });
           } finally {
             detach?.();
             running.clear();
             useMetricsStore.getState().flush();
+          }
+        },
+
+        cancel: async () => {
+          const { status, tournamentId, cancelling } = get();
+          if (status !== 'running' || tournamentId === null || cancelling) return;
+          set({ cancelling: true });
+          try {
+            await tournamentService.cancel(tournamentId);
+          } catch {
+            // Already finished (the run is about to settle), or the request failed and can be repeated.
+            set({ cancelling: false });
           }
         },
 

@@ -22,11 +22,14 @@
 //!   its `matchId`.
 //!
 //! The aggregate result is the return value of `run_local_tournament` (there
-//! is no separate "finished" event). Cancellation is not supported.
+//! is no separate "finished" event). `cancel_local_tournament` stops a running
+//! tournament: matches in progress are discarded and the aggregate, marked
+//! `cancelled`, covers the matches completed until then.
 //!
 //! A failed replay write aborts the tournament (the error is returned), since
 //! a database failure would silently lose every following replay.
 
+use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
@@ -143,10 +146,19 @@ pub struct MatchSummary {
     pub result: MatchResult,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum TournamentOutcome {
+    Completed,
+    Cancelled,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TournamentSummary {
     pub tournament_id: String,
+    /// When `Cancelled`, `matches` and `standings` only cover the completed matches.
+    pub outcome: TournamentOutcome,
     pub games_per_pairing: usize,
     pub total_matches: usize,
     /// In the order the models were given.
@@ -175,6 +187,54 @@ pub enum TournamentError {
     Db(#[from] DbError),
     #[error("a match worker panicked")]
     WorkerPanicked,
+}
+
+/// Rejection of `cancel_local_tournament`, as `{ "kind": ... }`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum CancelTournamentError {
+    /// Unknown id, or the tournament has already finished.
+    NotRunning,
+}
+
+// ─── Running tournaments ──────────────────────────────────────────────────────
+
+/// Cancellation flag of every running tournament, by id.
+#[derive(Clone, Default)]
+pub struct RunningTournaments(Arc<Mutex<HashMap<String, Arc<AtomicBool>>>>);
+
+impl RunningTournaments {
+    fn lock(&self) -> MutexGuard<'_, HashMap<String, Arc<AtomicBool>>> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Registers a new tournament until the returned handle is dropped.
+    pub fn register(&self) -> RunningTournament {
+        let id = Uuid::new_v4().to_string();
+        let cancelled = Arc::new(AtomicBool::new(false));
+        self.lock().insert(id.clone(), Arc::clone(&cancelled));
+        RunningTournament { id, cancelled, registry: self.clone() }
+    }
+
+    pub fn cancel(&self, tournament_id: &str) -> Result<(), CancelTournamentError> {
+        let running = self.lock();
+        let cancelled = running.get(tournament_id).ok_or(CancelTournamentError::NotRunning)?;
+        cancelled.store(true, Ordering::Relaxed);
+        Ok(())
+    }
+}
+
+/// Id and cancellation flag of one registered tournament.
+pub struct RunningTournament {
+    id: String,
+    cancelled: Arc<AtomicBool>,
+    registry: RunningTournaments,
+}
+
+impl Drop for RunningTournament {
+    fn drop(&mut self) {
+        self.registry.lock().remove(&self.id);
+    }
 }
 
 // ─── Throttle ─────────────────────────────────────────────────────────────────
@@ -447,10 +507,15 @@ struct Shared {
     next_match: AtomicUsize,
     completed: AtomicUsize,
     aborted: AtomicBool,
+    cancelled: Arc<AtomicBool>,
     frames: LatestFrames,
 }
 
 impl Shared {
+    fn is_cancelled(&self) -> bool {
+        self.cancelled.load(Ordering::Relaxed)
+    }
+
     fn progress(
         &self,
         match_id: &str,
@@ -477,9 +542,11 @@ impl Shared {
 
 /// Runs the whole round-robin of series and returns the aggregate. Matches
 /// execute on at most `config.workers` blocking threads. An out-of-range
-/// `games_per_pairing` is rejected before any match starts.
+/// `games_per_pairing` is rejected before any match starts. Cancelling `running`
+/// stops the workers and returns what was completed.
 pub async fn run_tournament(
     host: Arc<dyn TournamentHost>,
+    running: &RunningTournament,
     models: Vec<ModelEntry>,
     games_per_pairing: usize,
     config: TournamentConfig,
@@ -491,12 +558,13 @@ pub async fn run_tournament(
     let workers = config.workers.clamp(1, schedule.len().max(1));
     let shared = Arc::new(Shared {
         host,
-        tournament_id: Uuid::new_v4().to_string(),
+        tournament_id: running.id.clone(),
         models,
         schedule,
         next_match: AtomicUsize::new(0),
         completed: AtomicUsize::new(0),
         aborted: AtomicBool::new(false),
+        cancelled: Arc::clone(&running.cancelled),
         frames: LatestFrames::default(),
     });
 
@@ -544,11 +612,12 @@ pub async fn run_tournament(
 
 fn worker_loop(shared: &Shared) -> Result<Vec<MatchOutcome>, TournamentError> {
     let mut outcomes = Vec::new();
-    while !shared.aborted.load(Ordering::Relaxed) {
+    while !shared.aborted.load(Ordering::Relaxed) && !shared.is_cancelled() {
         let index = shared.next_match.fetch_add(1, Ordering::Relaxed);
         let Some(&game) = shared.schedule.get(index) else { break };
         match play_and_record(shared, index, game) {
-            Ok(outcome) => outcomes.push(outcome),
+            Ok(Some(outcome)) => outcomes.push(outcome),
+            Ok(None) => break,
             Err(e) => {
                 shared.aborted.store(true, Ordering::Relaxed);
                 return Err(e);
@@ -558,7 +627,12 @@ fn worker_loop(shared: &Shared) -> Result<Vec<MatchOutcome>, TournamentError> {
     Ok(outcomes)
 }
 
-fn play_and_record(shared: &Shared, index: usize, game: ScheduledGame) -> Result<MatchOutcome, TournamentError> {
+/// `None` when the tournament was cancelled mid-game: nothing is recorded.
+fn play_and_record(
+    shared: &Shared,
+    index: usize,
+    game: ScheduledGame,
+) -> Result<Option<MatchOutcome>, TournamentError> {
     let (x, o) = (&shared.models[game.x], &shared.models[game.o]);
     let match_id = Uuid::new_v4().to_string();
 
@@ -567,9 +641,9 @@ fn play_and_record(shared: &Shared, index: usize, game: ScheduledGame) -> Result
         .host
         .emit_progress(&shared.progress(&match_id, game, None, so_far));
 
-    let (result, moves, timings) = play_match(shared, &match_id, game.game_index, x, o)?;
-
+    let played = play_match(shared, &match_id, game.game_index, x, o)?;
     shared.frames.discard(&match_id);
+    let Some(PlayedMatch { result, moves, timings }) = played else { return Ok(None) };
 
     shared.host.save_replay(&MatchReplay {
         id: match_id.clone(),
@@ -585,19 +659,26 @@ fn play_and_record(shared: &Shared, index: usize, game: ScheduledGame) -> Result
         .host
         .emit_progress(&shared.progress(&match_id, game, Some((result, timings)), completed));
 
-    Ok(MatchOutcome { index, match_id, result })
+    Ok(Some(MatchOutcome { index, match_id, result }))
+}
+
+struct PlayedMatch {
+    result: MatchResult,
+    moves: Vec<ReplayMove>,
+    timings: MoveTimings,
 }
 
 /// Plays one game to completion, publishing the board after every move.
+/// Returns `None` if the tournament is cancelled before the game ends.
 fn play_match(
     shared: &Shared,
     match_id: &str,
     game_index: usize,
     x: &ModelEntry,
     o: &ModelEntry,
-) -> Result<(MatchResult, Vec<ReplayMove>, MoveTimings), TournamentError> {
-    let mut agent_x = CustomModelAgent::new(x.ir.clone())?;
-    let mut agent_o = CustomModelAgent::new(o.ir.clone())?;
+) -> Result<Option<PlayedMatch>, TournamentError> {
+    let mut agent_x = CustomModelAgent::new(x.ir.clone())?.cancelled_by(Arc::clone(&shared.cancelled));
+    let mut agent_o = CustomModelAgent::new(o.ir.clone())?.cancelled_by(Arc::clone(&shared.cancelled));
     let mut state = GameState::initial();
     let mut moves = Vec::new();
     let mut timings = MoveTimings::default();
@@ -612,6 +693,10 @@ fn play_match(
         // stop instead of looping if it ever happens.
         let thinking = Instant::now();
         let Ok(mv) = agent.next_move(&state, MOVE_TIMEOUT) else { break };
+        // The search may have been cut short: this move does not count.
+        if shared.is_cancelled() {
+            return Ok(None);
+        }
         let elapsed_ms = u64::try_from(thinking.elapsed().as_millis()).unwrap_or(u64::MAX);
 
         match player {
@@ -635,7 +720,7 @@ fn play_match(
 
     agent_x.on_game_end();
     agent_o.on_game_end();
-    Ok((result_of(game_result(&state)), moves, timings))
+    Ok(Some(PlayedMatch { result: result_of(game_result(&state)), moves, timings }))
 }
 
 fn result_of(result: Option<SubBoardResult>) -> MatchResult {
@@ -688,6 +773,7 @@ fn summarize(shared: &Shared, games_per_pairing: usize, outcomes: &[MatchOutcome
 
     TournamentSummary {
         tournament_id: shared.tournament_id.clone(),
+        outcome: if shared.is_cancelled() { TournamentOutcome::Cancelled } else { TournamentOutcome::Completed },
         games_per_pairing,
         total_matches: shared.schedule.len(),
         standings,
@@ -700,20 +786,34 @@ fn summarize(shared: &Shared, games_per_pairing: usize, outcomes: &[MatchOutcome
 /// Runs a full local round-robin of series (2 to 20 models, 10 to 100 games
 /// per pairing, 10 when omitted). Emits `tournament-progress` /
 /// `tournament-move` while running and resolves with the aggregate once every
-/// match is played and persisted.
+/// match is played and persisted, or once the tournament is cancelled.
 ///
 /// Note: Tauri exposes `games_per_pairing` to JS as `gamesPerPairing`.
 #[tauri::command]
 pub async fn run_local_tournament<R: Runtime>(
     app: AppHandle<R>,
+    running: State<'_, RunningTournaments>,
     models: Vec<TournamentModelInput>,
     games_per_pairing: Option<usize>,
 ) -> Result<TournamentSummary, String> {
     let games_per_pairing = resolve_games_per_pairing(games_per_pairing).map_err(|e| e.to_string())?;
     let models = load_models(models).map_err(|e| e.to_string())?;
-    run_tournament(Arc::new(TauriHost { app }), models, games_per_pairing, TournamentConfig::default())
+    let running = running.register();
+    run_tournament(Arc::new(TauriHost { app }), &running, models, games_per_pairing, TournamentConfig::default())
         .await
         .map_err(|e| e.to_string())
+}
+
+/// Asks a running tournament to stop; `run_local_tournament` then resolves with
+/// a `cancelled` outcome.
+///
+/// Note: Tauri exposes the argument to JS as `tournamentId`.
+#[tauri::command]
+pub fn cancel_local_tournament(
+    tournament_id: String,
+    running: State<'_, RunningTournaments>,
+) -> Result<(), CancelTournamentError> {
+    running.cancel(&tournament_id)
 }
 
 /// Returns the recorded match with its ordered move log; errors if unknown.
@@ -933,11 +1033,16 @@ mod tests {
         moves: Mutex<Vec<(Instant, TournamentMove)>>,
         conn: Mutex<Connection>,
         fail_saves: bool,
+        running: RunningTournaments,
+        /// Cancels the tournament when this many matches have ended.
+        cancel_after: Option<usize>,
     }
 
     impl TestHost {
         fn new(fail_saves: bool) -> Arc<Self> {
             Arc::new(Self {
+                running: RunningTournaments::default(),
+                cancel_after: None,
                 progress: Mutex::new(vec![]),
                 moves: Mutex::new(vec![]),
                 conn: Mutex::new(init_in_memory().unwrap()),
@@ -949,6 +1054,9 @@ mod tests {
     impl TournamentHost for TestHost {
         fn emit_progress(&self, event: &TournamentProgress) {
             self.progress.lock().unwrap().push(event.clone());
+            if event.status == MatchStatus::Ended && self.cancel_after == Some(event.completed) {
+                self.running.cancel(&event.tournament_id).unwrap();
+            }
         }
 
         fn emit_move(&self, event: &TournamentMove) {
@@ -981,7 +1089,8 @@ mod tests {
     ) -> Result<TournamentSummary, TournamentError> {
         let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(1).build().unwrap();
         let models = load_models(models)?;
-        runtime.block_on(run_tournament(host.clone(), models, games_per_pairing, TournamentConfig { min_move_gap, workers }))
+        let running = host.running.register();
+        runtime.block_on(run_tournament(host.clone(), &running, models, games_per_pairing, TournamentConfig { min_move_gap, workers }))
     }
 
     fn stored_replays(host: &TestHost) -> Vec<MatchReplay> {
@@ -1178,6 +1287,67 @@ mod tests {
             emitted.into_inner().unwrap(),
             [("a".to_string(), 2, Duration::ZERO), ("b".to_string(), 1, GAP), ("a".to_string(), 40, GAP * 2)]
         );
+    }
+
+    /// Looks five plies ahead: from the opening it uses its whole move budget.
+    const SLOW_IR: &str = r#"{"version":3,"name":"Slow","root":"best","nodes":[{"id":"best","type":"best_scored"},{"id":"after","type":"after_my_move"},{"id":"r0","type":"their_best_reply","consider":0},{"id":"r1","type":"my_best_reply","consider":0},{"id":"r2","type":"their_best_reply","consider":0},{"id":"r3","type":"my_best_reply","consider":0},{"id":"leaf","type":"eval_centers","points":3}],"edges":[{"from":"after","to":"best","to_port":"scorers"},{"from":"r0","to":"after","to_port":"evaluator"},{"from":"r1","to":"r0","to_port":"evaluator"},{"from":"r2","to":"r1","to_port":"evaluator"},{"from":"r3","to":"r2","to_port":"evaluator"},{"from":"leaf","to":"r3","to_port":"evaluator"}]}"#;
+
+    #[test]
+    fn cancelling_mid_run_keeps_only_the_completed_matches() {
+        let mut host = TestHost::new(false);
+        Arc::get_mut(&mut host).unwrap().cancel_after = Some(5);
+        let summary = run(&host, three_models(), Duration::ZERO, 4).unwrap();
+
+        assert_eq!(summary.outcome, TournamentOutcome::Cancelled);
+        assert_eq!(summary.total_matches, 30);
+        // The other workers may have finished the game they were on.
+        assert!((5..30).contains(&summary.matches.len()), "{} matches", summary.matches.len());
+        let played: usize = summary.standings.iter().map(|s| s.wins + s.losses + s.draws).sum();
+        assert_eq!(played, summary.matches.len() * 2);
+
+        // Every completed replay is loadable, and no other one exists.
+        let mut stored: Vec<String> = stored_replays(&host).into_iter().map(|r| r.id).collect();
+        let mut reported: Vec<String> = summary.matches.iter().map(|m| m.match_id.clone()).collect();
+        stored.sort_unstable();
+        reported.sort_unstable();
+        assert_eq!(stored, reported);
+    }
+
+    #[test]
+    fn cancelling_interrupts_the_moves_in_progress() {
+        let host = TestHost::new(false);
+        let runner = {
+            let host = Arc::clone(&host);
+            std::thread::spawn(move || run(&host, vec![input("a", SLOW_IR), input("b", SLOW_IR)], Duration::ZERO, 4))
+        };
+        // Wait until the four workers are playing.
+        let tournament_id = loop {
+            let progress = host.progress.lock().unwrap();
+            if progress.len() == 4 {
+                break progress[0].tournament_id.clone();
+            }
+            drop(progress);
+            std::thread::sleep(Duration::from_millis(5));
+        };
+        std::thread::sleep(Duration::from_millis(100));
+
+        let cancelled_at = Instant::now();
+        host.running.cancel(&tournament_id).unwrap();
+        // `run` only returns once every worker thread is done.
+        let summary = runner.join().unwrap().unwrap();
+        assert!(cancelled_at.elapsed() < Duration::from_secs(1), "took {:?}", cancelled_at.elapsed());
+        assert_eq!(summary.outcome, TournamentOutcome::Cancelled);
+        assert!(summary.matches.is_empty());
+        assert!(stored_replays(&host).is_empty());
+    }
+
+    #[test]
+    fn only_a_running_tournament_can_be_cancelled() {
+        let host = TestHost::new(false);
+        let summary = run(&host, three_models(), Duration::ZERO, 2).unwrap();
+        assert_eq!(summary.outcome, TournamentOutcome::Completed);
+        assert_eq!(host.running.cancel(&summary.tournament_id), Err(CancelTournamentError::NotRunning));
+        assert_eq!(host.running.cancel("unknown"), Err(CancelTournamentError::NotRunning));
     }
 
     #[test]

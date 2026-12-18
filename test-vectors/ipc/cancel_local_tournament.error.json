@@ -1,0 +1,6 @@
+{
+  "$schema": "Shared IPC contract fixture consumed by apps/desktop/src-tauri/src/ipc_tests/contract.rs (Rust) and apps/desktop/src/services/native/__tests__/ipcContract.test.ts (TS). Rejection of cancel_local_tournament for an unknown or already finished tournament.",
+  "sample": {
+    "kind": "notRunning"
+  }
+}

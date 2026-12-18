@@ -12,7 +12,7 @@ function standing(modelId: string, name: string, userId: string | null, wins: nu
 /** A round-robin of 10-game series. */
 function summary(standings: TournamentModelStanding[]): TournamentSummary {
   const n = standings.length;
-  return { tournamentId: 't-1', gamesPerPairing: 10, totalMatches: (10 * n * (n - 1)) / 2, standings, matches: [] };
+  return { tournamentId: 't-1', outcome: 'completed', gamesPerPairing: 10, totalMatches: (10 * n * (n - 1)) / 2, standings, matches: [] };
 }
 
 describe('buildResultsUpload', () => {
@@ -34,6 +34,14 @@ describe('buildResultsUpload', () => {
         ],
       },
     });
+  });
+
+  it('never uploads a cancelled tournament', () => {
+    const cancelled: TournamentSummary = {
+      ...summary([standing(H1, 'One', 'u1', 4, 0), standing(H2, 'Two', 'u2', 0, 4)]), outcome: 'cancelled',
+    };
+    expect(buildResultsUpload(cancelled, new Set([H1, H2]))).toEqual({ ok: false, error: { kind: 'cancelled' } });
+    expect(describeBuildError({ kind: 'cancelled' })).toContain('cancelled');
   });
 
   it('rejects when any standing is unsigned and names the models', () => {

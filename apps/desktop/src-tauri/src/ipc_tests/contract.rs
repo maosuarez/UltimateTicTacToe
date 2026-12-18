@@ -24,6 +24,9 @@ const EXECUTE_AST_TURN_ARGS: &str = include_str!("../../../../../test-vectors/ip
 const TOURNAMENT_PROGRESS_EVENT: &str = include_str!("../../../../../test-vectors/ipc/tournament-progress.event.json");
 const TOURNAMENT_MOVE_EVENT: &str = include_str!("../../../../../test-vectors/ipc/tournament-move.event.json");
 const TOURNAMENT_SUMMARY: &str = include_str!("../../../../../test-vectors/ipc/tournament-summary.json");
+const TOURNAMENT_SUMMARY_CANCELLED: &str = include_str!("../../../../../test-vectors/ipc/tournament-summary.cancelled.json");
+const CANCEL_LOCAL_TOURNAMENT_ARGS: &str = include_str!("../../../../../test-vectors/ipc/cancel_local_tournament.args.json");
+const CANCEL_LOCAL_TOURNAMENT_ERROR: &str = include_str!("../../../../../test-vectors/ipc/cancel_local_tournament.error.json");
 const PYTHON_AGENT_MAKE_MOVE_ARGS: &str = include_str!("../../../../../test-vectors/ipc/python_agent_make_move.args.json");
 const PYTHON_AGENT_MAKE_MOVE_RESULT: &str = include_str!("../../../../../test-vectors/ipc/python_agent_make_move.result.json");
 const START_PYTHON_AGENT_SESSION_ARGS: &str = include_str!("../../../../../test-vectors/ipc/start_python_agent_session.args.json");
@@ -194,8 +197,23 @@ fn fixture_tournament_move_event_shape() {
 
 #[test]
 fn fixture_tournament_summary_shape() {
-    let sample = sample(TOURNAMENT_SUMMARY);
-    assert_keys("TournamentSummary", &sample, &["tournamentId", "gamesPerPairing", "totalMatches", "standings", "matches"]);
+    assert_summary_shape(&sample(TOURNAMENT_SUMMARY), "completed");
+    let cancelled = sample(TOURNAMENT_SUMMARY_CANCELLED);
+    assert_summary_shape(&cancelled, "cancelled");
+    assert!((cancelled["matches"].as_array().unwrap().len() as u64) < cancelled["totalMatches"].as_u64().unwrap());
+}
+
+#[test]
+fn cancel_local_tournament_takes_the_fixture_args_and_rejects_unknown_ids() {
+    let app = build_app();
+    let webview = new_webview(&app);
+    let err = invoke(&webview, "cancel_local_tournament", sample(CANCEL_LOCAL_TOURNAMENT_ARGS)).unwrap_err();
+    assert_eq!(err, sample(CANCEL_LOCAL_TOURNAMENT_ERROR));
+}
+
+fn assert_summary_shape(sample: &Value, outcome: &str) {
+    assert_eq!(sample["outcome"], outcome);
+    assert_keys("TournamentSummary", sample, &["tournamentId", "outcome", "gamesPerPairing", "totalMatches", "standings", "matches"]);
 
     let standings = sample["standings"].as_array().unwrap();
     assert!(!standings.is_empty());

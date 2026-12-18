@@ -7,6 +7,7 @@ import { Icon, Avatar, Kbd, ProgressBar, ErrorBoundary } from './components/ui';
 import { useGameStore } from './stores/gameStore';
 import { useNetworkStore } from './stores/network.store';
 import { useUserStore } from './stores/userStore';
+import { useTournamentStore } from './stores/tournamentStore';
 import { useUpdaterStore } from './stores/updaterStore';
 import { useCurrentUser } from './hooks/useCurrentUser';
 import { useAudioSync } from './hooks/useAudioSync';
@@ -37,13 +38,14 @@ import { ViewFriends } from './pages/FriendsPage';
 import { ViewReplays } from './pages/ReplaysPage';
 import { ViewDeveloperAgents } from './pages/DeveloperAgentsPage';
 import { AiBuilderScreen, TournamentPage } from './pages';
+import { LeaveTournamentDialog } from './components/tournament/LeaveTournamentDialog';
 import { MetaBoard } from './components/game/MetaBoard';
 import { ResultModal } from './components/game/ResultModal';
 import { buildSampleGame } from '@ultimate-tricki/game-core';
 import { buildAccentVars } from '@ultimate-tricki/ui';
 import { useDeveloperMode } from './config/features';
 import { agentTierFromId } from './config/aiAgents';
-import { shouldTeardownFinishedMatch, visibleGameNavKeys } from './utils/gameNav';
+import { shouldConfirmLeavingTournament, shouldTeardownFinishedMatch, visibleGameNavKeys } from './utils/gameNav';
 
 const NAV = [
   { k: 'home', icon: 'home', labelKey: 'nav.home', screen: 'home' },
@@ -415,6 +417,8 @@ const SAMPLE_GAME = buildSampleGame();
 function App() {
   const [screen, setScreen] = useState<ScreenName>('home');
   const [modal, setModal] = useState<ModalName>(null);
+  /** Where the user was going when asked about the running tournament. */
+  const [leavingTo, setLeavingTo] = useState<ScreenName | null>(null);
   const [viewingUserId, setViewingUserId] = useState<string | null>(null);
   const [replayMatch, setReplayMatch] = useState<RemoteMatch | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -511,7 +515,8 @@ function App() {
     document.documentElement.setAttribute('data-reduce-motion', String(reduceMotion));
   }, [reduceMotion]);
 
-  const navigate = (s: ScreenName) => {
+  const goTo = (s: ScreenName) => {
+    setLeavingTo(null);
     if (s !== 'profile') setViewingUserId(null);
     // Leaving a finished match (sidebar, result modal Home, ...) ends it, so
     // the sidebar returns to Create/Join instead of keeping a stale Play.
@@ -522,7 +527,13 @@ function App() {
     setScreen(s);
   };
 
-  const { resuming } = useResumeActiveMatch(navigate);
+  /** Navigation chosen by the user; `goTo` is for the one the app decides. */
+  const navigate = (s: ScreenName) => {
+    if (shouldConfirmLeavingTournament(screen, s, useTournamentStore.getState().status === 'running')) setLeavingTo(s);
+    else goTo(s);
+  };
+
+  const { resuming } = useResumeActiveMatch(goTo);
 
   const navigateToProfile = (userId: string) => {
     setViewingUserId(userId);
@@ -554,7 +565,7 @@ function App() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [screen]);
 
-  const { createRoom, joinRoom, sendReady, sendStartGame, sendMove, sendResign, sendChat, cleanupRoom } = useOnlineGame(navigate);
+  const { createRoom, joinRoom, sendReady, sendStartGame, sendMove, sendResign, sendChat, cleanupRoom } = useOnlineGame(goTo);
 
   const showTabs = screen === 'profile';
 
@@ -972,13 +983,21 @@ function App() {
               <button
                 className="btn"
                 style={{ flex: 1, background: 'var(--red)', color: '#fff' }}
-                onClick={() => { void signOut(); navigate('login'); setShowSignOutDialog(false); }}
+                onClick={() => { void signOut(); goTo('login'); setShowSignOutDialog(false); }}
               >
                 Sign Out
               </button>
             </div>
           </div>
         </div>
+      )}
+
+      {leavingTo !== null && (
+        <LeaveTournamentDialog
+          onStay={() => setLeavingTo(null)}
+          onKeepRunning={() => goTo(leavingTo)}
+          onCancelTournament={() => { void useTournamentStore.getState().cancel(); goTo(leavingTo); }}
+        />
       )}
 
       {/* Statusbar */}

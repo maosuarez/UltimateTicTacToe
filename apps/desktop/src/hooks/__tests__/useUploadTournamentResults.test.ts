@@ -13,6 +13,7 @@ const H2 = 'b'.repeat(64);
 
 const summary: TournamentSummary = {
   tournamentId: 't-1',
+  outcome: 'completed',
   gamesPerPairing: 10,
   totalMatches: 10,
   matches: [],
@@ -45,6 +46,13 @@ describe('uploadTournamentSummary', () => {
     const outcome = await uploadTournamentSummary(summary, new Set([H1]));
 
     expect(outcome).toMatchObject({ ok: false, error: expect.stringContaining('Two') });
+    expect(submitResults).not.toHaveBeenCalled();
+  });
+
+  it('does not call the server when the tournament was cancelled', async () => {
+    const outcome = await uploadTournamentSummary({ ...summary, outcome: 'cancelled' }, new Set([H1, H2]));
+
+    expect(outcome).toMatchObject({ ok: false, error: expect.stringContaining('cancelled') });
     expect(submitResults).not.toHaveBeenCalled();
   });
 

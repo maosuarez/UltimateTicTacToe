@@ -23,6 +23,11 @@ export function visibleGameNavKeys(
   return new Set(['create', 'join']);
 }
 
+/** True when navigating leaves the tournament view during a local run: ask whether to cancel it. */
+export function shouldConfirmLeavingTournament(from: ScreenName, target: ScreenName, running: boolean): boolean {
+  return running && from === 'tournament' && target !== 'tournament';
+}
+
 /** True when navigating to `target` leaves a finished match, which must then be reset. */
 export function shouldTeardownFinishedMatch(target: ScreenName, gameWinner: Player | 'draw' | null): boolean {
   return gameWinner !== null && target !== 'game';

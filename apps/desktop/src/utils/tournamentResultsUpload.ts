@@ -9,6 +9,8 @@
 import type { TournamentResultsUpload, TournamentStandingUpload, TournamentSummary } from '@ultimate-tricki/types';
 
 export type BuildResultsUploadError =
+  /** Partial standings are never uploaded. */
+  | { kind: 'cancelled' }
   /** These models carry no `signed_by`, so no creator can be attributed. */
   | { kind: 'unsigned_models'; names: string[] }
   /** These models are not registered with the server (saved only on this device, or unknown locally). */
@@ -28,6 +30,8 @@ export function buildResultsUpload(
   summary: TournamentSummary,
   registeredHashes: ReadonlySet<string>,
 ): BuildResultsUploadResult {
+  if (summary.outcome === 'cancelled') return { ok: false, error: { kind: 'cancelled' } };
+
   const standings: TournamentStandingUpload[] = [];
   const unsigned: string[] = [];
   const unregistered: string[] = [];
@@ -62,6 +66,7 @@ export function buildResultsUpload(
 }
 
 export function describeBuildError(error: BuildResultsUploadError): string {
+  if (error.kind === 'cancelled') return 'The tournament was cancelled before it finished.';
   const list = error.names.join(', ');
   return error.kind === 'unsigned_models'
     ? `These models are unsigned, so their results cannot be attributed to a creator: ${list}. Re-save them while signed in.`

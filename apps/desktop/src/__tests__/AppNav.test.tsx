@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { shouldTeardownFinishedMatch, visibleGameNavKeys } from '@/utils/gameNav';
+import { shouldConfirmLeavingTournament, shouldTeardownFinishedMatch, visibleGameNavKeys } from '@/utils/gameNav';
 
 const keys = (...args: Parameters<typeof visibleGameNavKeys>): string[] => [...visibleGameNavKeys(...args)].sort();
 
@@ -39,5 +39,14 @@ describe('shouldTeardownFinishedMatch', () => {
   it('keeps the match when staying on the game screen or while it is still underway', () => {
     expect(shouldTeardownFinishedMatch('game', 'X')).toBe(false);
     expect(shouldTeardownFinishedMatch('home', null)).toBe(false);
+  });
+});
+
+describe('shouldConfirmLeavingTournament', () => {
+  it('asks only when leaving the tournament view during a run', () => {
+    expect(shouldConfirmLeavingTournament('tournament', 'home', true)).toBe(true);
+    expect(shouldConfirmLeavingTournament('tournament', 'tournament', true)).toBe(false);
+    expect(shouldConfirmLeavingTournament('tournament', 'home', false)).toBe(false);
+    expect(shouldConfirmLeavingTournament('home', 'game', true)).toBe(false);
   });
 });

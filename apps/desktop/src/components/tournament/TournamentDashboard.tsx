@@ -2,6 +2,7 @@ import { type FC, useState } from 'react';
 import { Icon } from '@/components/ui';
 import { useTournamentMetrics } from '@/hooks/useTournamentMetrics';
 import { useTournamentRun } from '@/hooks/useTournamentRun';
+import { CancelTournamentButton } from './CancelTournamentButton';
 import { FastForwardPanel } from './FastForwardPanel';
 import { MatchList } from './MatchList';
 import { ProgressHeader } from './ProgressHeader';
@@ -21,11 +22,17 @@ export const TournamentDashboard: FC<{ blueColor: string; redColor: string }> = 
     <div className="tournament-dash">
       <div className="row">
         <div style={{ flex: 1 }}>
-          <ProgressHeader status={run.status} completed={run.completed} total={run.total} />
+          <ProgressHeader
+            status={run.status}
+            completed={run.completed}
+            total={run.total}
+            cancelled={run.summary?.outcome === 'cancelled'}
+          />
         </div>
         <button className="btn" aria-pressed={showInfo} onClick={() => setShowInfo((v) => !v)}>
           View info
         </button>
+        {run.status === 'running' && <CancelTournamentButton cancelling={run.cancelling} onCancel={run.cancel} />}
         {finished && (
           <button className="btn" onClick={run.reset}>
             <Icon name="plus" size={14} /> New tournament

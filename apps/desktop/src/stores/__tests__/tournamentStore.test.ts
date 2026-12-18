@@ -3,10 +3,12 @@ import type { TournamentProgressEvent, TournamentSummary } from '@ultimate-trick
 
 const subscribe = vi.fn();
 const run = vi.fn();
+const cancel = vi.fn();
 vi.mock('@/services/native/tournament.service', () => ({
   tournamentService: {
     subscribe: (...args: unknown[]) => subscribe(...args),
     run: (...args: unknown[]) => run(...args),
+    cancel: (...args: unknown[]) => cancel(...args),
   },
 }));
 
@@ -22,6 +24,7 @@ const models = [
 
 const summary: TournamentSummary = {
   tournamentId: 't1',
+  outcome: 'completed',
   gamesPerPairing: 10,
   totalMatches: 2,
   standings: [],
@@ -56,6 +59,7 @@ function wireService() {
 beforeEach(() => {
   subscribe.mockReset();
   run.mockReset();
+  cancel.mockReset();
   tournamentFrameBuffer.clear();
   useTournamentStore.setState({ status: 'idle' });
   store().reset();
@@ -221,6 +225,48 @@ describe('tournamentStore.start', () => {
     expect(first.detach).toHaveBeenCalledTimes(1);
     expect(second.detach).toHaveBeenCalledTimes(1);
     expect(subscribe).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('tournamentStore.cancel', () => {
+  it('cancels the running tournament once and ends with the completed matches', async () => {
+    const { emit } = wireService();
+    let finish: (s: TournamentSummary) => void = () => undefined;
+    run.mockReturnValue(new Promise<TournamentSummary>((resolve) => { finish = resolve; }));
+    const done = store().start(models);
+    await vi.waitFor(() => expect(subscribe).toHaveBeenCalled());
+    emit(progress('m1', 'started'));
+    emit(progress('m1', 'ended', 'x_wins', 1));
+    emit(progress('m2', 'started', null, 1));
+
+    cancel.mockResolvedValue(undefined);
+    await store().cancel();
+    await store().cancel();
+    expect(cancel).toHaveBeenCalledExactlyOnceWith('t1');
+    expect(store()).toMatchObject({ status: 'running', cancelling: true });
+
+    const partial: TournamentSummary = { ...summary, outcome: 'cancelled', matches: [summary.matches[0]] };
+    finish(partial);
+    await done;
+    expect(store()).toMatchObject({ status: 'finished', cancelling: false, summary: partial, completed: 1, total: 2 });
+    expect(store().matches.map((m) => m.matchId)).toEqual(['m1']);
+  });
+
+  it('can be repeated when the request is rejected', async () => {
+    const { emit } = wireService();
+    run.mockReturnValue(new Promise(() => undefined));
+    void store().start(models);
+    await vi.waitFor(() => expect(subscribe).toHaveBeenCalled());
+    emit(progress('m1', 'started'));
+
+    cancel.mockRejectedValue({ kind: 'notRunning' });
+    await store().cancel();
+    expect(store().cancelling).toBe(false);
+  });
+
+  it('does nothing when no tournament is running', async () => {
+    await store().cancel();
+    expect(cancel).not.toHaveBeenCalled();
   });
 });
 
