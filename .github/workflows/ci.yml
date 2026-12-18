@@ -52,6 +52,13 @@ jobs:
       - name: Install dependencies
         run: pnpm install
 
+      - name: Check README for placeholders
+        run: |
+          if grep -n 'your-username' README.md; then
+            echo '::error file=README.md::Replace the your-username placeholder with the real repository owner.'
+            exit 1
+          fi
+
       - name: Check package boundaries
         run: pnpm run check:boundaries
 

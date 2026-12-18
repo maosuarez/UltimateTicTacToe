@@ -8,7 +8,7 @@ context: |
     - Frontend: React 19, TypeScript 5.8, Vite 7, Zustand 5, Tailwind CSS
     - Native Core: Tauri v2, Rust (tokio, serde)
     - Cloud Backend: Supabase (Auth, PostgreSQL, Realtime, RLS)
-    - Multiplayer: Azure WebPubSub / WebSocket Transport
+    - Multiplayer: MQTT over WebSocket
     - Package Manager: pnpm (strict requirement)
   
   Architectural Invariants:

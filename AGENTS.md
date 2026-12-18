@@ -29,7 +29,7 @@ Before addressing any task, identify its domain and follow the corresponding gui
 | `ui-agent` | Visual components, layout, design tokens, accessibility, and animations | `src/components/`, `src/pages/`, `src/styles/` | Named exports, `React.FC<Props>`, max 150 lines/file, $\ge 1280\times 720$ support, Tailwind CSS. |
 | `state-agent` | Zustand stores, actions, selectors, and state synchronization | `src/stores/` | One store per domain, serializable state, `devtools` enabled, delegation of logic to services. |
 | `rust-agent` | Native Tauri v2 backend, IPC commands, local SQLite, Rust AI engine, Python agent runner | `src-tauri/` | `Result<T, AppError>` in commands, no `unwrap()`, async IO/AI tasks (`tokio`). |
-| `service-agent` | API integrations, Supabase client, WebSockets (Azure WebPubSub), Web Audio API, Python agent bridge | `src/services/` | `supabase.service.ts` as single importer of `@supabase/supabase-js`, functional modules. |
+| `service-agent` | API integrations, Supabase client, MQTT over WebSocket, Web Audio API, Python agent bridge | `src/services/` | `supabase.service.ts` as single importer of `@supabase/supabase-js`, functional modules. |
 | `types-agent` | TypeScript contracts, DTOs, domain interfaces, and network/IPC types | `src/types/` | Types first before implementation. No type assertions (`as`) without explicit justification. |
 | `test-agent` | Unit, integration, and E2E testing | `src/**/__tests__/`, `src-tauri/tests/` | Clear describe/it blocks, avoiding fragile full-UI snapshots. |
 

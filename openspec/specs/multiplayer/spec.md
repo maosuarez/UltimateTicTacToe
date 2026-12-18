@@ -6,12 +6,12 @@ Defines the real-time multiplayer architecture, room coordination, WebSocket tra
 ## Requirements
 
 ### Requirement: Pluggable Transport Abstraction
-Multiplayer networking SHALL adhere to the `IGameTransport` interface, allowing interchangeable implementations (`LocalTransport` for local play, `WebSocketTransport` for online play).
+Multiplayer networking SHALL adhere to the `IGameTransport` interface, allowing interchangeable implementations (`LocalTransport` for local play, `WebSocketTransport` for online play). Online play SHALL use an MQTT broker over secure WebSocket as the relay, with one topic per room shared by desktop, web and mobile.
 
 #### Scenario: Connecting to a match room
 - **GIVEN** a room code
 - **WHEN** `transport.connect(roomId)` is invoked
-- **THEN** a WebSocket connection to the relay service (e.g. Azure WebPubSub) is established, emitting lifecycle events (`game_start`, `move`, `chat`, `game_end`).
+- **THEN** an MQTT-over-WebSocket connection to the relay broker is established and subscribed to the room's topic, emitting lifecycle events (`game_start`, `move`, `chat`, `game_end`).
 
 ### Requirement: State Synchronization & Integrity Verification
 Every remote move payload SHALL include the move coordinates along with a SHA-256 state hash of the resulting board. If state hashes diverge between peers, the match initiates a state resynchronization request.

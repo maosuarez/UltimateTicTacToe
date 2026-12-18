@@ -27,7 +27,7 @@ The visual design is dark-first and focused: the board dominates the interface w
 | State Management | Zustand 5 |
 | Styling | Tailwind CSS + CSS Variables |
 | Backend & Cloud | Supabase (Auth, PostgreSQL, Realtime) |
-| Multiplayer Transport | WebSockets / Azure WebPubSub |
+| Multiplayer Transport | MQTT over WebSocket |
 | Package Manager | `pnpm` (Strictly required) |
 | Testing | Vitest |
 
@@ -46,8 +46,8 @@ The visual design is dark-first and focused: the board dominates the interface w
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/your-username/ultimate-tricki-app.git
-cd ultimate-tricki-app
+git clone https://github.com/maosuarez/UltimateTicTacToe.git
+cd UltimateTicTacToe
 
 # 2. Install dependencies
 pnpm install

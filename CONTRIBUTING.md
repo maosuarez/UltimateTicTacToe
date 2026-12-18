@@ -60,8 +60,8 @@ All feature additions, breaking changes, or refactoring must be managed through 
 ### Initial Setup
 ```bash
 # 1. Clone the repository
-git clone https://github.com/your-username/ultimate-tricki-app.git
-cd ultimate-tricki-app
+git clone https://github.com/maosuarez/UltimateTicTacToe.git
+cd UltimateTicTacToe
 
 # 2. Install frontend dependencies
 pnpm install
