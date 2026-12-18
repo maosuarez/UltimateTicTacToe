@@ -19,7 +19,7 @@
 
 ## 4. Integration check
 
-- [ ] 4.1 Add a script or test that loads every route at the four widths with a faked backend and fails on sideways overflow; verify it passes, and compare 1440px screenshots before and after.
+- [ ] 4.1 Add a script or test that loads every route at the four widths with a faked backend and fails on sideways overflow or on overlapping controls; verify it passes, and compare 1440px screenshots before and after.
 
 ## Workflow follow-up
 

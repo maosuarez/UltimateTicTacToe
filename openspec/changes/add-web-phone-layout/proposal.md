@@ -1,6 +1,6 @@
 # Proposal
 
-> Priority: **P1**. Source: web app review 2026-12-18. Order: 8 of 13 (web review set). Depends on: `improve-web-local-match-flow` (splits the play page), `recover-from-expired-auth-links` (`AuthGuard`). Edits the same files as: `make-web-accessible`, `polish-web-details`; do not run them in parallel.
+> Priority: **P1**. Source: web app review 2026-12-18. Order: 8 of 13 (web review set). Depends on: `fix-web-match-dialogs-on-narrow-windows`, `improve-web-local-match-flow` (splits the play page), `recover-from-expired-auth-links` (`AuthGuard`). Edits the same files as: `make-web-accessible`, `polish-web-details`; do not run them in parallel.
 
 ## Why
 
@@ -23,7 +23,7 @@ The web app cannot be used on a phone. At 390px wide, the 240px sidebar leaves 1
 
 ## Acceptance Criteria
 
-- At 360, 390, 768 and 1024px no page scrolls sideways.
+- At 360, 390, 768 and 1024px no page scrolls sideways, and no controls or texts overlap (today "Add Friend" is covered by the Requests card at 768px, and setting labels sit under their controls).
 - At 360px a full local game can be played by touch, with both clocks visible.
 - At 390px and with a collapsed sidebar, Settings and Sign out are reachable.
 - The 1440px layout matches the current one, apart from the navigation items.

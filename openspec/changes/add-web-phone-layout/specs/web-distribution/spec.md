@@ -31,6 +31,11 @@ Every web page SHALL be usable without sideways page scrolling at viewport width
 - **WHEN** the user opens any route
 - **THEN** all content and actions can be reached by vertical scrolling
 
+#### Scenario: Medium viewport
+- **GIVEN** a viewport 768px wide
+- **WHEN** the user opens Friends or Settings
+- **THEN** no control or text covers another
+
 ## MODIFIED Requirements
 
 ### Requirement: Web Sidebar Navigation and Action Parity with Desktop

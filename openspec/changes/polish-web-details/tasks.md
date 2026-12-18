@@ -4,6 +4,7 @@
 
 - [ ] 1.1 Set `.btn` to inline flex with centered items and a gap, and remove local workarounds; verify with before and after screenshots of all button variants.
 - [ ] 1.2 Simplify the match panel; verify with a render test for local and online games.
+- [ ] 1.3 Correct the resign text, the empty lobby title, the online dot and the Saved Replays cards; verify with render tests.
 
 ## 2. Browser details
 

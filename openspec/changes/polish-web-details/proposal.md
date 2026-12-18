@@ -13,6 +13,7 @@ Small visual and browser details make the web app feel unfinished. Icons inside 
 - Add a 404 page in the app's style, visible without signing in.
 - Host the fonts with the app using `next/font`.
 - Remove repeated or false information from the match panel: "Local" twice, "0 ms" and "Zero latency".
+- Correct misleading details found in the design review: the resign text that says both players are defeated, the title "Match is about to begin" in a lobby without a room, the online dot that Ranking and Profile always show, and "vs opponent" shown twice with an empty board in Saved Replays.
 
 ## Non-goals
 
@@ -22,6 +23,7 @@ Small visual and browser details make the web app feel unfinished. Icons inside 
 ## Acceptance Criteria
 
 - Icons and text are vertically centered in every button variant.
+- The resign text says that only the player who resigns loses, and the online dot appears only when the real state is known.
 - Each route shows its own title in English and Spanish.
 - An unknown address shows the app's 404 page, signed in or not.
 - No request goes to `fonts.googleapis.com` or `fonts.gstatic.com`.
