@@ -90,6 +90,9 @@ const progressShape: Shape<TournamentProgressEvent> = {
   modelOId: isString,
   gameIndex: isCount,
   result: nullable(result),
+  moveTimingsMs: nullable(
+    object<NonNullable<TournamentProgressEvent['moveTimingsMs']>>({ x: arrayOf(isCount), o: arrayOf(isCount) }),
+  ),
   completed: isCount,
   total: isCount,
 };

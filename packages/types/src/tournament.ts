@@ -120,14 +120,17 @@ export interface TournamentProgressEvent {
   gameIndex: number;
   /** null while the match is running. */
   result: TournamentMatchResult | null;
+  /** Time of every move of the match, in order, by side; null while it is running. */
+  moveTimingsMs: { x: number[]; o: number[] } | null;
   /** Matches finished so far (includes this one when `status` is 'ended'). */
   completed: number;
   total: number;
 }
 
 /**
- * Payload of `tournament-move`. Emitted after every move, at least
- * TOURNAMENT_LIMITS.minMoveGapMs apart. Matches run on several workers, so
+ * Payload of `tournament-move`: the latest board of a running match. Emitted at
+ * least TOURNAMENT_LIMITS.minMoveGapMs apart; boards replaced in the meantime are
+ * skipped, so do not expect one event per move. Matches run on several workers, so
  * events of different matches interleave: filter by `matchId`. `board.history`
  * is always empty; use `moveNumber` and `move`.
  */

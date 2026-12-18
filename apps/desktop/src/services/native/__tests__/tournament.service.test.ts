@@ -47,14 +47,6 @@ describe('tournamentService.subscribe', () => {
     expect(tournamentFrameBuffer.latest('m1')).toBe(move);
   });
 
-  it('also hands every move to the optional onMove callback', async () => {
-    const onMove = vi.fn();
-    await tournamentService.subscribe(vi.fn(), onMove);
-    listeners.get('tournament-move')?.({ payload: move });
-    expect(onMove).toHaveBeenCalledExactlyOnceWith(move);
-    expect(tournamentFrameBuffer.latest('m1')).toBe(move);
-  });
-
   it('detaches both listeners exactly once, however often the result is called, and empties the buffer', async () => {
     const detach = await tournamentService.subscribe(vi.fn());
     tournamentFrameBuffer.push(move);

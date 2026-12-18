@@ -3,7 +3,7 @@
 // Only samples live here, so chart updates never re-render the tournament
 // views.
 //
-// Engine timings arrive per move (up to ~60/s): `recordMove` accumulates them
+// Engine timings arrive per move: `recordMove` accumulates them
 // OUTSIDE the React state and they are copied into `engine` on the next
 // `tick` (every METRICS_SAMPLE_INTERVAL_MS), on `recordGame` and on `flush`.
 // Device samples come from the native `system_metrics` command (desktop only);

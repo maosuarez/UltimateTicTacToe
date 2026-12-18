@@ -12,12 +12,14 @@
 //! Events, emitted through a `TournamentHost`:
 //! - `tournament-progress`: a match started / ended, with `completed`/`total`
 //!   match counters. `ended` is emitted after the replay is persisted, so the
-//!   match is already loadable with `get_match_replay`.
-//! - `tournament-move`: the full board after every move, with the time the
-//!   moving agent took (`elapsedMs`). Emissions from all
-//!   workers share one `Throttle`, so consecutive `tournament-move` events are
-//!   at least `MIN_MOVE_GAP` (16 ms) apart. With several workers, events of
-//!   different matches interleave; each event carries its `matchId`.
+//!   match is already loadable with `get_match_replay`, and carries the time of
+//!   every move (`moveTimingsMs`).
+//! - `tournament-move`: the latest board of a running match, for the viewer.
+//!   Workers only publish into `LatestFrames` and never wait; a single emitter
+//!   thread sends the frames at least `MIN_MOVE_GAP` (16 ms) apart. Boards that
+//!   are replaced before their turn are skipped, so consumers must not expect
+//!   one event per move. Events of different matches interleave; each carries
+//!   its `matchId`.
 //!
 //! The aggregate result is the return value of `run_local_tournament` (there
 //! is no separate "finished" event). Cancellation is not supported.
@@ -26,7 +28,7 @@
 //! a database failure would silently lose every following replay.
 
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use rusqlite::Connection;
@@ -75,6 +77,13 @@ pub enum MatchStatus {
     Ended,
 }
 
+/// Time each move of a match took, in order, by side.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct MoveTimings {
+    pub x: Vec<u64>,
+    pub o: Vec<u64>,
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TournamentProgress {
@@ -87,6 +96,8 @@ pub struct TournamentProgress {
     pub game_index: usize,
     /// `None` while the match is running.
     pub result: Option<MatchResult>,
+    /// `None` while the match is running.
+    pub move_timings_ms: Option<MoveTimings>,
     /// Matches finished so far (including this one when `status` is `ended`).
     pub completed: usize,
     pub total: usize,
@@ -227,6 +238,84 @@ impl<C: Clock> Throttle<C> {
     }
 }
 
+// ─── Latest frames ────────────────────────────────────────────────────────────
+
+/// Boards waiting to be shown: at most one per running match, the newest.
+#[derive(Default)]
+struct LatestFrames {
+    state: Mutex<FrameState>,
+    changed: Condvar,
+}
+
+#[derive(Default)]
+struct FrameState {
+    /// In order of arrival, so every match gets its turn.
+    pending: Vec<TournamentMove>,
+    closed: bool,
+}
+
+impl LatestFrames {
+    fn lock(&self) -> MutexGuard<'_, FrameState> {
+        self.state.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Replaces the pending board of the match. Never waits for an emission.
+    fn publish(&self, frame: TournamentMove) {
+        let mut state = self.lock();
+        match state.pending.iter_mut().find(|f| f.match_id == frame.match_id) {
+            Some(slot) => *slot = frame,
+            None => state.pending.push(frame),
+        }
+        drop(state);
+        self.changed.notify_one();
+    }
+
+    /// Forgets the pending board of a finished match.
+    fn discard(&self, match_id: &str) {
+        self.lock().pending.retain(|f| f.match_id != match_id);
+    }
+
+    fn close(&self) {
+        self.lock().closed = true;
+        self.changed.notify_one();
+    }
+
+    /// Emits pending boards through `throttle` until closed.
+    fn emit_until_closed<C: Clock>(&self, mut throttle: Throttle<C>, emit: impl Fn(&TournamentMove)) {
+        loop {
+            let state = self
+                .changed
+                .wait_while(self.lock(), |s| s.pending.is_empty() && !s.closed)
+                .unwrap_or_else(PoisonError::into_inner);
+            let closed = state.closed;
+            drop(state);
+            if closed {
+                return;
+            }
+
+            // Wait first and pick the board afterwards, so it is the newest one.
+            throttle.wait();
+            let frame = {
+                let mut state = self.lock();
+                (!state.closed && !state.pending.is_empty()).then(|| state.pending.remove(0))
+            };
+            if let Some(frame) = frame {
+                emit(&frame);
+                throttle.mark();
+            }
+        }
+    }
+}
+
+/// Closes the frames when the workers are done, also if one of them panics.
+struct CloseOnDrop<'a>(&'a LatestFrames);
+
+impl Drop for CloseOnDrop<'_> {
+    fn drop(&mut self) {
+        self.0.close();
+    }
+}
+
 // ─── Host (event sink + persistence) ──────────────────────────────────────────
 
 /// Everything the orchestrator needs from the outside world; implemented on
@@ -358,28 +447,19 @@ struct Shared {
     next_match: AtomicUsize,
     completed: AtomicUsize,
     aborted: AtomicBool,
-    move_throttle: Mutex<Throttle<SystemClock>>,
+    frames: LatestFrames,
 }
 
 impl Shared {
-    /// Waits for the throttle and emits while holding it, so the gap holds
-    /// across all workers. The gap is measured from the end of the previous
-    /// emission, so listeners never see two moves less than the gap apart.
-    fn emit_move(&self, event: &TournamentMove) {
-        let mut throttle = self.move_throttle.lock().unwrap_or_else(PoisonError::into_inner);
-        throttle.wait();
-        self.host.emit_move(event);
-        throttle.mark();
-    }
-
     fn progress(
         &self,
         match_id: &str,
         game: ScheduledGame,
-        status: MatchStatus,
-        result: Option<MatchResult>,
+        ended: Option<(MatchResult, MoveTimings)>,
         completed: usize,
     ) -> TournamentProgress {
+        let status = if ended.is_some() { MatchStatus::Ended } else { MatchStatus::Started };
+        let (result, move_timings_ms) = ended.unzip();
         TournamentProgress {
             tournament_id: self.tournament_id.clone(),
             match_id: match_id.to_string(),
@@ -388,6 +468,7 @@ impl Shared {
             model_o_id: self.models[game.o].id.clone(),
             game_index: game.game_index,
             result,
+            move_timings_ms,
             completed,
             total: self.schedule.len(),
         }
@@ -416,8 +497,17 @@ pub async fn run_tournament(
         next_match: AtomicUsize::new(0),
         completed: AtomicUsize::new(0),
         aborted: AtomicBool::new(false),
-        move_throttle: Mutex::new(Throttle::new(SystemClock::new(), config.min_move_gap)),
+        frames: LatestFrames::default(),
     });
+
+    let emitter = {
+        let shared = Arc::clone(&shared);
+        let throttle = Throttle::new(SystemClock::new(), config.min_move_gap);
+        tokio::task::spawn_blocking(move || {
+            shared.frames.emit_until_closed(throttle, |frame| shared.host.emit_move(frame));
+        })
+    };
+    let close_frames = CloseOnDrop(&shared.frames);
 
     let handles: Vec<_> = (0..workers)
         .map(|_| {
@@ -438,6 +528,11 @@ pub async fn run_tournament(
                 failure.get_or_insert(TournamentError::WorkerPanicked);
             }
         }
+    }
+    // No event may arrive after the command has resolved.
+    drop(close_frames);
+    if emitter.await.is_err() {
+        failure.get_or_insert(TournamentError::WorkerPanicked);
     }
     if let Some(e) = failure {
         return Err(e);
@@ -470,9 +565,11 @@ fn play_and_record(shared: &Shared, index: usize, game: ScheduledGame) -> Result
     let so_far = shared.completed.load(Ordering::Relaxed);
     shared
         .host
-        .emit_progress(&shared.progress(&match_id, game, MatchStatus::Started, None, so_far));
+        .emit_progress(&shared.progress(&match_id, game, None, so_far));
 
-    let (result, moves) = play_match(shared, &match_id, game.game_index, x, o)?;
+    let (result, moves, timings) = play_match(shared, &match_id, game.game_index, x, o)?;
+
+    shared.frames.discard(&match_id);
 
     shared.host.save_replay(&MatchReplay {
         id: match_id.clone(),
@@ -486,23 +583,24 @@ fn play_and_record(shared: &Shared, index: usize, game: ScheduledGame) -> Result
     let completed = shared.completed.fetch_add(1, Ordering::Relaxed) + 1;
     shared
         .host
-        .emit_progress(&shared.progress(&match_id, game, MatchStatus::Ended, Some(result), completed));
+        .emit_progress(&shared.progress(&match_id, game, Some((result, timings)), completed));
 
     Ok(MatchOutcome { index, match_id, result })
 }
 
-/// Plays one game to completion, emitting a `tournament-move` per move.
+/// Plays one game to completion, publishing the board after every move.
 fn play_match(
     shared: &Shared,
     match_id: &str,
     game_index: usize,
     x: &ModelEntry,
     o: &ModelEntry,
-) -> Result<(MatchResult, Vec<ReplayMove>), TournamentError> {
+) -> Result<(MatchResult, Vec<ReplayMove>, MoveTimings), TournamentError> {
     let mut agent_x = CustomModelAgent::new(x.ir.clone())?;
     let mut agent_o = CustomModelAgent::new(o.ir.clone())?;
     let mut state = GameState::initial();
     let mut moves = Vec::new();
+    let mut timings = MoveTimings::default();
 
     while game_result(&state).is_none() {
         let player = state.turn;
@@ -516,9 +614,14 @@ fn play_match(
         let Ok(mv) = agent.next_move(&state, MOVE_TIMEOUT) else { break };
         let elapsed_ms = u64::try_from(thinking.elapsed().as_millis()).unwrap_or(u64::MAX);
 
+        match player {
+            Player::X => timings.x.push(elapsed_ms),
+            Player::O => timings.o.push(elapsed_ms),
+        }
+
         state = apply_move(&state, mv);
         moves.push(ReplayMove { sb: mv.sb, cell: mv.cell, player });
-        shared.emit_move(&TournamentMove {
+        shared.frames.publish(TournamentMove {
             tournament_id: shared.tournament_id.clone(),
             match_id: match_id.to_string(),
             game_index,
@@ -532,7 +635,7 @@ fn play_match(
 
     agent_x.on_game_end();
     agent_o.on_game_end();
-    Ok((result_of(game_result(&state)), moves))
+    Ok((result_of(game_result(&state)), moves, timings))
 }
 
 fn result_of(result: Option<SubBoardResult>) -> MatchResult {
@@ -966,7 +1069,7 @@ mod tests {
     }
 
     #[test]
-    fn events_report_progress_and_every_move() {
+    fn events_report_progress_and_recorded_boards() {
         let host = TestHost::new(false);
         let summary = run(&host, three_models(), Duration::ZERO, 2).unwrap();
 
@@ -986,17 +1089,22 @@ mod tests {
             assert!(ended.iter().any(|p| p.match_id == m.match_id && p.game_index == m.game_index));
         }
 
-        // One tournament-move per recorded move, in order within each match.
+        // Boards may be skipped, but each one emitted is a recorded position, in
+        // order within its match. The timings cover every move regardless.
         let replays = stored_replays(&host);
         let moves = host.moves.lock().unwrap();
-        assert_eq!(moves.len(), replays.iter().map(|r| r.moves.len()).sum::<usize>());
+        assert!(!moves.is_empty());
+        assert!(started.iter().all(|p| p.move_timings_ms.is_none()));
         for replay in &replays {
             let events: Vec<&TournamentMove> =
                 moves.iter().map(|(_, e)| e).filter(|e| e.match_id == replay.id).collect();
-            assert_eq!(events.len(), replay.moves.len());
+            assert!(events.windows(2).all(|w| w[0].move_number < w[1].move_number));
+            let timings = ended.iter().find(|p| p.match_id == replay.id).unwrap().move_timings_ms.as_ref().unwrap();
+            let count = |player| replay.moves.iter().filter(|m| m.player == player).count();
+            assert_eq!((timings.x.len(), timings.o.len()), (count(Player::X), count(Player::O)));
             let game_index = summary.matches.iter().find(|m| m.match_id == replay.id).unwrap().game_index;
-            for (i, (event, recorded)) in events.iter().zip(&replay.moves).enumerate() {
-                assert_eq!(event.move_number, i + 1);
+            for event in events {
+                let recorded = &replay.moves[event.move_number - 1];
                 assert_eq!(event.game_index, game_index);
                 // A headless custom model answers well within its move timeout.
                 assert!(event.elapsed_ms <= MOVE_TIMEOUT.as_millis() as u64 + 1_000, "elapsed {}", event.elapsed_ms);
@@ -1009,14 +1117,67 @@ mod tests {
     #[test]
     fn move_events_are_at_least_16ms_apart() {
         let host = TestHost::new(false);
-        run(&host, vec![input("a", RANDOM_IR), input("b", GUARDED_IR)], MIN_MOVE_GAP, 2).unwrap();
+        // Long enough for the emitter to send a good number of frames.
+        run_series(&host, vec![input("a", GUARDED_IR), input("b", GUARDED_IR)], MAX_GAMES_PER_PAIRING, MIN_MOVE_GAP, 2).unwrap();
 
         let moves = host.moves.lock().unwrap();
-        assert!(moves.len() > 10);
+        assert!(moves.len() > 10, "only {} frames", moves.len());
         for pair in moves.windows(2) {
             let gap = pair[1].0.duration_since(pair[0].0);
             assert!(gap >= Duration::from_millis(15), "gap {gap:?} below the 16ms floor");
         }
+    }
+
+    #[test]
+    fn simulation_does_not_wait_for_the_emissions() {
+        let host = TestHost::new(false);
+        let started = Instant::now();
+        run(&host, vec![input("a", RANDOM_IR), input("b", RANDOM_IR)], MIN_MOVE_GAP, 4).unwrap();
+        let elapsed = started.elapsed();
+
+        let total_moves: usize = stored_replays(&host).iter().map(|r| r.moves.len()).sum();
+        let throttled = MIN_MOVE_GAP * u32::try_from(total_moves).unwrap();
+        assert!(elapsed < throttled / 4, "{elapsed:?} for {total_moves} moves ({throttled:?} if throttled)");
+    }
+
+    fn frame(match_id: &str, move_number: usize) -> TournamentMove {
+        TournamentMove {
+            tournament_id: "t".into(),
+            match_id: match_id.into(),
+            game_index: 0,
+            move_number,
+            player: Player::X,
+            mv: Move { sb: 0, cell: 0 },
+            board: GameState::initial(),
+            elapsed_ms: 0,
+        }
+    }
+
+    #[test]
+    fn frames_coalesce_per_match_and_take_turns() {
+        let frames = LatestFrames::default();
+        frames.publish(frame("a", 1));
+        frames.publish(frame("b", 1));
+        frames.publish(frame("a", 2));
+        frames.publish(frame("gone", 1));
+        frames.discard("gone");
+
+        let clock = FakeClock::new();
+        let emitted = Mutex::new(vec![]);
+        frames.emit_until_closed(Throttle::new(&clock, GAP), |f| {
+            let mut emitted = emitted.lock().unwrap();
+            emitted.push((f.match_id.clone(), f.move_number, clock.now.get()));
+            match emitted.len() {
+                // Simulation goes on at full speed between two emissions.
+                1 => (3..=40).for_each(|n| frames.publish(frame("a", n))),
+                3 => frames.close(),
+                _ => {}
+            }
+        });
+        assert_eq!(
+            emitted.into_inner().unwrap(),
+            [("a".to_string(), 2, Duration::ZERO), ("b".to_string(), 1, GAP), ("a".to_string(), 40, GAP * 2)]
+        );
     }
 
     #[test]
@@ -1068,6 +1229,7 @@ mod tests {
             model_o_id: "o".into(),
             game_index: 3,
             result: None,
+            move_timings_ms: None,
             completed: 0,
             total: 2,
         };
@@ -1076,6 +1238,7 @@ mod tests {
         assert_eq!(json["modelXId"], "x");
         assert_eq!(json["gameIndex"], 3);
         assert!(json["result"].is_null());
+        assert!(json["moveTimingsMs"].is_null());
 
         let event = TournamentMove {
             tournament_id: "t".into(),

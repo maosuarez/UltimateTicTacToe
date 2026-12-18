@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { TournamentMoveEvent, TournamentProgressEvent, TournamentSummary } from '@ultimate-tricki/types';
+import type { TournamentProgressEvent, TournamentSummary } from '@ultimate-tricki/types';
 
 const subscribe = vi.fn();
 const run = vi.fn();
@@ -39,19 +39,18 @@ const progress = (
   gameIndex = 0,
 ): TournamentProgressEvent => ({
   tournamentId: 't1', matchId, status, modelXId: 'a', modelOId: 'b', gameIndex, result, completed, total: 2,
+  moveTimingsMs: status === 'ended' ? { x: [8, 2], o: [4] } : null,
 });
 
-/** subscribe() resolves with a spy `detach`; the captured handlers feed progress and move events in. */
+/** subscribe() resolves with a spy `detach`; the captured handler feeds progress events in. */
 function wireService() {
   const detach = vi.fn();
   let handler: (ev: TournamentProgressEvent) => void = () => undefined;
-  let moveHandler: (ev: TournamentMoveEvent) => void = () => undefined;
-  subscribe.mockImplementation(async (h: typeof handler, m: typeof moveHandler) => {
+  subscribe.mockImplementation(async (h: typeof handler) => {
     handler = h;
-    moveHandler = m;
     return detach;
   });
-  return { detach, emit: (ev: TournamentProgressEvent) => handler(ev), emitMove: (ev: TournamentMoveEvent) => moveHandler(ev) };
+  return { detach, emit: (ev: TournamentProgressEvent) => handler(ev) };
 }
 
 beforeEach(() => {
@@ -94,8 +93,8 @@ describe('tournamentStore.start', () => {
     expect(store().matches.map((m) => m.gameIndex)).toEqual([0, 1]);
   });
 
-  it('feeds per-move times and game durations to the engine metrics of a fresh scope', async () => {
-    const { emit, emitMove } = wireService();
+  it('feeds the timings of every move (even if never shown) and game durations to the engine metrics of a fresh scope', async () => {
+    const { emit } = wireService();
     let finish: (s: TournamentSummary) => void = () => undefined;
     run.mockReturnValue(new Promise<TournamentSummary>((resolve) => { finish = resolve; }));
     const done = store().start(models);
@@ -103,16 +102,13 @@ describe('tournamentStore.start', () => {
     const scope = useMetricsStore.getState().scope;
     expect(scope).toMatch(/^local:/);
 
-    const board = { sb: [], turn: 'O' as const, activeSb: 0, lastMove: null, history: [] };
     emit(progress('m1', 'started'));
-    emitMove({ tournamentId: 't1', matchId: 'm1', gameIndex: 0, moveNumber: 1, player: 'X', move: { sb: 0, cell: 0 }, board, elapsedMs: 8 });
-    emitMove({ tournamentId: 't1', matchId: 'm1', gameIndex: 0, moveNumber: 2, player: 'O', move: { sb: 0, cell: 1 }, board, elapsedMs: 4 });
     emit(progress('m1', 'ended', 'x_wins', 1));
 
     finish(summary);
     await done;
     const { engine } = useMetricsStore.getState();
-    expect(engine.agents.a).toMatchObject({ moves: 1, totalMoveMs: 8, games: 1 });
+    expect(engine.agents.a).toMatchObject({ moves: 2, totalMoveMs: 10, maxMoveMs: 8, games: 1 });
     expect(engine.agents.b).toMatchObject({ moves: 1, totalMoveMs: 4, games: 1 });
 
     // The next run starts a new scope with empty metrics.

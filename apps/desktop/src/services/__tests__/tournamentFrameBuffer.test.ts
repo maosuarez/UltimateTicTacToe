@@ -36,6 +36,13 @@ describe('frame buffer (latest state wins)', () => {
     expect(buf.latest('b')?.moveNumber).toBe(5);
   });
 
+  it('accepts skipped move numbers: the engine coalesces boards', () => {
+    const buf = createFrameBuffer();
+    buf.push(frame('m1', 2));
+    buf.push(frame('m1', 17));
+    expect(buf.latest('m1')?.moveNumber).toBe(17);
+  });
+
   it('ignores a stale (lower move number) frame', () => {
     const buf = createFrameBuffer();
     buf.push(frame('a', 4));

@@ -8,8 +8,8 @@
 //
 // Only low-frequency data lives here (match started/ended, progress). The
 // per-move `tournament-move` events bypass the store entirely: the service
-// writes them into `tournamentFrameBuffer`, which the viewer reads on rAF, and
-// their timings go to the metrics accumulator (metricsStore), not React state.
+// writes them into `tournamentFrameBuffer`, which the viewer reads on rAF. They
+// may skip moves, so the engine metrics use the timings of the `ended` event.
 
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
@@ -23,7 +23,6 @@ import type {
   OnlineTournamentPairing,
   OnlineTournamentParticipant,
   TournamentBusEvent,
-  TournamentMoveEvent,
   TournamentProgressEvent,
   TournamentSummary,
 } from '@ultimate-tricki/types';
@@ -100,19 +99,18 @@ export const useTournamentStore = create<TournamentState>()(
         } else {
           tournamentFrameBuffer.drop(ev.matchId);
           const match = running.get(ev.matchId);
-          if (match !== undefined) useMetricsStore.getState().recordGame([match.x, match.o], Date.now() - match.startedAt);
+          if (match !== undefined) {
+            const metrics = useMetricsStore.getState();
+            ev.moveTimingsMs?.x.forEach((ms) => metrics.recordMove(match.x, ms));
+            ev.moveTimingsMs?.o.forEach((ms) => metrics.recordMove(match.o, ms));
+            metrics.recordGame([match.x, match.o], Date.now() - match.startedAt);
+          }
           running.delete(ev.matchId);
         }
         set((s) => {
           const live = applyProgressEvent(s, ev);
           return live === s ? s : { ...live, standings: computeStandings(s.participants, live.matches) };
         });
-      };
-
-      const onMove = (ev: TournamentMoveEvent): void => {
-        const match = running.get(ev.matchId);
-        if (match === undefined || ev.elapsedMs === undefined) return;
-        useMetricsStore.getState().recordMove(ev.player === 'X' ? match.x : match.o, ev.elapsedMs);
       };
 
       return {
@@ -128,7 +126,7 @@ export const useTournamentStore = create<TournamentState>()(
 
           let detach: (() => void) | null = null;
           try {
-            detach = await tournamentService.subscribe(onProgress, onMove);
+            detach = await tournamentService.subscribe(onProgress);
             const summary = await tournamentService.run(
               models.map(({ id, irJson }) => ({ id, irJson })),
               gamesPerPairing,

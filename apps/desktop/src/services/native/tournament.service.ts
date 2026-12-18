@@ -55,14 +55,9 @@ export const tournamentService = {
    * lost, and call the result when `run` settles.
    * `tournament-progress` goes to `onProgress` (a few hundred events in total).
    * `tournament-move` goes straight into `tournamentFrameBuffer`, bypassing any
-   * React/Zustand state, and to the optional `onMove` (e.g. engine metrics;
-   * it must not write React state per move). The buffer is emptied on attach
-   * and on detach.
+   * React/Zustand state. The buffer is emptied on attach and on detach.
    */
-  async subscribe(
-    onProgress: (event: TournamentProgressEvent) => void,
-    onMove?: (event: TournamentMoveEvent) => void,
-  ): Promise<() => void> {
+  async subscribe(onProgress: (event: TournamentProgressEvent) => void): Promise<() => void> {
     if (!isTauri()) throw new Error(DESKTOP_ONLY);
     tournamentFrameBuffer.clear();
 
@@ -71,7 +66,6 @@ export const tournamentService = {
     try {
       offMove = await listen<TournamentMoveEvent>(TOURNAMENT_EVENTS.move, (e) => {
         tournamentFrameBuffer.push(e.payload);
-        onMove?.(e.payload);
       });
     } catch (err) {
       quietly(offProgress);

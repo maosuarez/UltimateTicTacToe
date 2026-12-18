@@ -27,7 +27,7 @@ const ev = (
   result: TournamentProgressEvent['result'] = null,
   completed = 0,
 ): TournamentProgressEvent => ({
-  tournamentId: 't1', matchId, status, modelXId: x, modelOId: o, gameIndex: 0, result, completed, total: 6,
+  tournamentId: 't1', matchId, status, modelXId: x, modelOId: o, gameIndex: 0, result, completed, total: 6, moveTimingsMs: null,
 });
 
 describe('computeStandings', () => {
