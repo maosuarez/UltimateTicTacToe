@@ -31,8 +31,33 @@ for line in sys.stdin:
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-/// Game state payload sent to the Python agent over stdin.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+/// `gameState` argument of `python_agent_make_move` as the frontend sends it
+/// (camelCase). Tauri only renames top-level arguments, never nested fields.
+/// Pinned by `test-vectors/ipc/python_agent_make_move.args.json`.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PythonMoveRequest {
+    pub board: Vec<Vec<i8>>,
+    pub active_subboard: Option<[i8; 2]>,
+    /// 1 = X, -1 = O
+    pub player: i8,
+    pub valid_moves: Vec<[i8; 2]>,
+}
+
+impl From<PythonMoveRequest> for GameStatePayload {
+    fn from(req: PythonMoveRequest) -> Self {
+        Self {
+            board: req.board,
+            active_subboard: req.active_subboard,
+            player: req.player,
+            valid_moves: req.valid_moves,
+        }
+    }
+}
+
+/// Game state payload sent to the Python agent over stdin: the snake_case wire
+/// format documented in `docs/agent-interface.md`.
+#[derive(Debug, Clone, Serialize)]
 pub struct GameStatePayload {
     pub board: Vec<Vec<i8>>,
     pub active_subboard: Option<[i8; 2]>,
@@ -41,8 +66,10 @@ pub struct GameStatePayload {
     pub valid_moves: Vec<[i8; 2]>,
 }
 
-/// Move returned by the Python agent.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+/// Move returned by the Python agent, as sent to the frontend (camelCase).
+/// Pinned by `test-vectors/ipc/python_agent_make_move.result.json`.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct AgentMove {
     pub macro_row: i8,
     pub macro_col: i8,
@@ -220,4 +247,51 @@ fn parse_agent_response(raw: &str) -> Result<AgentMove, ExecutorError> {
         as i8;
 
     Ok(AgentMove { macro_row: row, macro_col: col })
+}
+
+// ─── Tests ────────────────────────────────────────────────────────────────────
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Opening position: empty board, free choice, X to play.
+    fn initial_request() -> PythonMoveRequest {
+        PythonMoveRequest {
+            board: vec![vec![0; 9]; 9],
+            active_subboard: None,
+            player: 1,
+            valid_moves: (0..9).flat_map(|r| (0..9).map(move |c| [r, c])).collect(),
+        }
+    }
+
+    #[test]
+    fn wire_payload_uses_the_documented_snake_case_keys() {
+        let mut req = initial_request();
+        req.active_subboard = Some([1, 2]);
+        req.valid_moves = vec![[3, 6], [4, 7]];
+
+        let wire = serde_json::to_value(GameStatePayload::from(req)).unwrap();
+
+        let mut keys: Vec<_> = wire.as_object().unwrap().keys().cloned().collect();
+        keys.sort();
+        assert_eq!(keys, ["active_subboard", "board", "player", "valid_moves"]);
+        assert_eq!(wire["active_subboard"], serde_json::json!([1, 2]));
+        assert_eq!(wire["valid_moves"], serde_json::json!([[3, 6], [4, 7]]));
+    }
+
+    #[test]
+    fn bundled_template_agent_answers_a_legal_move() {
+        if !which_python("python3") {
+            eprintln!("skipped: python3 is not available");
+            return;
+        }
+        let template = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../docs/agent-template.py");
+        let payload = GameStatePayload::from(initial_request());
+
+        let mut agent = AgentProcess::spawn(template).unwrap();
+        let mv = agent.request_move(&payload, Duration::from_secs(5)).unwrap();
+
+        assert!(payload.valid_moves.contains(&[mv.macro_row, mv.macro_col]), "{mv:?}");
+    }
 }

@@ -5,7 +5,7 @@ use std::time::Duration;
 use tauri::State;
 use uuid::Uuid;
 
-use super::executor::{AgentMove, AgentProcess, GameStatePayload};
+use super::executor::{AgentMove, AgentProcess, PythonMoveRequest};
 use super::loader::PythonAgentInfo;
 
 // ─── Registry ─────────────────────────────────────────────────────────────────
@@ -65,7 +65,7 @@ pub fn start_python_agent_session(
 #[tauri::command]
 pub fn python_agent_make_move(
     session_id: String,
-    game_state: GameStatePayload,
+    game_state: PythonMoveRequest,
     registry: State<'_, PythonAgentRegistry>,
 ) -> Result<AgentMove, String> {
     let mut sessions = registry.sessions.lock().unwrap();
@@ -74,7 +74,7 @@ pub fn python_agent_make_move(
         .ok_or_else(|| format!("session not found: {session_id}"))?;
 
     process
-        .request_move(&game_state, Duration::from_secs(5))
+        .request_move(&game_state.into(), Duration::from_secs(5))
         .map_err(|e| e.to_string())
 }
 

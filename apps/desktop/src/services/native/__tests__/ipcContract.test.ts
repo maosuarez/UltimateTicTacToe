@@ -9,9 +9,12 @@ import type {
   TournamentProgressEvent,
   TournamentSummary,
 } from '@ultimate-tricki/types';
+import type { PythonAgentMove, PythonGameStatePayload } from '@/types/agent.types';
 import startArgsFile from '../../../../../../test-vectors/ipc/start_custom_model_session.args.json';
 import astTurnArgsFile from '../../../../../../test-vectors/ipc/execute_ast_turn.args.json';
 import moveArgsFile from '../../../../../../test-vectors/ipc/request_move.args.json';
+import pythonMoveArgsFile from '../../../../../../test-vectors/ipc/python_agent_make_move.args.json';
+import pythonMoveResultFile from '../../../../../../test-vectors/ipc/python_agent_make_move.result.json';
 import progressFile from '../../../../../../test-vectors/ipc/tournament-progress.event.json';
 import moveEventFile from '../../../../../../test-vectors/ipc/tournament-move.event.json';
 import summaryFile from '../../../../../../test-vectors/ipc/tournament-summary.json';
@@ -141,6 +144,19 @@ const irShape: Shape<IrModel> = {
   edges: arrayOf(object<IrModel['edges'][number]>({ from: isString, to: isString, to_port: isString })),
 };
 
+const coord: Check = (v) => Array.isArray(v) && v.length === 2 && v.every(cell);
+
+const pythonStateShape: Shape<PythonGameStatePayload> = {
+  board: (v) =>
+    Array.isArray(v) && v.length === 9 &&
+    v.every((sb) => Array.isArray(sb) && sb.length === 9 && sb.every((c) => [1, -1, 0].includes(c))),
+  activeSubboard: nullable((v) => Array.isArray(v) && v.length === 2 && v.every((c) => [0, 1, 2].includes(c))),
+  player: (v) => v === 1 || v === -1,
+  validMoves: arrayOf(coord),
+};
+
+const pythonMoveShape: Shape<PythonAgentMove> = { macroRow: cell, macroCol: cell };
+
 // ─── Commands ────────────────────────────────────────────────────────────────
 
 describe('IPC contract fixtures (shared with the Rust command tests)', () => {
@@ -170,6 +186,14 @@ describe('IPC contract fixtures (shared with the Rust command tests)', () => {
     expect(Object.keys(args).sort()).toEqual(['deadlineMs', 'gameState', 'sessionId']);
     expect(isString(args.sessionId) && isCount(args.deadlineMs)).toBe(true);
     expectShape<GameState>(args.gameState, gameStateShape);
+  });
+
+  it('python_agent_make_move: { sessionId, gameState } in, { macroRow, macroCol } out', () => {
+    const args = pythonMoveArgsFile.sample;
+    expect(Object.keys(args).sort()).toEqual(['gameState', 'sessionId']);
+    expect(isString(args.sessionId)).toBe(true);
+    expectShape<PythonGameStatePayload>(args.gameState, pythonStateShape);
+    expectShape<PythonAgentMove>(pythonMoveResultFile.sample, pythonMoveShape);
   });
 
   it('get_match_replay / tournament results use camelCase, IR authorship stays snake_case', () => {

@@ -1,0 +1,7 @@
+{
+  "$schema": "Shared IPC contract fixture consumed by apps/desktop/src-tauri/src/ipc_tests/contract.rs (Rust) and apps/desktop/src/services/native/__tests__/ipcContract.test.ts (TS). Result of python_agent_make_move: global 9x9 coordinates of the agent's move.",
+  "sample": {
+    "macroRow": 4,
+    "macroCol": 7
+  }
+}

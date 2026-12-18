@@ -14,6 +14,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use super::{build_app, invoke_ok, new_webview};
+use crate::agents::executor::{AgentMove, PythonMoveRequest};
 use crate::db::MatchReplay;
 use crate::game::types::{GameState, Move};
 
@@ -23,6 +24,8 @@ const EXECUTE_AST_TURN_ARGS: &str = include_str!("../../../../../test-vectors/ip
 const TOURNAMENT_PROGRESS_EVENT: &str = include_str!("../../../../../test-vectors/ipc/tournament-progress.event.json");
 const TOURNAMENT_MOVE_EVENT: &str = include_str!("../../../../../test-vectors/ipc/tournament-move.event.json");
 const TOURNAMENT_SUMMARY: &str = include_str!("../../../../../test-vectors/ipc/tournament-summary.json");
+const PYTHON_AGENT_MAKE_MOVE_ARGS: &str = include_str!("../../../../../test-vectors/ipc/python_agent_make_move.args.json");
+const PYTHON_AGENT_MAKE_MOVE_RESULT: &str = include_str!("../../../../../test-vectors/ipc/python_agent_make_move.result.json");
 const MATCH_REPLAY: &str = include_str!("../../../../../test-vectors/ipc/match-replay.json");
 
 fn sample(fixture: &str) -> Value {
@@ -110,6 +113,26 @@ fn fixture_execute_ast_turn_args_is_accepted_by_the_real_command() {
     let webview = new_webview(&app);
     let mv: Move = invoke_ok(&webview, "execute_ast_turn", sample);
     assert!(crate::game::rules::legal_moves(&parsed.game_state).contains(&mv));
+}
+
+// ─── python_agent_make_move.{args,result}.json ──────────────────────────────
+
+#[test]
+fn fixture_python_agent_make_move_args_deserialize_as_the_ipc_request() {
+    let sample = sample(PYTHON_AGENT_MAKE_MOVE_ARGS);
+    assert_keys("python_agent_make_move args", &sample, &["sessionId", "gameState"]);
+
+    let req: PythonMoveRequest = serde_json::from_value(sample["gameState"].clone()).expect("fixture gameState must deserialize as PythonMoveRequest");
+    assert_eq!(req.active_subboard, Some([1, 2]));
+    assert_eq!(req.player, -1);
+    assert_eq!(req.valid_moves.len(), 9);
+    assert_eq!(req.board[4][5], 1);
+}
+
+#[test]
+fn fixture_python_agent_make_move_result_is_what_rust_serializes() {
+    let mv = AgentMove { macro_row: 4, macro_col: 7 };
+    assert_eq!(serde_json::to_value(mv).unwrap(), sample(PYTHON_AGENT_MAKE_MOVE_RESULT));
 }
 
 // ─── tournament-progress.event.json ────────────────────────────────────────
