@@ -59,12 +59,11 @@ export function useReplay(matchId: string | null, matchMeta: RemoteMatch | null)
     playbackSpeed,
   } = store;
 
-  // Load replay data whenever matchId changes
+  // Load replay data once its match is known, and again when the match changes
   useEffect(() => {
-    if (!matchId || !matchMeta) {
-      reset();
-      return;
-    }
+    // The store outlives the page: nothing of the previous replay may show.
+    reset();
+    if (!matchId || !matchMeta) return;
 
     let cancelled = false;
     setLoading(true);
@@ -88,7 +87,7 @@ export function useReplay(matchId: string | null, matchMeta: RemoteMatch | null)
   // matchId and matchMeta.id are the stable identifiers — exhaustive-deps would
   // cause re-fetches on every render since matchMeta is a new object each time.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [matchId]);
+  }, [matchId, matchMeta?.id]);
 
   // Auto-play: advance one move every `playbackSpeed` ms while isPlaying is true
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);

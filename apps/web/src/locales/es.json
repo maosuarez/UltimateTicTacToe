@@ -472,6 +472,11 @@
     "saved": "{{count}} guardadas",
     "loading": "Cargando…",
     "errorLoading": "Error al cargar las repeticiones: {{error}}",
+    "loadingReplay": "Cargando repetición…",
+    "errorLoadingReplay": "Error al cargar la repetición: {{error}}",
+    "notFound": "Esta partida no existe o ya no está disponible.",
+    "noMoves": "No se registraron movimientos en esta partida.",
+    "back": "Volver",
     "noSavedReplays": "Aún no hay repeticiones guardadas",
     "viewReplay": "Ver Repetición",
     "vs": "vs {{name}}"

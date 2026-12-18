@@ -472,6 +472,11 @@
     "saved": "{{count}} saved",
     "loading": "Loading…",
     "errorLoading": "Error loading replays: {{error}}",
+    "loadingReplay": "Loading replay…",
+    "errorLoadingReplay": "Error loading replay: {{error}}",
+    "notFound": "This match does not exist or is no longer available.",
+    "noMoves": "No moves were recorded for this match.",
+    "back": "Back",
     "noSavedReplays": "No saved replays yet",
     "viewReplay": "View Replay",
     "vs": "vs {{name}}"

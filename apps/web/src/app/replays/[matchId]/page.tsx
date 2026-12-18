@@ -8,8 +8,10 @@
 
 import React from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/ui';
 import { Board } from '@/components/game/Board';
+import { ReplayStatus } from '@/components/replay/ReplayStatus';
 import { useReplay } from '@/hooks/useReplay';
 import { supabaseService } from '@/services/supabase.service';
 import type { RemoteMatch } from '@/types/match.types';
@@ -30,6 +32,9 @@ function formatDuration(seconds: number): string {
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
 }
+
+/** No such row, and an id that is not a UUID. */
+const NOT_FOUND_CODES = ['PGRST116', '22P02'];
 
 interface SpeedOption {
   label: string;
@@ -69,12 +74,13 @@ function buildMovePairs(moves: MoveHistory[]): MovePair[] {
 }
 
 export default function ReplayPage(): React.ReactElement {
+  const { t } = useTranslation();
   const router = useRouter();
   const params = useParams<{ matchId: string }>();
   const matchId = params.matchId;
 
   const [matchMeta, setMatchMeta] = React.useState<RemoteMatch | null>(null);
-  const [metaError, setMetaError] = React.useState<string | null>(null);
+  const [metaError, setMetaError] = React.useState<{ message: string; notFound: boolean } | null>(null);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -85,8 +91,10 @@ export default function ReplayPage(): React.ReactElement {
       .then((m) => { if (!cancelled) setMatchMeta(m); })
       .catch((err: unknown) => {
         if (cancelled) return;
-        const msg = err !== null && typeof err === 'object' && 'message' in err ? (err as { message: string }).message : String(err);
-        setMetaError(msg);
+        const { message, code } = err !== null && typeof err === 'object' && 'message' in err
+          ? (err as { message: string; code?: string })
+          : { message: String(err), code: undefined };
+        setMetaError({ message, notFound: code !== undefined && NOT_FOUND_CODES.includes(code) });
       });
     return () => { cancelled = true; };
   }, [matchId]);
@@ -120,36 +128,11 @@ export default function ReplayPage(): React.ReactElement {
   const movePairs = buildMovePairs(moves);
 
   if (metaError) {
-    return (
-      <div className="fade-in page-pad" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
-        <div className="t-cap" style={{ color: 'var(--red)' }}>Error loading match: {metaError}</div>
-        <button className="btn ghost sm" onClick={() => router.push('/replays')}>
-          <Icon name="arrow-l" size={13} /> Back
-        </button>
-      </div>
-    );
+    return <ReplayStatus isError message={metaError.notFound ? t('replays.notFound') : t('replays.errorLoadingReplay', { error: metaError.message })} />;
   }
-
-  if (!matchMeta || isLoading) {
-    return (
-      <div className="fade-in page-pad" style={{ display: 'grid', placeItems: 'center', minHeight: '60vh' }}>
-        <div className="t-cap">Loading replay…</div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="fade-in page-pad" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
-        <div className="t-cap" style={{ color: 'var(--red)' }}>Error loading replay: {error}</div>
-        <button className="btn ghost sm" onClick={() => router.push('/replays')}>
-          <Icon name="arrow-l" size={13} /> Back
-        </button>
-      </div>
-    );
-  }
-
-  if (!currentBoardState) return <></>;
+  if (error) return <ReplayStatus isError message={t('replays.errorLoadingReplay', { error })} />;
+  if (!matchMeta || isLoading || !currentBoardState) return <ReplayStatus message={t('replays.loadingReplay')} />;
+  if (moves.length === 0) return <ReplayStatus message={t('replays.noMoves')} />;
 
   const totalMoves = moves.length;
   const sliderValue = currentMoveIndex + 1;
