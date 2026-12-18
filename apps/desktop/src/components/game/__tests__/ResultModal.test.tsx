@@ -114,4 +114,16 @@ describe('resultHeader', () => {
     expect(resultHeader('defeat', 'O', 'online', 'resignation')).toEqual({ title: 'Defeat', subtitle: 'Resignation · Ranked' });
     expect(resultHeader('victory', 'X', 'online', 'abandonment').subtitle).toBe('Disconnected · Ranked');
   });
+
+  it('explains why the agent lost, with its output collapsed', () => {
+    renderModal({
+      terminationReason: 'agent_failure',
+      agentFailure: { kind: 'agentException', message: 'ValueError: boom', stderrTail: 'Traceback (most recent call last)' },
+    });
+    expect(screen.getByText('Agent Failure · vs Agent')).toBeInTheDocument();
+    const alert = screen.getByRole('alert');
+    expect(within(alert).getByText('ValueError: boom')).toBeInTheDocument();
+    const output = within(alert).getByText('Traceback (most recent call last)');
+    expect(output.closest('details')).not.toHaveAttribute('open');
+  });
 });

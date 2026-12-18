@@ -12,6 +12,7 @@ import { useUserStore } from '../stores/userStore';
 import { playMove, playSubBoardCapture } from '@/services/audio.service';
 import { useAIAgent } from '../hooks/useAIAgent';
 import { useAgentGame } from '../hooks/useAgentGame';
+import { useAgentTurn } from '../hooks/useAgentTurn';
 import { useSaveCompletedMatch } from '../hooks/useSaveCompletedMatch';
 import { pythonAgentService } from '@/services/native/python-agent.service';
 import { supabaseService } from '@/services/supabase.service';
@@ -192,11 +193,11 @@ export function ViewGame({
   const [activeTab, setActiveTab] = React.useState<'Events' | 'Moves'>('Moves');
 
   // Built-in AI agent
-  const { requestMove, isReady: aiReady, startError: aiStartError } = useAIAgent(
+  const { requestMove, startError: aiStartError } = useAIAgent(
     mode === 'ai' ? (aiAgentId ?? null) : null,
     mode === 'ai' ? customModelIr : null,
   );
-  const [isThinkingBuiltin, setIsThinkingBuiltin] = React.useState(false);
+  const { isThinking: isThinkingBuiltin } = useAgentTurn(requestMove);
 
   // Python custom agent
   const { isThinking: isThinkingAgent } = useAgentGame(mode === 'custom_agent' ? agentSessionId : null);
@@ -223,27 +224,6 @@ export function ViewGame({
       prevSubWinners.current = game.sb.map((s) => s.winner);
     }
   }, [historyLength, game.sb]);
-
-  // Trigger built-in AI move when it's the bot's turn (mode === 'ai')
-  React.useEffect(() => {
-    if (!aiReady || !requestMove) return;
-    if (!botSide) return;
-    if (game.turn !== botSide) return;
-    if (gameWinner !== null) return;
-
-    setIsThinkingBuiltin(true);
-
-    requestMove(game, 2000)
-      .then((mv) => {
-        makeMove(mv.sb, mv.cell);
-      })
-      .catch((err) => {
-        console.error('[AI] request_move failed:', err);
-      })
-      .finally(() => {
-        setIsThinkingBuiltin(false);
-      });
-  }, [game.turn, game, botSide, gameWinner, makeMove, aiReady, requestMove]);
 
   // Clean up the Python agent session when a custom_agent game ends
   React.useEffect(() => {

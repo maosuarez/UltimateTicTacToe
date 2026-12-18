@@ -43,6 +43,7 @@ const TERMINATION_LABEL: Record<TerminationReason, string> = {
   resignation: 'Resignation',
   timeout: 'Timeout',
   abandonment: 'Disconnected',
+  agent_failure: 'Agent Failure',
 };
 
 const fmt = (s: number): string =>

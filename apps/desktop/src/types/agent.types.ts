@@ -49,6 +49,17 @@ export interface PythonAgentError {
   stderrTail: string | null;
 }
 
+/** Why an agent of any type (Python, built-in, custom model) lost by not moving. */
+export interface AgentFailure {
+  /** `invalid_move`: rejected by the game engine. `engine_error`: the Rust engine failed. */
+  kind: PythonAgentErrorKind | 'invalid_move' | 'engine_error';
+  message: string;
+  stderrTail: string | null;
+}
+
+/** Outcome of `gameStore.makeMove`. */
+export type MakeMoveResult = { ok: true } | { ok: false; reason: 'game_over' | 'invalid_move' };
+
 /** Client-side record of an active Python agent session. */
 export interface PythonAgentSession {
   sessionId: string;

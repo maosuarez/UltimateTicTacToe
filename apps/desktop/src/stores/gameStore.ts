@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 import type { GameState, Player, TerminationReason } from '@ultimate-tricki/types';
+import type { AgentFailure, MakeMoveResult } from '@/types/agent.types';
 import { initGame, reconcileClock } from '@ultimate-tricki/game-core';
 import { gameEngineService } from '@/services/game-engine.service';
 import { agentNameFromId } from '@/config/aiAgents';
@@ -19,6 +20,8 @@ interface GameStore {
   chatMessages: ChatMessage[];
   gameWinner: Player | 'draw' | null;
   terminationReason: TerminationReason | null;
+  /** Details behind `terminationReason: 'agent_failure'`; null in every other case. */
+  agentFailure: AgentFailure | null;
   isActive: boolean;
   timeX: number;
   timeO: number;
@@ -30,7 +33,9 @@ interface GameStore {
   mode: 'local' | 'ai' | 'online' | 'custom_agent';
   setGame: (game: GameState) => void;
   resetGame: () => void;
-  makeMove: (sb: number, cell: number) => void;
+  makeMove: (sb: number, cell: number) => MakeMoveResult;
+  /** Ends the game as a loss of the agent side because it could not move. */
+  forfeitByAgent: (failure: AgentFailure) => void;
   addChatMessage: (msg: ChatMessage) => void;
   startLocalGame: (nameX: string, nameO: string, timeSecs?: number) => void;
   startAiGame: (nameX: string, agentId: string, timeSecs: number) => void;
@@ -52,6 +57,7 @@ export const useGameStore = create<GameStore>()(
       chatMessages: [],
       gameWinner: null,
       terminationReason: null,
+      agentFailure: null,
       isActive: false,
       timeX: 300,
       timeO: 300,
@@ -63,20 +69,30 @@ export const useGameStore = create<GameStore>()(
 
       setGame: (game) => set({ game }),
 
-      resetGame: () => set({ game: initGame(), gameWinner: null, terminationReason: null, chatMessages: [], isActive: false, timeX: 300, timeO: 300, initialTime: 300, aiAgentId: null, customModelIr: null, botSide: null, mode: 'local' as 'local' | 'ai' | 'online' | 'custom_agent' }),
+      resetGame: () => set({ game: initGame(), gameWinner: null, terminationReason: null, agentFailure: null, chatMessages: [], isActive: false, timeX: 300, timeO: 300, initialTime: 300, aiAgentId: null, customModelIr: null, botSide: null, mode: 'local' as 'local' | 'ai' | 'online' | 'custom_agent' }),
 
       makeMove: (sb, cell) => {
         const { game, gameWinner } = get();
-        if (gameWinner !== null) return;
+        if (gameWinner !== null) return { ok: false, reason: 'game_over' };
 
         const result = gameEngineService.applyMove(game, sb, cell);
-        if (result.isValid) {
-          set({
-            game: result.nextState,
-            gameWinner: result.gameWinner,
-            terminationReason: result.gameWinner !== null ? 'grid_victory' : null,
-          });
-        }
+        if (!result.isValid) return { ok: false, reason: 'invalid_move' };
+        set({
+          game: result.nextState,
+          gameWinner: result.gameWinner,
+          terminationReason: result.gameWinner !== null ? 'grid_victory' : null,
+        });
+        return { ok: true };
+      },
+
+      forfeitByAgent: (failure) => {
+        const { gameWinner, botSide } = get();
+        if (gameWinner !== null || botSide === null) return;
+        set({
+          gameWinner: botSide === 'X' ? 'O' : 'X',
+          terminationReason: 'agent_failure',
+          agentFailure: failure,
+        });
       },
 
       addChatMessage: (msg) =>
@@ -90,6 +106,7 @@ export const useGameStore = create<GameStore>()(
           chatMessages: [],
           gameWinner: null,
           terminationReason: null,
+          agentFailure: null,
           isActive: true,
           timeX: timeSecs ?? 300,
           timeO: timeSecs ?? 300,
@@ -108,6 +125,7 @@ export const useGameStore = create<GameStore>()(
           chatMessages: [],
           gameWinner: null,
           terminationReason: null,
+          agentFailure: null,
           isActive: true,
           timeX: timeSecs,
           timeO: timeSecs,
@@ -126,6 +144,7 @@ export const useGameStore = create<GameStore>()(
           chatMessages: [],
           gameWinner: null,
           terminationReason: null,
+          agentFailure: null,
           isActive: true,
           timeX: timeSecs,
           timeO: timeSecs,
@@ -144,6 +163,7 @@ export const useGameStore = create<GameStore>()(
           chatMessages: [],
           gameWinner: null,
           terminationReason: null,
+          agentFailure: null,
           isActive: true,
           timeX: timeSecs ?? 300,
           timeO: timeSecs ?? 300,
@@ -162,6 +182,7 @@ export const useGameStore = create<GameStore>()(
           chatMessages: [],
           gameWinner: null,
           terminationReason: null,
+          agentFailure: null,
           isActive: true,
           timeX: timeSecs ?? 300,
           timeO: timeSecs ?? 300,

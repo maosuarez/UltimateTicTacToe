@@ -1,6 +1,8 @@
 import { useEffect, type FC } from 'react';
 import type { BotTier } from '@ultimate-tricki/ui/avatars';
 import type { Player, TerminationReason } from '@ultimate-tricki/types';
+import type { AgentFailure } from '@/types/agent.types';
+import { AgentFailureDetails } from './AgentFailureDetails';
 import { ResultPlayerCard, ResultStat } from './ResultPlayerCard';
 
 export type ResultKind = 'victory' | 'defeat' | 'draw';
@@ -9,6 +11,8 @@ export interface ResultModalProps {
   kind: ResultKind;
   winner: Player | 'draw';
   terminationReason: TerminationReason | null;
+  /** Set when the agent lost by failing to move. */
+  agentFailure?: AgentFailure | null;
   playerX: string;
   playerO: string;
   xCaptures: number;
@@ -43,6 +47,7 @@ const TERMINATION_LABEL: Record<TerminationReason, string> = {
   resignation: 'Resignation',
   timeout: 'Timeout',
   abandonment: 'Disconnected',
+  agent_failure: 'Agent Failure',
 };
 
 const fmt = (s: number): string =>
@@ -60,7 +65,7 @@ export function resultHeader(kind: ResultKind, winner: Player | 'draw', mode: Re
 }
 
 export const ResultModal: FC<ResultModalProps> = ({
-  kind, winner, terminationReason, playerX, playerO, xCaptures, oCaptures, movesCount,
+  kind, winner, terminationReason, agentFailure, playerX, playerO, xCaptures, oCaptures, movesCount,
   timeX, timeO, initialTime, mode, botSide, botTier, onClose, onRematch, onBackToBuilder, blueColor, redColor,
   onNavigateHome, onNavigateReplay,
 }) => {
@@ -113,6 +118,8 @@ export const ResultModal: FC<ResultModalProps> = ({
           <div className="t-display" style={{ fontSize: 22 }}>{title}</div>
           <div className="t-cap" style={{ marginTop: 4 }}>{subtitle}</div>
         </div>
+
+        {agentFailure && <AgentFailureDetails failure={agentFailure} />}
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: 8, alignItems: 'center' }}>
           <ResultPlayerCard name={playerX} captures={xCaptures} side="X" win={winner === 'X'} blueColor={blueColor} redColor={redColor} botTier={botSide === 'X' ? botTier : undefined} />

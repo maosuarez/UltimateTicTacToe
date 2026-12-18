@@ -732,5 +732,18 @@
     "restarting": "Installing and restarting…",
     "failed": "The update failed: {{error}}",
     "retry": "Retry"
+  },
+  "agentFailure": {
+    "output": "Agent output",
+    "kinds": {
+      "timeout": "The agent took too long to move",
+      "crashed": "The agent process stopped",
+      "agentException": "The agent raised an exception",
+      "invalidResponse": "The agent returned an invalid answer",
+      "sessionTerminated": "The agent session had already ended",
+      "spawnFailed": "The agent could not start",
+      "invalid_move": "The agent played an illegal move",
+      "engine_error": "The agent could not produce a move"
+    }
   }
 }

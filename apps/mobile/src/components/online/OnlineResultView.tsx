@@ -20,6 +20,7 @@ const REASON_TEXT: Record<TerminationReason, string> = {
   resignation: 'By resignation',
   timeout: 'On time',
   abandonment: 'Opponent abandoned the match',
+  agent_failure: 'The agent failed to move',
 };
 
 export const OnlineResultView: FC<Props> = ({ winner, mySide, reason, winnerName, moves, saveLabel, onBack }) => {

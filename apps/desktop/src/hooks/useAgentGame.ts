@@ -1,14 +1,12 @@
 // useAgentGame.ts
-// Drives the Python agent turn: when it is the agent's turn (botSide === game.turn),
-// builds a payload from the current board, calls pythonAgentService.makeMove, and
-// applies the resulting move to the game store.
+// Connects a Python agent session to the bot side of the current game: encodes
+// the board for pythonAgentService.makeMove and decodes the answer.
 
-import { useEffect, useRef, useState } from 'react';
-import { useGameStore } from '../stores/gameStore';
-import { pythonAgentService } from '@/services/native/python-agent.service';
-import { pythonAgentErrorMessage } from '@/utils/pythonAgentError';
-import type { PythonGameStatePayload } from '../types/agent.types';
+import { useMemo } from 'react';
 import type { GameState } from '@ultimate-tricki/types';
+import type { PythonGameStatePayload } from '../types/agent.types';
+import { pythonAgentService } from '@/services/native/python-agent.service';
+import { useAgentTurn } from './useAgentTurn';
 
 // ─── Board encoding helpers ───────────────────────────────────────────────────
 
@@ -79,54 +77,17 @@ function decodeMove(macroRow: number, macroCol: number): { sb: number; cell: num
 // ─── Hook ─────────────────────────────────────────────────────────────────────
 
 /**
- * When `sessionId` is non-null, watches the game turn and triggers the Python
- * agent when it is the bot's side to play. Applies the returned move to the
- * game store.
- *
+ * Plays the bot side with the Python agent of `sessionId`.
  * Pass `sessionId = null` to disable (mode !== 'custom_agent').
- *
- * Returns `isThinking: true` while waiting for the agent response.
  */
-export function useAgentGame(sessionId: string | null): { isThinking: boolean } {
-  const game = useGameStore((s) => s.game);
-  const gameWinner = useGameStore((s) => s.gameWinner);
-  const botSide = useGameStore((s) => s.botSide);
-  const makeMove = useGameStore((s) => s.makeMove);
+export function useAgentGame(sessionId: string | null): ReturnType<typeof useAgentTurn> {
+  const requestMove = useMemo(() => {
+    if (!sessionId) return null;
+    return async (game: GameState) => {
+      const mv = await pythonAgentService.makeMove(sessionId, buildPayload(game));
+      return decodeMove(mv.macroRow, mv.macroCol);
+    };
+  }, [sessionId]);
 
-  const isRequestingRef = useRef(false);
-  const [isThinking, setIsThinking] = useState(false);
-
-  useEffect(() => {
-    if (!sessionId) return;
-    if (gameWinner !== null) return;
-    if (!botSide) return;
-    if (game.turn !== botSide) return;
-    if (isRequestingRef.current) return;
-
-    isRequestingRef.current = true;
-    setIsThinking(true);
-
-    const payload = buildPayload(game);
-
-    pythonAgentService
-      .makeMove(sessionId, payload)
-      .then((mv) => {
-        const { sb, cell } = decodeMove(mv.macroRow, mv.macroCol);
-        makeMove(sb, cell);
-      })
-      .catch((err: unknown) => {
-        console.error('[useAgentGame] Agent move failed:', pythonAgentErrorMessage(err));
-        // Timeout or bad response — do not apply a move; the player can take
-        // over or the UI can surface the error via a future enhancement.
-      })
-      .finally(() => {
-        isRequestingRef.current = false;
-        setIsThinking(false);
-      });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [game.turn, gameWinner, botSide, sessionId]);
-  // Intentional: only react to turn changes; all other values are stable at
-  // the moment game.turn changes.
-
-  return { isThinking };
+  return useAgentTurn(requestMove);
 }

@@ -10,7 +10,7 @@ import type { Player } from './game';
  * board with no winner (a draw) — anything decided by the board itself, as
  * opposed to the three exogenous terminations.
  */
-export type TerminationReason = 'grid_victory' | 'resignation' | 'timeout' | 'abandonment';
+export type TerminationReason = 'grid_victory' | 'resignation' | 'timeout' | 'abandonment' | 'agent_failure';
 
 /** One move as recorded in the server ledger (active_match_moves). */
 export interface ActiveMatchMove {

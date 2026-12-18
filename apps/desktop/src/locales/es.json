@@ -732,5 +732,18 @@
     "restarting": "Instalando y reiniciando…",
     "failed": "La actualización falló: {{error}}",
     "retry": "Reintentar"
+  },
+  "agentFailure": {
+    "output": "Salida del agente",
+    "kinds": {
+      "timeout": "El agente tardó demasiado en mover",
+      "crashed": "El proceso del agente se detuvo",
+      "agentException": "El agente lanzó una excepción",
+      "invalidResponse": "El agente devolvió una respuesta no válida",
+      "sessionTerminated": "La sesión del agente ya había terminado",
+      "spawnFailed": "No se pudo iniciar el agente",
+      "invalid_move": "El agente hizo una jugada ilegal",
+      "engine_error": "El agente no pudo generar una jugada"
+    }
   }
 }

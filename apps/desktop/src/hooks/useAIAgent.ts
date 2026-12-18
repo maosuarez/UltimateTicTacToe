@@ -3,6 +3,8 @@ import { agentService } from '@/services/native/agent.service';
 import type { AgentMove } from '../types/agent';
 import type { GameState } from '@ultimate-tricki/types';
 
+const MOVE_DEADLINE_MS = 2000;
+
 /**
  * Owns the session of the AI opponent: a built-in agent (`agentId`) or, when
  * `customIrJson` is set, a model from the AI Builder. The session is opened on
@@ -12,13 +14,12 @@ export function useAIAgent(
   agentId: string | null,
   customIrJson: string | null = null,
 ): {
-  requestMove: ((game: GameState, deadlineMs: number) => Promise<AgentMove>) | null;
+  requestMove: ((game: GameState) => Promise<AgentMove>) | null;
   isReady: boolean;
   /** Why the session could not be opened (e.g. Rust rejected the model); null otherwise. */
   startError: string | null;
 } {
   const sessionIdRef = React.useRef<string | null>(null);
-  const isRequestingRef = React.useRef(false);
   const [isReady, setIsReady] = React.useState(false);
   const [startError, setStartError] = React.useState<string | null>(null);
 
@@ -54,7 +55,6 @@ export function useAIAgent(
       cancelled = true;
       if (sessionId) agentService.stopSession(sessionId);
       sessionIdRef.current = null;
-      isRequestingRef.current = false;
       setIsReady(false);
       setStartError(null);
     };
@@ -63,17 +63,10 @@ export function useAIAgent(
   const requestMove = React.useMemo(() => {
     if (!isReady) return null;
 
-    return (game: GameState, deadlineMs: number): Promise<AgentMove> => {
+    return (game: GameState): Promise<AgentMove> => {
       const sessionId = sessionIdRef.current;
       if (!sessionId) return Promise.reject(new Error('No active session'));
-      if (isRequestingRef.current) return Promise.reject(new Error('Request already in progress'));
-
-      isRequestingRef.current = true;
-      return agentService
-        .requestMove(sessionId, game, deadlineMs)
-        .finally(() => {
-          isRequestingRef.current = false;
-        });
+      return agentService.requestMove(sessionId, game, MOVE_DEADLINE_MS);
     };
   }, [isReady]);
 

@@ -421,7 +421,7 @@ function App() {
   const [showSignOutDialog, setShowSignOutDialog] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [appVersion, setAppVersion] = useState<string>(packageVersion);
-  const { game, playerX, playerO, timeX, timeO, initialTime, mode, gameWinner, terminationReason } = useGameStore();
+  const { game, playerX, playerO, timeX, timeO, initialTime, mode, gameWinner, terminationReason, agentFailure } = useGameStore();
   const isGameActive = useGameStore((s) => s.isActive);
   const startLocalGame = useGameStore((s) => s.startLocalGame);
   const startAiGame = useGameStore((s) => s.startAiGame);
@@ -913,6 +913,7 @@ function App() {
               kind={modal}
               winner={gameWinner ?? 'draw'}
               terminationReason={terminationReason}
+              agentFailure={agentFailure}
               playerX={playerX}
               playerO={playerO}
               xCaptures={xCaptures}
