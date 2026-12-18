@@ -160,7 +160,7 @@ export default function ReplayPage(): React.ReactElement {
   return (
     <div className="fade-in game-grid" style={{ gap: 14, padding: 14 }}>
       {/* LEFT PANEL */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0 }}>
+      <div className="game-panel-left" style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0 }}>
         <div className="card" style={{ padding: 14 }}>
           <div className="row" style={{ marginBottom: 8 }}>
             <button className="btn sm ghost" onClick={() => router.push('/replays')}>
@@ -272,7 +272,7 @@ export default function ReplayPage(): React.ReactElement {
       </div>
 
       {/* RIGHT — Move list */}
-      <div className="card" style={{ padding: 14, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+      <div className="card game-panel-right" style={{ padding: 14, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
         <div className="t-tag" style={{ marginBottom: 10 }}>Moves</div>
         <div
           ref={moveListRef}

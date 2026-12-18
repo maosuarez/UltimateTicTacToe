@@ -155,7 +155,7 @@ export function ViewReplay({
       style={{ gap: 14, padding: 14, height: '100%', overflow: 'hidden' }}
     >
       {/* LEFT PANEL */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0 }}>
+      <div className="game-panel-left" style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0 }}>
         {/* Match info */}
         <div className="card" style={{ padding: 14 }}>
           <div className="row" style={{ marginBottom: 8 }}>
@@ -337,7 +337,7 @@ export function ViewReplay({
 
       {/* RIGHT — Move list */}
       <div
-        className="card"
+        className="card game-panel-right"
         style={{ padding: 14, display: 'flex', flexDirection: 'column', minHeight: 0 }}
       >
         <div className="t-tag" style={{ marginBottom: 10 }}>Moves</div>

@@ -130,8 +130,8 @@ button { font-family: inherit; }
 .board-host { flex: 1; min-width: 0; min-height: 0; container-type: size; display: grid; place-items: center; }
 .board-frame { width: min(100cqw, 100cqh, 680px); aspect-ratio: 1 / 1; }
 @media (max-width: 1340px) { .game-grid { grid-template-columns: 230px minmax(0, 1fr) 270px; } }
-@media (max-width: 1100px) { .game-grid { grid-template-columns: minmax(0, 1fr) 280px; } .game-grid > :nth-child(1) { display: none !important; } }
-@media (max-width: 860px) { .game-grid { grid-template-columns: minmax(0, 1fr); } .game-grid > :nth-child(3) { display: none !important; } }
+@media (max-width: 1100px) { .game-grid { grid-template-columns: minmax(0, 1fr) 280px; } .game-panel-left { display: none !important; } }
+@media (max-width: 860px) { .game-grid { grid-template-columns: minmax(0, 1fr); } .game-panel-right { display: none !important; } }
 
 [data-theme="light"] {
   --bg:         #F4F4F5;

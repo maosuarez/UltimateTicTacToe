@@ -112,7 +112,7 @@ function IdleCard(): React.ReactElement {
   return (
     <div className="fade-in game-grid" style={{ gap: 14, padding: 14, height: '100%', overflow: 'hidden' }}>
       <style dangerouslySetInnerHTML={{ __html: IDLE_KEYFRAMES }} />
-      <div />
+      <div className="game-panel-left" />
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 0 }}>
         <div className="card" style={{ padding: '44px 40px 40px', textAlign: 'center', maxWidth: 420 }}>
           <div
@@ -154,7 +154,7 @@ function IdleCard(): React.ReactElement {
           </div>
         </div>
       </div>
-      <div />
+      <div className="game-panel-right" />
     </div>
   );
 }
@@ -288,10 +288,12 @@ export default function PlayPage(): React.ReactElement {
   };
 
   return (
-    <div className="fade-in game-grid" style={{ gap: 14, padding: 14, height: '100%', overflow: 'hidden', position: 'relative' }}>
+    <div style={{ position: 'relative', height: '100%' }}>
+      {/* The dialogs stay out of the grid, whose panels can be hidden in narrow windows. */}
       {showResign && (
         <div
-          style={{ position: 'absolute', inset: 0, zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--overlay)', backdropFilter: 'blur(4px)' }}
+          className="match-dialog"
+          style={{ backdropFilter: 'blur(4px)' }}
           onClick={() => setShowResign(false)}
         >
           <div
@@ -354,176 +356,178 @@ export default function PlayPage(): React.ReactElement {
         />
       )}
 
-      {/* LEFT PANEL */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0 }}>
-        <div className="card" style={{ padding: 14 }}>
-          <div className="row" style={{ marginBottom: 10 }}>
-            <span className="chip blue">
-              <Icon name={mode === 'online' ? 'globe' : 'bolt'} size={11} />
-              {mode === 'online' ? 'Online' : 'Local'}
-            </span>
-            <div className="spacer" />
-            <span className="t-cap t-mono">{mode === 'online' ? 'ONLINE' : 'LOCAL'}</span>
+      <div className="fade-in game-grid" style={{ gap: 14, padding: 14, height: '100%', overflow: 'hidden' }}>
+        {/* LEFT PANEL */}
+        <div className="game-panel-left" style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0 }}>
+          <div className="card" style={{ padding: 14 }}>
+            <div className="row" style={{ marginBottom: 10 }}>
+              <span className="chip blue">
+                <Icon name={mode === 'online' ? 'globe' : 'bolt'} size={11} />
+                {mode === 'online' ? 'Online' : 'Local'}
+              </span>
+              <div className="spacer" />
+              <span className="t-cap t-mono">{mode === 'online' ? 'ONLINE' : 'LOCAL'}</span>
+            </div>
+            <div className="t-tag" style={{ marginBottom: 4 }}>Mode</div>
+            <div style={{ fontSize: 14, fontWeight: 600 }}>{playerX} vs {playerO}</div>
           </div>
-          <div className="t-tag" style={{ marginBottom: 4 }}>Mode</div>
-          <div style={{ fontSize: 14, fontWeight: 600 }}>{playerX} vs {playerO}</div>
-        </div>
 
-        <PlayerCard name={playerO} color="var(--red)" side="O" timeLabel={formatClock(timeO, timeControl)} active={game.turn === 'O'} captures={captureO} isYou={mode === 'online' && mySide === 'O'} />
-        <PlayerCard name={playerX} color="var(--blue)" side="X" timeLabel={formatClock(timeX, timeControl)} active={game.turn === 'X'} captures={captureX} isYou={mode !== 'online' || mySide === 'X'} />
+          <PlayerCard name={playerO} color="var(--red)" side="O" timeLabel={formatClock(timeO, timeControl)} active={game.turn === 'O'} captures={captureO} isYou={mode === 'online' && mySide === 'O'} />
+          <PlayerCard name={playerX} color="var(--blue)" side="X" timeLabel={formatClock(timeX, timeControl)} active={game.turn === 'X'} captures={captureX} isYou={mode !== 'online' || mySide === 'X'} />
 
-        <div className="card" style={{ padding: 12 }}>
-          <div className="row" style={{ marginBottom: 8 }}>
-            <Icon name="wifi" size={14} style={{ color: mode === 'online' && netStatus !== 'connected' ? 'var(--amber)' : 'var(--green)' }} />
-            <span style={{ fontSize: 12, fontWeight: 600 }}>{mode === 'online' ? (netStatus === 'connected' ? 'Online match' : 'Connecting…') : 'Local mode'}</span>
-            <div className="spacer" />
-            <span className="t-cap t-mono">{mode === 'online' ? 'live' : '0 ms'}</span>
-          </div>
-          <div className="row">
-            <span className="t-cap">{mode === 'online' ? 'Peer-to-peer room' : 'Zero latency'}</span><div className="spacer" />
-            <span className="t-cap t-mono">{mode === 'online' ? 'online match' : 'local match'}</span>
-          </div>
-        </div>
-
-        <div className="card" style={{ padding: 14 }}>
-          <div className="t-tag" style={{ marginBottom: 10 }}>Overview</div>
-          <div className="row" style={{ alignItems: 'flex-start', gap: 12 }}>
-            <MetaBoard game={game} size={96} blueColor="var(--blue)" redColor="var(--red)" />
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, flex: 1 }}>
-              <div>
-                <div className="row" style={{ marginBottom: 3 }}>
-                  <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--blue)' }}>X</span>
-                  <div className="spacer" />
-                  <span className="t-mono" style={{ fontSize: 11, color: 'var(--text-2)' }}>{captureX}/9</span>
-                </div>
-                <ProgressBar value={captureX} max={9} color="var(--blue)" />
-              </div>
-              <div>
-                <div className="row" style={{ marginBottom: 3 }}>
-                  <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--red)' }}>O</span>
-                  <div className="spacer" />
-                  <span className="t-mono" style={{ fontSize: 11, color: 'var(--text-2)' }}>{captureO}/9</span>
-                </div>
-                <ProgressBar value={captureO} max={9} color="var(--red)" />
-              </div>
-              <div>
-                <div className="row" style={{ marginBottom: 3 }}>
-                  <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-3)' }}>Open</span>
-                  <div className="spacer" />
-                  <span className="t-mono" style={{ fontSize: 11, color: 'var(--text-2)' }}>{captureOpen}/9</span>
-                </div>
-                <ProgressBar value={captureOpen} max={9} color="var(--text-3)" />
-              </div>
+          <div className="card" style={{ padding: 12 }}>
+            <div className="row" style={{ marginBottom: 8 }}>
+              <Icon name="wifi" size={14} style={{ color: mode === 'online' && netStatus !== 'connected' ? 'var(--amber)' : 'var(--green)' }} />
+              <span style={{ fontSize: 12, fontWeight: 600 }}>{mode === 'online' ? (netStatus === 'connected' ? 'Online match' : 'Connecting…') : 'Local mode'}</span>
+              <div className="spacer" />
+              <span className="t-cap t-mono">{mode === 'online' ? 'live' : '0 ms'}</span>
+            </div>
+            <div className="row">
+              <span className="t-cap">{mode === 'online' ? 'Peer-to-peer room' : 'Zero latency'}</span><div className="spacer" />
+              <span className="t-cap t-mono">{mode === 'online' ? 'online match' : 'local match'}</span>
             </div>
           </div>
-        </div>
 
-        <div className="spacer" />
-      </div>
-
-      {/* CENTER (BOARD) */}
-      <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, minHeight: 0 }}>
-        <div className="row" style={{ marginBottom: 12 }}>
-          <div>
-            <div className="t-h3" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span style={{ width: 8, height: 8, borderRadius: '50%', background: game.turn === 'X' ? 'var(--blue)' : 'var(--red)' }} />
-              {game.turn === 'X' ? `${playerX}'s Turn` : `${playerO}'s Turn`}
-            </div>
-            <div className="t-cap" style={{ marginTop: 2 }}>
-              {game.activeSb !== null
-                ? `Play must continue in sub-board ${['↖', '↑', '↗', '←', '●', '→', '↙', '↓', '↘'][game.activeSb]}`
-                : 'Play may continue in any open sub-board'}
-            </div>
-          </div>
-          <div className="spacer" />
-          <button className="btn danger sm" onClick={() => setShowResign(true)}><Icon name="flag" size={13} /> Resign</button>
-        </div>
-
-        <div style={{ flex: 1, display: 'grid', placeItems: 'center', minHeight: 0 }}>
-          <div style={{ width: 'min(100%, calc(100vh - 220px))', aspectRatio: '1/1', maxWidth: 680 }}>
-            <Board
-              game={game}
-              canInteract={canInteract}
-              onMove={(sb, cell) => {
-                makeMove(sb, cell);
-                if (mode === 'online') sendMove(sb, cell);
-              }}
-              showCoordinates={showCoordinates}
-              highlightLastMove={highlightLastMove}
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* RIGHT PANEL */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0 }}>
-        <div className="card" style={{ padding: 4, display: 'flex', gap: 2 }}>
-          {(['Events', 'Moves'] as const).map((t) => (
-            <div key={t} onClick={() => setActiveTab(t)} style={{
-              flex: 1, padding: '7px 0', textAlign: 'center', fontSize: 12, fontWeight: 600, borderRadius: 6,
-              background: activeTab === t ? 'var(--card-hi)' : 'transparent',
-              color: activeTab === t ? 'var(--text)' : 'var(--text-3)', cursor: 'pointer',
-            }}>{t}</div>
-          ))}
-        </div>
-
-        <div className="card" style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, overflow: 'hidden' }}>
-          {activeTab === 'Moves' && (
-            <>
-              <div className="row" style={{ padding: '10px 14px 8px', borderBottom: '1px solid var(--border)' }}>
-                <div className="t-tag">Moves · {game.history.length}</div>
-              </div>
-              <div style={{ flex: 1, overflow: 'auto', padding: '10px 14px', display: 'grid', gridTemplateColumns: 'auto 1fr 1fr', rowGap: 3, fontSize: 12, fontFamily: 'var(--font-mono)', alignContent: 'start' }}>
-                {pairMoves(game.history).map((pair, i) => (
-                  <div key={i} style={{ display: 'contents' }}>
-                    <div style={{ color: 'var(--text-3)', padding: '2px 8px 2px 0' }}>{pair.n}.</div>
-                    <div style={{ color: 'var(--blue)', padding: '2px 8px' }}>{pair.X ? moveStr(pair.X) : '—'}</div>
-                    <div style={{ color: 'var(--red)', padding: '2px 8px' }}>{pair.O ? moveStr(pair.O) : '—'}</div>
+          <div className="card" style={{ padding: 14 }}>
+            <div className="t-tag" style={{ marginBottom: 10 }}>Overview</div>
+            <div className="row" style={{ alignItems: 'flex-start', gap: 12 }}>
+              <MetaBoard game={game} size={96} blueColor="var(--blue)" redColor="var(--red)" />
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, flex: 1 }}>
+                <div>
+                  <div className="row" style={{ marginBottom: 3 }}>
+                    <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--blue)' }}>X</span>
+                    <div className="spacer" />
+                    <span className="t-mono" style={{ fontSize: 11, color: 'var(--text-2)' }}>{captureX}/9</span>
                   </div>
-                ))}
+                  <ProgressBar value={captureX} max={9} color="var(--blue)" />
+                </div>
+                <div>
+                  <div className="row" style={{ marginBottom: 3 }}>
+                    <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--red)' }}>O</span>
+                    <div className="spacer" />
+                    <span className="t-mono" style={{ fontSize: 11, color: 'var(--text-2)' }}>{captureO}/9</span>
+                  </div>
+                  <ProgressBar value={captureO} max={9} color="var(--red)" />
+                </div>
+                <div>
+                  <div className="row" style={{ marginBottom: 3 }}>
+                    <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-3)' }}>Open</span>
+                    <div className="spacer" />
+                    <span className="t-mono" style={{ fontSize: 11, color: 'var(--text-2)' }}>{captureOpen}/9</span>
+                  </div>
+                  <ProgressBar value={captureOpen} max={9} color="var(--text-3)" />
+                </div>
               </div>
-            </>
-          )}
+            </div>
+          </div>
 
-          {activeTab === 'Events' && (
-            mode === 'online' ? (
+          <div className="spacer" />
+        </div>
+
+        {/* CENTER (BOARD) */}
+        <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, minHeight: 0 }}>
+          <div className="row" style={{ marginBottom: 12 }}>
+            <div>
+              <div className="t-h3" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span style={{ width: 8, height: 8, borderRadius: '50%', background: game.turn === 'X' ? 'var(--blue)' : 'var(--red)' }} />
+                {game.turn === 'X' ? `${playerX}'s Turn` : `${playerO}'s Turn`}
+              </div>
+              <div className="t-cap" style={{ marginTop: 2 }}>
+                {game.activeSb !== null
+                  ? `Play must continue in sub-board ${['↖', '↑', '↗', '←', '●', '→', '↙', '↓', '↘'][game.activeSb]}`
+                  : 'Play may continue in any open sub-board'}
+              </div>
+            </div>
+            <div className="spacer" />
+            <button className="btn danger sm" onClick={() => setShowResign(true)}><Icon name="flag" size={13} /> Resign</button>
+          </div>
+
+          <div style={{ flex: 1, display: 'grid', placeItems: 'center', minHeight: 0 }}>
+            <div style={{ width: 'min(100%, calc(100vh - 220px))', aspectRatio: '1/1', maxWidth: 680 }}>
+              <Board
+                game={game}
+                canInteract={canInteract}
+                onMove={(sb, cell) => {
+                  makeMove(sb, cell);
+                  if (mode === 'online') sendMove(sb, cell);
+                }}
+                showCoordinates={showCoordinates}
+                highlightLastMove={highlightLastMove}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* RIGHT PANEL */}
+        <div className="game-panel-right" style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0 }}>
+          <div className="card" style={{ padding: 4, display: 'flex', gap: 2 }}>
+            {(['Events', 'Moves'] as const).map((t) => (
+              <div key={t} onClick={() => setActiveTab(t)} style={{
+                flex: 1, padding: '7px 0', textAlign: 'center', fontSize: 12, fontWeight: 600, borderRadius: 6,
+                background: activeTab === t ? 'var(--card-hi)' : 'transparent',
+                color: activeTab === t ? 'var(--text)' : 'var(--text-3)', cursor: 'pointer',
+              }}>{t}</div>
+            ))}
+          </div>
+
+          <div className="card" style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, overflow: 'hidden' }}>
+            {activeTab === 'Moves' && (
               <>
-                <div ref={chatRef} style={{ flex: 1, overflow: 'auto', padding: 14, display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0 }}>
-                  {chatItems.length === 0 && (
-                    <div className="t-cap" style={{ textAlign: 'center' }}>No messages yet</div>
-                  )}
-                  {chatItems.map((ev, i) => (
-                    ev.kind === 'sys' ? (
-                      <div key={i} className="t-cap" style={{ textAlign: 'center', padding: '4px 0', borderBottom: '1px dashed var(--border)' }}>{ev.text}</div>
-                    ) : (
-                      <div key={i} style={{ display: 'flex', gap: 8 }}>
-                        <Avatar name={ev.from} size={24} />
-                        <div style={{ flex: 1 }}>
-                          <div style={{ fontSize: 11, color: 'var(--text-3)' }}><b style={{ color: 'var(--text-2)' }}>{ev.from}</b> · {ev.t}</div>
-                          <div style={{ fontSize: 13 }}>{ev.text}</div>
-                        </div>
-                      </div>
-                    )
+                <div className="row" style={{ padding: '10px 14px 8px', borderBottom: '1px solid var(--border)' }}>
+                  <div className="t-tag">Moves · {game.history.length}</div>
+                </div>
+                <div style={{ flex: 1, overflow: 'auto', padding: '10px 14px', display: 'grid', gridTemplateColumns: 'auto 1fr 1fr', rowGap: 3, fontSize: 12, fontFamily: 'var(--font-mono)', alignContent: 'start' }}>
+                  {pairMoves(game.history).map((pair, i) => (
+                    <div key={i} style={{ display: 'contents' }}>
+                      <div style={{ color: 'var(--text-3)', padding: '2px 8px 2px 0' }}>{pair.n}.</div>
+                      <div style={{ color: 'var(--blue)', padding: '2px 8px' }}>{pair.X ? moveStr(pair.X) : '—'}</div>
+                      <div style={{ color: 'var(--red)', padding: '2px 8px' }}>{pair.O ? moveStr(pair.O) : '—'}</div>
+                    </div>
                   ))}
                 </div>
-                <div style={{ borderTop: '1px solid var(--border)', padding: 10, display: 'flex', gap: 6 }}>
-                  <input
-                    className="input"
-                    placeholder="Type a message..."
-                    value={chatInput}
-                    onChange={(e) => setChatInput(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === 'Enter') handleSendChat(); }}
-                    style={{ padding: '7px 10px', fontSize: 12 }}
-                  />
-                  <button className="btn icon ghost" onClick={handleSendChat}><Icon name="send" size={14} /></button>
-                </div>
               </>
-            ) : (
-              <div style={{ flex: 1, overflow: 'auto', padding: 14 }}>
-                <div className="t-cap" style={{ textAlign: 'center', padding: '4px 0' }}>Game started · Local mode</div>
-              </div>
-            )
-          )}
+            )}
+
+            {activeTab === 'Events' && (
+              mode === 'online' ? (
+                <>
+                  <div ref={chatRef} style={{ flex: 1, overflow: 'auto', padding: 14, display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0 }}>
+                    {chatItems.length === 0 && (
+                      <div className="t-cap" style={{ textAlign: 'center' }}>No messages yet</div>
+                    )}
+                    {chatItems.map((ev, i) => (
+                      ev.kind === 'sys' ? (
+                        <div key={i} className="t-cap" style={{ textAlign: 'center', padding: '4px 0', borderBottom: '1px dashed var(--border)' }}>{ev.text}</div>
+                      ) : (
+                        <div key={i} style={{ display: 'flex', gap: 8 }}>
+                          <Avatar name={ev.from} size={24} />
+                          <div style={{ flex: 1 }}>
+                            <div style={{ fontSize: 11, color: 'var(--text-3)' }}><b style={{ color: 'var(--text-2)' }}>{ev.from}</b> · {ev.t}</div>
+                            <div style={{ fontSize: 13 }}>{ev.text}</div>
+                          </div>
+                        </div>
+                      )
+                    ))}
+                  </div>
+                  <div style={{ borderTop: '1px solid var(--border)', padding: 10, display: 'flex', gap: 6 }}>
+                    <input
+                      className="input"
+                      placeholder="Type a message..."
+                      value={chatInput}
+                      onChange={(e) => setChatInput(e.target.value)}
+                      onKeyDown={(e) => { if (e.key === 'Enter') handleSendChat(); }}
+                      style={{ padding: '7px 10px', fontSize: 12 }}
+                    />
+                    <button className="btn icon ghost" onClick={handleSendChat}><Icon name="send" size={14} /></button>
+                  </div>
+                </>
+              ) : (
+                <div style={{ flex: 1, overflow: 'auto', padding: 14 }}>
+                  <div className="t-cap" style={{ textAlign: 'center', padding: '4px 0' }}>Game started · Local mode</div>
+                </div>
+              )
+            )}
+          </div>
         </div>
       </div>
     </div>

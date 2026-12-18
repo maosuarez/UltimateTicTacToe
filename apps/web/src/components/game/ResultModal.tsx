@@ -84,10 +84,8 @@ export const ResultModal: FC<ResultModalProps> = ({
   return (
     <div
       data-testid="result-modal-backdrop"
-      style={{
-        position: 'absolute', inset: 0, zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center',
-        background: 'var(--overlay)', backdropFilter: 'blur(8px)',
-      }}
+      className="match-dialog"
+      style={{ backdropFilter: 'blur(8px)' }}
       onClick={onClose}
     >
       <div

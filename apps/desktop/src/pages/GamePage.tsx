@@ -369,7 +369,7 @@ export function ViewGame({
     return (
       <div className="fade-in game-grid" style={{ gap: 14, padding: 14, height: '100%', overflow: 'hidden' }}>
         <style dangerouslySetInnerHTML={{ __html: idleKeyframes }} />
-        <div />
+        <div className="game-panel-left" />
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 0 }}>
           <div className="card" style={{ padding: '44px 40px 40px', textAlign: 'center', maxWidth: 420 }}>
 
@@ -491,7 +491,7 @@ export function ViewGame({
             </div>
           </div>
         </div>
-        <div />
+        <div className="game-panel-right" />
       </div>
     );
   }
@@ -508,7 +508,7 @@ export function ViewGame({
   return (
     <div className="fade-in game-grid" style={{ gap: 14, padding: 14, height: '100%', overflow: 'hidden' }}>
       {/* LEFT PANEL */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0 }}>
+      <div className="game-panel-left" style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0 }}>
         {/* Game info */}
         <div className="card" style={{ padding: 14 }}>
           <div className="row" style={{ marginBottom: 10 }}>
@@ -640,7 +640,7 @@ export function ViewGame({
       </div>
 
       {/* RIGHT PANEL */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0 }}>
+      <div className="game-panel-right" style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0 }}>
         {/* Tabs */}
         <div className="card" style={{ padding: 4, display: 'flex', gap: 2 }}>
           {(['Events', 'Moves'] as const).map((t) => (
