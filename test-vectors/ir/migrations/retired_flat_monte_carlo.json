@@ -1,0 +1,20 @@
+{
+  "description": "No migration exists for flat_monte_carlo: the model is retired, never deleted.",
+  "ir": {
+    "version": 1,
+    "name": "M",
+    "signed_by": null,
+    "root": "r",
+    "nodes": [
+      {
+        "id": "r",
+        "type": "flat_monte_carlo",
+        "playouts": 10
+      }
+    ],
+    "edges": []
+  },
+  "expect": {
+    "retired": "uses removed block flat_monte_carlo"
+  }
+}

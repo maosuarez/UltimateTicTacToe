@@ -110,8 +110,9 @@ fn fixture_execute_ast_turn_args_is_accepted_by_the_real_command() {
     assert_eq!(parsed.deadline_ms, 2000);
 
     // Type-level: the embedded IR is a real, valid IrModel that actually uses a v2 node kind.
-    let model = crate::agents::custom_model::parse_ir(&parsed.ir_json).expect("fixture IR must pass IrModel::validate");
-    assert_eq!(model.version, 2, "fixture must demonstrate execute_ast_turn accepting a v2 model");
+    crate::agents::custom_model::parse_ir(&parsed.ir_json).expect("fixture IR must pass IrModel::validate");
+    let declared: serde_json::Value = serde_json::from_str(&parsed.ir_json).expect("irJson is JSON");
+    assert_eq!(declared["version"], 2, "fixture must demonstrate execute_ast_turn accepting a v2 model");
 
     // Behavior-level: the real IPC command accepts these exact args and returns a legal move.
     let app = build_app();

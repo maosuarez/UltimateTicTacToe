@@ -556,6 +556,49 @@ pub fn find_removed_node_kind(ir: &serde_json::Value) -> Option<IrError> {
     })
 }
 
+// ─── Migration ────────────────────────────────────────────────────────────────
+
+/// Why a model cannot be migrated to `IR_VERSION`. Such a model is kept, listed
+/// with this reason and exportable, but not playable. Mirrors TS `RetiredReason`.
+#[derive(Debug, Error, PartialEq, Eq)]
+pub enum Retired {
+    #[error("uses removed block {0}")]
+    RemovedBlock(String),
+    #[error("uses unsupported IR version {0}")]
+    UnsupportedVersion(serde_json::Value),
+}
+
+/// v2 only added node kinds (sensors, logic, play actions).
+fn migrate_v1_to_v2(ir: &mut serde_json::Value) {
+    ir["version"] = 2.into();
+}
+
+/// v3 only added node kinds; the kinds it removed retire the model before this runs.
+fn migrate_v2_to_v3(ir: &mut serde_json::Value) {
+    ir["version"] = 3.into();
+}
+
+/// `MIGRATIONS[i]` upgrades version `i + 1` to `i + 2`. The length is tied to
+/// `IR_VERSION`, so bumping it does not compile without a new migration.
+const MIGRATIONS: [fn(&mut serde_json::Value); IR_VERSION as usize - 1] = [migrate_v1_to_v2, migrate_v2_to_v3];
+
+/// Upgrades raw IR JSON to `IR_VERSION`, one version at a time. Does not
+/// validate the model otherwise. Stored bytes are never rewritten (a model's
+/// identity is their hash): this runs every time a model is loaded.
+pub fn migrate(mut ir: serde_json::Value) -> Result<serde_json::Value, Retired> {
+    if let Some(IrError::RemovedNodeKind { kind, .. }) = find_removed_node_kind(&ir) {
+        return Err(Retired::RemovedBlock(kind));
+    }
+    let version = ir["version"].as_u64().filter(|v| (1..=u64::from(IR_VERSION)).contains(v));
+    let Some(version) = version else {
+        return Err(Retired::UnsupportedVersion(ir["version"].clone()));
+    };
+    for step in &MIGRATIONS[version as usize - 1..] {
+        step(&mut ir);
+    }
+    Ok(ir)
+}
+
 impl IrModel {
     /// Checks version, size limits, parameter bounds, port typing and
     /// arity, root type, and acyclicity. Does not check `signed_by`.
@@ -1234,5 +1277,54 @@ mod tests {
             ran += 1;
         }
         assert!(ran >= 10, "expected the shared vectors in {}, ran {ran}", dir.display());
+    }
+
+    fn vectors_in(dir: &str) -> Vec<(String, serde_json::Value)> {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../test-vectors").join(dir);
+        std::fs::read_dir(&dir)
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .filter(|path| path.extension().is_some_and(|e| e == "json"))
+            .map(|path| {
+                let vector = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+                (path.display().to_string(), vector)
+            })
+            .collect()
+    }
+
+    #[test]
+    fn shared_migration_vectors() {
+        let vectors = vectors_in("ir/migrations");
+        assert!(vectors.len() >= 5, "ran {}", vectors.len());
+        for (name, vector) in vectors {
+            match migrate(vector["ir"].clone()) {
+                Ok(migrated) => {
+                    assert_eq!(migrated, vector["expect"]["migrated"], "{name}");
+                    for ir in [&vector["ir"], &migrated] {
+                        let model: IrModel = serde_json::from_value(ir.clone()).unwrap();
+                        assert_eq!(model.validate(), Ok(()), "{name}");
+                    }
+                }
+                Err(retired) => assert_eq!(retired.to_string(), vector["expect"]["retired"], "{name}"),
+            }
+        }
+    }
+
+    #[test]
+    fn every_valid_ir_vector_migrates_from_every_version_that_supports_it() {
+        let mut migrated = 0;
+        for (name, vector) in vectors_in("ir").into_iter().filter(|(_, v)| v["expect"]["valid"] == true) {
+            let model: IrModel = serde_json::from_value(vector["ir"].clone()).unwrap();
+            let lowest = model.nodes.iter().map(|n| n.kind.min_version()).max().unwrap();
+            for version in lowest..=IR_VERSION {
+                let mut old = vector["ir"].clone();
+                old["version"] = version.into();
+                let mut current = vector["ir"].clone();
+                current["version"] = IR_VERSION.into();
+                assert_eq!(migrate(old), Ok(current), "{name} from v{version}");
+                migrated += 1;
+            }
+        }
+        assert!(migrated > 0);
     }
 }

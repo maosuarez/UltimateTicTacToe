@@ -112,7 +112,7 @@ describe('supabaseService.onlineTournaments', () => {
 
   it('listCommunityModels attaches creator display names', async () => {
     const models = query({
-      data: [{ model_hash: 'c'.repeat(64), name: 'Gamma', creator_user_id: 'u3', registered_at: '2026-09-20T00:00:00Z' }],
+      data: [{ model_hash: 'c'.repeat(64), name: 'Gamma', creator_user_id: 'u3', registered_at: '2026-09-20T00:00:00Z', status: 'active', retired_reason: null }],
       error: null,
     });
     const profiles = query({ data: [{ id: 'u3', display_name: 'Cleo' }], error: null });
@@ -120,9 +120,11 @@ describe('supabaseService.onlineTournaments', () => {
 
     const list = await svc.listCommunityModels();
 
+    // Retired models stay registered but are not offered for play.
+    expect(models.eq).toHaveBeenCalledWith('status', 'active');
     expect(profiles.in).toHaveBeenCalledWith('id', ['u3']);
     expect(list).toEqual([
-      { modelHash: 'c'.repeat(64), name: 'Gamma', creatorUserId: 'u3', creatorName: 'Cleo', registeredAt: '2026-09-20T00:00:00Z' },
+      { modelHash: 'c'.repeat(64), name: 'Gamma', creatorUserId: 'u3', creatorName: 'Cleo', registeredAt: '2026-09-20T00:00:00Z', status: 'active', retiredReason: null },
     ]);
   });
 
@@ -147,9 +149,9 @@ describe('supabaseService.onlineTournaments', () => {
 
   it('getModel returns the exact registered IR bytes', async () => {
     from.mockReturnValue(query({
-      data: { model_hash: 'c'.repeat(64), name: 'Gamma', creator_user_id: 'u3', registered_at: 'x', ir_json: '{"name":"Gamma"}' },
+      data: { model_hash: 'c'.repeat(64), name: 'Gamma', creator_user_id: 'u3', registered_at: 'x', status: 'retired', retired_reason: 'uses removed block minimax', ir_json: '{"name":"Gamma"}' },
       error: null,
     }));
-    await expect(svc.getModel('c'.repeat(64))).resolves.toMatchObject({ irJson: '{"name":"Gamma"}', creatorName: null });
+    await expect(svc.getModel('c'.repeat(64))).resolves.toMatchObject({ irJson: '{"name":"Gamma"}', creatorName: null, status: 'retired', retiredReason: 'uses removed block minimax' });
   });
 });

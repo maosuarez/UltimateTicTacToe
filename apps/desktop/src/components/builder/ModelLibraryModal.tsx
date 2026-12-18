@@ -3,6 +3,8 @@ import type { FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { LocalModel } from '@/types/localModel.types';
 import { Icon } from '@/components/ui';
+import { ModelLibraryRow } from './ModelLibraryRow';
+import type { LibraryAction } from './ModelLibraryRow';
 
 export interface ModelLibraryModalProps {
   open: boolean;
@@ -15,11 +17,9 @@ export interface ModelLibraryModalProps {
   onDelete: (id: string) => void;
 }
 
-type Action = 'open' | 'play' | 'delete';
-
 /** Folder next to the builder title: reopen, play against or delete a saved model. */
 export const ModelLibraryModal: FC<ModelLibraryModalProps> = ({ open, onClose, models, hasBlocks, onOpen, onPlay, onDelete }) => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   // `${action}:${id}` awaiting a second click (replacing the canvas or deleting).
   const [confirming, setConfirming] = useState<string | null>(null);
   const [unreadable, setUnreadable] = useState<string | null>(null);
@@ -37,7 +37,7 @@ export const ModelLibraryModal: FC<ModelLibraryModalProps> = ({ open, onClose, m
 
   if (!open) return null;
 
-  const run = (action: Action, model: LocalModel): void => {
+  const run = (action: LibraryAction, model: LocalModel): void => {
     const key = `${action}:${model.id}`;
     const needsConfirm = action === 'delete' || hasBlocks;
     if (needsConfirm && confirming !== key) return setConfirming(key);
@@ -46,13 +46,6 @@ export const ModelLibraryModal: FC<ModelLibraryModalProps> = ({ open, onClose, m
     if ((action === 'open' ? onOpen : onPlay)(model)) onClose();
     else setUnreadable(model.id);
   };
-
-  const label = (action: Action, model: LocalModel, text: string): string =>
-    confirming === `${action}:${model.id}`
-      ? action === 'delete'
-        ? t('builder.library.confirmDelete', { defaultValue: 'Click again to delete' })
-        : t('builder.library.confirmReplace', { defaultValue: 'Click again to replace canvas' })
-      : text;
 
   return (
     <div className="modal-backdrop builder-guide-backdrop" onClick={onClose}>
@@ -74,31 +67,14 @@ export const ModelLibraryModal: FC<ModelLibraryModalProps> = ({ open, onClose, m
         )}
         <ul className="model-library">
           {models.map((m) => (
-            <li key={m.id} className="model-library-row">
-              <div className="model-library-info">
-                <span className="t-h3">{m.name}</span>
-                <span className="t-cap">
-                  {new Date(m.savedAt).toLocaleString(i18n.language)} · {m.hash.slice(0, 8)}
-                  {unreadable === m.id && (
-                    <span style={{ color: 'var(--red-hi)' }}> · {t('builder.library.unreadable', { defaultValue: 'This model could not be read.' })}</span>
-                  )}
-                </span>
-              </div>
-              <button className={`btn sm ${confirming === `open:${m.id}` ? 'danger' : 'primary'}`} onClick={() => run('open', m)} onBlur={() => setConfirming(null)}>
-                <Icon name="folder" size={13} /> {label('open', m, t('builder.library.open', { defaultValue: 'Open' }))}
-              </button>
-              <button className={`btn sm ${confirming === `play:${m.id}` ? 'danger' : ''}`} onClick={() => run('play', m)} onBlur={() => setConfirming(null)}>
-                <Icon name="play" size={13} /> {label('play', m, t('builder.library.play', { defaultValue: 'Play' }))}
-              </button>
-              <button
-                className={`btn sm ${confirming === `delete:${m.id}` ? 'danger' : 'ghost'}`}
-                aria-label={t('builder.library.delete', { name: m.name, defaultValue: `Delete ${m.name}` })}
-                onClick={() => run('delete', m)}
-                onBlur={() => setConfirming(null)}
-              >
-                <Icon name="x" size={13} /> {confirming === `delete:${m.id}` ? label('delete', m, '') : null}
-              </button>
-            </li>
+            <ModelLibraryRow
+              key={m.id}
+              model={m}
+              confirming={confirming}
+              unreadable={unreadable === m.id}
+              onRun={run}
+              onBlur={() => setConfirming(null)}
+            />
           ))}
         </ul>
         {models.length > 0 && (

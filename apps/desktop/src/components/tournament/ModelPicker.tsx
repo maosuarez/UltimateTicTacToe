@@ -1,6 +1,9 @@
 import type { FC } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { LocalModel } from '@/types/localModel.types';
 import { Icon } from '@/components/ui';
+import { retirementOf } from '@/utils/irMigration';
+import { retiredReasonText } from '@/utils/retiredText';
 import { uploadEligibility } from '@/utils/tournamentSetup';
 import type { UploadEligibility } from '@/utils/tournamentSetup';
 
@@ -20,6 +23,7 @@ const STATUS: Record<UploadEligibility, { chip: string; label: string; hint: str
 
 /** Checklist of the models saved on this device, with their upload status. */
 export const ModelPicker: FC<ModelPickerProps> = ({ models, selected, registeringId, onToggle, onRegister }) => {
+  const { t } = useTranslation();
   if (models.length === 0) {
     return (
       <div className="card tournament-empty">
@@ -31,17 +35,21 @@ export const ModelPicker: FC<ModelPickerProps> = ({ models, selected, registerin
   return (
     <ul className="model-list" aria-label="Saved models">
       {models.map((m) => {
-        const status = STATUS[uploadEligibility(m)];
+        const retired = retirementOf(m.irJson);
+        const status = retired === null
+          ? STATUS[uploadEligibility(m)]
+          : { chip: 'chip red', label: t('retiredModel.badge'), hint: retiredReasonText(t, retired) };
         const isOn = selected.has(m.id);
         return (
           <li key={m.id} className={`model-row${isOn ? ' on' : ''}`}>
             <label className="model-check">
-              <input type="checkbox" checked={isOn} onChange={() => onToggle(m.id)} aria-label={`Select ${m.name}`} />
+              <input type="checkbox" checked={isOn} disabled={retired !== null} onChange={() => onToggle(m.id)} aria-label={`Select ${m.name}`} />
               <span className="model-name">{m.name}</span>
               <span className="t-mono muted model-hash">#{m.hash.slice(0, 6)}</span>
+              {retired !== null && <span className="t-cap">{status.hint}</span>}
             </label>
             <span className={status.chip} title={status.hint}>{status.label}</span>
-            {uploadEligibility(m) === 'unregistered' && (
+            {retired === null && uploadEligibility(m) === 'unregistered' && (
               <button className="btn sm" disabled={registeringId !== null} onClick={() => onRegister(m.id)}>
                 <Icon name="globe" size={12} /> {registeringId === m.id ? 'Registering...' : 'Register online'}
               </button>

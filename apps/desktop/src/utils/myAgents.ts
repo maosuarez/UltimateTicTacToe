@@ -9,8 +9,9 @@
 //   enterable even when they are not saved here.
 // Local models signed by another account are left out.
 
-import type { CommunityModel } from '@ultimate-tricki/types';
+import type { CommunityModel, RetiredReason } from '@ultimate-tricki/types';
 import type { LocalModel } from '@/types/localModel.types';
+import { retirementOf } from '@/utils/irMigration';
 
 export interface MyAgent {
   hash: string;
@@ -20,6 +21,8 @@ export interface MyAgent {
   /** Exact IR when the model is saved on this device; null when it only exists on the server. */
   irJson: string | null;
   source: 'device' | 'account';
+  /** Why the model can no longer play; null when it can. */
+  retired: RetiredReason | null;
 }
 
 /** `signed_by.user_id` of a serialized IR, or null when unsigned/unreadable. */
@@ -49,19 +52,23 @@ export function buildMyAgents(
       const signer = irSignerId(m.irJson);
       return signer === null || signer === currentUserId;
     })
-    .map((m) => ({
-      hash: m.hash,
-      name: m.name,
-      // The server registry is the truth for the current account.
-      registered: mineOnServer.has(m.hash),
-      irJson: m.irJson,
-      source: 'device',
-    }));
+    .map((m) => {
+      const retired = retirementOf(m.irJson);
+      return {
+        hash: m.hash,
+        name: m.name,
+        // The server registry is the truth for the current account.
+        registered: retired === null && mineOnServer.has(m.hash),
+        irJson: m.irJson,
+        source: 'device',
+        retired,
+      };
+    });
 
   const onDeviceHashes = new Set(onDevice.map((m) => m.hash));
   const accountOnly: MyAgent[] = registry
     .filter((m) => mineOnServer.has(m.modelHash) && !onDeviceHashes.has(m.modelHash))
-    .map((m) => ({ hash: m.modelHash, name: m.name, registered: true, irJson: null, source: 'account' }));
+    .map((m) => ({ hash: m.modelHash, name: m.name, registered: true, irJson: null, source: 'account', retired: null }));
 
   return [...onDevice, ...accountOnly];
 }

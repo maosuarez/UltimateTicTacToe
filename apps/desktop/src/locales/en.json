@@ -772,5 +772,13 @@
     "legacyHint": "Recorded before games stored their seed.",
     "timedOutHint": "The time limit cut a move, so playing it again may give another result.",
     "timedOutMoves": "Moves cut by the time limit, which makes those games not reproducible:"
+  },
+  "retiredModel": {
+    "badge": "Retired",
+    "removedBlock": "uses removed block {{block}}",
+    "unsupportedVersion": "uses IR version {{version}}, which this app does not support",
+    "export": "Copy as JSON",
+    "exported": "Copied",
+    "exportFailed": "The model could not be copied."
   }
 }

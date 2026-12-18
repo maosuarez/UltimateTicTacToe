@@ -121,7 +121,7 @@ use crate::game::{
 use super::contract::{Agent, AgentError, AgentMeta, Difficulty};
 use super::flat_mc;
 use super::ir::{
-    find_removed_node_kind, IrComparison, IrCounter, IrError, IrModel, IrNodeKind, IrSpot, MAX_NODES, SIEVE_RULE_PORTS,
+    find_removed_node_kind, migrate, IrComparison, IrCounter, IrError, IrModel, IrNodeKind, IrSpot, Retired, MAX_NODES, SIEVE_RULE_PORTS,
 };
 
 /// Work one move may use: one unit per node evaluated and per rollout move.
@@ -166,6 +166,8 @@ pub enum CustomModelError {
     Parse(#[from] serde_json::Error),
     #[error("invalid model: {0}")]
     Invalid(#[from] IrError),
+    #[error("retired model: {0}")]
+    Retired(#[from] Retired),
 }
 
 /// Why evaluating the model graph failed; never crosses the agent boundary
@@ -190,16 +192,17 @@ enum EvalError {
     Agent(#[from] AgentError),
 }
 
-/// Parses raw IR JSON and validates it. Unsigned IR is accepted. A removed
+/// Parses raw IR JSON, validates it against the version it declares and
+/// migrates it to the current one. Unsigned IR is accepted. A removed
 /// black-box kind is reported as `IrError::RemovedNodeKind`, naming the node.
 pub fn parse_ir(ir_json: &str) -> Result<IrModel, CustomModelError> {
     let value: serde_json::Value = serde_json::from_str(ir_json)?;
     if let Some(err) = find_removed_node_kind(&value) {
         return Err(err.into());
     }
-    let model: IrModel = serde_json::from_value(value)?;
-    model.validate()?;
-    Ok(model)
+    let declared: IrModel = serde_json::from_value(value.clone())?;
+    declared.validate()?;
+    Ok(serde_json::from_value(migrate(value)?)?)
 }
 
 // ─── Seeds ────────────────────────────────────────────────────────────────────

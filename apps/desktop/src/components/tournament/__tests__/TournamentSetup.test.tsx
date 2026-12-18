@@ -7,7 +7,11 @@ import type { LocalModel } from '@/types/localModel.types';
 const models: LocalModel[] = ['a', 'b', 'c', 'd'].map((id) => ({
   id, name: id.toUpperCase(), hash: id, savedAt: '2026-01-01T00:00:00Z', irJson: '{}', registeredRemotely: false,
 }));
-vi.mock('@/hooks/useLocalModels', () => ({ useLocalModels: () => ({ models, retryRegistration: vi.fn() }) }));
+const retired: LocalModel = {
+  ...models[0], id: 'old', name: 'Old', hash: 'old',
+  irJson: JSON.stringify({ version: 1, signed_by: { user_id: 'u' }, nodes: [{ id: 'r', type: 'win_or_block' }] }),
+};
+vi.mock('@/hooks/useLocalModels', () => ({ useLocalModels: () => ({ models: [...models, retired], retryRegistration: vi.fn() }) }));
 vi.mock('@/services/transport/localTransport', () => ({ isTauri: () => true }));
 const start = vi.fn();
 vi.mock('@/stores/tournamentStore', () => ({
@@ -46,5 +50,11 @@ describe('TournamentSetup series length', () => {
     expect(screen.getByTestId('selection-hint')).toHaveTextContent(/from 10 to 100/);
     fireEvent.click(screen.getByRole('button', { name: /Start tournament/ }));
     expect(start).not.toHaveBeenCalled();
+  });
+
+  it('lists a retired model that cannot be selected or registered', () => {
+    render(<Harness />);
+    expect(screen.getByLabelText('Select Old')).toBeDisabled();
+    expect(screen.queryByRole('button', { name: /Register online/ })).toBeNull();
   });
 });

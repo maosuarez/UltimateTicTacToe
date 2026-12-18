@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { IR_VERSION } from '@ultimate-tricki/types';
 import type { LocalModel } from '@/types/localModel.types';
 import { createDemoModel } from '@/utils/aiBuilderGraph';
 import { serializeIr } from '@/utils/aiModelHash';
@@ -11,9 +12,9 @@ const saved = (id: string, userId: string | null): LocalModel => {
 };
 
 describe('parseSavedIr', () => {
-  it('round-trips a serialized model', () => {
+  it('reads a serialized model, migrated to the current version', () => {
     const ir = createDemoModel('Mine');
-    expect(parseSavedIr(serializeIr(ir))).toEqual(ir);
+    expect(parseSavedIr(serializeIr(ir))).toEqual({ ...ir, version: IR_VERSION });
   });
 
   it('rejects invalid JSON and non-model shapes', () => {

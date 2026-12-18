@@ -26,6 +26,8 @@ const ir = (name = 'My AI'): IrModel => ({
   edges: [],
 });
 
+const retiredIrJson = JSON.stringify({ version: 1, name: 'old', signed_by: null, root: 'r', nodes: [{ id: 'r', type: 'minimax', depth: 3 }], edges: [] });
+
 const store = () => useLocalModelsStore.getState();
 
 beforeEach(() => {
@@ -49,20 +51,11 @@ describe('localModels service', () => {
     expect(localModelsService.get('zzz')).toBeNull();
   });
 
-  it('purges models that use a removed black-box block (spec "Local library purge")', () => {
-    const withIr = (id: string, nodes: unknown[]) => ({
-      ...entry(id, '2026-01-01T00:00:00.000Z'),
-      irJson: JSON.stringify({ version: 1, name: id, signed_by: null, root: 'r', nodes, edges: [] }),
-    });
-    localModelsService.save(withIr('keep1', [{ id: 'r', type: 'random_move' }]));
-    localModelsService.save(withIr('old', [{ id: 'r', type: 'minimax', depth: 3 }]));
-    localModelsService.save(withIr('keep2', [{ id: 'r', type: 'play_center' }]));
-
-    expect(localModelsService.purgeUnsupported()).toBe(1);
-    expect(localModelsService.list().map((m) => m.id).sort()).toEqual(['keep1', 'keep2']);
-    // Storage itself was rewritten, and a second pass has nothing left to drop.
-    expect(memory.get('tricki-local-models')).not.toContain('minimax');
-    expect(localModelsService.purgeUnsupported()).toBe(0);
+  it('keeps a model with a removed block, byte for byte (spec "Model with a removed block")', () => {
+    const old = { ...entry('old', '2026-01-01T00:00:00.000Z'), irJson: retiredIrJson };
+    localModelsService.save(old);
+    store().load();
+    expect(store().models).toEqual([old]);
   });
 
   it('deletes by id', () => {
@@ -179,5 +172,13 @@ describe('localModelsStore.remove', () => {
     const { model } = await store().saveModel(ir());
     store().remove(model.id);
     expect(store().models).toEqual([]);
+  });
+});
+
+describe('localModelsStore with a retired model', () => {
+  it('refuses to register it without calling the server', async () => {
+    localModelsService.save({ id: 'old', name: 'old', hash: 'old', savedAt: '2026-01-01T00:00:00.000Z', irJson: retiredIrJson, registeredRemotely: false });
+    await expect(store().retryRegistration('old')).resolves.toMatchObject({ status: 'local_only', reason: expect.stringMatching(/retired/) });
+    expect(registerModel).not.toHaveBeenCalled();
   });
 });

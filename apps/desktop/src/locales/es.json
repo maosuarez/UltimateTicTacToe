@@ -772,5 +772,13 @@
     "legacyHint": "Se grabó antes de que las partidas guardaran su semilla.",
     "timedOutHint": "El límite de tiempo cortó una jugada, así que repetirla puede dar otro resultado.",
     "timedOutMoves": "Jugadas cortadas por el límite de tiempo, por lo que esas partidas no son reproducibles:"
+  },
+  "retiredModel": {
+    "badge": "Retirado",
+    "removedBlock": "usa el bloque eliminado {{block}}",
+    "unsupportedVersion": "usa la versión {{version}} del IR, que esta aplicación no admite",
+    "export": "Copiar como JSON",
+    "exported": "Copiado",
+    "exportFailed": "No se pudo copiar el modelo."
   }
 }

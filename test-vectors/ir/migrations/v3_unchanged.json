@@ -1,0 +1,31 @@
+{
+  "description": "A model of the current version is returned as it is.",
+  "ir": {
+    "version": 3,
+    "name": "M",
+    "signed_by": null,
+    "root": "r",
+    "nodes": [
+      {
+        "id": "r",
+        "type": "priority_list"
+      }
+    ],
+    "edges": []
+  },
+  "expect": {
+    "migrated": {
+      "version": 3,
+      "name": "M",
+      "signed_by": null,
+      "root": "r",
+      "nodes": [
+        {
+          "id": "r",
+          "type": "priority_list"
+        }
+      ],
+      "edges": []
+    }
+  }
+}

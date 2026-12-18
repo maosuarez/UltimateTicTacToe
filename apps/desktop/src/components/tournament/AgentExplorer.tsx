@@ -1,8 +1,10 @@
 import { type FC, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useCommunityModelDetail } from '@/hooks/useCommunityModelDetail';
 import { useCommunityModels } from '@/hooks/useCommunityModels';
 import { useLocalModels } from '@/hooks/useLocalModels';
 import { buildMyAgents } from '@/utils/myAgents';
+import { retiredReasonText } from '@/utils/retiredText';
 import { summarizeModelIr } from '@/utils/modelIrSummary';
 import { AgentDetailCard } from './AgentDetailCard';
 import { AgentExplorerList } from './AgentExplorerList';
@@ -23,6 +25,7 @@ export interface AgentExplorerProps {
  * Agents" (inspect-only). Only the account's registered models can enter.
  */
 export const AgentExplorer: FC<AgentExplorerProps> = ({ currentUserId, onSelect, selectedHash = null }) => {
+  const { t } = useTranslation();
   const [tab, setTab] = useState<AgentExplorerTab>('mine');
   const [inspected, setInspected] = useState<string | null>(null);
   const { models: localModels } = useLocalModels();
@@ -41,11 +44,13 @@ export const AgentExplorer: FC<AgentExplorerProps> = ({ currentUserId, onSelect,
         hash: m.hash,
         name: m.name,
         subtitle: m.source === 'account' ? 'You · not on this device' : 'You',
-        chip: m.registered
+        chip: m.retired !== null
+          ? { label: t('retiredModel.badge'), className: 'chip red' }
+          : m.registered
           ? { label: 'Registered', className: 'chip green' }
           : { label: communityStatus === 'loading' ? 'Checking...' : 'Not registered', className: 'chip amber' },
       })),
-    [myModels, communityStatus],
+    [myModels, communityStatus, t],
   );
   const communityItems: AgentListItem[] = useMemo(
     () =>
@@ -126,7 +131,9 @@ export const AgentExplorer: FC<AgentExplorerProps> = ({ currentUserId, onSelect,
           selectable={onSelect !== undefined && inspectedMine.registered}
           selected={selectedHash === inspectedMine.hash}
           disabledReason={
-            inspectedMine.registered ? null : 'Register this model online with this account to enter it in an online tournament.'
+            inspectedMine.retired !== null
+              ? `${t('retiredModel.badge')}: ${retiredReasonText(t, inspectedMine.retired)}`
+              : inspectedMine.registered ? null : 'Register this model online with this account to enter it in an online tournament.'
           }
           onSelect={onSelect === undefined ? null : () => onSelect(inspectedMine.hash)}
         />

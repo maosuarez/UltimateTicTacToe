@@ -15,10 +15,13 @@ import type { LocalModel } from '@/types/localModel.types';
 import { supabaseService } from '@/services/supabase.service';
 import { localModelsService } from '@/services/localModels.service';
 import { hashIrJson, serializeIr } from '@/utils/aiModelHash';
+import { retirementOf } from '@/utils/irMigration';
 
 export type SaveModelOutcome =
   | { status: 'registered'; model: LocalModel }
   | { status: 'local_only'; model: LocalModel; reason: string };
+
+const RETIRED_TEXT = 'This model was retired, so it cannot be registered.';
 
 const REGISTER_ERROR_TEXT: Record<RegisterModelErrorCode, string> = {
   NOT_AUTHENTICATED: 'You are not signed in.',
@@ -27,6 +30,7 @@ const REGISTER_ERROR_TEXT: Record<RegisterModelErrorCode, string> = {
   MODEL_TOO_LARGE: 'The model is too large to register.',
   INVALID_MODEL: 'The server rejected the model as invalid.',
   UNSUPPORTED_BLOCK: 'This model uses a block that was removed (a black box), so it cannot be registered. Rebuild it from glass-box blocks.',
+  MODEL_RETIRED: RETIRED_TEXT,
 };
 
 function isRegisterErrorCode(message: string): message is RegisterModelErrorCode {
@@ -58,6 +62,7 @@ export const useLocalModelsStore = create<LocalModelsState>()(
       const refresh = (): void => set({ models: localModelsService.list() });
 
       async function register(model: LocalModel): Promise<SaveModelOutcome> {
+        if (retirementOf(model.irJson) !== null) return { status: 'local_only', model, reason: RETIRED_TEXT };
         try {
           const result = await supabaseService.models.registerModel(model.irJson, model.name);
           if (result.modelHash !== model.hash) {
@@ -75,9 +80,6 @@ export const useLocalModelsStore = create<LocalModelsState>()(
           return { status: 'local_only', model, reason: describeRegisterError(err) };
         }
       }
-
-      // Once per app run, before the library is first read: drop models that use a removed black-box block.
-      localModelsService.purgeUnsupported();
 
       return {
         models: localModelsService.list(),

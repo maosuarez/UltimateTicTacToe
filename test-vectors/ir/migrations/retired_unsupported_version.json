@@ -1,0 +1,19 @@
+{
+  "description": "A version this app does not know cannot be migrated.",
+  "ir": {
+    "version": 99,
+    "name": "M",
+    "signed_by": null,
+    "root": "r",
+    "nodes": [
+      {
+        "id": "r",
+        "type": "random_move"
+      }
+    ],
+    "edges": []
+  },
+  "expect": {
+    "retired": "uses unsupported IR version 99"
+  }
+}

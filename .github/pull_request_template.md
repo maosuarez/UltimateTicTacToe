@@ -32,4 +32,5 @@ A concise description of the changes proposed in this Pull Request.
   - [ ] `pnpm tsc --noEmit` passes without errors.
   - [ ] `pnpm run build:web` succeeds.
   - [ ] `cargo check` (in `src-tauri/`) passes if Rust code was modified.
+- [ ] **No destructive data migrations:** No migration deletes user models or their history (see `CONTRIBUTING.md`, section 2).
 - [ ] **Tests:** Unit tests added/updated where applicable.

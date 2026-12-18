@@ -9,6 +9,7 @@ import type { LocalModel } from '@/types/localModel.types';
 import { isTauri } from '@/services/transport/localTransport';
 import { useLocalModels } from '@/hooks/useLocalModels';
 import { useTournamentStore } from '@/stores/tournamentStore';
+import { retirementOf } from '@/utils/irMigration';
 import { seriesTotalGames } from '@/utils/onlineTournamentSchedule';
 import { parseWholeNumber, uploadEligibility, validateGamesPerPairing, validateModelCount } from '@/utils/tournamentSetup';
 
@@ -48,8 +49,11 @@ export function useTournamentSetup(): TournamentSetupModel {
   const [registeringId, setRegisteringId] = useState<string | null>(null);
   const [registerError, setRegisterError] = useState<string | null>(null);
 
-  // Ignore ids of models deleted from the library since they were ticked.
-  const selectedModels = useMemo(() => models.filter((m) => selection.has(m.id)), [models, selection]);
+  // Ignore ids of models deleted from the library since they were ticked; retired models cannot play.
+  const selectedModels = useMemo(
+    () => models.filter((m) => selection.has(m.id) && retirementOf(m.irJson) === null),
+    [models, selection],
+  );
   const selected = useMemo(() => new Set(selectedModels.map((m) => m.id)), [selectedModels]);
   const notUploadable = useMemo(
     () => selectedModels.filter((m) => uploadEligibility(m) !== 'registered'),

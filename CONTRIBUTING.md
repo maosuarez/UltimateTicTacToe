@@ -24,6 +24,10 @@ Before writing code, please review [AGENTS.md](AGENTS.md) and the formal specifi
 5. **Strict TypeScript:** No `any` type annotations. Use narrowing, generics, and discriminated unions (`unknown` when dynamic).
 6. **Error Handling:** Use `Result<T, AppError>` in Rust and typed errors across IPC and service boundaries.
 
+7. **No destructive user-data migrations:** Changing a schema, the IR or the block catalog never deletes user models, nor the matches and tournaments that reference them.
+   - Every `IR_VERSION` bump ships a migration step in Rust (`agents/ir.rs`) and TypeScript (`utils/irMigration.ts`), with shared vectors in `test-vectors/ir/migrations/`. A model that cannot be migrated is **retired** (kept, listed with the reason, exportable, not playable).
+   - SQL migrations must not `DELETE`, `TRUNCATE` or drop user data (`ai_models`, `user_*`, `matches`, `tournament_*`), nor add `ON DELETE CASCADE` from a model to its history. An exception needs its own OpenSpec change and an explicit review.
+
 ---
 
 ## 3. OpenSpec Workflow

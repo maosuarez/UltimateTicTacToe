@@ -73,6 +73,7 @@ const ONLINE_ERROR_TEXT: Record<OnlineTournamentErrorCode, string> = {
   DUPLICATE_PARTICIPANT: 'You already entered an agent in this tournament (one agent per person).',
   UNREGISTERED_MODEL: 'This model is not registered online. Register it first.',
   MODEL_NOT_OWNED: 'You can only enter models registered by your own account.',
+  MODEL_RETIRED: 'This model was retired and can no longer play. Enter another one.',
   NOT_HOST: 'Only the host can start this tournament.',
   NOT_ENOUGH_PARTICIPANTS: 'At least 2 agents are needed to start.',
   TOURNAMENT_NOT_IN_PROGRESS: 'The tournament is not running.',

@@ -18,11 +18,11 @@ const myModels: LocalModel[] = [
 ];
 
 const communityModels: CommunityModel[] = [
-  { modelHash: 'hash-community', name: 'Community One', creatorUserId: 'other-user', creatorName: 'Ada', registeredAt: 't3' },
-  { modelHash: 'hash-other', name: 'Other Account Model', creatorUserId: 'other-user', creatorName: 'Ada', registeredAt: 't0' },
-  { modelHash: 'hash-registered', name: 'Registered Model', creatorUserId: 'me', creatorName: 'Me', registeredAt: 't1' },
+  { modelHash: 'hash-community', name: 'Community One', creatorUserId: 'other-user', creatorName: 'Ada', registeredAt: 't3', status: 'active', retiredReason: null },
+  { modelHash: 'hash-other', name: 'Other Account Model', creatorUserId: 'other-user', creatorName: 'Ada', registeredAt: 't0', status: 'active', retiredReason: null },
+  { modelHash: 'hash-registered', name: 'Registered Model', creatorUserId: 'me', creatorName: 'Me', registeredAt: 't1', status: 'active', retiredReason: null },
   // Registered by this account from another device: enterable, not saved here.
-  { modelHash: 'hash-elsewhere', name: 'Elsewhere Model', creatorUserId: 'me', creatorName: 'Me', registeredAt: 't4' },
+  { modelHash: 'hash-elsewhere', name: 'Elsewhere Model', creatorUserId: 'me', creatorName: 'Me', registeredAt: 't4', status: 'active', retiredReason: null },
 ];
 
 vi.mock('@/hooks/useLocalModels', () => ({

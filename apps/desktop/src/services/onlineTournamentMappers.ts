@@ -122,9 +122,11 @@ export function parseReportResult(json: unknown): ReportTournamentMatchResult | 
 export function parseCommunityModel(json: unknown, creatorNames: ReadonlyMap<string, string>): CommunityModel | null {
   const r = asRow(json);
   if (r === null || !str(r.model_hash) || !str(r.name) || !str(r.creator_user_id) || !str(r.registered_at)) return null;
+  if (r.status !== 'active' && r.status !== 'retired') return null;
   return {
     modelHash: r.model_hash, name: r.name, creatorUserId: r.creator_user_id,
     creatorName: creatorNames.get(r.creator_user_id) ?? null, registeredAt: r.registered_at,
+    status: r.status, retiredReason: str(r.retired_reason) ? r.retired_reason : null,
   };
 }
 

@@ -1,0 +1,53 @@
+{
+  "description": "A v1 model runs both migrations; only the version changes.",
+  "ir": {
+    "version": 1,
+    "name": "M",
+    "signed_by": null,
+    "root": "r",
+    "nodes": [
+      {
+        "id": "r",
+        "type": "best_scored"
+      },
+      {
+        "id": "c",
+        "type": "prefer_center",
+        "weight": 1.0
+      }
+    ],
+    "edges": [
+      {
+        "from": "c",
+        "to": "r",
+        "to_port": "scorers"
+      }
+    ]
+  },
+  "expect": {
+    "migrated": {
+      "version": 3,
+      "name": "M",
+      "signed_by": null,
+      "root": "r",
+      "nodes": [
+        {
+          "id": "r",
+          "type": "best_scored"
+        },
+        {
+          "id": "c",
+          "type": "prefer_center",
+          "weight": 1.0
+        }
+      ],
+      "edges": [
+        {
+          "from": "c",
+          "to": "r",
+          "to_port": "scorers"
+        }
+      ]
+    }
+  }
+}

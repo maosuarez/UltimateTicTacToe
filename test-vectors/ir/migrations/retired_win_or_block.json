@@ -1,0 +1,19 @@
+{
+  "description": "No migration exists for win_or_block: the model is retired, never deleted.",
+  "ir": {
+    "version": 2,
+    "name": "M",
+    "signed_by": null,
+    "root": "r",
+    "nodes": [
+      {
+        "id": "r",
+        "type": "win_or_block"
+      }
+    ],
+    "edges": []
+  },
+  "expect": {
+    "retired": "uses removed block win_or_block"
+  }
+}

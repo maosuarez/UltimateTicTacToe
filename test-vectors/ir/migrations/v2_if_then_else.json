@@ -1,0 +1,87 @@
+{
+  "description": "A v2 model migrates to v3; only the version changes.",
+  "ir": {
+    "version": 2,
+    "name": "M",
+    "signed_by": null,
+    "root": "r",
+    "nodes": [
+      {
+        "id": "r",
+        "type": "if_then_else"
+      },
+      {
+        "id": "w",
+        "type": "can_win_now"
+      },
+      {
+        "id": "a",
+        "type": "play_center"
+      },
+      {
+        "id": "b",
+        "type": "play_corner"
+      }
+    ],
+    "edges": [
+      {
+        "from": "w",
+        "to": "r",
+        "to_port": "test"
+      },
+      {
+        "from": "a",
+        "to": "r",
+        "to_port": "then"
+      },
+      {
+        "from": "b",
+        "to": "r",
+        "to_port": "otherwise"
+      }
+    ]
+  },
+  "expect": {
+    "migrated": {
+      "version": 3,
+      "name": "M",
+      "signed_by": null,
+      "root": "r",
+      "nodes": [
+        {
+          "id": "r",
+          "type": "if_then_else"
+        },
+        {
+          "id": "w",
+          "type": "can_win_now"
+        },
+        {
+          "id": "a",
+          "type": "play_center"
+        },
+        {
+          "id": "b",
+          "type": "play_corner"
+        }
+      ],
+      "edges": [
+        {
+          "from": "w",
+          "to": "r",
+          "to_port": "test"
+        },
+        {
+          "from": "a",
+          "to": "r",
+          "to_port": "then"
+        },
+        {
+          "from": "b",
+          "to": "r",
+          "to_port": "otherwise"
+        }
+      ]
+    }
+  }
+}

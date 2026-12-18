@@ -19,7 +19,21 @@ export type RegisterModelErrorCode =
   | 'SIGNER_MISMATCH'
   | 'MODEL_ALREADY_REGISTERED'
   /** The IR uses a removed black-box block (minimax, flat_monte_carlo, win_or_block). */
-  | 'UNSUPPORTED_BLOCK';
+  | 'UNSUPPORTED_BLOCK'
+  /** These exact bytes were registered before and the model has since been retired. */
+  | 'MODEL_RETIRED';
+
+// ─── Retirement ──────────────────────────────────────────────────────────────
+// A model that no longer works is retired, never deleted: it stays listed and
+// exportable, and the tournaments it played keep referencing it.
+
+/** `ai_models.status`. */
+export type ModelStatus = 'active' | 'retired';
+
+/** Why a model cannot be migrated to the current IR version. Mirrors Rust `ir::Retired`. */
+export type RetiredReason =
+  | { code: 'removed_block'; block: string }
+  | { code: 'unsupported_version'; version: number };
 
 // ─── Community discovery ─────────────────────────────────────────────────────
 // Every registered model is readable by authenticated users
@@ -36,6 +50,9 @@ export interface CommunityModel {
   creatorName: string | null;
   /** ISO timestamp of the registration. */
   registeredAt: string;
+  status: ModelStatus;
+  /** Why the model was retired; null while it is active. */
+  retiredReason: string | null;
 }
 
 /** A community model with the exact registered IR bytes, ready to hand to the native engine. */

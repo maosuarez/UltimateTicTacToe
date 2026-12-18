@@ -1055,13 +1055,14 @@ export const supabaseService = {
   // OnlineTournamentErrorCode.
 
   onlineTournaments: {
-    // Registered models of every author, newest first, with the creator's
+    // Registered, playable (not retired) models of every author, newest first, with the creator's
     // display name (task 1.3 community read policy). No IR: use getModel().
     async listCommunityModels(limit = 50): Promise<CommunityModel[]> {
       try {
         const { data, error } = await client
           .from('ai_models')
-          .select('model_hash, name, creator_user_id, registered_at')
+          .select('model_hash, name, creator_user_id, registered_at, status, retired_reason')
+          .eq('status', 'active')
           .order('registered_at', { ascending: false })
           .limit(limit);
         if (error) throwAs(error);
@@ -1089,7 +1090,7 @@ export const supabaseService = {
       try {
         const { data, error } = await client
           .from('ai_models')
-          .select('model_hash, name, creator_user_id, registered_at, ir_json')
+          .select('model_hash, name, creator_user_id, registered_at, status, retired_reason, ir_json')
           .eq('model_hash', modelHash)
           .single();
         if (error) throwAs(error);
