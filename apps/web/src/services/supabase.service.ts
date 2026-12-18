@@ -20,6 +20,7 @@ export interface AuthSession {
   refreshToken: string;
   expiresAt: number;
   isAnonymous: boolean;
+  emailConfirmed: boolean;
 }
 
 export interface SupabaseError {
@@ -293,6 +294,7 @@ function sessionToAuthSession(session: Session): AuthSession {
     refreshToken: session.refresh_token,
     expiresAt: session.expires_at ?? 0,
     isAnonymous: session.user.is_anonymous ?? false,
+    emailConfirmed: Boolean(session.user.email_confirmed_at),
   };
 }
 

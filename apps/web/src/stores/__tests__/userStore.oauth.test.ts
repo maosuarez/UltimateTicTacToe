@@ -11,7 +11,7 @@ vi.mock('@/services/supabase.service', () => ({
 const { useUserStore } = await import('../userStore');
 
 const session = {
-  userId: 'u1', email: 'a@example.com', accessToken: 'at', refreshToken: 'rt', expiresAt: 1, isAnonymous: false,
+  userId: 'u1', email: 'a@example.com', accessToken: 'at', refreshToken: 'rt', expiresAt: 1, isAnonymous: false, emailConfirmed: true,
 };
 
 beforeEach(() => {
@@ -52,12 +52,12 @@ describe('useUserStore OAuth', () => {
     expect(useUserStore.getState()).toMatchObject({ session: null, oauthError: 'invalid_callback' });
   });
 
-  it('a successful callback stores the session and clears guest mode', async () => {
-    useUserStore.setState({ isGuest: true, guestName: 'Guest_ABC123' });
+  it('a successful callback stores the session, clears guest mode and keeps the username', async () => {
+    useUserStore.setState({ session: { ...session, isAnonymous: true }, isGuest: true, username: 'Guest_ABC123' });
     completeOAuthCallback.mockResolvedValue(session);
 
     await expect(useUserStore.getState().completeOAuth('http://x/auth/callback?code=ok')).resolves.toBe(true);
-    expect(useUserStore.getState()).toMatchObject({ session, isGuest: false, guestName: null, oauthError: null });
+    expect(useUserStore.getState()).toMatchObject({ session, isGuest: false, username: 'Guest_ABC123', oauthError: null });
   });
 
   it('linking an identity already used elsewhere reports already_linked and keeps the guest session', async () => {

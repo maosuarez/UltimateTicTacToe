@@ -54,6 +54,17 @@ describe('supabaseService.auth OAuth', () => {
     expect(main.setSession).toHaveBeenCalledWith({ access_token: 'at', refresh_token: 'rt' });
   });
 
+  it.each([
+    ['2026-01-01T00:00:00Z', true],
+    [undefined, false],
+  ])('maps email_confirmed_at %s to emailConfirmed %s', async (email_confirmed_at, emailConfirmed) => {
+    const data = { session: { ...session, user: { ...session.user, email_confirmed_at } } };
+    pkce.exchangeCodeForSession.mockResolvedValue({ data, error: null });
+    main.setSession.mockResolvedValue({ data, error: null });
+
+    await expect(supabaseService.auth.completeOAuthCallback('http://x/auth/callback?code=abc')).resolves.toMatchObject({ emailConfirmed });
+  });
+
   it('rejects an invalid or replayed code without installing a session', async () => {
     pkce.exchangeCodeForSession.mockResolvedValue({
       data: { session: null }, error: { code: 'bad_code_verifier', message: 'invalid flow state' },

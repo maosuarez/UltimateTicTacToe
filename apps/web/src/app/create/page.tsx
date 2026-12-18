@@ -14,7 +14,7 @@ import { Icon } from '@/components/ui';
 import { CreateShortcutsCard } from '@/components/create/CreateShortcutsCard';
 import { useGameStore } from '@/stores/gameStore';
 import { useOnlineGame } from '@/hooks/useOnlineGame';
-import { useAuthSession } from '@/hooks/useAuthSession';
+import { usePlayerName } from '@/hooks/usePlayerName';
 import { useActiveMatchGuard, resumeIfActiveMatchExists } from '@/hooks/useActiveMatchGuard';
 import { ActiveMatchBlockedModal } from '@/components/ui/ActiveMatchBlockedModal';
 
@@ -88,11 +88,10 @@ export default function CreatePage(): React.ReactElement {
   const { t } = useTranslation();
   const router = useRouter();
   const { isBlocked, closeBlockedModal } = useActiveMatchGuard();
-  const { session, isGuest, guestName } = useAuthSession();
   const { createRoom } = useOnlineGame(() => {});
   const startLocalGame = useGameStore((s) => s.startLocalGame);
 
-  const playerName = isGuest ? guestName ?? t('auth.guest') : session?.email.split('@')[0] ?? 'Player';
+  const playerName = usePlayerName();
   const [mode, setMode] = useState<GameMode>('local');
   const [time, setTime] = useState<TimeControl>('blitz');
   const [customMinutes, setCustomMinutes] = useState(7);

@@ -11,7 +11,6 @@ interface AuthSessionState {
   configured: boolean;
   authChecked: boolean;
   isGuest: boolean;
-  guestName: string | null;
   signIn: (email: string, password: string, rememberMe?: boolean) => Promise<void>;
   signUp: (email: string, password: string, username: string) => Promise<boolean>;
   signOut: () => Promise<void>;
@@ -31,7 +30,6 @@ export function useAuthSession(): AuthSessionState {
     session,
     authChecked,
     isGuest,
-    guestName,
     error,
     init,
     signIn,
@@ -53,7 +51,6 @@ export function useAuthSession(): AuthSessionState {
     configured,
     authChecked,
     isGuest,
-    guestName,
     signIn,
     signUp,
     signOut,

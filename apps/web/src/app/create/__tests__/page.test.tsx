@@ -12,8 +12,8 @@ vi.mock('@/hooks/useActiveMatchGuard', () => ({
 }));
 vi.mock('@/components/ui/ActiveMatchBlockedModal', () => ({ ActiveMatchBlockedModal: () => null }));
 
-let authSession: { session: { email: string } | null; isGuest: boolean; guestName: string | null } = {
-  session: { email: 'mao@x.com' }, isGuest: false, guestName: null,
+let authSession: { session: { email: string } | null; isGuest: boolean } = {
+  session: { email: 'mao@x.com' }, isGuest: false,
 };
 vi.mock('@/hooks/useAuthSession', () => ({ useAuthSession: () => authSession }));
 vi.mock('@/hooks/useOnlineGame', () => ({ useOnlineGame: () => ({ createRoom: vi.fn() }) }));
@@ -23,6 +23,7 @@ vi.mock('@/stores/gameStore', () => ({
   useGameStore: (selector: (s: { startLocalGame: typeof startLocalGame }) => unknown) => selector({ startLocalGame }),
 }));
 
+import '@/services/i18n';
 import CreatePage from '../page';
 
 function setPlatform(platform: string): void {
@@ -31,7 +32,7 @@ function setPlatform(platform: string): void {
 
 beforeEach(() => {
   isBlocked = false;
-  authSession = { session: { email: 'mao@x.com' }, isGuest: false, guestName: null };
+  authSession = { session: { email: 'mao@x.com' }, isGuest: false };
   setPlatform('Linux x86_64');
 });
 
@@ -89,14 +90,14 @@ describe('CreatePage (web)', () => {
     expect(startLocalGame).toHaveBeenCalledTimes(1);
   });
 
-  it('does nothing when the player name is empty', () => {
-    authSession = { session: null, isGuest: true, guestName: '  ' };
+  it('lets a restored guest without email start a game', () => {
+    authSession = { session: { email: '' }, isGuest: true };
     render(<CreatePage />);
 
+    expect(screen.getByRole('button', { name: /create game/i })).toBeEnabled();
     fireEvent.keyDown(document, { key: 'Enter', ctrlKey: true });
 
-    expect(screen.getByRole('button', { name: /create game/i })).toBeDisabled();
-    expect(startLocalGame).not.toHaveBeenCalled();
+    expect(startLocalGame).toHaveBeenCalledWith('Guest', 'Player 2', 300);
   });
 
   it('ignores shortcuts while the active-match modal is open', () => {

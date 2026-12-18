@@ -15,12 +15,16 @@ import { toOAuthErrorCode } from '@/utils/oauthCallback';
 interface UserStoreState {
   session: AuthSession | null;
   authChecked: boolean;
+  /** Always derived from `session.isAnonymous`. */
   isGuest: boolean;
-  guestName: string | null;
+  /** Profile username of the session user; `null` until loaded. */
+  username: string | null;
   error: string | null;
 
   init: () => void;
   setSession: (session: AuthSession | null) => void;
+  /** Loads `username` for the current session. Never throws. */
+  loadUsername: () => Promise<void>;
   signIn: (email: string, password: string, rememberMe?: boolean) => Promise<void>;
   /** Resolves `true` if signed in immediately, `false` if the project requires email confirmation first. */
   signUp: (email: string, password: string, username: string) => Promise<boolean>;
@@ -61,15 +65,27 @@ function extractErrorMessage(err: unknown): string {
 }
 
 let initStarted = false;
+let usernameLoadingFor: string | null = null;
+
+type SessionState = Pick<UserStoreState, 'session' | 'isGuest' | 'username'>;
+
+/** State for a new session; the username survives a token refresh or identity link of the same user. */
+function withSession(session: AuthSession | null): (state: UserStoreState) => SessionState {
+  return (state) => ({
+    session,
+    isGuest: session?.isAnonymous ?? false,
+    username: session && session.userId === state.session?.userId ? state.username : null,
+  });
+}
 
 export const useUserStore = create<UserStoreState>()(
   devtools(
-    (set) => ({
+    (set, get) => ({
       profileVersion: 0,
       session: null,
       authChecked: false,
       isGuest: false,
-      guestName: null,
+      username: null,
       error: null,
       oauthPending: null,
       oauthError: null,
@@ -98,16 +114,31 @@ export const useUserStore = create<UserStoreState>()(
 
           try {
             const session = await supabaseService.auth.getCurrentSession();
-            set({ session, authChecked: true });
+            set(withSession(session));
+            set({ authChecked: true });
           } catch {
             set({ authChecked: true });
           }
         })();
 
-        supabaseService.auth.onAuthStateChange((session) => set({ session }));
+        supabaseService.auth.onAuthStateChange((session) => set(withSession(session)));
       },
 
-      setSession: (session) => set({ session }),
+      setSession: (session) => set(withSession(session)),
+
+      loadUsername: async () => {
+        const userId = get().session?.userId;
+        if (!userId || usernameLoadingFor === userId) return;
+        usernameLoadingFor = userId;
+        try {
+          const { username } = await supabaseService.profile.getProfile(userId);
+          if (get().session?.userId === userId) set({ username });
+        } catch {
+          // Non-critical: callers fall back to another name.
+        } finally {
+          if (usernameLoadingFor === userId) usernameLoadingFor = null;
+        }
+      },
 
       invalidateProfile: () => set((state) => ({ profileVersion: state.profileVersion + 1 })),
 
@@ -125,7 +156,7 @@ export const useUserStore = create<UserStoreState>()(
           // The UNIQUE constraint still wins a race against the check above.
           throw new Error(isUniqueViolation(err) ? 'Username is already taken' : extractErrorMessage(err));
         }
-        set((state) => ({ profileVersion: state.profileVersion + 1 }));
+        set((state) => ({ username, profileVersion: state.profileVersion + 1 }));
       },
 
       updateAvatarUrl: async (profile, avatarUrl) => {
@@ -142,7 +173,7 @@ export const useUserStore = create<UserStoreState>()(
         set({ error: null });
         try {
           const session = await supabaseService.auth.signIn(email, password, rememberMe);
-          set({ session, isGuest: false, guestName: null });
+          set(withSession(session));
         } catch (err) {
           set({ error: extractErrorMessage(err) });
           throw err;
@@ -154,7 +185,7 @@ export const useUserStore = create<UserStoreState>()(
         try {
           const session = await supabaseService.auth.signUp(email, password, username);
           if (!session) return false;
-          set({ session, isGuest: false, guestName: null });
+          set(withSession(session));
           return true;
         } catch (err) {
           set({ error: extractErrorMessage(err) });
@@ -168,7 +199,7 @@ export const useUserStore = create<UserStoreState>()(
         } catch {
           // Ignore sign-out errors — clear local state regardless
         }
-        set({ session: null, isGuest: false, guestName: null });
+        set(withSession(null));
       },
 
       enterAsGuest: async () => {
@@ -176,7 +207,8 @@ export const useUserStore = create<UserStoreState>()(
         try {
           const session = await supabaseService.auth.signInAnonymously();
           const profile = await supabaseService.profile.getProfile(session.userId);
-          set({ isGuest: true, guestName: profile.username, session, authChecked: true });
+          set(withSession(session));
+          set({ username: profile.username, authChecked: true });
         } catch (err) {
           set({ error: extractErrorMessage(err) });
           throw err;
@@ -206,7 +238,8 @@ export const useUserStore = create<UserStoreState>()(
         set({ oauthPending: null, oauthError: null });
         try {
           const session = await supabaseService.auth.completeOAuthCallback(url);
-          set({ session, isGuest: session.isAnonymous, guestName: null, authChecked: true });
+          set(withSession(session));
+          set({ authChecked: true });
           return true;
         } catch (err) {
           set({ oauthError: toOAuthErrorCode(extractErrorCode(err)) });

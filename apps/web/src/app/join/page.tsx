@@ -11,7 +11,7 @@ import type { TFunction } from 'i18next';
 import { Icon, Avatar } from '@/components/ui';
 import { supabaseService, type RoomListing } from '@/services/supabase.service';
 import { useOnlineGame } from '@/hooks/useOnlineGame';
-import { useAuthSession } from '@/hooks/useAuthSession';
+import { usePlayerName } from '@/hooks/usePlayerName';
 import { useActiveMatchGuard, resumeIfActiveMatchExists } from '@/hooks/useActiveMatchGuard';
 import { ActiveMatchBlockedModal } from '@/components/ui/ActiveMatchBlockedModal';
 
@@ -164,9 +164,8 @@ export default function JoinPage(): React.ReactElement {
   const { t } = useTranslation();
   const router = useRouter();
   const { isBlocked, closeBlockedModal } = useActiveMatchGuard();
-  const { session, isGuest, guestName } = useAuthSession();
   const { joinRoom } = useOnlineGame(() => {});
-  const playerName = isGuest ? guestName ?? t('auth.guest') : session?.email.split('@')[0] ?? 'Player';
+  const playerName = usePlayerName();
   const FILTERS = useFilters(t);
   const [filter, setFilter] = useState<FilterKey>('all');
   const [joinCode, setJoinCode] = useState('');

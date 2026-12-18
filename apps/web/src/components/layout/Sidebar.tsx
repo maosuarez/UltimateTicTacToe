@@ -8,6 +8,7 @@ import { buildSampleGame } from '@ultimate-tricki/game-core';
 import { Icon, Avatar } from '@/components/ui';
 import { MetaBoard } from '@/components/game/MetaBoard';
 import { useAuthSession } from '@/hooks/useAuthSession';
+import { usePlayerName } from '@/hooks/usePlayerName';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useFriends } from '@/hooks/useFriends';
 import { useAchievements } from '@/hooks/useAchievements';
@@ -41,7 +42,7 @@ export function Sidebar(): React.ReactElement {
   const router = useRouter();
   const [open, setOpen] = useState(true);
   const [showSignOutDialog, setShowSignOutDialog] = useState(false);
-  const { session, isGuest, guestName, signOut } = useAuthSession();
+  const { session, isGuest, signOut } = useAuthSession();
   const { profile } = useCurrentUser();
   const { friends, loading: friendsLoading } = useFriends();
   const { unlocked, total, loading: achievementsLoading } = useAchievements();
@@ -53,11 +54,7 @@ export function Sidebar(): React.ReactElement {
   const visibleNavHrefs = visibleGameNavHrefs(isGameActive, gameWinner, roomCode, phase, pathname);
   const navPrimary = NAV_PRIMARY.filter((n) => n.href === '/' || visibleNavHrefs.has(n.href));
 
-  const displayName = isGuest
-    ? guestName ?? t('auth.guest')
-    : session
-      ? profile?.username ?? session.email.split('@')[0]
-      : t('auth.guest');
+  const displayName = usePlayerName();
   const eloLine = isGuest
     ? t('settings.account.guestMode')
     : session

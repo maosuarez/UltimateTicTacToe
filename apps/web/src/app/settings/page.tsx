@@ -15,6 +15,7 @@ import { useSettingsStore } from '@/stores/settingsStore';
 import { useUserStore } from '@/stores/userStore';
 import { UsernameEditor } from '@/components/profile/UsernameEditor';
 import { useAuthSession } from '@/hooks/useAuthSession';
+import { usePlayerName } from '@/hooks/usePlayerName';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useLatestRelease, detectPlatform } from '@/hooks/useLatestRelease';
 import { useRecordDownload } from '@/hooks/useRecordDownload';
@@ -313,7 +314,8 @@ function SettingsA11y(): React.ReactElement {
 function SettingsAccount(): React.ReactElement {
   const { t } = useTranslation();
   const router = useRouter();
-  const { session, isGuest, guestName, signOut } = useAuthSession();
+  const { session, isGuest, signOut } = useAuthSession();
+  const playerName = usePlayerName();
   const { profile } = useCurrentUser();
   const updateUsername = useUserStore((s) => s.updateUsername);
 
@@ -323,14 +325,13 @@ function SettingsAccount(): React.ReactElement {
   };
 
   if (isGuest || !session) {
-    const name = guestName ?? 'Guest';
     return (
       <div>
         <div className="t-h1" style={{ marginBottom: 18 }}>Account</div>
         <SettingsGroup title="Current Session">
           <SettingsRow
             label="Guest Mode"
-            desc={`Playing as ${name}`}
+            desc={`Playing as ${playerName}`}
             last
             control={
               <button className="btn sm primary" onClick={handleSignOut}>
@@ -360,7 +361,7 @@ function SettingsAccount(): React.ReactElement {
       <SettingsGroup title="Profile">
         <SettingsRow
           label="Email"
-          desc={`${email} · verified`}
+          desc={t(session.emailConfirmed ? 'settings.account.emailVerified' : 'settings.account.emailUnverified', { email })}
           control={<span className="t-mono" style={{ color: 'var(--fg-muted)' }}>{email}</span>}
         />
         {profile && (

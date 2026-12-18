@@ -9,7 +9,7 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
 }));
 vi.mock('@/hooks/useAuthSession', () => ({
-  useAuthSession: () => ({ session: null, isGuest: true, guestName: 'Guest', signOut: vi.fn() }),
+  useAuthSession: () => ({ session: null, isGuest: true, signOut: vi.fn() }),
 }));
 vi.mock('@/hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ profile: null }) }));
 vi.mock('@/hooks/useFriends', () => ({ useFriends: () => ({ friends: [], loading: false }) }));
