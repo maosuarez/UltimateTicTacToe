@@ -263,6 +263,15 @@
     "forgotPassword": "¿Olvidaste tu contraseña?",
     "playAsGuest": "Jugar como Invitado",
     "guestWarning": "Las cuentas de invitado son temporales y no clasificadas.",
+    "links": {
+      "resetExpired": "Este enlace para restablecer la contraseña no es válido o ha caducado.",
+      "confirmExpired": "Este enlace de confirmación no es válido o ha caducado.",
+      "sendResetLink": "Enviar un enlace nuevo",
+      "resendConfirmation": "Reenviar correo de confirmación",
+      "sending": "Enviando…",
+      "sent": "Si ese correo lo necesita, hemos enviado un mensaje nuevo. Revisa tu bandeja de entrada.",
+      "failed": "No se pudo contactar con el servidor. Revisa tu conexión e inténtalo de nuevo."
+    },
     "oauth": {
       "orContinueWith": "O continúa con",
       "continueWithGoogle": "Continuar con Google",

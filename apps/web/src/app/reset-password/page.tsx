@@ -6,45 +6,16 @@
 
 import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslation } from 'react-i18next';
+import { AuthCard } from '@/components/auth/AuthCard';
+import { ExpiredLinkForm } from '@/components/auth/ExpiredLinkForm';
+import { useAuthLinkError } from '@/hooks/useAuthLinkError';
 import { useAuthSession } from '@/hooks/useAuthSession';
 
-function Card({ children }: { children: React.ReactNode }): React.ReactElement {
-  return (
-    <div className="fade-in" style={{
-      width: '100%', minHeight: '100vh', display: 'grid', placeItems: 'center',
-      padding: 40, boxSizing: 'border-box',
-      background: 'radial-gradient(800px 500px at 50% 0%, rgba(59,130,246,.10), transparent 70%)',
-    }}>
-      <div style={{
-        width: 'min(420px, 100%)',
-        background: 'var(--card)',
-        border: '1px solid var(--border)',
-        borderRadius: 'var(--r-xl)',
-        padding: 32,
-        boxShadow: 'var(--shadow-lg)',
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 22 }}>
-          <div style={{
-            width: 44, height: 44, borderRadius: 12,
-            background: 'linear-gradient(140deg,var(--blue),var(--violet))',
-            display: 'grid', placeItems: 'center',
-            boxShadow: '0 4px 20px rgba(59,130,246,.4)',
-          }}>
-            <span style={{ fontWeight: 800, color: '#fff', fontSize: 20 }}>U</span>
-          </div>
-          <div>
-            <div style={{ fontWeight: 800, fontSize: 18, letterSpacing: '-.01em' }}>Ultimate</div>
-            <div className="t-cap">Tic Tac Toe</div>
-          </div>
-        </div>
-        {children}
-      </div>
-    </div>
-  );
-}
-
 export default function ResetPasswordPage(): React.ReactElement {
-  const { authChecked, session, updatePassword } = useAuthSession();
+  const { t } = useTranslation();
+  const linkError = useAuthLinkError();
+  const { authChecked, session, updatePassword, resetPasswordForEmail } = useAuthSession();
   const router = useRouter();
 
   const [newPassword, setNewPassword] = useState('');
@@ -55,35 +26,30 @@ export default function ResetPasswordPage(): React.ReactElement {
 
   if (!authChecked) {
     return (
-      <Card>
+      <AuthCard>
         <div className="t-cap">Verifying...</div>
-      </Card>
+      </AuthCard>
     );
   }
 
-  if (!session) {
+  if (!session || linkError) {
     return (
-      <Card>
-        <div style={{ fontWeight: 700, fontSize: 16, marginBottom: 10, textAlign: 'center' }}>
-          This password reset link is invalid or expired.
-        </div>
-        <a href="/" className="btn ghost lg" style={{ width: '100%', display: 'block', textAlign: 'center' }}>
-          Back to sign in
-        </a>
-      </Card>
+      <AuthCard>
+        <ExpiredLinkForm title={t('auth.links.resetExpired')} submitLabel={t('auth.links.sendResetLink')} onRequest={resetPasswordForEmail} />
+      </AuthCard>
     );
   }
 
   if (done) {
     return (
-      <Card>
+      <AuthCard>
         <div style={{ fontWeight: 700, fontSize: 16, marginBottom: 10, textAlign: 'center' }}>
           Password updated.
         </div>
         <button type="button" className="btn primary lg" style={{ width: '100%' }} onClick={() => router.push('/')}>
           Continue to app
         </button>
-      </Card>
+      </AuthCard>
     );
   }
 
@@ -112,7 +78,7 @@ export default function ResetPasswordPage(): React.ReactElement {
   };
 
   return (
-    <Card>
+    <AuthCard>
       <div className="t-tag" style={{ marginBottom: 16 }}>Set a new password</div>
       <form onSubmit={(e) => void handleSubmit(e)}>
         <div style={{ marginBottom: 12 }}>
@@ -140,6 +106,6 @@ export default function ResetPasswordPage(): React.ReactElement {
           {isSubmitting ? 'Updating...' : 'Update password'}
         </button>
       </form>
-    </Card>
+    </AuthCard>
   );
 }

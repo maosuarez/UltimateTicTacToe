@@ -31,6 +31,7 @@ interface UserStoreState {
   signOut: () => Promise<void>;
   enterAsGuest: () => Promise<void>;
   resetPasswordForEmail: (email: string) => Promise<void>;
+  resendConfirmation: (email: string) => Promise<void>;
   updatePassword: (newPassword: string) => Promise<void>;
 
   /** Provider whose OAuth flow is in progress (buttons disabled while set). */
@@ -258,6 +259,8 @@ export const useUserStore = create<UserStoreState>()(
           throw err;
         }
       },
+
+      resendConfirmation: (email) => supabaseService.auth.resendConfirmation(email),
 
       updatePassword: async (newPassword) => {
         set({ error: null });

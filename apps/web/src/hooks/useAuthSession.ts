@@ -16,6 +16,7 @@ interface AuthSessionState {
   signOut: () => Promise<void>;
   enterAsGuest: () => Promise<void>;
   resetPasswordForEmail: (email: string) => Promise<void>;
+  resendConfirmation: (email: string) => Promise<void>;
   updatePassword: (newPassword: string) => Promise<void>;
 }
 
@@ -37,6 +38,7 @@ export function useAuthSession(): AuthSessionState {
     signOut,
     enterAsGuest,
     resetPasswordForEmail,
+    resendConfirmation,
     updatePassword,
   } = useUserStore();
 
@@ -56,6 +58,7 @@ export function useAuthSession(): AuthSessionState {
     signOut,
     enterAsGuest,
     resetPasswordForEmail,
+    resendConfirmation,
     updatePassword,
   };
 }

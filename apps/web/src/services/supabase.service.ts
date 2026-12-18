@@ -133,6 +133,18 @@ function throwAs(raw: unknown): never {
   throw toSupabaseError(raw);
 }
 
+/**
+ * Runs a request that emails an address. Server-side rejections (rate limit,
+ * failed delivery) only happen for registered addresses, so reporting them
+ * would reveal which ones exist: only an unreachable server rejects.
+ */
+async function sendEmailNeutrally(request: () => Promise<{ error: Error | null }>): Promise<void> {
+  const { error } = await request();
+  if (!error) return;
+  if (error.name === 'AuthRetryableFetchError') throwAs(error);
+  console.warn('[supabase] auth email request rejected:', error.message);
+}
+
 // ─── Row-to-domain mappers ────────────────────────────────────────────────────
 
 function rowToRemoteMatch(row: Record<string, unknown>): RemoteMatch {
@@ -445,14 +457,17 @@ export const supabaseService = {
     },
 
     async resetPasswordForEmail(email: string): Promise<void> {
-      try {
-        const { error } = await getClient().auth.resetPasswordForEmail(email, {
-          redirectTo: `${window.location.origin}/reset-password`,
-        });
-        if (error) throwAs(error);
-      } catch (err) {
-        throwAs(err);
-      }
+      await sendEmailNeutrally(() => getClient().auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/reset-password`,
+      }));
+    },
+
+    async resendConfirmation(email: string): Promise<void> {
+      await sendEmailNeutrally(() => getClient().auth.resend({
+        type: 'signup',
+        email,
+        options: { emailRedirectTo: `${window.location.origin}/confirmed` },
+      }));
     },
 
     // Starts Google/GitHub sign-in on the PKCE client; the browser navigates to

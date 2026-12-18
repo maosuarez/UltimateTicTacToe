@@ -263,6 +263,15 @@
     "forgotPassword": "Forgot password?",
     "playAsGuest": "Play as Guest",
     "guestWarning": "Guest accounts are temporary and unranked.",
+    "links": {
+      "resetExpired": "This password reset link is invalid or expired.",
+      "confirmExpired": "This confirmation link is invalid or expired.",
+      "sendResetLink": "Send a new link",
+      "resendConfirmation": "Resend confirmation email",
+      "sending": "Sending…",
+      "sent": "If that email needs it, we've sent a new message. Check your inbox.",
+      "failed": "Could not reach the server. Check your connection and try again."
+    },
     "oauth": {
       "orContinueWith": "Or continue with",
       "continueWithGoogle": "Continue with Google",

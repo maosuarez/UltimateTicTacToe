@@ -12,13 +12,15 @@ import { useResumeActiveMatch } from '@/hooks/useActiveMatchGuard';
 import { ViewLogin } from '@/components/auth/ViewLogin';
 import { Sidebar } from './Sidebar';
 
+/** Routes opened from an auth redirect or email: they must render before, or without, a session. */
+const PUBLIC_AUTH_ROUTES = ['/auth/callback', '/reset-password', '/confirmed'];
+
 export function AuthGuard({ children }: { children: ReactNode }): React.ReactElement {
   const { authChecked, session, isGuest, signIn, signUp, enterAsGuest, resetPasswordForEmail } = useAuthSession();
   const { resuming } = useResumeActiveMatch();
   const pathname = usePathname();
 
-  // The OAuth return route must run before a session exists.
-  if (pathname === '/auth/callback') {
+  if (PUBLIC_AUTH_ROUTES.includes(pathname)) {
     return <div className="app is-fullscreen">{children}</div>;
   }
 
