@@ -25,6 +25,30 @@ export interface PythonAgentMove {
   macroCol: number;
 }
 
+export const PYTHON_AGENT_ERROR_KINDS = [
+  /** No answer within the move limit. Ends the session: the agent forfeits. */
+  'timeout',
+  /** The process exited. Ends the session. */
+  'crashed',
+  /** User code raised; the session is still usable. */
+  'agentException',
+  /** The answer is not a usable move; the session is still usable. */
+  'invalidResponse',
+  /** The session had already ended. */
+  'sessionTerminated',
+  'spawnFailed',
+] as const;
+
+export type PythonAgentErrorKind = (typeof PYTHON_AGENT_ERROR_KINDS)[number];
+
+/** Rejection value of the Python agent session commands. */
+export interface PythonAgentError {
+  kind: PythonAgentErrorKind;
+  message: string;
+  /** Last output of the agent (stderr, `print()`) and its traceback. */
+  stderrTail: string | null;
+}
+
 /** Client-side record of an active Python agent session. */
 export interface PythonAgentSession {
   sessionId: string;

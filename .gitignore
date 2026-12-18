@@ -36,3 +36,6 @@ skills-lock.json
 *.njsproj
 *.sln
 *.sw?
+
+# Python bytecode (agent fixtures and template run by the Rust tests)
+__pycache__/

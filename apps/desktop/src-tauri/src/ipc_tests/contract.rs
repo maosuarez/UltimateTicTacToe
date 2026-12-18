@@ -14,7 +14,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use super::{build_app, invoke_ok, new_webview};
-use crate::agents::executor::{AgentMove, PythonMoveRequest};
+use crate::agents::executor::{AgentMove, PythonAgentError, PythonAgentErrorKind, PythonMoveRequest};
 use crate::db::MatchReplay;
 use crate::game::types::{GameState, Move};
 
@@ -26,6 +26,7 @@ const TOURNAMENT_MOVE_EVENT: &str = include_str!("../../../../../test-vectors/ip
 const TOURNAMENT_SUMMARY: &str = include_str!("../../../../../test-vectors/ipc/tournament-summary.json");
 const PYTHON_AGENT_MAKE_MOVE_ARGS: &str = include_str!("../../../../../test-vectors/ipc/python_agent_make_move.args.json");
 const PYTHON_AGENT_MAKE_MOVE_RESULT: &str = include_str!("../../../../../test-vectors/ipc/python_agent_make_move.result.json");
+const PYTHON_AGENT_ERROR: &str = include_str!("../../../../../test-vectors/ipc/python_agent_error.json");
 const MATCH_REPLAY: &str = include_str!("../../../../../test-vectors/ipc/match-replay.json");
 
 fn sample(fixture: &str) -> Value {
@@ -133,6 +134,13 @@ fn fixture_python_agent_make_move_args_deserialize_as_the_ipc_request() {
 fn fixture_python_agent_make_move_result_is_what_rust_serializes() {
     let mv = AgentMove { macro_row: 4, macro_col: 7 };
     assert_eq!(serde_json::to_value(mv).unwrap(), sample(PYTHON_AGENT_MAKE_MOVE_RESULT));
+}
+
+#[test]
+fn fixture_python_agent_error_is_what_rust_serializes() {
+    let mut err = PythonAgentError::new(PythonAgentErrorKind::AgentException, "ValueError: boom");
+    err.stderr_tail = Some("Traceback (most recent call last): ...".into());
+    assert_eq!(serde_json::to_value(err).unwrap(), sample(PYTHON_AGENT_ERROR));
 }
 
 // ─── tournament-progress.event.json ────────────────────────────────────────

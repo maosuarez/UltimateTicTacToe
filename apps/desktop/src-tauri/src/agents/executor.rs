@@ -1,32 +1,61 @@
 use serde::{Deserialize, Serialize};
-use std::io::{BufRead, Write};
+use std::collections::VecDeque;
+use std::io::{BufRead, BufReader, Read, Write};
 use std::process::{Child, ChildStdin, Command, Stdio};
-use std::time::Duration;
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
+use std::sync::{Arc, Mutex, PoisonError};
+use std::thread::JoinHandle;
+use std::time::{Duration, Instant};
 use thiserror::Error;
+
+/// How much of the agent's stderr is kept for error reports.
+const STDERR_TAIL_BYTES: usize = 64 * 1024;
 
 // ─── Wrapper script ───────────────────────────────────────────────────────────
 
 /// Python wrapper embedded in the binary.
 /// Written to a temp file once per session; loads and drives the user's agent.
-const WRAPPER_SCRIPT: &str = r#"import sys, json, importlib.util, os
+///
+/// The protocol uses a private duplicate of stdout; fd 1 and `sys.stdout` then
+/// point at stderr, so a `print()` in user code cannot corrupt a response.
+/// Exceptions are answered as `{"error", "traceback"}` and keep the process alive.
+const WRAPPER_SCRIPT: &str = r#"import sys, json, importlib.util, os, traceback
+
+proto = os.fdopen(os.dup(1), "w", buffering=1)
+os.dup2(2, 1)
+sys.stdout = sys.stderr
+
+def describe(exc):
+    return {"error": f"{type(exc).__name__}: {exc}", "traceback": traceback.format_exc()}
 
 def load_agent(path):
     spec = importlib.util.spec_from_file_location("agent", path)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    return mod.Agent()
+    agent = mod.Agent()
+    agent.mount()
+    return agent
 
-agent_path = sys.argv[1]
-agent = load_agent(agent_path)
-agent.mount()
+agent = None
+startup_error = None
+try:
+    agent = load_agent(sys.argv[1])
+except Exception as exc:
+    startup_error = describe(exc)
 
 for line in sys.stdin:
     line = line.strip()
     if not line:
         continue
-    state = json.loads(line)
-    result = agent.act(state)
-    print(json.dumps({"move": list(result)}), flush=True)
+    if startup_error is not None:
+        answer = json.dumps(startup_error)
+    else:
+        try:
+            answer = json.dumps({"move": list(agent.act(json.loads(line)))})
+        except Exception as exc:
+            answer = json.dumps(describe(exc))
+    proto.write(answer + "\n")
+    proto.flush()
 "#;
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -75,132 +104,204 @@ pub struct AgentMove {
     pub macro_col: i8,
 }
 
-/// Errors that can occur when communicating with a Python agent process.
-#[derive(Debug, Error)]
-pub enum ExecutorError {
-    #[error("agent did not respond within the time limit")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum PythonAgentErrorKind {
+    /// No answer within the move limit. Ends the session.
     Timeout,
-    #[error("agent response could not be parsed: {0}")]
-    InvalidResponse(String),
-    #[error("failed to spawn Python process: {0}")]
-    SpawnFailed(String),
-    #[error("I/O error communicating with agent: {0}")]
-    Io(String),
+    /// The process exited. Ends the session.
+    Crashed,
+    /// User code raised; the process is still alive.
+    AgentException,
+    /// The answer is not a usable move; the process is still alive.
+    InvalidResponse,
+    /// The session already ended (or never existed).
+    SessionTerminated,
+    SpawnFailed,
 }
 
-// ─── Active session ───────────────────────────────────────────────────────────
+/// Failure of a Python agent session, as sent to the frontend.
+/// Pinned by `test-vectors/ipc/python_agent_error.json`.
+#[derive(Debug, Clone, Error, Serialize)]
+#[error("{message}")]
+#[serde(rename_all = "camelCase")]
+pub struct PythonAgentError {
+    pub kind: PythonAgentErrorKind,
+    pub message: String,
+    /// Last output of the agent (stderr and `print()`), plus the traceback.
+    pub stderr_tail: Option<String>,
+}
+
+impl PythonAgentError {
+    pub fn new(kind: PythonAgentErrorKind, message: impl Into<String>) -> Self {
+        Self { kind, message: message.into(), stderr_tail: None }
+    }
+
+    fn spawn_failed(message: String) -> Self {
+        Self::new(PythonAgentErrorKind::SpawnFailed, message)
+    }
+
+    /// Whether the process is gone, so the session cannot be used again.
+    fn is_fatal(&self) -> bool {
+        matches!(self.kind, PythonAgentErrorKind::Timeout | PythonAgentErrorKind::Crashed)
+    }
+}
+
+// ─── Session ──────────────────────────────────────────────────────────────────
+
+/// A session in `PythonAgentRegistry`. Once the process is gone the entry stays,
+/// so later calls report the original cause instead of writing to a dead pipe.
+pub enum AgentSession {
+    Running(AgentProcess),
+    Terminated(PythonAgentError),
+}
+
+impl AgentSession {
+    pub fn request_move(
+        &mut self,
+        game_state: &GameStatePayload,
+        timeout: Duration,
+    ) -> Result<AgentMove, PythonAgentError> {
+        match self {
+            Self::Terminated(cause) => Err(PythonAgentError {
+                kind: PythonAgentErrorKind::SessionTerminated,
+                message: format!("agent session already ended: {}", cause.message),
+                stderr_tail: cause.stderr_tail.clone(),
+            }),
+            Self::Running(process) => {
+                let result = process.request_move(game_state, timeout);
+                if let Err(e) = &result {
+                    if e.is_fatal() {
+                        // Drops the process, which kills and reaps it.
+                        *self = Self::Terminated(e.clone());
+                    }
+                }
+                result
+            }
+        }
+    }
+}
+
+// ─── Process ──────────────────────────────────────────────────────────────────
 
 /// A running Python agent process.
-/// The stdout reader is stored inside an `Option` so we can move it into a
-/// thread for timed reads and then restore it afterward.
 pub struct AgentProcess {
     child: Child,
     stdin: ChildStdin,
-    /// Wrapped in `Option` so we can temporarily move ownership into a thread.
-    stdout_reader: Option<std::io::BufReader<std::process::ChildStdout>>,
+    /// Protocol lines read by a background thread; disconnects on EOF.
+    responses: Receiver<String>,
+    stderr: StderrTail,
     /// Keeps the temp wrapper script alive for the lifetime of the process.
     _wrapper_file: tempfile::NamedTempFile,
 }
 
-// Safety: AgentProcess is always accessed through a Mutex<HashMap<_, AgentProcess>> in
-// PythonAgentRegistry. The OS handles inside Child/ChildStdin/ChildStdout are safe to
-// transfer between threads when access is exclusive (guaranteed by the Mutex).
-unsafe impl Send for AgentProcess {}
-
 impl AgentProcess {
     /// Spawns the Python wrapper for the agent at `agent_path`.
-    pub fn spawn(agent_path: &str) -> Result<Self, ExecutorError> {
+    pub fn spawn(agent_path: &str) -> Result<Self, PythonAgentError> {
         // Write wrapper script to a temp file.
         let mut wrapper_file = tempfile::Builder::new()
             .prefix("tricki_agent_wrapper_")
             .suffix(".py")
             .tempfile()
-            .map_err(|e| ExecutorError::SpawnFailed(format!("tempfile: {e}")))?;
+            .map_err(|e| PythonAgentError::spawn_failed(format!("tempfile: {e}")))?;
 
         wrapper_file
             .write_all(WRAPPER_SCRIPT.as_bytes())
-            .map_err(|e| ExecutorError::SpawnFailed(format!("write wrapper: {e}")))?;
-
-        let wrapper_path = wrapper_file.path().to_string_lossy().into_owned();
+            .map_err(|e| PythonAgentError::spawn_failed(format!("write wrapper: {e}")))?;
 
         // Prefer `python3`; fall back to `python`.
         let python = if which_python("python3") { "python3" } else { "python" };
 
         let mut child = Command::new(python)
-            .arg(&wrapper_path)
+            .arg(wrapper_file.path())
             .arg(agent_path)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
-            .stderr(Stdio::null())
+            .stderr(Stdio::piped())
             .spawn()
-            .map_err(|e| ExecutorError::SpawnFailed(format!("spawn: {e}")))?;
+            .map_err(|e| PythonAgentError::spawn_failed(format!("could not start {python}: {e}")))?;
 
-        let stdin = child.stdin.take().unwrap();
-        let stdout_reader = Some(std::io::BufReader::new(child.stdout.take().unwrap()));
+        let (Some(stdin), Some(stdout), Some(stderr)) =
+            (child.stdin.take(), child.stdout.take(), child.stderr.take())
+        else {
+            return Err(PythonAgentError::spawn_failed("process pipes are not available".into()));
+        };
+
+        let (tx, responses) = mpsc::channel();
+        std::thread::spawn(move || {
+            for line in BufReader::new(stdout).lines() {
+                let Ok(line) = line else { break };
+                if tx.send(line).is_err() {
+                    break;
+                }
+            }
+        });
 
         Ok(Self {
             child,
             stdin,
-            stdout_reader,
+            responses,
+            stderr: StderrTail::capture(stderr),
             _wrapper_file: wrapper_file,
         })
     }
 
     /// Sends `game_state` to the Python agent and waits up to `timeout` for a move.
-    pub fn request_move(
+    fn request_move(
         &mut self,
         game_state: &GameStatePayload,
         timeout: Duration,
-    ) -> Result<AgentMove, ExecutorError> {
-        // Serialize state and send to stdin.
-        let payload =
-            serde_json::to_string(game_state).map_err(|e| ExecutorError::Io(e.to_string()))?;
-        writeln!(self.stdin, "{payload}").map_err(|e| ExecutorError::Io(e.to_string()))?;
+    ) -> Result<AgentMove, PythonAgentError> {
+        let payload = serde_json::to_string(game_state).map_err(|e| {
+            PythonAgentError::new(PythonAgentErrorKind::InvalidResponse, format!("encode game state: {e}"))
+        })?;
+        // The write only fails when the process has closed its stdin.
+        if writeln!(self.stdin, "{payload}").is_err() {
+            return Err(self.crashed());
+        }
 
-        // Move the reader into a thread so we can apply a timeout.
-        // The thread returns the reader back alongside the result.
-        let mut reader = self
-            .stdout_reader
-            .take()
-            .expect("stdout_reader already consumed — concurrent call detected");
-
-        let (tx, rx) = std::sync::mpsc::channel::<(
-            std::io::BufReader<std::process::ChildStdout>,
-            Result<String, ExecutorError>,
-        )>();
-
-        std::thread::spawn(move || {
-            let mut line = String::new();
-            let result = reader
-                .read_line(&mut line)
-                .map(|_| line.trim().to_string())
-                .map_err(|e| ExecutorError::Io(e.to_string()));
-            let _ = tx.send((reader, result));
-        });
-
-        // Wait with timeout; restore reader regardless of outcome.
-        match rx.recv_timeout(timeout) {
-            Ok((reader, result)) => {
-                self.stdout_reader = Some(reader);
-                let raw = result?;
-                if raw.is_empty() {
-                    return Err(ExecutorError::Timeout);
-                }
-                parse_agent_response(&raw)
-            }
-            Err(_) => {
-                // Reader is still in the thread — kill the process so the thread
-                // unblocks, then wait for it to return the reader.
-                let _ = self.child.kill();
-                if let Ok((reader, _)) = rx.recv() {
-                    self.stdout_reader = Some(reader);
-                }
-                Err(ExecutorError::Timeout)
+        match self.responses.recv_timeout(timeout) {
+            Ok(raw) => parse_agent_response(&raw).map_err(|mut e| {
+                let output = [self.stderr.text(), e.stderr_tail.take()];
+                let output: Vec<String> = output.into_iter().flatten().collect();
+                e.stderr_tail = (!output.is_empty()).then(|| output.join("\n"));
+                e
+            }),
+            Err(RecvTimeoutError::Disconnected) => Err(self.crashed()),
+            Err(RecvTimeoutError::Timeout) => {
+                self.terminate();
+                self.stderr.wait_for_eof();
+                Err(PythonAgentError {
+                    kind: PythonAgentErrorKind::Timeout,
+                    message: format!("agent did not respond within {} s", timeout.as_secs_f32()),
+                    stderr_tail: self.stderr.text(),
+                })
             }
         }
     }
 
-    /// Terminates the child process gracefully.
+    fn crashed(&mut self) -> PythonAgentError {
+        // stdout closes just before the process exits; give it a moment so the
+        // real exit status is reported instead of our own kill signal.
+        let deadline = Instant::now() + Duration::from_millis(500);
+        let mut status = None;
+        while status.is_none() && Instant::now() < deadline {
+            status = self.child.try_wait().ok().flatten();
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        self.terminate();
+        self.stderr.wait_for_eof();
+        PythonAgentError {
+            kind: PythonAgentErrorKind::Crashed,
+            message: match status {
+                Some(s) => format!("agent process exited ({s})"),
+                None => "agent process closed its output".into(),
+            },
+            stderr_tail: self.stderr.text(),
+        }
+    }
+
+    /// Kills the child process and reaps it.
     pub fn terminate(&mut self) {
         let _ = self.child.kill();
         let _ = self.child.wait();
@@ -213,38 +314,82 @@ impl Drop for AgentProcess {
     }
 }
 
+/// Last `STDERR_TAIL_BYTES` of a process's stderr, drained by a thread so the
+/// agent never blocks on a full pipe.
+struct StderrTail {
+    buffer: Arc<Mutex<VecDeque<u8>>>,
+    reader: JoinHandle<()>,
+}
+
+impl StderrTail {
+    fn capture(mut stderr: impl Read + Send + 'static) -> Self {
+        let buffer = Arc::new(Mutex::new(VecDeque::new()));
+        let shared = Arc::clone(&buffer);
+        let reader = std::thread::spawn(move || {
+            let mut chunk = [0u8; 4096];
+            while let Ok(n) = stderr.read(&mut chunk) {
+                if n == 0 {
+                    break;
+                }
+                let mut buf = shared.lock().unwrap_or_else(PoisonError::into_inner);
+                buf.extend(&chunk[..n]);
+                let excess = buf.len().saturating_sub(STDERR_TAIL_BYTES);
+                buf.drain(..excess);
+            }
+        });
+        Self { buffer, reader }
+    }
+
+    /// Waits for the remaining output of a dead process. Bounded, because a
+    /// subprocess started by the agent can keep the pipe open.
+    fn wait_for_eof(&self) {
+        let deadline = Instant::now() + Duration::from_millis(500);
+        while !self.reader.is_finished() && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
+    fn text(&self) -> Option<String> {
+        let mut buf = self.buffer.lock().unwrap_or_else(PoisonError::into_inner);
+        let text = String::from_utf8_lossy(buf.make_contiguous()).trim().to_string();
+        (!text.is_empty()).then_some(text)
+    }
+}
+
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 fn which_python(name: &str) -> bool {
     Command::new(name).arg("--version").output().is_ok()
 }
 
-fn parse_agent_response(raw: &str) -> Result<AgentMove, ExecutorError> {
+fn parse_agent_response(raw: &str) -> Result<AgentMove, PythonAgentError> {
     #[derive(Deserialize)]
     struct RawResponse {
         #[serde(rename = "move")]
-        mv: Vec<serde_json::Value>,
+        mv: Option<Vec<serde_json::Value>>,
+        error: Option<String>,
+        traceback: Option<String>,
+    }
+    let invalid = |msg: String| PythonAgentError::new(PythonAgentErrorKind::InvalidResponse, msg);
+
+    let parsed: RawResponse =
+        serde_json::from_str(raw).map_err(|e| invalid(format!("JSON parse: {e} (got: {raw:?})")))?;
+
+    if let Some(message) = parsed.error {
+        return Err(PythonAgentError {
+            kind: PythonAgentErrorKind::AgentException,
+            message,
+            stderr_tail: parsed.traceback,
+        });
     }
 
-    let parsed: RawResponse = serde_json::from_str(raw).map_err(|e| {
-        ExecutorError::InvalidResponse(format!("JSON parse: {e} (got: {raw:?})"))
-    })?;
-
-    if parsed.mv.len() != 2 {
-        return Err(ExecutorError::InvalidResponse(format!(
-            "expected 2-element move array, got {} element(s)",
-            parsed.mv.len()
-        )));
+    let mv = parsed.mv.ok_or_else(|| invalid(format!("response has no move (got: {raw:?})")))?;
+    if mv.len() != 2 {
+        return Err(invalid(format!("expected 2-element move array, got {} element(s)", mv.len())));
     }
 
-    let row = parsed.mv[0]
-        .as_i64()
-        .ok_or_else(|| ExecutorError::InvalidResponse("move[0] is not an integer".into()))?
-        as i8;
-    let col = parsed.mv[1]
-        .as_i64()
-        .ok_or_else(|| ExecutorError::InvalidResponse("move[1] is not an integer".into()))?
-        as i8;
+    let row = mv[0].as_i64().ok_or_else(|| invalid("move[0] is not an integer".into()))? as i8;
+    let col = mv[1].as_i64().ok_or_else(|| invalid("move[1] is not an integer".into()))? as i8;
 
     Ok(AgentMove { macro_row: row, macro_col: col })
 }
@@ -281,17 +426,100 @@ mod tests {
     }
 
     #[test]
-    fn bundled_template_agent_answers_a_legal_move() {
+    fn error_line_parses_as_agent_exception() {
+        let err = parse_agent_response(r#"{"error": "ValueError: boom", "traceback": "Traceback: x"}"#).unwrap_err();
+        assert_eq!(err.kind, PythonAgentErrorKind::AgentException);
+        assert_eq!(err.message, "ValueError: boom");
+        assert_eq!(err.stderr_tail.as_deref(), Some("Traceback: x"));
+    }
+
+    #[test]
+    fn stderr_tail_keeps_only_the_last_bytes() {
+        let mut input = vec![b'a'; STDERR_TAIL_BYTES];
+        input.extend(b"END");
+        let tail = StderrTail::capture(std::io::Cursor::new(input));
+        tail.wait_for_eof();
+        let text = tail.text().unwrap();
+        assert_eq!(text.len(), STDERR_TAIL_BYTES);
+        assert!(text.ends_with("aEND"));
+    }
+
+    // ─── Real processes (skipped without python3) ─────────────────────────────
+
+    const MOVE_LIMIT: Duration = Duration::from_secs(5);
+
+    fn start(path: &str) -> Option<AgentSession> {
         if !which_python("python3") {
             eprintln!("skipped: python3 is not available");
-            return;
+            return None;
         }
-        let template = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../docs/agent-template.py");
-        let payload = GameStatePayload::from(initial_request());
+        let path = format!("{}/{path}", env!("CARGO_MANIFEST_DIR"));
+        Some(AgentSession::Running(AgentProcess::spawn(&path).unwrap()))
+    }
 
-        let mut agent = AgentProcess::spawn(template).unwrap();
-        let mv = agent.request_move(&payload, Duration::from_secs(5)).unwrap();
+    fn opening() -> GameStatePayload {
+        initial_request().into()
+    }
 
-        assert!(payload.valid_moves.contains(&[mv.macro_row, mv.macro_col]), "{mv:?}");
+    #[test]
+    fn bundled_template_agent_answers_a_legal_move() {
+        let Some(mut agent) = start("../../../docs/agent-template.py") else { return };
+        let mv = agent.request_move(&opening(), MOVE_LIMIT).unwrap();
+        assert!(opening().valid_moves.contains(&[mv.macro_row, mv.macro_col]), "{mv:?}");
+    }
+
+    #[test]
+    fn exception_in_act_is_reported_and_the_agent_survives() {
+        let Some(mut agent) = start("tests/fixtures/agents/raises.py") else { return };
+
+        let err = agent.request_move(&opening(), MOVE_LIMIT).unwrap_err();
+        assert_eq!(err.kind, PythonAgentErrorKind::AgentException);
+        assert!(err.message.contains("ValueError: boom"), "{err:?}");
+        assert!(err.stderr_tail.unwrap().contains("Traceback"));
+
+        // raises.py only fails on its first turn.
+        assert!(agent.request_move(&opening(), MOVE_LIMIT).is_ok());
+    }
+
+    #[test]
+    fn exception_in_mount_is_reported() {
+        let Some(mut agent) = start("tests/fixtures/agents/raises_in_mount.py") else { return };
+        let err = agent.request_move(&opening(), MOVE_LIMIT).unwrap_err();
+        assert_eq!(err.kind, PythonAgentErrorKind::AgentException);
+        assert!(err.message.contains("RuntimeError: no model"), "{err:?}");
+    }
+
+    #[test]
+    fn print_in_user_code_goes_to_the_captured_stderr() {
+        let Some(mut agent) = start("tests/fixtures/agents/prints.py") else { return };
+        let mv = agent.request_move(&opening(), MOVE_LIMIT).unwrap();
+        assert_eq!(mv, AgentMove { macro_row: 0, macro_col: 0 });
+
+        let AgentSession::Running(process) = &mut agent else { panic!("session ended") };
+        process.terminate();
+        process.stderr.wait_for_eof();
+        assert_eq!(process.stderr.text().as_deref(), Some("debug"));
+    }
+
+    #[test]
+    fn timeout_ends_the_session() {
+        let Some(mut agent) = start("tests/fixtures/agents/sleeps.py") else { return };
+        let err = agent.request_move(&opening(), Duration::from_secs(1)).unwrap_err();
+        assert_eq!(err.kind, PythonAgentErrorKind::Timeout);
+
+        let before = Instant::now();
+        let err = agent.request_move(&opening(), MOVE_LIMIT).unwrap_err();
+        assert_eq!(err.kind, PythonAgentErrorKind::SessionTerminated);
+        assert!(err.message.contains("did not respond"), "{err:?}");
+        assert!(before.elapsed() < Duration::from_millis(500));
+    }
+
+    #[test]
+    fn process_exit_is_a_crash_not_a_timeout() {
+        let Some(mut agent) = start("tests/fixtures/agents/exits.py") else { return };
+        let err = agent.request_move(&opening(), MOVE_LIMIT).unwrap_err();
+        assert_eq!(err.kind, PythonAgentErrorKind::Crashed);
+        assert!(err.message.contains('1'), "{err:?}");
+        assert!(matches!(agent, AgentSession::Terminated(_)));
     }
 }

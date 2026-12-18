@@ -46,15 +46,21 @@ Rust envía una línea JSON por cada turno:
 
 ### Agente → Rust (stdout)
 
-El agente debe imprimir una línea JSON con el movimiento elegido:
+El valor que retorna `act()` se envía a Rust como una línea JSON:
 
 ```json
 {"move": [row, col]}
 ```
 
 - El par `[row, col]` debe ser uno de los valores en `valid_moves`.
-- Usar `print(..., flush=True)` para garantizar que Rust reciba la respuesta.
-- **Timeout:** 5 segundos por movimiento. Si el agente no responde a tiempo, pierde el turno.
+- No escribas la respuesta tú mismo: basta con retornarla desde `act()`.
+- **Timeout:** 5 segundos por movimiento. Si el agente no responde a tiempo, su proceso se termina y **pierde la partida**.
+
+### Errores y depuración
+
+- `print()` no interfiere con el protocolo: su salida va al registro del agente, junto con stderr. Se conservan los últimos 64 KiB y se adjuntan a cada error.
+- Si `mount()` o `act()` lanzan una excepción, se reporta con su traceback. El proceso sigue vivo.
+- Si el proceso termina (por ejemplo, con `sys.exit()`), la sesión acaba y no se puede reanudar.
 
 ---
 

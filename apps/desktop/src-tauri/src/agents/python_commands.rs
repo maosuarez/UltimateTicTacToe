@@ -5,7 +5,9 @@ use std::time::Duration;
 use tauri::State;
 use uuid::Uuid;
 
-use super::executor::{AgentMove, AgentProcess, PythonMoveRequest};
+use super::executor::{
+    AgentMove, AgentProcess, AgentSession, PythonAgentError, PythonAgentErrorKind, PythonMoveRequest,
+};
 use super::loader::PythonAgentInfo;
 
 // ─── Registry ─────────────────────────────────────────────────────────────────
@@ -13,7 +15,7 @@ use super::loader::PythonAgentInfo;
 /// Application-wide registry of active Python agent subprocesses.
 /// Stored in Tauri's managed state.
 pub struct PythonAgentRegistry {
-    sessions: Mutex<HashMap<String, AgentProcess>>,
+    sessions: Mutex<HashMap<String, AgentSession>>,
 }
 
 impl PythonAgentRegistry {
@@ -46,36 +48,37 @@ pub fn copy_agent_template() -> Result<String, String> {
 pub fn start_python_agent_session(
     agent_path: String,
     registry: State<'_, PythonAgentRegistry>,
-) -> Result<String, String> {
-    let process =
-        AgentProcess::spawn(&agent_path).map_err(|e| e.to_string())?;
+) -> Result<String, PythonAgentError> {
+    let process = AgentProcess::spawn(&agent_path)?;
 
     let session_id = Uuid::new_v4().to_string();
     registry
         .sessions
         .lock()
         .unwrap()
-        .insert(session_id.clone(), process);
+        .insert(session_id.clone(), AgentSession::Running(process));
 
     Ok(session_id)
 }
 
 /// Sends `game_state` to the Python agent identified by `session_id`.
-/// Enforces a hard 5-second timeout; returns an error on timeout or bad response.
+/// Enforces a hard 5-second timeout. A timeout or crash ends the session: later
+/// calls fail with `sessionTerminated` until `end_python_agent_session`.
 #[tauri::command]
 pub fn python_agent_make_move(
     session_id: String,
     game_state: PythonMoveRequest,
     registry: State<'_, PythonAgentRegistry>,
-) -> Result<AgentMove, String> {
+) -> Result<AgentMove, PythonAgentError> {
     let mut sessions = registry.sessions.lock().unwrap();
-    let process = sessions
-        .get_mut(&session_id)
-        .ok_or_else(|| format!("session not found: {session_id}"))?;
+    let session = sessions.get_mut(&session_id).ok_or_else(|| {
+        PythonAgentError::new(
+            PythonAgentErrorKind::SessionTerminated,
+            format!("session not found: {session_id}"),
+        )
+    })?;
 
-    process
-        .request_move(&game_state.into(), Duration::from_secs(5))
-        .map_err(|e| e.to_string())
+    session.request_move(&game_state.into(), Duration::from_secs(5))
 }
 
 /// Returns the absolute path to `~/.tricki/agents/` as a string.
@@ -133,10 +136,8 @@ pub fn save_agent_template(dest_path: String) -> Result<String, String> {
 pub fn end_python_agent_session(
     session_id: String,
     registry: State<'_, PythonAgentRegistry>,
-) -> Result<(), String> {
-    let mut sessions = registry.sessions.lock().unwrap();
-    if let Some(mut process) = sessions.remove(&session_id) {
-        process.terminate();
-    }
+) -> Result<(), PythonAgentError> {
+    // Dropping the session kills its process.
+    registry.sessions.lock().unwrap().remove(&session_id);
     Ok(())
 }

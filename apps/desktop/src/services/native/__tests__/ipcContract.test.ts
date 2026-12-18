@@ -9,12 +9,14 @@ import type {
   TournamentProgressEvent,
   TournamentSummary,
 } from '@ultimate-tricki/types';
-import type { PythonAgentMove, PythonGameStatePayload } from '@/types/agent.types';
+import { PYTHON_AGENT_ERROR_KINDS } from '@/types/agent.types';
+import type { PythonAgentError, PythonAgentMove, PythonGameStatePayload } from '@/types/agent.types';
 import startArgsFile from '../../../../../../test-vectors/ipc/start_custom_model_session.args.json';
 import astTurnArgsFile from '../../../../../../test-vectors/ipc/execute_ast_turn.args.json';
 import moveArgsFile from '../../../../../../test-vectors/ipc/request_move.args.json';
 import pythonMoveArgsFile from '../../../../../../test-vectors/ipc/python_agent_make_move.args.json';
 import pythonMoveResultFile from '../../../../../../test-vectors/ipc/python_agent_make_move.result.json';
+import pythonErrorFile from '../../../../../../test-vectors/ipc/python_agent_error.json';
 import progressFile from '../../../../../../test-vectors/ipc/tournament-progress.event.json';
 import moveEventFile from '../../../../../../test-vectors/ipc/tournament-move.event.json';
 import summaryFile from '../../../../../../test-vectors/ipc/tournament-summary.json';
@@ -194,6 +196,14 @@ describe('IPC contract fixtures (shared with the Rust command tests)', () => {
     expect(isString(args.sessionId)).toBe(true);
     expectShape<PythonGameStatePayload>(args.gameState, pythonStateShape);
     expectShape<PythonAgentMove>(pythonMoveResultFile.sample, pythonMoveShape);
+  });
+
+  it('python agent session errors: { kind, message, stderrTail }', () => {
+    expectShape<PythonAgentError>(pythonErrorFile.sample, {
+      kind: oneOf(...PYTHON_AGENT_ERROR_KINDS),
+      message: isString,
+      stderrTail: nullable(isString),
+    });
   });
 
   it('get_match_replay / tournament results use camelCase, IR authorship stays snake_case', () => {

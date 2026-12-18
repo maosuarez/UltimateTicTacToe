@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useGameStore } from '../stores/gameStore';
 import { pythonAgentService } from '@/services/native/python-agent.service';
+import { pythonAgentErrorMessage } from '@/utils/pythonAgentError';
 import type { PythonGameStatePayload } from '../types/agent.types';
 import type { GameState } from '@ultimate-tricki/types';
 
@@ -114,8 +115,7 @@ export function useAgentGame(sessionId: string | null): { isThinking: boolean } 
         makeMove(sb, cell);
       })
       .catch((err: unknown) => {
-        const msg = err instanceof Error ? err.message : String(err);
-        console.error('[useAgentGame] Agent move failed:', msg);
+        console.error('[useAgentGame] Agent move failed:', pythonAgentErrorMessage(err));
         // Timeout or bad response — do not apply a move; the player can take
         // over or the UI can surface the error via a future enhancement.
       })

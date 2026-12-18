@@ -1,0 +1,8 @@
+{
+  "$schema": "Shared IPC contract fixture consumed by apps/desktop/src-tauri/src/ipc_tests/contract.rs (Rust) and apps/desktop/src/services/native/__tests__/ipcContract.test.ts (TS). Error of the Python agent session commands; stderrTail is null when the agent wrote nothing.",
+  "sample": {
+    "kind": "agentException",
+    "message": "ValueError: boom",
+    "stderrTail": "Traceback (most recent call last): ..."
+  }
+}

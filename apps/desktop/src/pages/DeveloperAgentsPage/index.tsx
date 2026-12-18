@@ -4,6 +4,7 @@ import { Icon } from '../../components/ui';
 import type { ScreenName } from '@ultimate-tricki/types';
 import type { PythonAgentInfo } from '../../types/agent.types';
 import { pythonAgentService } from '@/services/native/python-agent.service';
+import { pythonAgentErrorMessage } from '@/utils/pythonAgentError';
 import { isTauri } from '@/services/transport/localTransport';
 import { useGameStore } from '../../stores/gameStore';
 import { useMatchStore } from '../../stores/matchStore';
@@ -65,8 +66,7 @@ export const ViewDeveloperAgents: FC<ViewDeveloperAgentsProps> = ({ navigate }) 
         navigate('game');
       })
       .catch((e: unknown) => {
-        const msg = e instanceof Error ? e.message : String(e);
-        setError(`Could not start agent: ${msg}`);
+        setError(`Could not start agent: ${pythonAgentErrorMessage(e)}`);
       })
       .finally(() => {
         setStartingAgent(null);
