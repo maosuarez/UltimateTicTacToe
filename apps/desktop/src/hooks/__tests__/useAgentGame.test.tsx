@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { timed } from '@ultimate-tricki/game-core';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PythonAgentError } from '@/types/agent.types';
@@ -12,7 +13,7 @@ const makeMove = vi.spyOn(pythonAgentService, 'makeMove');
 beforeEach(() => {
   makeMove.mockReset();
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
-  store().startAgentGame('Ana', 'py', 300);
+  store().startAgentGame('Ana', 'py', timed(300));
 });
 afterEach(cleanup);
 
@@ -57,7 +58,7 @@ describe('useAgentGame', () => {
     makeMove.mockReturnValue(new Promise((_, reject) => { fail = reject; }));
     const { result } = renderHook(() => useAgentGame('s1'));
     act(() => { store().makeMove(4, 5); });
-    act(() => store().startAgentGame('Ana', 'py', 300));
+    act(() => store().startAgentGame('Ana', 'py', timed(300)));
     await act(async () => fail(new Error('late')));
     expect(store().gameWinner).toBeNull();
     expect(result.current.isThinking).toBe(false);

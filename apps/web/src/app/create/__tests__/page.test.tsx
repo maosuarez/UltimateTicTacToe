@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { TIME_PRESETS, timed } from '@ultimate-tricki/game-core';
 
 const push = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
@@ -68,7 +69,7 @@ describe('CreatePage (web)', () => {
     render(<CreatePage />);
 
     expect(fireEvent.keyDown(document, { key: 'Enter', metaKey: true })).toBe(false);
-    expect(startLocalGame).toHaveBeenCalledWith('mao', 'Player 2', 300);
+    expect(startLocalGame).toHaveBeenCalledWith('mao', 'Player 2', TIME_PRESETS.blitz);
     expect(push).toHaveBeenCalledWith('/play');
   });
 
@@ -97,7 +98,19 @@ describe('CreatePage (web)', () => {
     expect(screen.getByRole('button', { name: /create game/i })).toBeEnabled();
     fireEvent.keyDown(document, { key: 'Enter', ctrlKey: true });
 
-    expect(startLocalGame).toHaveBeenCalledWith('Guest', 'Player 2', 300);
+    expect(startLocalGame).toHaveBeenCalledWith('Guest', 'Player 2', TIME_PRESETS.blitz);
+  });
+
+  it('starts a custom game with the time shown in the summary', () => {
+    render(<CreatePage />);
+    fireEvent.click(screen.getByText('Custom'));
+    const [minutes, increment] = screen.getAllByRole('spinbutton');
+    fireEvent.change(minutes, { target: { value: '12' } });
+    fireEvent.change(increment, { target: { value: '90' } });
+
+    expect(screen.getByText('12+60')).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: 'Enter', ctrlKey: true });
+    expect(startLocalGame).toHaveBeenCalledWith('mao', 'Player 2', timed(720, 60));
   });
 
   it('ignores shortcuts while the active-match modal is open', () => {

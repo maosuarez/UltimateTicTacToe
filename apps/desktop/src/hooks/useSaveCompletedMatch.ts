@@ -4,6 +4,7 @@
 // already-persisted matches (guarded by a ref).
 
 import { useEffect, useRef } from 'react';
+import { usedSeconds } from '@ultimate-tricki/game-core';
 import type { Player, MoveHistory } from '@ultimate-tricki/types';
 import type { MatchResult } from '@/types/match.types';
 import { useGameStore } from '@/stores/gameStore';
@@ -35,7 +36,7 @@ function resolveResult(winner: Player | 'draw'): MatchResult {
 }
 
 export function useSaveCompletedMatch(gameWinner: Player | 'draw' | null): void {
-  const { game, playerX, playerO, aiAgentId, customModelIr, mode, initialTime, timeX, timeO } =
+  const { game, playerX, playerO, aiAgentId, customModelIr, mode, timeControl, timeX, timeO } =
     useGameStore();
   const { session, profile, isGuest, refreshAfterMatch } = useUserStore();
   const agentName = useMatchStore((s) => s.agentName);
@@ -66,10 +67,7 @@ export function useSaveCompletedMatch(gameWinner: Player | 'draw' | null): void 
     savedRef.current = true;
 
     const now = new Date().toISOString();
-    // Elapsed seconds per player = initial budget minus remaining time.
-    const elapsedX = Math.max(0, initialTime - timeX);
-    const elapsedO = Math.max(0, initialTime - timeO);
-    const durationSeconds = elapsedX + elapsedO;
+    const durationSeconds = usedSeconds(timeControl, { timeX, timeO }, game.history.length);
 
     const playerOName =
       mode === 'ai' && aiAgentId

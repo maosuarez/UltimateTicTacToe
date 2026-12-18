@@ -348,7 +348,7 @@ export function ViewJoin({ navigate, blueColor: _blueColor, redColor: _redColor,
                 <div className="t-cap t-mono">{r.hostElo > 0 ? `ELO ${r.hostElo}` : '—'}</div>
               </div>
             </div>
-            <div className="t-mono" style={{ fontSize: 12 }}>{TIME_CONTROL_LABEL[r.timeControl]}</div>
+            <div className="t-mono" style={{ fontSize: 12 }}>{r.exactTime ?? TIME_CONTROL_LABEL[r.timeControl]}</div>
             <div className="t-mono" style={{ fontSize: 12, color: 'var(--text-2)' }}>{relativeTime(r.createdAt)}</div>
             <div className="t-mono" style={{ fontSize: 12, color: 'var(--text-2)' }}>1/2</div>
             <button

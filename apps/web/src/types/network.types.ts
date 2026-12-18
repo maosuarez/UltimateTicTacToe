@@ -1,7 +1,7 @@
 // Web-local mirror of apps/desktop/src/types/network.types.ts.
 // Kept as a per-app type (not moved into packages/types) because it describes
 // the WebSocket/Web PubSub wire protocol, not core game domain state.
-import type { Player } from '@ultimate-tricki/types';
+import type { Player, TimeControlWire } from '@ultimate-tricki/types';
 
 export type ConnectionStatus = 'idle' | 'connecting' | 'connected' | 'error' | 'disconnected';
 /** Why the room cannot be used: no broker config, no broker connection, or nobody answered the join. */
@@ -28,13 +28,15 @@ export interface RoomPlayer {
 // pure peer-relay, same as before this change.
 export type GameMsg =
   | { type: 'host_joined'; name: string; playerId: string; side: Player; userId?: string }
-  | { type: 'player_joined'; name: string; playerId: string; userId?: string }
+  // `appliesIncrement` is missing in versions that know no increment (see
+  // agreedTimeControl in useOnlineGame).
+  | { type: 'player_joined'; name: string; playerId: string; userId?: string; appliesIncrement?: boolean }
   | { type: 'room_state'; players: RoomPlayer[] }
   | { type: 'ready'; name: string; playerId: string; ready: boolean }
-  | { type: 'game_started'; timeControlSeconds: number }
+  | ({ type: 'game_started' } & TimeControlWire)
   // Sent by the host right after start_online_match succeeds. Absent
   // entirely when the match isn't authoritative (a guest is playing).
-  | { type: 'match_started'; matchId: string; timeControlSeconds: number }
+  | ({ type: 'match_started'; matchId: string } & TimeControlWire)
   | { type: 'move'; sb: number; cell: number }
   // Authoritative reconciliation broadcast — sent by whichever client just
   // had a submit_online_move RPC call succeed.

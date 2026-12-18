@@ -28,7 +28,7 @@ export const OnlineScreen: FC<OnlineScreenProps> = ({ onNavigate }) => {
   const [started, setStarted] = useState(false);
   const { session, guestName } = useUserStore();
   const { status, roomCode, mySide, players, phase, myPlayerId, isHost, chatItems } = useNetworkStore();
-  const { game, playerX, playerO, gameWinner, terminationReason, timeX, timeO, initialTime, makeMove, tickTimer } = useGameStore();
+  const { game, playerX, playerO, gameWinner, terminationReason, timeX, timeO, timeControl, makeMove, tickTimer } = useGameStore();
   const online = useOnlineGame(() => setStarted(true));
   const saveState = useOnlineResultSave();
 
@@ -63,7 +63,7 @@ export const OnlineScreen: FC<OnlineScreenProps> = ({ onNavigate }) => {
         playerO={playerO}
         timeX={timeX}
         timeO={timeO}
-        unlimited={initialTime >= 9999}
+        unlimited={timeControl.unlimited}
         status={status}
         onMove={(sb, cell) => {
           makeMove(sb, cell);
@@ -96,7 +96,7 @@ export const OnlineScreen: FC<OnlineScreenProps> = ({ onNavigate }) => {
     <OnlineMenu
       defaultName={guestName ?? session?.email.split('@')[0] ?? 'Player'}
       hostElo={0}
-      onCreate={(name, isPublic, elo, tc) => online.createRoom(name, isPublic, elo, tc.key, tc.seconds)}
+      onCreate={(name, isPublic, elo, tc) => online.createRoom(name, isPublic, elo, tc.timeControl)}
       onJoin={(code, name) => online.joinRoom(code, name)}
       onBack={() => onNavigate('home')}
     />

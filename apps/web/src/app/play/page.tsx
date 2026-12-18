@@ -20,6 +20,7 @@ import { useUserStore } from '@/stores/userStore';
 import { useOnlineGame } from '@/hooks/useOnlineGame';
 import { useAuthSession } from '@/hooks/useAuthSession';
 import { supabaseService, isSupabaseConfigured } from '@/services/supabase.service';
+import { formatClock } from '@ultimate-tricki/game-core';
 import type { MoveHistory } from '@ultimate-tricki/types';
 
 interface PlayerCardProps {
@@ -95,10 +96,6 @@ function moveStr(m: MoveHistory): string {
   return `${sbLabels[m.sb]}${m.cell + 1}`;
 }
 
-function fmtTime(s: number): string {
-  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
-}
-
 const IDLE_KEYFRAMES = `
   @keyframes idle-float { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-6px); } }
   @keyframes line-draw { to { stroke-dashoffset: 0; } }
@@ -166,7 +163,7 @@ export default function PlayPage(): React.ReactElement {
   const router = useRouter();
   const { session } = useAuthSession();
   const { showCoordinates, highlightLastMove } = useSettingsStore();
-  const { game, playerX, playerO, gameWinner, terminationReason, isActive, mode, timeX, timeO, initialTime, startedAt, makeMove, tickTimer, resetGame } = useGameStore();
+  const { game, playerX, playerO, gameWinner, terminationReason, isActive, mode, timeX, timeO, timeControl, startedAt, makeMove, tickTimer, resetGame } = useGameStore();
   const { mySide, status: netStatus, chatItems, wasAuthoritative } = useNetworkStore();
   const { sendMove, sendResign, sendChat, cleanupRoom, reset: resetOnline } = useOnlineGame(() => {});
 
@@ -332,7 +329,7 @@ export default function PlayPage(): React.ReactElement {
           movesCount={game.history.length}
           timeX={timeX}
           timeO={timeO}
-          initialTime={initialTime}
+          timeControl={timeControl}
           mode={mode}
           onClose={() => setResultDismissed(true)}
           onNavigateHome={handleGoHome}
@@ -372,8 +369,8 @@ export default function PlayPage(): React.ReactElement {
           <div style={{ fontSize: 14, fontWeight: 600 }}>{playerX} vs {playerO}</div>
         </div>
 
-        <PlayerCard name={playerO} color="var(--red)" side="O" timeLabel={fmtTime(timeO)} active={game.turn === 'O'} captures={captureO} isYou={mode === 'online' && mySide === 'O'} />
-        <PlayerCard name={playerX} color="var(--blue)" side="X" timeLabel={fmtTime(timeX)} active={game.turn === 'X'} captures={captureX} isYou={mode !== 'online' || mySide === 'X'} />
+        <PlayerCard name={playerO} color="var(--red)" side="O" timeLabel={formatClock(timeO, timeControl)} active={game.turn === 'O'} captures={captureO} isYou={mode === 'online' && mySide === 'O'} />
+        <PlayerCard name={playerX} color="var(--blue)" side="X" timeLabel={formatClock(timeX, timeControl)} active={game.turn === 'X'} captures={captureX} isYou={mode !== 'online' || mySide === 'X'} />
 
         <div className="card" style={{ padding: 12 }}>
           <div className="row" style={{ marginBottom: 8 }}>

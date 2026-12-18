@@ -311,7 +311,7 @@ export default function JoinPage(): React.ReactElement {
                 <div className="t-cap t-mono">{r.hostElo > 0 ? `ELO ${r.hostElo}` : '—'}</div>
               </div>
             </div>
-            <div className="t-mono" style={{ fontSize: 12 }}>{timeControlLabel(t, r.timeControl)}</div>
+            <div className="t-mono" style={{ fontSize: 12 }}>{r.exactTime ?? timeControlLabel(t, r.timeControl)}</div>
             <div className="t-mono" style={{ fontSize: 12, color: 'var(--text-2)' }}>{relativeTime(t, r.createdAt)}</div>
             <div className="t-mono" style={{ fontSize: 12, color: 'var(--text-2)' }}>1/2</div>
             <button className="btn sm primary" onClick={() => handleJoinRoom(r.code)}>{t('join.join')}</button>

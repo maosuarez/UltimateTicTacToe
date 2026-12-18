@@ -5,6 +5,7 @@
 // signed in (parity with apps/web's Supabase save-to-account flow).
 import { useState, type FC } from 'react';
 import { View, Text, TextInput, Pressable, StyleSheet } from 'react-native';
+import { timed } from '@ultimate-tricki/game-core';
 import { colors, radii } from '@ultimate-tricki/ui';
 import { useGameStore } from '../stores/gameStore';
 import { useAuthSession } from '../hooks/useAuthSession';
@@ -29,7 +30,7 @@ export const LocalPlayScreen: FC<LocalPlayScreenProps> = ({ onNavigate }) => {
   const [cloudSaveState, setCloudSaveState] = useState<SaveState>('idle');
 
   const handleStart = (): void => {
-    startLocalGame(nameX.trim() || 'Player X', nameO.trim() || 'Player O');
+    startLocalGame(nameX.trim() || 'Player X', nameO.trim() || 'Player O', timed(300));
     setLocalSaveState('idle');
     setCloudSaveState('idle');
   };

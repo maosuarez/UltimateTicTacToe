@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
-import type { GameState, Player, TerminationReason } from '@ultimate-tricki/types';
-import { initGame, checkWin, checkMetaWin, reconcileClock } from '@ultimate-tricki/game-core';
+import type { GameState, Player, TerminationReason, TimeControl } from '@ultimate-tricki/types';
+import { initGame, checkWin, checkMetaWin, reconcileClock, applyIncrement, startSeconds, TIME_PRESETS } from '@ultimate-tricki/game-core';
 import { useNetworkStore } from './network.store';
 
 // Web has no AI opponent (see openspec ai-engine spec: "Desktop-Only Availability"),
@@ -67,10 +67,10 @@ interface GameStore {
   startedAt: string | null;
   timeX: number;
   timeO: number;
-  initialTime: number;
+  timeControl: TimeControl;
 
-  startLocalGame: (nameX: string, nameO: string, timeSecs?: number) => void;
-  startOnlineGame: (nameX: string, nameO: string, timeSecs?: number) => void;
+  startLocalGame: (nameX: string, nameO: string, timeControl: TimeControl) => void;
+  startOnlineGame: (nameX: string, nameO: string, timeControl: TimeControl) => void;
   /** Overwrites the board directly — used to splice in a server-reconstructed state (see useResumeActiveMatch). */
   setGame: (game: GameState) => void;
   makeMove: (sb: number, cell: number) => void;
@@ -94,9 +94,9 @@ export const useGameStore = create<GameStore>()(
       startedAt: null,
       timeX: 300,
       timeO: 300,
-      initialTime: 300,
+      timeControl: TIME_PRESETS.blitz,
 
-      startLocalGame: (nameX, nameO, timeSecs) =>
+      startLocalGame: (nameX, nameO, timeControl) =>
         set({
           game: initGame(),
           playerX: nameX,
@@ -106,12 +106,12 @@ export const useGameStore = create<GameStore>()(
           isActive: true,
           mode: 'local',
           startedAt: new Date().toISOString(),
-          timeX: timeSecs ?? 300,
-          timeO: timeSecs ?? 300,
-          initialTime: timeSecs ?? 300,
+          timeX: startSeconds(timeControl),
+          timeO: startSeconds(timeControl),
+          timeControl,
         }),
 
-      startOnlineGame: (nameX, nameO, timeSecs) =>
+      startOnlineGame: (nameX, nameO, timeControl) =>
         set({
           game: initGame(),
           playerX: nameX,
@@ -121,19 +121,23 @@ export const useGameStore = create<GameStore>()(
           isActive: true,
           mode: 'online',
           startedAt: new Date().toISOString(),
-          timeX: timeSecs ?? 300,
-          timeO: timeSecs ?? 300,
-          initialTime: timeSecs ?? 300,
+          timeX: startSeconds(timeControl),
+          timeO: startSeconds(timeControl),
+          timeControl,
         }),
 
       setGame: (game) => set({ game }),
 
       makeMove: (sb, cell) => {
-        const { game, gameWinner } = get();
+        const { game, gameWinner, mode, timeX, timeO, timeControl } = get();
         if (gameWinner !== null) return;
         const result = applyMove(game, sb, cell);
         if (result.isValid) {
+          // With a server clock the increment arrives in the next sync, which the
+          // deciding move doesn't wait for.
+          const serverClock = mode === 'online' && useNetworkStore.getState().clockSync !== null;
           set({
+            ...(serverClock && result.gameWinner === null ? {} : applyIncrement({ timeX, timeO }, game.turn, timeControl)),
             game: result.nextState,
             gameWinner: result.gameWinner,
             terminationReason: result.gameWinner !== null ? 'grid_victory' : null,
@@ -148,9 +152,9 @@ export const useGameStore = create<GameStore>()(
       },
 
       tickTimer: () => {
-        const { game, initialTime, gameWinner, mode } = get();
+        const { game, timeControl, gameWinner, mode } = get();
         if (gameWinner !== null) return;
-        if (initialTime >= 9999) return;
+        if (timeControl.unlimited) return;
 
         // Online matches anchor the displayed countdown to the last
         // server-authoritative clock sync instead of decrementing blindly —
@@ -182,7 +186,7 @@ export const useGameStore = create<GameStore>()(
         set({ gameWinner: winner, terminationReason: reason }),
 
       resetGame: () =>
-        set({ game: initGame(), gameWinner: null, terminationReason: null, isActive: false, startedAt: null, timeX: 300, timeO: 300, initialTime: 300 }),
+        set({ game: initGame(), gameWinner: null, terminationReason: null, isActive: false, startedAt: null, timeX: 300, timeO: 300, timeControl: TIME_PRESETS.blitz }),
     }),
     { name: 'MobileGameStore' }
   )

@@ -1,8 +1,8 @@
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 import type { ConnectionStatus, GamePhase, RoomPlayer } from '@/types/network.types';
-import type { Player } from '@ultimate-tricki/types';
-import type { ClockSync } from '@ultimate-tricki/game-core';
+import type { Player, TimeControl } from '@ultimate-tricki/types';
+import { TIME_PRESETS, startSeconds, type ClockSync } from '@ultimate-tricki/game-core';
 
 export type { ClockSync };
 
@@ -31,8 +31,10 @@ interface NetworkStore {
   myPlayerId: string;
   isHost: boolean;
   isPublic: boolean;
-  /** Seconds each side starts with. Known at createRoom time for the host; the joiner learns it from the 'game_started' message (see useOnlineGame). */
-  timeControlSeconds: number;
+  /** Known at createRoom time for the host; the joiner learns it from the 'game_started' message (see useOnlineGame). */
+  timeControl: TimeControl;
+  /** Whether the joiner's version adds the increment to its own clock. Host only. */
+  opponentAppliesIncrement: boolean;
   players: RoomPlayer[];
   phase: GamePhase;
   chatItems: ChatItem[];
@@ -58,17 +60,19 @@ interface NetworkStore {
   addChatItem: (from: string, text: string, t: string, kind?: 'msg' | 'sys') => void;
   setPendingRemoteMove: (move: { sb: number; cell: number } | null) => void;
   setIsPublic: (isPublic: boolean) => void;
-  setTimeControlSeconds: (seconds: number) => void;
+  setTimeControl: (timeControl: TimeControl) => void;
+  setOpponentAppliesIncrement: (applies: boolean) => void;
   setMyUserId: (userId: string | null) => void;
   setOpponentUserId: (userId: string | null) => void;
-  setActiveMatch: (matchId: string, timeControlSeconds: number) => void;
+  setActiveMatch: (matchId: string, timeControl: TimeControl) => void;
   /** Like setActiveMatch, but without resetting the clock to full time — pair with applyClockSync for a resumed match. */
   attachActiveMatch: (matchId: string) => void;
-  applyClockSync: (sync: { moveCount: number; nextTurn: Player; timeRemainingX: number; timeRemainingO: number }) => void;
+  /** `turnElapsedSeconds` is the part of the current turn already spent when the sync was made; 0 when left out. */
+  applyClockSync: (sync: { moveCount: number; nextTurn: Player; timeRemainingX: number; timeRemainingO: number; turnElapsedSeconds?: number }) => void;
   clearActiveMatch: () => void;
 
   // Outgoing actions
-  createRoom: (playerName: string, playerId: string, isPublic?: boolean, hostElo?: number, timeControl?: string, timeControlSeconds?: number) => string;
+  createRoom: (playerName: string, playerId: string, isPublic?: boolean, hostElo?: number, timeControl?: TimeControl) => string;
   joinRoom: (code: string, playerName: string, playerId: string) => void;
   sendReady: (ready: boolean) => void;
   sendStartGame: () => void;
@@ -86,7 +90,8 @@ const INITIAL = {
   myPlayerId: '',
   isHost: false,
   isPublic: false,
-  timeControlSeconds: 300,
+  timeControl: TIME_PRESETS.blitz as TimeControl,
+  opponentAppliesIncrement: false,
   players: [] as RoomPlayer[],
   phase: 'lobby' as GamePhase,
   chatItems: [] as ChatItem[],
@@ -115,17 +120,18 @@ export const useNetworkStore = create<NetworkStore>()(
       })),
       setPendingRemoteMove: (move) => set({ pendingRemoteMove: move }),
       setIsPublic: (isPublic) => set({ isPublic }),
-      setTimeControlSeconds: (seconds) => set({ timeControlSeconds: seconds }),
+      setTimeControl: (timeControl) => set({ timeControl }),
+      setOpponentAppliesIncrement: (opponentAppliesIncrement) => set({ opponentAppliesIncrement }),
       setMyUserId: (userId) => set({ myUserId: userId }),
       setOpponentUserId: (userId) => set({ opponentUserId: userId }),
 
-      setActiveMatch: (matchId, timeControlSeconds) => set({
+      setActiveMatch: (matchId, timeControl) => set({
         activeMatchId: matchId,
         wasAuthoritative: true,
         clockSync: {
           syncedAtClientMs: Date.now(),
-          timeRemainingX: timeControlSeconds,
-          timeRemainingO: timeControlSeconds,
+          timeRemainingX: startSeconds(timeControl),
+          timeRemainingO: startSeconds(timeControl),
           turn: 'X',
           moveCount: 0,
         },
@@ -133,9 +139,9 @@ export const useNetworkStore = create<NetworkStore>()(
 
       attachActiveMatch: (matchId) => set({ activeMatchId: matchId, wasAuthoritative: true }),
 
-      applyClockSync: ({ moveCount, nextTurn, timeRemainingX, timeRemainingO }) => set({
+      applyClockSync: ({ moveCount, nextTurn, timeRemainingX, timeRemainingO, turnElapsedSeconds = 0 }) => set({
         clockSync: {
-          syncedAtClientMs: Date.now(),
+          syncedAtClientMs: Date.now() - turnElapsedSeconds * 1000,
           timeRemainingX,
           timeRemainingO,
           turn: nextTurn,
@@ -145,7 +151,7 @@ export const useNetworkStore = create<NetworkStore>()(
 
       clearActiveMatch: () => set({ activeMatchId: null, clockSync: null }),
 
-      createRoom: (playerName, playerId, isPublic = false, hostElo = 0, _timeControl = 'blitz', timeControlSeconds = 300) => {
+      createRoom: (playerName, playerId, isPublic = false, hostElo = 0, timeControl = TIME_PRESETS.blitz) => {
         const code = generateCode();
         const hostPlayer: import('@/types/network.types').RoomPlayer = {
           playerId, name: playerName, side: 'X', isHost: true, ready: false, elo: hostElo, ping: 0,
@@ -157,7 +163,7 @@ export const useNetworkStore = create<NetworkStore>()(
           mySide: 'X',
           isHost: true,
           isPublic: isPublic,
-          timeControlSeconds,
+          timeControl,
           status: 'connecting',
           roomCode: code,
           players: [hostPlayer],

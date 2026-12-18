@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, type FC, type ReactNode } from 'react';
-import type { Player, TerminationReason } from '@ultimate-tricki/types';
+import { usedSeconds } from '@ultimate-tricki/game-core';
+import type { Player, TerminationReason, TimeControl } from '@ultimate-tricki/types';
 import { ResultPlayerCard, ResultStat } from './ResultPlayerCard';
 
 export type ResultKind = 'victory' | 'defeat' | 'draw';
@@ -17,7 +18,7 @@ export interface ResultModalProps {
   movesCount: number;
   timeX: number;
   timeO: number;
-  initialTime: number;
+  timeControl: TimeControl;
   mode: 'local' | 'ai' | 'online' | 'custom_agent';
   onClose: () => void;
   onRematch?: () => void;
@@ -62,7 +63,7 @@ export function resultHeader(kind: ResultKind, winner: Player | 'draw', mode: Re
 
 export const ResultModal: FC<ResultModalProps> = ({
   kind, winner, terminationReason, playerX, playerO, xCaptures, oCaptures, movesCount,
-  timeX, timeO, initialTime, mode, onClose, onRematch, onBackToBuilder, blueColor, redColor,
+  timeX, timeO, timeControl, mode, onClose, onRematch, onBackToBuilder, blueColor, redColor,
   onNavigateHome, onNavigateReplay, extraActions,
 }) => {
   useEffect(() => {
@@ -72,7 +73,7 @@ export const ResultModal: FC<ResultModalProps> = ({
   }, [onClose]);
 
   const { title, subtitle } = resultHeader(kind, winner, mode, terminationReason);
-  const totalDuration = Math.max(0, initialTime - timeX) + Math.max(0, initialTime - timeO);
+  const totalDuration = usedSeconds(timeControl, { timeX, timeO }, movesCount);
   const stats = [
     { label: 'Moves', value: String(movesCount) },
     { label: 'Boards X', value: String(xCaptures) },

@@ -1,4 +1,5 @@
 import { renderHook, act } from '@testing-library/react-native';
+import { timed } from '@ultimate-tricki/game-core';
 import type { GameMsg } from '../../types/network.types';
 
 let handler: ((m: GameMsg) => void) | null = null;
@@ -14,7 +15,7 @@ jest.mock('../../services/transport/ws.service', () => ({
   },
 }));
 jest.mock('../../services/supabase.service', () => ({
-  supabaseService: { rooms: { create: jest.fn(), updateStatus: jest.fn(), delete: jest.fn(), deleteAllWaitingForHost: jest.fn() }, matches: {} },
+  supabaseService: { rooms: { create: jest.fn(), updateStatus: jest.fn().mockResolvedValue(undefined), delete: jest.fn(), deleteAllWaitingForHost: jest.fn() }, matches: {} },
   isSupabaseConfigured: () => false,
   newId: () => `id-${Math.random().toString(16).slice(2)}`,
 }));
@@ -39,17 +40,29 @@ describe('useOnlineGame', () => {
         { playerId: 'host', name: 'Ana', side: 'X', ready: true, elo: 0, ping: 0, isHost: true },
         { playerId: 'me', name: 'Bea', side: 'O', ready: true, elo: 0, ping: 0, isHost: false },
       ]);
-      handler?.({ type: 'game_started', timeControlSeconds: 600 });
+      handler?.({ type: 'game_started', timeControlSeconds: 600, incrementSeconds: 5 });
     });
     expect(onStart).toHaveBeenCalled();
-    expect(useGameStore.getState()).toMatchObject({ mode: 'online', playerX: 'Ana', playerO: 'Bea', initialTime: 600 });
+    expect(useGameStore.getState()).toMatchObject({ mode: 'online', playerX: 'Ana', playerO: 'Bea', timeControl: timed(600, 5) });
     expect(useNetworkStore.getState().phase).toBe('playing');
+  });
+
+  it('host offers the increment only to a joiner that applies it', async () => {
+    const { result } = await renderHook(() => useOnlineGame(() => undefined));
+    for (const [appliesIncrement, incrementSeconds] of [[true, 5], [undefined, 0]] as const) {
+      sent.length = 0;
+      await act(async () => {
+        result.current.createRoom('Ana', true, 0, timed(600, 5));
+        handler?.({ type: 'player_joined', name: 'Bea', playerId: 'b', appliesIncrement });
+      });
+      expect(sent).toContainEqual({ type: 'game_started', timeControlSeconds: 600, incrementSeconds, unlimited: false });
+    }
   });
 
   it('applies server terminations broadcast by the peer', async () => {
     await renderHook(() => useOnlineGame(() => undefined));
     await act(async () => {
-      useGameStore.getState().startOnlineGame('A', 'B', 300);
+      useGameStore.getState().startOnlineGame('A', 'B', timed(300));
       handler?.({ type: 'player_resigned', winner: 'X' });
     });
     expect(useGameStore.getState()).toMatchObject({ gameWinner: 'X', terminationReason: 'resignation' });
@@ -59,7 +72,7 @@ describe('useOnlineGame', () => {
     const { result } = await renderHook(() => useOnlineGame(() => undefined));
     await act(async () => {
       useNetworkStore.getState().createRoom('Ana', 'p1');
-      useGameStore.getState().startOnlineGame('Ana', 'Bea', 300);
+      useGameStore.getState().startOnlineGame('Ana', 'Bea', timed(300));
       result.current.sendResign();
     });
     expect(useGameStore.getState()).toMatchObject({ gameWinner: 'O', terminationReason: 'resignation' });

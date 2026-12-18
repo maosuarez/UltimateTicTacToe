@@ -6,14 +6,26 @@ import { useGameStore } from '@/stores/gameStore';
 import { useMatchStore } from '@/stores/matchStore';
 import { useUserStore } from '@/stores/userStore';
 import { playMatchFound } from '@/services/audio.service';
-import type { ScreenName } from '@ultimate-tricki/types';
+import { TIME_PRESETS, formatTimeControl, timeControlFromWire, timeControlToWire, withoutIncrement } from '@ultimate-tricki/game-core';
+import type { ScreenName, TimeControl } from '@ultimate-tricki/types';
 
 function nowTime(): string {
   return new Date().toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
 }
 
+/**
+ * The room's time control as both sides can honor it. In a relayed match each
+ * client runs its own clocks, so the increment is dropped when the joiner's
+ * version doesn't know it; in an authoritative match the server adds it.
+ */
+function agreedTimeControl(): TimeControl {
+  const { timeControl, myUserId, opponentUserId, opponentAppliesIncrement } = useNetworkStore.getState();
+  const authoritative = myUserId !== null && opponentUserId !== null;
+  return authoritative || opponentAppliesIncrement ? timeControl : withoutIncrement(timeControl);
+}
+
 export function useOnlineGame(navigate: (s: ScreenName) => void): {
-  createRoom: (playerName: string, isPublic?: boolean, hostElo?: number, timeControl?: string, timeControlSeconds?: number) => string;
+  createRoom: (playerName: string, isPublic?: boolean, hostElo?: number, timeControl?: TimeControl) => string;
   joinRoom: (code: string, playerName: string) => void;
   sendReady: (ready: boolean) => void;
   sendStartGame: () => void;
@@ -51,17 +63,17 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
   // The transport filters out a client's own broadcast messages (no self-echo),
   // so the host must apply 'game_started' locally too when it triggers the
   // broadcast — otherwise the host's own screen never transitions.
-  // `timeControlSeconds` comes from the message for the joiner, or from the
+  // `timeControl` comes from the message for the joiner, or from the
   // host's own store (set at createRoom time) when the host applies it to
   // its own screen — see the two call sites below.
-  const applyGameStarted = (timeControlSeconds: number): void => {
+  const applyGameStarted = (timeControl: TimeControl): void => {
     const { myName, myPlayerId, myUserId, opponentUserId, players, mySide, isHost } = useNetworkStore.getState();
     const opponent = players.find((p) => p.playerId !== myPlayerId);
     const nameX = mySide === 'X' ? myName : (opponent?.name ?? 'Oponente');
     const nameO = mySide === 'O' ? myName : (opponent?.name ?? 'Oponente');
     playMatchFound();
     setPhase('playing');
-    startOnlineGame(nameX, nameO, timeControlSeconds);
+    startOnlineGame(nameX, nameO, timeControl);
     navigate('game');
 
     // Only the host creates the authoritative row (deterministic — avoids
@@ -77,30 +89,34 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
           mySide: 'X',
           myName: nameX,
           opponentName: nameO,
-          timeControlSeconds,
+          timeControl,
         })
         .then(() => {
-          useNetworkStore.getState().setActiveMatch(matchId, timeControlSeconds);
+          useNetworkStore.getState().setActiveMatch(matchId, timeControl);
           useMatchStore.getState().createMatch({
             mode: 'online',
             playerXId: myUserId,
             playerXName: nameX,
             playerOId: opponentUserId,
             playerOName: nameO,
-            timeControl: String(timeControlSeconds),
+            timeControl: formatTimeControl(timeControl),
           });
           // Send match_started on the room-code topic the joiner is still
           // listening to, THEN switch both sides' publish topic to one keyed
           // by the stable match id — so a client that reloads later can
           // rejoin live delivery purely from get_active_match's id (see
           // useActiveMatchGuard's resume flow).
-          wsService.send({ type: 'match_started', matchId, timeControlSeconds });
+          wsService.send({ type: 'match_started', matchId, ...timeControlToWire(timeControl) });
           wsService.joinGroup(matchId);
         })
         .catch((err: unknown) => {
           // Non-fatal — the match simply stays peer-relay-only, same as a
           // guest opponent, rather than blocking play.
           console.error('[useOnlineGame] startOnlineMatch failed:', err);
+          // An older joiner adds no increment to a relayed match.
+          if (!useNetworkStore.getState().opponentAppliesIncrement) {
+            useGameStore.setState({ timeControl: withoutIncrement(timeControl) });
+          }
         });
     }
   };
@@ -123,16 +139,16 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
           addChatItem('sistema', `${msg.name} se unió`, nowTime(), 'sys');
           if (msg.userId) useNetworkStore.getState().setOpponentUserId(msg.userId);
           if (isHost) {
+            useNetworkStore.getState().setOpponentAppliesIncrement(msg.appliesIncrement === true);
             const updatedPlayers = [...players, joiner];
             wsService.send({ type: 'room_state', players: updatedPlayers });
             // Auto-start for public rooms when 2 players are present
-            const { isPublic, roomCode, timeControlSeconds } = useNetworkStore.getState();
+            const { isPublic, roomCode } = useNetworkStore.getState();
             if (isPublic && updatedPlayers.length >= 2 && roomCode) {
               void supabaseService.rooms.updateStatus(roomCode, 'playing').catch((err: unknown) => {
                 console.error('[useOnlineGame] rooms.updateStatus(playing) failed:', err);
               });
-              wsService.send({ type: 'game_started', timeControlSeconds });
-              applyGameStarted(timeControlSeconds);
+              sendStartGame();
             }
           }
           break;
@@ -148,12 +164,12 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
           break;
 
         case 'game_started':
-          useNetworkStore.getState().setTimeControlSeconds(msg.timeControlSeconds);
-          applyGameStarted(msg.timeControlSeconds);
+          useNetworkStore.getState().setTimeControl(timeControlFromWire(msg));
+          applyGameStarted(timeControlFromWire(msg));
           break;
 
         case 'match_started':
-          useNetworkStore.getState().setActiveMatch(msg.matchId, msg.timeControlSeconds);
+          useNetworkStore.getState().setActiveMatch(msg.matchId, timeControlFromWire(msg));
           wsService.joinGroup(msg.matchId);
           break;
 
@@ -287,13 +303,13 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
     };
   }, [activeMatchId]);
 
-  const createRoom = (playerName: string, isPublic = false, hostElo = 0, timeControl = 'blitz', timeControlSeconds = 300): string => {
+  const createRoom = (playerName: string, isPublic = false, hostElo = 0, timeControl: TimeControl = TIME_PRESETS.blitz): string => {
     // A dedicated connection id, not the display name, so the self-echo
     // filter in ws.service doesn't drop a real opponent's messages when
     // both players share a name (e.g. the "Player" default). Reused below
     // as the application-level playerId for room identity.
     const playerId = crypto.randomUUID();
-    const code = useNetworkStore.getState().createRoom(playerName, playerId, isPublic, hostElo, timeControl, timeControlSeconds);
+    const code = useNetworkStore.getState().createRoom(playerName, playerId, isPublic, hostElo, timeControl);
     const { session } = useUserStore.getState();
     if (session) useNetworkStore.getState().setMyUserId(session.userId);
     void (async () => {
@@ -324,7 +340,7 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
       try {
         await wsService.connect(playerId);
         wsService.joinGroup(code);
-        wsService.send({ type: 'player_joined', name: playerName, playerId, userId: session ? session.userId : undefined });
+        wsService.send({ type: 'player_joined', name: playerName, playerId, userId: session ? session.userId : undefined, appliesIncrement: true });
       } catch (err) {
         console.error('[WS] joinRoom failed:', err);
         useNetworkStore.getState().setStatus('error');
@@ -339,9 +355,9 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
   };
 
   const sendStartGame = (): void => {
-    const { timeControlSeconds } = useNetworkStore.getState();
-    wsService.send({ type: 'game_started', timeControlSeconds });
-    applyGameStarted(timeControlSeconds);
+    const timeControl = agreedTimeControl();
+    wsService.send({ type: 'game_started', ...timeControlToWire(timeControl) });
+    applyGameStarted(timeControl);
   };
 
   const sendMove = (sb: number, cell: number): void => {

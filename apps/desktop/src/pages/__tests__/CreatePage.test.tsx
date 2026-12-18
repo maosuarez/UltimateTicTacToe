@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
+import { TIME_PRESETS, timed } from '@ultimate-tricki/game-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 
@@ -66,7 +67,7 @@ describe('ViewCreate', () => {
     const notPrevented = fireEvent.keyDown(document, { key: 'Enter', ...mod });
 
     expect(notPrevented).toBe(false);
-    expect(startLocalGame).toHaveBeenCalledWith('Mao', 'Player 2', 300);
+    expect(startLocalGame).toHaveBeenCalledWith('Mao', 'Player 2', TIME_PRESETS.blitz);
     expect(navigate).toHaveBeenCalledWith('game');
   });
 
@@ -76,7 +77,15 @@ describe('ViewCreate', () => {
 
     fireEvent.keyDown(document, { key: 'Enter', ctrlKey: true });
 
-    expect(startLocalGame).toHaveBeenCalledWith('Mao', 'Player 2', 600);
+    expect(startLocalGame).toHaveBeenCalledWith('Mao', 'Player 2', TIME_PRESETS.rapid);
+  });
+
+  it('starts a custom game with the time shown in the summary', () => {
+    render(<ViewCreate navigate={navigate} blueColor="#00f" playerName="Mao" />);
+    fireEvent.click(screen.getByText('Custom'));
+    expect(screen.getByText('7+4')).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: 'Enter', ctrlKey: true });
+    expect(startLocalGame).toHaveBeenCalledWith('Mao', 'Player 2', timed(420, 4));
   });
 
   it('returns home on Escape', () => {

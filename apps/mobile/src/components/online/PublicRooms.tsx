@@ -7,6 +7,8 @@ interface Props {
   onJoin: (code: string) => void;
 }
 
+const TIME_CLASS_LABEL: Record<string, string> = { none: 'No clock', blitz: 'Blitz 5+3', rapid: 'Rapid 10+5', custom: 'Custom' };
+
 export const PublicRooms: FC<Props> = ({ onJoin }) => {
   const [rooms, setRooms] = useState<RoomListing[]>([]);
   const [error, setError] = useState(false);
@@ -36,7 +38,7 @@ export const PublicRooms: FC<Props> = ({ onJoin }) => {
         <View key={r.id} style={s.row}>
           <View style={{ flex: 1 }}>
             <Text style={s.body}>{r.hostName}</Text>
-            <Text style={s.caption}>{r.code}</Text>
+            <Text style={s.caption}>{r.code} · {r.exactTime ?? TIME_CLASS_LABEL[r.timeControl] ?? r.timeControl}</Text>
           </View>
           <Pressable style={[s.btn, { paddingVertical: 8 }]} onPress={() => onJoin(r.code)}>
             <Text style={s.btnText}>Join</Text>

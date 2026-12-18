@@ -1,4 +1,5 @@
 import type { Player } from './game';
+import type { TimeControl } from './timeControl';
 
 // Domain types for server-authoritative online matches (Supabase RPCs:
 // start_online_match, submit_online_move, resign_online_match,
@@ -32,6 +33,9 @@ export interface ActiveMatchSnapshot {
   timeRemainingO: number;
   /** ISO timestamp — the server clock reference the client reconciles its countdown against. */
   lastTurnStartedAt: string;
+  /** Seconds already spent in the current turn, by the server clock. timeRemainingX/O don't discount them. */
+  turnElapsedSeconds: number;
+  timeControl: TimeControl;
   moveCount: number;
   moves: ActiveMatchMove[];
 }

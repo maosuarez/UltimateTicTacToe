@@ -1,19 +1,20 @@
 import type { FC } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { UNLIMITED, timed } from '@ultimate-tricki/game-core';
+import type { TimeControl } from '@ultimate-tricki/types';
 import { colors, radii } from '@ultimate-tricki/ui';
 import { onlineStyles as s } from './styles';
 
 export interface TimeControlOption {
   key: string;
   label: string;
-  seconds: number;
+  timeControl: TimeControl;
 }
 
-// 9999 mirrors web's "no clock" sentinel (tickTimer ignores >= 9999).
 export const TIME_CONTROLS: TimeControlOption[] = [
-  { key: 'blitz', label: 'Blitz 5 min', seconds: 300 },
-  { key: 'rapid', label: 'Rapid 10 min', seconds: 600 },
-  { key: 'none', label: 'No clock', seconds: 9999 },
+  { key: 'blitz', label: 'Blitz 5 min', timeControl: timed(300) },
+  { key: 'rapid', label: 'Rapid 10 min', timeControl: timed(600) },
+  { key: 'none', label: 'No clock', timeControl: UNLIMITED },
 ];
 
 interface Props {

@@ -4,8 +4,9 @@
 
 import { createClient, type SupabaseClient, type AuthChangeEvent, type Session } from '@supabase/supabase-js';
 import type { AdminCount, AdminListUsersQuery, AdminUsageMetrics, AdminUserPage, AdminUserRow, DownloadMetrics } from '@ultimate-tricki/types';
+import { listedTimeLabel, timeControlFromWire, timeControlKey, timeControlToWire } from '@ultimate-tricki/game-core';
 import { ADMIN_USERS_PAGE_SIZE } from '@ultimate-tricki/types';
-import type { Player, ActiveMatchSnapshot, OnlineMoveResult, MatchTerminationResult, RegisterModelResult, TournamentResultsUpload, SubmitTournamentResultsResult, VerifiedTournamentStanding } from '@ultimate-tricki/types';
+import type { Player, ActiveMatchSnapshot, OnlineMoveResult, MatchTerminationResult, TimeControl, RegisterModelResult, TournamentResultsUpload, SubmitTournamentResultsResult, VerifiedTournamentStanding } from '@ultimate-tricki/types';
 import { TOURNAMENT_BUS_EVENTS } from '@ultimate-tricki/types';
 import type {
   CommunityModel,
@@ -242,6 +243,14 @@ function jsonToActiveMatchSnapshot(json: Record<string, unknown>): ActiveMatchSn
     timeRemainingX:    json.timeRemainingX as number,
     timeRemainingO:    json.timeRemainingO as number,
     lastTurnStartedAt: json.lastTurnStartedAt as string,
+    turnElapsedSeconds: (json.turnElapsedSeconds as number | undefined) ?? 0,
+    timeControl: timeControlFromWire({
+      // Not stored for unlimited matches nor for those started before the column existed.
+      timeControlSeconds: (json.baseSeconds as number | null | undefined)
+        ?? Math.max(json.timeRemainingX as number, json.timeRemainingO as number),
+      incrementSeconds: (json.incrementSeconds as number | undefined) ?? 0,
+      unlimited: (json.isUnlimited as boolean | undefined) ?? false,
+    }),
     moveCount:         json.moveCount as number,
     moves: moves.map((m) => ({
       moveNumber: m.moveNumber as number,
@@ -405,6 +414,10 @@ function rowToRoomListing(row: Record<string, unknown>): RoomListing {
     hostName:    row.host_name    as string,
     hostElo:     row.host_elo     as number,
     timeControl: row.time_control as RoomListing['timeControl'],
+    exactTime: listedTimeLabel(
+      (row.base_seconds as number | null | undefined) ?? null,
+      (row.increment_seconds as number | null | undefined) ?? null,
+    ),
     status:      row.status       as RoomListing['status'],
     createdAt:   row.created_at   as string,
     isPublic:    (row.is_public as boolean) ?? false,
@@ -824,16 +837,19 @@ export const supabaseService = {
       mySide: 'X' | 'O';
       myName: string;
       opponentName: string;
-      timeControlSeconds: number;
+      timeControl: TimeControl;
     }): Promise<void> {
       try {
+        const { timeControlSeconds, incrementSeconds, unlimited } = timeControlToWire(params.timeControl);
         const { error } = await client.rpc('start_online_match', {
           p_match_id: params.matchId,
           p_opponent_id: params.opponentId,
           p_my_side: params.mySide.toLowerCase(),
           p_my_name: params.myName,
           p_opponent_name: params.opponentName,
-          p_time_control_seconds: params.timeControlSeconds,
+          p_time_control_seconds: timeControlSeconds,
+          p_increment_seconds: incrementSeconds,
+          p_unlimited: unlimited,
         });
         if (error) throwAs(error);
       } catch (err) {
@@ -1354,7 +1370,7 @@ export const supabaseService = {
   // ── Rooms ──────────────────────────────────────────────────────────────────
 
   rooms: {
-    async create(data: { code: string; hostName: string; hostElo: number; timeControl: string; isPublic?: boolean; hostId?: string | null }): Promise<RoomListing> {
+    async create(data: { code: string; hostName: string; hostElo: number; timeControl: TimeControl; isPublic?: boolean; hostId?: string | null }): Promise<RoomListing> {
       try {
         const { data: row, error } = await client
           .from('rooms')
@@ -1362,7 +1378,9 @@ export const supabaseService = {
             code:         data.code,
             host_name:    data.hostName,
             host_elo:     data.hostElo,
-            time_control: data.timeControl,
+            time_control: timeControlKey(data.timeControl),
+            base_seconds: data.timeControl.unlimited ? null : data.timeControl.baseSeconds,
+            increment_seconds: data.timeControl.unlimited ? null : data.timeControl.incrementSeconds,
             status:       'waiting',
             is_public:    data.isPublic ?? false,
             host_id:      data.hostId ?? null,

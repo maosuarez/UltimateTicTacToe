@@ -425,7 +425,7 @@ function App() {
   const [showSignOutDialog, setShowSignOutDialog] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [appVersion, setAppVersion] = useState<string>(packageVersion);
-  const { game, playerX, playerO, timeX, timeO, initialTime, mode, gameWinner, terminationReason, agentFailure } = useGameStore();
+  const { game, playerX, playerO, timeX, timeO, timeControl, mode, gameWinner, terminationReason, agentFailure } = useGameStore();
   const isGameActive = useGameStore((s) => s.isActive);
   const startLocalGame = useGameStore((s) => s.startLocalGame);
   const startAiGame = useGameStore((s) => s.startAiGame);
@@ -543,11 +543,11 @@ function App() {
   const handleRematch = () => {
     setModal(null);
     if (mode === 'ai' && customModelIr) {
-      startCustomModelGame(playerX, playerO, customModelIr, initialTime);
+      startCustomModelGame(playerX, playerO, customModelIr, timeControl);
     } else if (mode === 'ai' && aiAgentId) {
-      startAiGame(playerX, aiAgentId, initialTime);
+      startAiGame(playerX, aiAgentId, timeControl);
     } else {
-      startLocalGame(playerX, playerO, initialTime);
+      startLocalGame(playerX, playerO, timeControl);
     }
     navigate('game');
   };
@@ -932,7 +932,7 @@ function App() {
               movesCount={movesCount}
               timeX={timeX}
               timeO={timeO}
-              initialTime={initialTime}
+              timeControl={timeControl}
               mode={mode}
               botSide={botSide}
               botTier={resultBotTier}

@@ -1,5 +1,6 @@
 import { useState, useEffect, type FC } from 'react';
 import { Icon } from '../../components/ui';
+import { timed } from '@ultimate-tricki/game-core';
 import type { ScreenName } from '@ultimate-tricki/types';
 import type { PythonAgentInfo } from '../../types/agent.types';
 import { pythonAgentService } from '@/services/native/python-agent.service';
@@ -83,7 +84,7 @@ export const ViewDeveloperAgents: FC<ViewDeveloperAgentsProps> = ({ navigate }) 
       .startSession(agent.name)
       .then((sessionId) => {
         setAgentSession(sessionId, agent.name);
-        startAgentGame(displayName, agent.name, 300);
+        startAgentGame(displayName, agent.name, timed(300));
         navigate('game');
       })
       .catch((e: unknown) => {

@@ -2,6 +2,7 @@
 import '@testing-library/jest-dom/vitest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { timed } from '@ultimate-tricki/game-core';
 import { ResultModal, resultHeader, type ResultModalProps } from '../ResultModal';
 
 function renderModal(overrides: Partial<ResultModalProps> = {}) {
@@ -16,7 +17,7 @@ function renderModal(overrides: Partial<ResultModalProps> = {}) {
     movesCount: 42,
     timeX: 240,
     timeO: 210,
-    initialTime: 300,
+    timeControl: timed(300),
     mode: 'ai',
     onClose: vi.fn(),
     onRematch: vi.fn(),

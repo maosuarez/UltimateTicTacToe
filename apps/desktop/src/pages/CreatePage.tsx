@@ -1,6 +1,7 @@
 import React from 'react';
 import { Icon } from '../components/ui';
-import type { ScreenName } from '@ultimate-tricki/types';
+import { TIME_PRESETS, customTimeControl, formatTimeControl } from '@ultimate-tricki/game-core';
+import type { ScreenName, TimeControl, TimeControlKey } from '@ultimate-tricki/types';
 import { useGameStore } from '../stores/gameStore';
 import { useActiveMatchGuard, resumeIfActiveMatchExists } from '@/hooks/useActiveMatchGuard';
 import { ActiveMatchBlockedModal } from '@/components/ui/ActiveMatchBlockedModal';
@@ -11,12 +12,11 @@ interface ViewCreateProps {
   navigate: (screen: ScreenName) => void;
   blueColor: string;
   playerName?: string;
-  onCreateRoom?: (playerName: string, isPublic: boolean, hostElo: number, timeControl: string, timeControlSeconds: number) => string;
+  onCreateRoom?: (playerName: string, isPublic: boolean, hostElo: number, timeControl: TimeControl) => string;
 }
 
 type GameMode = 'local' | 'ai' | 'online' | 'private';
 type AIDiff = 'easy' | 'med' | 'hard' | 'expert';
-type TimeControl = 'none' | 'blitz' | 'rapid' | 'custom';
 type Privacy = 'public' | 'private';
 
 interface SectionProps {
@@ -104,7 +104,7 @@ export function ViewCreate({ navigate, blueColor: _blueColor, playerName = 'Play
   const { isBlocked, closeBlockedModal } = useActiveMatchGuard('create');
   const [mode, setMode] = React.useState<GameMode>('local');
   const [diff, setDiff] = React.useState<AIDiff>('easy');
-  const [time, setTime] = React.useState<TimeControl>('blitz');
+  const [time, setTime] = React.useState<TimeControlKey>('blitz');
   const [customMinutes, setCustomMinutes] = React.useState(7);
   const [customIncrement, setCustomIncrement] = React.useState(4);
   const [_privacy, setPrivacy] = React.useState<Privacy>('public');
@@ -124,44 +124,37 @@ export function ViewCreate({ navigate, blueColor: _blueColor, playerName = 'Play
     }
   }, []);
 
-  function timeToSeconds(t: TimeControl): number {
-    if (t === 'none') return 9999;
-    if (t === 'blitz') return 300;
-    if (t === 'rapid') return 600;
-    if (t === 'custom') return Math.max(60, customMinutes * 60);
-    return 420;
-  }
+  const timeControl = time === 'custom' ? customTimeControl(customMinutes, customIncrement) : TIME_PRESETS[time];
 
   const handleCreate = async (): Promise<void> => {
-    const secs = timeToSeconds(time);
     const myName = playerName.trim() || 'Player 1';
     if (mode === 'local') {
-      startLocalGame(myName, 'Player 2', secs);
+      startLocalGame(myName, 'Player 2', timeControl);
       navigate('game');
     } else if (mode === 'ai') {
       const agent = diff === 'expert' ? AI_AGENTS.hard : AI_AGENTS[diff];
-      startAiGame(myName, agent.id, secs);
+      startAiGame(myName, agent.id, timeControl);
       navigate('game');
     } else if (mode === 'online' && onCreateRoom) {
       if (await resumeIfActiveMatchExists()) {
         navigate('game');
         return;
       }
-      onCreateRoom(playerName, true, 0, time, secs);
+      onCreateRoom(playerName, true, 0, timeControl);
       navigate('lobby');
     } else if (mode === 'private' && onCreateRoom) {
       if (await resumeIfActiveMatchExists()) {
         navigate('game');
         return;
       }
-      onCreateRoom(playerName, false, 0, time, secs);
+      onCreateRoom(playerName, false, 0, timeControl);
       navigate('lobby');
     }
   };
 
   const modeLabel = mode === 'online' ? 'Online · Ranked' : mode === 'ai' ? 'vs AI' : mode === 'local' ? 'Local' : 'Private';
   const diffLabel = diff === 'easy' ? 'Easy' : diff === 'med' ? 'Medium' : diff === 'hard' ? 'Hard' : 'Expert';
-  const timeLabel = time === 'blitz' ? '5+3' : time === 'rapid' ? '10+5' : time === 'none' ? 'No limit' : `${customMinutes}+${customIncrement}`;
+  const timeLabel = timeControl.unlimited ? 'No limit' : formatTimeControl(timeControl);
 
   const isDisabled = (mode === 'online' && !onCreateRoom) || (mode === 'private' && !onCreateRoom);
   const timeStep = mode === 'ai' ? 3 : 2;
@@ -241,11 +234,11 @@ export function ViewCreate({ navigate, blueColor: _blueColor, playerName = 'Play
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 12 }}>
                 <div>
                   <div className="t-cap" style={{ marginBottom: 4 }}>Base minutes</div>
-                  <input className="input mono" value={customMinutes} onChange={e => setCustomMinutes(Math.max(1, parseInt(e.target.value) || 1))} type="number" min="1" max="60" />
+                  <input className="input mono" value={customMinutes} onChange={e => setCustomMinutes(Math.min(60, Math.max(1, parseInt(e.target.value) || 1)))} type="number" min="1" max="60" />
                 </div>
                 <div>
                   <div className="t-cap" style={{ marginBottom: 4 }}>Increment per move (s)</div>
-                  <input className="input mono" value={customIncrement} onChange={e => setCustomIncrement(Math.max(0, parseInt(e.target.value) || 0))} type="number" min="0" max="60" />
+                  <input className="input mono" value={customIncrement} onChange={e => setCustomIncrement(Math.min(60, Math.max(0, parseInt(e.target.value) || 0)))} type="number" min="0" max="60" />
                 </div>
               </div>
             )}

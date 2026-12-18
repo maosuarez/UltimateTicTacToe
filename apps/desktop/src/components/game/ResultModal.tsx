@@ -1,6 +1,7 @@
 import { useEffect, type FC } from 'react';
 import type { BotTier } from '@ultimate-tricki/ui/avatars';
-import type { Player, TerminationReason } from '@ultimate-tricki/types';
+import { usedSeconds } from '@ultimate-tricki/game-core';
+import type { Player, TerminationReason, TimeControl } from '@ultimate-tricki/types';
 import type { AgentFailure } from '@/types/agent.types';
 import { AgentFailureDetails } from './AgentFailureDetails';
 import { ResultPlayerCard, ResultStat } from './ResultPlayerCard';
@@ -20,7 +21,7 @@ export interface ResultModalProps {
   movesCount: number;
   timeX: number;
   timeO: number;
-  initialTime: number;
+  timeControl: TimeControl;
   mode: 'local' | 'ai' | 'online' | 'custom_agent';
   /** Which side, if any, is the AI opponent — drives the bot avatar on the matching `ResultPlayerCard`. */
   botSide?: 'X' | 'O' | null;
@@ -66,7 +67,7 @@ export function resultHeader(kind: ResultKind, winner: Player | 'draw', mode: Re
 
 export const ResultModal: FC<ResultModalProps> = ({
   kind, winner, terminationReason, agentFailure, playerX, playerO, xCaptures, oCaptures, movesCount,
-  timeX, timeO, initialTime, mode, botSide, botTier, onClose, onRematch, onBackToBuilder, blueColor, redColor,
+  timeX, timeO, timeControl, mode, botSide, botTier, onClose, onRematch, onBackToBuilder, blueColor, redColor,
   onNavigateHome, onNavigateReplay,
 }) => {
   useEffect(() => {
@@ -76,7 +77,7 @@ export const ResultModal: FC<ResultModalProps> = ({
   }, [onClose]);
 
   const { title, subtitle } = resultHeader(kind, winner, mode, terminationReason);
-  const totalDuration = Math.max(0, initialTime - timeX) + Math.max(0, initialTime - timeO);
+  const totalDuration = usedSeconds(timeControl, { timeX, timeO }, movesCount);
   const stats = [
     { label: 'Moves', value: String(movesCount) },
     { label: 'Boards X', value: String(xCaptures) },

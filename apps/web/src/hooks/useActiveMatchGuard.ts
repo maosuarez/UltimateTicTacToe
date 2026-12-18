@@ -60,7 +60,7 @@ async function rehydrateFromSnapshot(snapshot: ActiveMatchSnapshot, myUserId: st
   );
 
   const gameStore = useGameStore.getState();
-  gameStore.startOnlineGame(snapshot.playerXName, snapshot.playerOName);
+  gameStore.startOnlineGame(snapshot.playerXName, snapshot.playerOName, snapshot.timeControl);
   gameStore.setGame(reconstructed);
 
   const networkStore = useNetworkStore.getState();
@@ -79,7 +79,10 @@ async function rehydrateFromSnapshot(snapshot: ActiveMatchSnapshot, myUserId: st
     nextTurn: snapshot.currentTurn,
     timeRemainingX: snapshot.timeRemainingX,
     timeRemainingO: snapshot.timeRemainingO,
+    turnElapsedSeconds: snapshot.turnElapsedSeconds,
   });
+  // Shows the synced clocks right away instead of full ones until the next tick.
+  gameStore.tickTimer();
 
   try {
     await wsService.connect(useNetworkStore.getState().myPlayerId);

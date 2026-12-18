@@ -4,6 +4,7 @@
 // (same lifecycle as the built-in AIs), so nothing needs cleaning up here.
 
 import { useMemo } from 'react';
+import { UNLIMITED } from '@ultimate-tricki/game-core';
 import type { ScreenName } from '@ultimate-tricki/types';
 import { useAiBuilderStore } from '@/stores/aiBuilderStore';
 import { useGameStore } from '@/stores/gameStore';
@@ -13,8 +14,6 @@ import { compileGraphToIr } from '@/utils/aiBuilderCompile';
 import { serializeIr } from '@/utils/aiModelHash';
 
 export const UNTITLED_MODEL_NAME = 'Untitled model';
-/** initialTime value the game store treats as "no clock". */
-export const NO_TIME_LIMIT = 9999;
 
 /** Compiles the canvas for test-play: unsigned, and an empty model name falls back to "Untitled model". */
 export function compileForTestPlay(graph: BuilderGraph, modelName: string): CompileResult {
@@ -42,7 +41,7 @@ export function useTestPlay(navigate: (screen: ScreenName) => void): TestPlay {
 
   const play = (): void => {
     if (!compiled.ok || irJson === null) return;
-    startCustomModelGame(profile?.username ?? guestName ?? 'You', compiled.ir.name, irJson, NO_TIME_LIMIT);
+    startCustomModelGame(profile?.username ?? guestName ?? 'You', compiled.ir.name, irJson, UNLIMITED);
     navigate('game');
   };
 

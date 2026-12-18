@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { reconstructBoardState } from '@ultimate-tricki/game-core';
+import { formatTimeControl, reconstructBoardState } from '@ultimate-tricki/game-core';
 import type { ScreenName, ActiveMatchSnapshot } from '@ultimate-tricki/types';
 import { useMatchStore } from '@/stores/matchStore';
 import { useUserStore } from '@/stores/userStore';
@@ -61,7 +61,7 @@ async function rehydrateFromSnapshot(snapshot: ActiveMatchSnapshot, myUserId: st
   );
 
   const gameStore = useGameStore.getState();
-  gameStore.startOnlineGame(snapshot.playerXName, snapshot.playerOName);
+  gameStore.startOnlineGame(snapshot.playerXName, snapshot.playerOName, snapshot.timeControl);
   gameStore.setGame(reconstructed);
 
   const networkStore = useNetworkStore.getState();
@@ -80,7 +80,10 @@ async function rehydrateFromSnapshot(snapshot: ActiveMatchSnapshot, myUserId: st
     nextTurn: snapshot.currentTurn,
     timeRemainingX: snapshot.timeRemainingX,
     timeRemainingO: snapshot.timeRemainingO,
+    turnElapsedSeconds: snapshot.turnElapsedSeconds,
   });
+  // Shows the synced clocks right away instead of full ones until the next tick.
+  gameStore.tickTimer();
 
   useMatchStore.getState().createMatch({
     mode: 'online',
@@ -88,7 +91,7 @@ async function rehydrateFromSnapshot(snapshot: ActiveMatchSnapshot, myUserId: st
     playerXName: snapshot.playerXName,
     playerOId: snapshot.playerOId,
     playerOName: snapshot.playerOName,
-    timeControl: String(snapshot.timeRemainingX),
+    timeControl: formatTimeControl(snapshot.timeControl),
   });
 
   try {

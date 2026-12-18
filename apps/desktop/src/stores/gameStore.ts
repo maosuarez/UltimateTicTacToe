@@ -1,8 +1,8 @@
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
-import type { GameState, Player, TerminationReason } from '@ultimate-tricki/types';
+import type { GameState, Player, TerminationReason, TimeControl } from '@ultimate-tricki/types';
 import type { AgentFailure, MakeMoveResult } from '@/types/agent.types';
-import { initGame, reconcileClock } from '@ultimate-tricki/game-core';
+import { initGame, reconcileClock, applyIncrement, startSeconds, TIME_PRESETS } from '@ultimate-tricki/game-core';
 import { gameEngineService } from '@/services/game-engine.service';
 import { agentNameFromId } from '@/config/aiAgents';
 import { useNetworkStore } from '@/stores/network.store';
@@ -25,7 +25,7 @@ interface GameStore {
   isActive: boolean;
   timeX: number;
   timeO: number;
-  initialTime: number;
+  timeControl: TimeControl;
   aiAgentId: string | null;
   /** Serialized IR of the builder model being test-played (mode 'ai'); null in every other game. */
   customModelIr: string | null;
@@ -37,12 +37,12 @@ interface GameStore {
   /** Ends the game as a loss of the agent side because it could not move. */
   forfeitByAgent: (failure: AgentFailure) => void;
   addChatMessage: (msg: ChatMessage) => void;
-  startLocalGame: (nameX: string, nameO: string, timeSecs?: number) => void;
-  startAiGame: (nameX: string, agentId: string, timeSecs: number) => void;
+  startLocalGame: (nameX: string, nameO: string, timeControl: TimeControl) => void;
+  startAiGame: (nameX: string, agentId: string, timeControl: TimeControl) => void;
   /** Test-play against a model from the AI Builder. The session is opened by useAIAgent from `irJson`. */
-  startCustomModelGame: (nameX: string, modelName: string, irJson: string, timeSecs: number) => void;
-  startOnlineGame: (nameX: string, nameO: string, timeSecs?: number) => void;
-  startAgentGame: (nameX: string, agentName: string, timeSecs?: number) => void;
+  startCustomModelGame: (nameX: string, modelName: string, irJson: string, timeControl: TimeControl) => void;
+  startOnlineGame: (nameX: string, nameO: string, timeControl: TimeControl) => void;
+  startAgentGame: (nameX: string, agentName: string, timeControl: TimeControl) => void;
   tickTimer: () => void;
   /** Applies a server-confirmed resignation, timeout or abandonment — never a locally-guessed outcome. */
   applyServerTermination: (winner: Player, reason: Extract<TerminationReason, 'resignation' | 'timeout' | 'abandonment'>) => void;
@@ -61,7 +61,7 @@ export const useGameStore = create<GameStore>()(
       isActive: false,
       timeX: 300,
       timeO: 300,
-      initialTime: 300,
+      timeControl: TIME_PRESETS.blitz,
       aiAgentId: null,
       customModelIr: null,
       botSide: null,
@@ -69,15 +69,19 @@ export const useGameStore = create<GameStore>()(
 
       setGame: (game) => set({ game }),
 
-      resetGame: () => set({ game: initGame(), gameWinner: null, terminationReason: null, agentFailure: null, chatMessages: [], isActive: false, timeX: 300, timeO: 300, initialTime: 300, aiAgentId: null, customModelIr: null, botSide: null, mode: 'local' as 'local' | 'ai' | 'online' | 'custom_agent' }),
+      resetGame: () => set({ game: initGame(), gameWinner: null, terminationReason: null, agentFailure: null, chatMessages: [], isActive: false, timeX: 300, timeO: 300, timeControl: TIME_PRESETS.blitz, aiAgentId: null, customModelIr: null, botSide: null, mode: 'local' as 'local' | 'ai' | 'online' | 'custom_agent' }),
 
       makeMove: (sb, cell) => {
-        const { game, gameWinner } = get();
+        const { game, gameWinner, mode, timeX, timeO, timeControl } = get();
         if (gameWinner !== null) return { ok: false, reason: 'game_over' };
 
         const result = gameEngineService.applyMove(game, sb, cell);
         if (!result.isValid) return { ok: false, reason: 'invalid_move' };
+        // With a server clock the increment arrives in the next sync, which the
+        // deciding move doesn't wait for.
+        const serverClock = mode === 'online' && useNetworkStore.getState().clockSync !== null;
         set({
+          ...(serverClock && result.gameWinner === null ? {} : applyIncrement({ timeX, timeO }, game.turn, timeControl)),
           game: result.nextState,
           gameWinner: result.gameWinner,
           terminationReason: result.gameWinner !== null ? 'grid_victory' : null,
@@ -98,7 +102,7 @@ export const useGameStore = create<GameStore>()(
       addChatMessage: (msg) =>
         set((state) => ({ chatMessages: [...state.chatMessages, msg] })),
 
-      startLocalGame: (nameX, nameO, timeSecs) =>
+      startLocalGame: (nameX, nameO, timeControl) =>
         set({
           game: initGame(),
           playerX: nameX,
@@ -108,16 +112,16 @@ export const useGameStore = create<GameStore>()(
           terminationReason: null,
           agentFailure: null,
           isActive: true,
-          timeX: timeSecs ?? 300,
-          timeO: timeSecs ?? 300,
-          initialTime: timeSecs ?? 300,
+          timeX: startSeconds(timeControl),
+          timeO: startSeconds(timeControl),
+          timeControl,
           aiAgentId: null,
           customModelIr: null,
           botSide: null,
           mode: 'local',
         }),
 
-      startAiGame: (nameX, agentId, timeSecs) =>
+      startAiGame: (nameX, agentId, timeControl) =>
         set({
           game: initGame(),
           playerX: nameX,
@@ -127,16 +131,16 @@ export const useGameStore = create<GameStore>()(
           terminationReason: null,
           agentFailure: null,
           isActive: true,
-          timeX: timeSecs,
-          timeO: timeSecs,
-          initialTime: timeSecs,
+          timeX: startSeconds(timeControl),
+          timeO: startSeconds(timeControl),
+          timeControl,
           aiAgentId: agentId,
           customModelIr: null,
           botSide: 'O',
           mode: 'ai',
         }),
 
-      startCustomModelGame: (nameX, modelName, irJson, timeSecs) =>
+      startCustomModelGame: (nameX, modelName, irJson, timeControl) =>
         set({
           game: initGame(),
           playerX: nameX,
@@ -146,16 +150,16 @@ export const useGameStore = create<GameStore>()(
           terminationReason: null,
           agentFailure: null,
           isActive: true,
-          timeX: timeSecs,
-          timeO: timeSecs,
-          initialTime: timeSecs,
+          timeX: startSeconds(timeControl),
+          timeO: startSeconds(timeControl),
+          timeControl,
           aiAgentId: null,
           customModelIr: irJson,
           botSide: 'O',
           mode: 'ai',
         }),
 
-      startOnlineGame: (nameX, nameO, timeSecs) =>
+      startOnlineGame: (nameX, nameO, timeControl) =>
         set({
           game: initGame(),
           playerX: nameX,
@@ -165,16 +169,16 @@ export const useGameStore = create<GameStore>()(
           terminationReason: null,
           agentFailure: null,
           isActive: true,
-          timeX: timeSecs ?? 300,
-          timeO: timeSecs ?? 300,
-          initialTime: timeSecs ?? 300,
+          timeX: startSeconds(timeControl),
+          timeO: startSeconds(timeControl),
+          timeControl,
           aiAgentId: null,
           customModelIr: null,
           botSide: null,
           mode: 'online',
         }),
 
-      startAgentGame: (nameX, agentName, timeSecs) =>
+      startAgentGame: (nameX, agentName, timeControl) =>
         set({
           game: initGame(),
           playerX: nameX,
@@ -184,9 +188,9 @@ export const useGameStore = create<GameStore>()(
           terminationReason: null,
           agentFailure: null,
           isActive: true,
-          timeX: timeSecs ?? 300,
-          timeO: timeSecs ?? 300,
-          initialTime: timeSecs ?? 300,
+          timeX: startSeconds(timeControl),
+          timeO: startSeconds(timeControl),
+          timeControl,
           aiAgentId: null,
           customModelIr: null,
           botSide: 'O',
@@ -194,9 +198,9 @@ export const useGameStore = create<GameStore>()(
         }),
 
       tickTimer: () => {
-        const { game, initialTime, gameWinner, mode } = get();
+        const { game, timeControl, gameWinner, mode } = get();
         if (gameWinner !== null) return;
-        if (initialTime === 9999) return;
+        if (timeControl.unlimited) return;
 
         // Online matches anchor the displayed countdown to the last
         // server-authoritative clock sync instead of decrementing blindly —

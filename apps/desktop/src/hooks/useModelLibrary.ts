@@ -4,13 +4,13 @@
 
 import { useMemo } from 'react';
 import { useReactFlow } from '@xyflow/react';
+import { UNLIMITED } from '@ultimate-tricki/game-core';
 import type { ScreenName } from '@ultimate-tricki/types';
 import type { LocalModel } from '@/types/localModel.types';
 import { useAiBuilderStore } from '@/stores/aiBuilderStore';
 import { useGameStore } from '@/stores/gameStore';
 import { useUserStore } from '@/stores/userStore';
 import { useLocalModels } from '@/hooks/useLocalModels';
-import { NO_TIME_LIMIT } from '@/hooks/useTestPlay';
 import { ownSavedModels, parseSavedIr } from '@/utils/savedModelIr';
 
 export interface ModelLibrary {
@@ -42,7 +42,7 @@ export function useModelLibrary(navigate: (screen: ScreenName) => void): ModelLi
     const { profile, guestName } = useUserStore.getState();
     useGameStore
       .getState()
-      .startCustomModelGame(profile?.username ?? guestName ?? 'You', model.name, model.irJson, NO_TIME_LIMIT);
+      .startCustomModelGame(profile?.username ?? guestName ?? 'You', model.name, model.irJson, UNLIMITED);
     navigate('game');
     return true;
   };

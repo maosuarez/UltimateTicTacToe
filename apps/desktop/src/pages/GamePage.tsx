@@ -2,6 +2,7 @@ import React from 'react';
 import type { BotTier } from '@ultimate-tricki/ui/avatars';
 import { Icon, Avatar } from '../components/ui';
 import { UltimateBoard, MetaBoard } from '../components/game';
+import { formatClock } from '@ultimate-tricki/game-core';
 import type { ScreenName, ModalName, MoveHistory } from '@ultimate-tricki/types';
 import { agentTierFromId } from '@/config/aiAgents';
 import { useGameStore } from '../stores/gameStore';
@@ -178,7 +179,7 @@ export function ViewGame({
   openModal,
   onSendMove,
 }: ViewGameProps): React.ReactElement {
-  const { game, makeMove, playerX, playerO, chatMessages, gameWinner, isActive, timeX, timeO, tickTimer, aiAgentId, customModelIr, botSide, mode } = useGameStore();
+  const { game, makeMove, playerX, playerO, chatMessages, gameWinner, isActive, timeX, timeO, timeControl, tickTimer, aiAgentId, customModelIr, botSide, mode } = useGameStore();
   // Custom Python agents have no fixed difficulty id, so they always map to the
   // 'custom' (Neural Master) avatar; built-in agents resolve their tier from `aiAgentId`.
   const botTier: BotTier | undefined = mode === 'custom_agent' ? 'custom' : mode === 'ai' ? agentTierFromId(aiAgentId) : undefined;
@@ -495,9 +496,6 @@ export function ViewGame({
     );
   }
 
-  const fmt = (s: number): string =>
-    `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
-
   const chatEvents: ChatEventData[] = chatMessages.map((m) => ({
     kind: 'msg',
     who: m.who,
@@ -529,13 +527,13 @@ export function ViewGame({
 
         <PlayerCard
           name={playerO} country="—" color={redColor}
-          side="O" timeLabel={fmt(timeO)} active={game.turn === 'O'}
+          side="O" timeLabel={formatClock(timeO, timeControl)} active={game.turn === 'O'}
           captures={game.sb.filter((s) => s.winner === 'O').length}
           botTier={botSide === 'O' ? botTier : undefined}
         />
         <PlayerCard
           name={playerX} country="—" color={blueColor}
-          side="X" timeLabel={fmt(timeX)} active={game.turn === 'X'}
+          side="X" timeLabel={formatClock(timeX, timeControl)} active={game.turn === 'X'}
           captures={game.sb.filter((s) => s.winner === 'X').length}
           isYou
           botTier={botSide === 'X' ? botTier : undefined}

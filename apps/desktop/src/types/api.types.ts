@@ -28,6 +28,8 @@ export type RoomListing = {
   hostName: string;
   hostElo: number;
   timeControl: 'none' | 'blitz' | 'rapid' | 'custom';
+  /** Exact time, e.g. "7+4", when the class label doesn't already say it. */
+  exactTime: string | null;
   status: 'waiting' | 'playing' | 'finished';
   createdAt: string;
   isPublic: boolean;
