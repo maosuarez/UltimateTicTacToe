@@ -261,7 +261,7 @@ impl AgentProcess {
         }
 
         match self.responses.recv_timeout(timeout) {
-            Ok(raw) => parse_agent_response(&raw).map_err(|mut e| {
+            Ok(raw) => parse_agent_response(&raw, &game_state.valid_moves).map_err(|mut e| {
                 let output = [self.stderr.text(), e.stderr_tail.take()];
                 let output: Vec<String> = output.into_iter().flatten().collect();
                 e.stderr_tail = (!output.is_empty()).then(|| output.join("\n"));
@@ -362,7 +362,8 @@ fn which_python(name: &str) -> bool {
     Command::new(name).arg("--version").output().is_ok()
 }
 
-fn parse_agent_response(raw: &str) -> Result<AgentMove, PythonAgentError> {
+/// Parses the agent's answer and checks it against the legal moves it was sent.
+fn parse_agent_response(raw: &str, valid_moves: &[[i8; 2]]) -> Result<AgentMove, PythonAgentError> {
     #[derive(Deserialize)]
     struct RawResponse {
         #[serde(rename = "move")]
@@ -388,8 +389,17 @@ fn parse_agent_response(raw: &str) -> Result<AgentMove, PythonAgentError> {
         return Err(invalid(format!("expected 2-element move array, got {} element(s)", mv.len())));
     }
 
-    let row = mv[0].as_i64().ok_or_else(|| invalid("move[0] is not an integer".into()))? as i8;
-    let col = mv[1].as_i64().ok_or_else(|| invalid("move[1] is not an integer".into()))? as i8;
+    let coordinate = |value: &serde_json::Value| {
+        value
+            .as_i64()
+            .and_then(|n| i8::try_from(n).ok())
+            .filter(|n| (0..=8).contains(n))
+            .ok_or_else(|| invalid(format!("move coordinate {value} is not an integer from 0 to 8")))
+    };
+    let (row, col) = (coordinate(&mv[0])?, coordinate(&mv[1])?);
+    if !valid_moves.contains(&[row, col]) {
+        return Err(invalid(format!("illegal move [{row}, {col}]")));
+    }
 
     Ok(AgentMove { macro_row: row, macro_col: col })
 }
@@ -427,10 +437,33 @@ mod tests {
 
     #[test]
     fn error_line_parses_as_agent_exception() {
-        let err = parse_agent_response(r#"{"error": "ValueError: boom", "traceback": "Traceback: x"}"#).unwrap_err();
+        let err = parse_agent_response(r#"{"error": "ValueError: boom", "traceback": "Traceback: x"}"#, &[]).unwrap_err();
         assert_eq!(err.kind, PythonAgentErrorKind::AgentException);
         assert_eq!(err.message, "ValueError: boom");
         assert_eq!(err.stderr_tail.as_deref(), Some("Traceback: x"));
+    }
+
+    #[test]
+    fn out_of_range_and_non_integer_coordinates_are_rejected() {
+        // 300 and -200 used to wrap into plausible coordinates with `as i8`.
+        for value in ["300", "-200", "-1", "9", "1.5", "\"1\"", "true", "null"] {
+            for raw in [format!(r#"{{"move": [{value}, 0]}}"#), format!(r#"{{"move": [0, {value}]}}"#)] {
+                let err = parse_agent_response(&raw, &opening().valid_moves).unwrap_err();
+                assert_eq!(err.kind, PythonAgentErrorKind::InvalidResponse, "{raw}");
+                assert!(err.message.contains(value), "{raw}: {err}");
+            }
+        }
+    }
+
+    #[test]
+    fn only_moves_from_the_request_are_accepted() {
+        let valid = [[3, 6], [4, 7]];
+        let mv = parse_agent_response(r#"{"move": [4, 7]}"#, &valid).unwrap();
+        assert_eq!(mv, AgentMove { macro_row: 4, macro_col: 7 });
+
+        let err = parse_agent_response(r#"{"move": [0, 0]}"#, &valid).unwrap_err();
+        assert_eq!(err.kind, PythonAgentErrorKind::InvalidResponse);
+        assert_eq!(err.message, "illegal move [0, 0]");
     }
 
     #[test]
@@ -478,6 +511,14 @@ mod tests {
         assert!(err.stderr_tail.unwrap().contains("Traceback"));
 
         // raises.py only fails on its first turn.
+        assert!(agent.request_move(&opening(), MOVE_LIMIT).is_ok());
+    }
+
+    #[test]
+    fn invalid_response_keeps_the_session_alive() {
+        let Some(mut agent) = start("tests/fixtures/agents/out_of_range_once.py") else { return };
+        let err = agent.request_move(&opening(), MOVE_LIMIT).unwrap_err();
+        assert_eq!(err.kind, PythonAgentErrorKind::InvalidResponse);
         assert!(agent.request_move(&opening(), MOVE_LIMIT).is_ok());
     }
 
