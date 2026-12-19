@@ -1,6 +1,6 @@
 // Ported from apps/web/src/hooks/useOnlineGame.ts: same MQTT protocol (GameMsg), server-authoritative RPCs, clock claims and presence.
 import { useEffect, useRef } from 'react';
-import { TIME_PRESETS, timeControlFromWire, timeControlToWire, withoutIncrement } from '@ultimate-tricki/game-core';
+import { MoveInbox, SeenIds, TIME_PRESETS, timeControlFromWire, timeControlToWire, withoutIncrement } from '@ultimate-tricki/game-core';
 import type { TimeControl } from '@ultimate-tricki/types';
 import { wsService } from '../services/transport/ws.service';
 import { supabaseService, isSupabaseConfigured, newId } from '../services/supabase.service';
@@ -57,6 +57,9 @@ export function useOnlineGame(onGameStart: () => void): {
   // mirrors timeoutClaimedRef's "guard the RPC, clean up on the way out" shape.
   const abandonmentTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const presenceCleanupRef = useRef<(() => void) | null>(null);
+  // A message can arrive twice while the transport swaps connections.
+  const moveInboxRef = useRef(new MoveInbox());
+  const seenChatRef = useRef(new SeenIds());
 
   const applyGameStarted = (timeControl: TimeControl): void => {
     const { myName, myPlayerId, myUserId, opponentUserId, players, mySide, isHost } = useNetworkStore.getState();
@@ -64,6 +67,7 @@ export function useOnlineGame(onGameStart: () => void): {
     const nameX = mySide === 'X' ? myName : opponent?.name ?? 'Opponent';
     const nameO = mySide === 'O' ? myName : opponent?.name ?? 'Opponent';
     setPhase('playing');
+    moveInboxRef.current.reset();
     startOnlineGame(nameX, nameO, timeControl);
     onGameStart();
 
@@ -153,7 +157,7 @@ export function useOnlineGame(onGameStart: () => void): {
           break;
 
         case 'move':
-          applyRemoteMove(msg.sb, msg.cell);
+          for (const m of moveInboxRef.current.accept(useGameStore.getState().game.history.length, msg)) applyRemoteMove(m.sb, m.cell);
           break;
 
         case 'clock_sync':
@@ -178,7 +182,7 @@ export function useOnlineGame(onGameStart: () => void): {
           break;
 
         case 'chat':
-          addChatItem(msg.from, msg.text, msg.t);
+          if (seenChatRef.current.isNew(msg.id)) addChatItem(msg.from, msg.text, msg.t);
           break;
       }
     });
@@ -286,8 +290,7 @@ export function useOnlineGame(onGameStart: () => void): {
     if (session) useNetworkStore.getState().setMyUserId(session.userId);
     void (async () => {
       try {
-        await wsService.connect(playerId);
-        wsService.joinGroup(code);
+        await wsService.connect(playerId, code);
         wsService.send({ type: 'host_joined', name: playerName, playerId, side: 'X', userId: session ? session.userId : undefined });
         if (session && isSupabaseConfigured()) {
           await supabaseService.rooms.deleteAllWaitingForHost(session.userId);
@@ -310,8 +313,7 @@ export function useOnlineGame(onGameStart: () => void): {
     if (session) useNetworkStore.getState().setMyUserId(session.userId);
     void (async () => {
       try {
-        await wsService.connect(playerId);
-        wsService.joinGroup(code);
+        await wsService.connect(playerId, code);
         wsService.send({ type: 'player_joined', name: playerName, playerId, userId: session ? session.userId : undefined, appliesIncrement: true });
       } catch (err) {
         console.error('[WS] joinRoom failed:', err);
@@ -324,11 +326,11 @@ export function useOnlineGame(onGameStart: () => void): {
     const { myName } = useNetworkStore.getState();
     const t = nowTime();
     useNetworkStore.getState().sendChat(text);
-    wsService.send({ type: 'chat', from: myName, text, t });
+    wsService.send({ type: 'chat', from: myName, text, t, id: newId() });
   };
 
   const sendMove = (sb: number, cell: number): void => {
-    wsService.send({ type: 'move', sb, cell });
+    wsService.send({ type: 'move', sb, cell, n: useGameStore.getState().game.history.length });
 
     const { activeMatchId, clockSync } = useNetworkStore.getState();
     if (!activeMatchId) return;

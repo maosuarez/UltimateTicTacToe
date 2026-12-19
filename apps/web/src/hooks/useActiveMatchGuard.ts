@@ -84,12 +84,11 @@ async function rehydrateFromSnapshot(snapshot: ActiveMatchSnapshot, myUserId: st
   gameStore.tickTimer();
 
   try {
-    await wsService.connect(useNetworkStore.getState().myPlayerId);
+    await wsService.connect(useNetworkStore.getState().myPlayerId, snapshot.id);
   } catch (err) {
     console.warn('[useActiveMatchGuard] transport reconnect failed:', err);
   }
-  // Also after a failed first attempt: the client keeps retrying and subscribes once connected.
-  wsService.joinGroup(snapshot.id);
+  // After a failed first attempt the client keeps retrying and subscribes once connected.
 }
 
 /**

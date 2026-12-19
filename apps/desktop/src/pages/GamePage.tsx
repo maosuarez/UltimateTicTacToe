@@ -185,7 +185,7 @@ export function ViewGame({
   const botTier: BotTier | undefined = mode === 'custom_agent' ? 'custom' : mode === 'ai' ? agentTierFromId(aiAgentId) : undefined;
   const resetGame = useGameStore((s) => s.resetGame);
   const { showCoordinates, highlightLastMove } = useSettingsStore();
-  const { mySide, isHost, pendingRemoteMove, setPendingRemoteMove, wasAuthoritative } = useNetworkStore();
+  const { mySide, isHost, wasAuthoritative } = useNetworkStore();
   const agentSessionId = useMatchStore((s) => s.agentSessionId);
   const clearAgentSession = useMatchStore((s) => s.clearAgentSession);
   const { session, isGuest, refreshAfterMatch } = useUserStore();
@@ -328,13 +328,6 @@ export function ViewGame({
     }
     console.log('[Game] Result:', { winner: gameWinner, mode, playerX, playerO, moves: game.history.length });
   }, [gameWinner, openModal, mode, playerX, playerO, game.history.length, mySide, botSide]);
-
-  // Apply incoming remote move
-  React.useEffect(() => {
-    if (!pendingRemoteMove) return;
-    makeMove(pendingRemoteMove.sb, pendingRemoteMove.cell);
-    setPendingRemoteMove(null);
-  }, [pendingRemoteMove, makeMove, setPendingRemoteMove]);
 
   // Auto-scroll chat to bottom when new messages arrive
   React.useEffect(() => {

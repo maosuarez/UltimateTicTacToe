@@ -38,7 +38,6 @@ interface NetworkStore {
   players: RoomPlayer[];
   phase: GamePhase;
   chatItems: ChatItem[];
-  pendingRemoteMove: { sb: number; cell: number } | null;
 
   // Server-authoritative match state (see design.md's RPC-authoritative /
   // MQTT-instant-delivery decision). `activeMatchId` is null whenever either
@@ -58,7 +57,6 @@ interface NetworkStore {
   setPlayerReady: (playerId: string, ready: boolean) => void;
   setPhase: (phase: GamePhase) => void;
   addChatItem: (from: string, text: string, t: string, kind?: 'msg' | 'sys') => void;
-  setPendingRemoteMove: (move: { sb: number; cell: number } | null) => void;
   setIsPublic: (isPublic: boolean) => void;
   setTimeControl: (timeControl: TimeControl) => void;
   setOpponentAppliesIncrement: (applies: boolean) => void;
@@ -95,7 +93,6 @@ const INITIAL = {
   players: [] as RoomPlayer[],
   phase: 'lobby' as GamePhase,
   chatItems: [] as ChatItem[],
-  pendingRemoteMove: null as { sb: number; cell: number } | null,
   myUserId: null as string | null,
   opponentUserId: null as string | null,
   activeMatchId: null as string | null,
@@ -118,7 +115,6 @@ export const useNetworkStore = create<NetworkStore>()(
       addChatItem: (from, text, t, kind = 'msg') => set((s) => ({
         chatItems: [...s.chatItems, { from, text, t, kind }],
       })),
-      setPendingRemoteMove: (move) => set({ pendingRemoteMove: move }),
       setIsPublic: (isPublic) => set({ isPublic }),
       setTimeControl: (timeControl) => set({ timeControl }),
       setOpponentAppliesIncrement: (opponentAppliesIncrement) => set({ opponentAppliesIncrement }),

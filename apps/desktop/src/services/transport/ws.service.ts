@@ -1,111 +1,34 @@
-import mqtt, { type MqttClient } from 'mqtt';
+// ws.service.ts — EMQX MQTT (over WebSocket) client for online multiplayer.
+// The relay logic (scoped credential, renewal, room-to-match move) is shared by
+// the three apps in @ultimate-tricki/game-core; this file only supplies mqtt.js,
+// the credential source and the app's message type. The broker login comes from
+// the web app's /api/mqtt-token; none is built into this app.
+import mqtt from 'mqtt';
+import { BrokerTransport, adaptMqttClient, requestBrokerCredential, type BrokerCredential } from '@ultimate-tricki/game-core';
 import type { GameMsg } from '@/types/network.types';
+import { supabaseService } from '@/services/supabase.service';
 
-// Topic naming: one MQTT topic per room ("group"), shared by all three apps
-// (desktop/web/mobile) so they can play against each other. Keep this prefix
-// identical across apps — it is the cross-client compatibility contract.
-const TOPIC_PREFIX = 'ultimate-tricki/rooms/';
+const webAppUrl = (import.meta.env.VITE_WEB_APP_URL as string | undefined) ?? 'http://localhost:3000';
+const CONNECT_TIMEOUT_MS = 10_000;
 
-// ── MQTT envelope ────────────────────────────────────────────────────────────
-// MQTT (unlike Azure Web PubSub's group semantics) does not exclude the
-// publisher from its own subscription, so every published message carries the
-// sender's userId and each client filters out its own echo on receipt.
-interface MqttEnvelope {
-  fromUserId: string;
-  data: GameMsg;
-}
-
-// ── Service class ─────────────────────────────────────────────────────────────
-
-type MsgHandler = (msg: GameMsg) => void;
-type StatusHandler = (s: 'connected' | 'disconnected' | 'error') => void;
-
-class WsService {
-  private client: MqttClient | null = null;
-  private currentTopic: string | null = null;
-  private myUserId = '';
-  private msgHandlers = new Set<MsgHandler>();
-  private statusHandlers = new Set<StatusHandler>();
-
-  async connect(userId: string): Promise<void> {
-    this.disconnect();
-
-    const host = import.meta.env.VITE_MQTT_HOST as string | undefined;
-    const wsPort = import.meta.env.VITE_MQTT_WS_PORT as string | undefined;
-    const wsPath = import.meta.env.VITE_MQTT_WS_PATH as string | undefined;
-    const username = import.meta.env.VITE_MQTT_USERNAME as string | undefined;
-    const password = import.meta.env.VITE_MQTT_PASSWORD as string | undefined;
-    if (!host || !wsPort || !wsPath || !username || !password) {
-      throw new Error('VITE_MQTT_* environment variables are missing or invalid');
-    }
-
-    this.myUserId = userId;
-    const url = `wss://${host}:${wsPort}${wsPath}`;
-
-    return new Promise((resolve, reject) => {
-      const client = mqtt.connect(url, {
-        username,
-        password,
-        clientId: `tricki-${userId}-${Math.random().toString(16).slice(2)}`,
-        clean: true,
-        reconnectPeriod: 2000,
-      });
-      this.client = client;
-
-      const onConnect = (): void => {
-        client.off('error', onError);
-        resolve();
-      };
-      const onError = (err: Error): void => {
-        client.off('connect', onConnect);
-        reject(err);
-      };
-      client.once('connect', onConnect);
-      client.once('error', onError);
-
-      client.on('connect', () => this.statusHandlers.forEach((h) => h('connected')));
-      client.on('close', () => this.statusHandlers.forEach((h) => h('disconnected')));
-      client.on('error', () => this.statusHandlers.forEach((h) => h('error')));
-
-      client.on('message', (_topic, payload) => {
-        try {
-          const envelope = JSON.parse(payload.toString()) as MqttEnvelope;
-          if (envelope.fromUserId === this.myUserId) return; // filter own echo
-          this.msgHandlers.forEach((h) => h(envelope.data));
-        } catch {
-          // malformed message — ignore
-        }
-      });
-    });
-  }
-
-  joinGroup(group: string): void {
-    const topic = `${TOPIC_PREFIX}${group}`;
-    this.currentTopic = topic;
-    this.client?.subscribe(topic, { qos: 1 });
-  }
-
-  send(msg: GameMsg): void {
-    if (!this.currentTopic || !this.client?.connected) return;
-    const envelope: MqttEnvelope = { fromUserId: this.myUserId, data: msg };
-    this.client.publish(this.currentTopic, JSON.stringify(envelope), { qos: 1 });
-  }
-
-  disconnect(): void {
-    this.client?.end(true);
-    this.client = null;
-    this.currentTopic = null;
-  }
-
-  onMessage(h: MsgHandler): () => void {
-    this.msgHandlers.add(h);
-    return () => this.msgHandlers.delete(h);
-  }
-
-  onStatus(h: StatusHandler): () => void {
-    this.statusHandlers.add(h);
-    return () => this.statusHandlers.delete(h);
+async function getAccessToken(): Promise<string | null> {
+  try {
+    return (await supabaseService.auth.getCurrentSession())?.accessToken ?? null;
+  } catch {
+    return null;
   }
 }
 
-export const wsService = new WsService();
+export const wsService = new BrokerTransport<GameMsg>({
+  getCredential: (group) => requestBrokerCredential({ baseUrl: webAppUrl, getAccessToken }, group),
+  openClient: (credential: BrokerCredential, clientId: string) =>
+    adaptMqttClient(mqtt.connect(credential.url, {
+      username: credential.username,
+      password: credential.password,
+      clientId,
+      clean: true,
+      reconnectPeriod: 2000,
+      connectTimeout: CONNECT_TIMEOUT_MS,
+    })),
+  errorStatus: 'error',
+});

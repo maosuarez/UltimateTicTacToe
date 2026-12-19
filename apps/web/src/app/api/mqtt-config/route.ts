@@ -1,14 +1,16 @@
-// Serves MQTT broker connection config from server-only env vars (no
-// NEXT_PUBLIC_ prefix), so the credential is never baked into the static JS
-// bundle — it's only returned via a live request to this route. This does not
-// add per-user scoping (it's still the same shared broker credential every
-// client gets), it only avoids the "secret permanently embedded in a public,
-// bot-scannable build artifact" exposure class that a NEXT_PUBLIC_ var has.
-// A real per-session credential would need server-issued short-lived tokens,
-// which requires broker-side (EMQX) JWT auth configuration — out of scope here.
+// LEGACY, transition only: serves the shared broker login to clients that
+// predate /api/mqtt-token (and to newer ones while the signing key is not yet
+// configured). Delete it, and MQTT_USERNAME/MQTT_PASSWORD, once old clients are
+// retired — see docs/multiplayer-broker-setup.md.
 import { NextResponse } from 'next/server';
+import { corsHeaders } from '@/services/apiCors';
 
-export function GET(): NextResponse {
+export function OPTIONS(req: Request): NextResponse {
+  return new NextResponse(null, { status: 204, headers: corsHeaders(req, 'GET, OPTIONS') });
+}
+
+export function GET(req: Request): NextResponse {
+  const headers = corsHeaders(req, 'GET, OPTIONS');
   const host = process.env.MQTT_HOST;
   const wsPort = process.env.MQTT_WS_PORT;
   const wsPath = process.env.MQTT_WS_PATH;
@@ -16,8 +18,8 @@ export function GET(): NextResponse {
   const password = process.env.MQTT_PASSWORD;
 
   if (!host || !wsPort || !wsPath || !username || !password) {
-    return NextResponse.json({ error: 'MQTT_* environment variables are missing or invalid' }, { status: 500 });
+    return NextResponse.json({ error: 'MQTT_* environment variables are missing or invalid' }, { status: 500, headers });
   }
 
-  return NextResponse.json({ host, wsPort, wsPath, username, password });
+  return NextResponse.json({ host, wsPort, wsPath, username, password }, { headers });
 }

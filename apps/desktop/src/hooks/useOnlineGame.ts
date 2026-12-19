@@ -6,7 +6,7 @@ import { useGameStore } from '@/stores/gameStore';
 import { useMatchStore } from '@/stores/matchStore';
 import { useUserStore } from '@/stores/userStore';
 import { playMatchFound } from '@/services/audio.service';
-import { TIME_PRESETS, formatTimeControl, timeControlFromWire, timeControlToWire, withoutIncrement } from '@ultimate-tricki/game-core';
+import { MoveInbox, SeenIds, TIME_PRESETS, formatTimeControl, timeControlFromWire, timeControlToWire, withoutIncrement } from '@ultimate-tricki/game-core';
 import type { ScreenName, TimeControl } from '@ultimate-tricki/types';
 
 function nowTime(): string {
@@ -41,7 +41,6 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
   const setPlayerReady = useNetworkStore((s) => s.setPlayerReady);
   const setPhase = useNetworkStore((s) => s.setPhase);
   const addChatItem = useNetworkStore((s) => s.addChatItem);
-  const setPendingRemoteMove = useNetworkStore((s) => s.setPendingRemoteMove);
   const startOnlineGame = useGameStore((s) => s.startOnlineGame);
 
   // Guards the timeout-claim RPC so a single expired clock only triggers one
@@ -59,6 +58,9 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
   // mirrors timeoutClaimedRef's "guard the RPC, clean up on the way out" shape.
   const abandonmentTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const presenceCleanupRef = useRef<(() => void) | null>(null);
+  // A message can arrive twice while the transport swaps connections.
+  const moveInboxRef = useRef(new MoveInbox());
+  const seenChatRef = useRef(new SeenIds());
 
   // The transport filters out a client's own broadcast messages (no self-echo),
   // so the host must apply 'game_started' locally too when it triggers the
@@ -73,6 +75,7 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
     const nameO = mySide === 'O' ? myName : (opponent?.name ?? 'Oponente');
     playMatchFound();
     setPhase('playing');
+    moveInboxRef.current.reset();
     startOnlineGame(nameX, nameO, timeControl);
     navigate('game');
 
@@ -174,7 +177,7 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
           break;
 
         case 'move':
-          setPendingRemoteMove({ sb: msg.sb, cell: msg.cell });
+          for (const m of moveInboxRef.current.accept(useGameStore.getState().game.history.length, msg)) useGameStore.getState().makeMove(m.sb, m.cell);
           break;
 
         case 'clock_sync':
@@ -202,7 +205,7 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
           break;
 
         case 'chat':
-          addChatItem(msg.from, msg.text, msg.t);
+          if (seenChatRef.current.isNew(msg.id)) addChatItem(msg.from, msg.text, msg.t);
           break;
       }
     });
@@ -314,8 +317,7 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
     if (session) useNetworkStore.getState().setMyUserId(session.userId);
     void (async () => {
       try {
-        await wsService.connect(playerId);
-        wsService.joinGroup(code);
+        await wsService.connect(playerId, code);
         wsService.send({ type: 'host_joined', name: playerName, playerId, side: 'X', userId: session ? session.userId : undefined });
         if (session) {
           await supabaseService.rooms.deleteAllWaitingForHost(session.userId);
@@ -338,8 +340,7 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
     if (session) useNetworkStore.getState().setMyUserId(session.userId);
     void (async () => {
       try {
-        await wsService.connect(playerId);
-        wsService.joinGroup(code);
+        await wsService.connect(playerId, code);
         wsService.send({ type: 'player_joined', name: playerName, playerId, userId: session ? session.userId : undefined, appliesIncrement: true });
       } catch (err) {
         console.error('[WS] joinRoom failed:', err);
@@ -361,7 +362,7 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
   };
 
   const sendMove = (sb: number, cell: number): void => {
-    wsService.send({ type: 'move', sb, cell });
+    wsService.send({ type: 'move', sb, cell, n: useGameStore.getState().game.history.length });
 
     const { activeMatchId, clockSync } = useNetworkStore.getState();
     if (!activeMatchId) return;
@@ -437,7 +438,7 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
     const { myName } = useNetworkStore.getState();
     const t = nowTime();
     useNetworkStore.getState().sendChat(text);
-    wsService.send({ type: 'chat', from: myName, text, t });
+    wsService.send({ type: 'chat', from: myName, text, t, id: crypto.randomUUID() });
   };
 
   const cleanupRoom = (): void => {

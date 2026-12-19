@@ -35,11 +35,13 @@ export type GameMsg =
   // Sent by the host right after start_online_match succeeds. Absent
   // entirely when the match isn't authoritative (a guest is playing).
   | ({ type: 'match_started'; matchId: string } & TimeControlWire)
-  | { type: 'move'; sb: number; cell: number }
+  // `n` is the move number (1-based); absent in messages from older clients.
+  | { type: 'move'; sb: number; cell: number; n?: number }
   // Authoritative reconciliation broadcast — sent by whichever client just
   // had a submit_online_move RPC call succeed.
   | { type: 'clock_sync'; moveCount: number; nextTurn: Player; timeRemainingX: number; timeRemainingO: number; lastTurnStartedAt: string }
   | { type: 'player_resigned'; winner: Player }
   | { type: 'timeout_forfeit'; winner: Player }
   | { type: 'abandonment_forfeit'; winner: Player }
-  | { type: 'chat'; from: string; text: string; t: string };
+  // `id` lets a receiver drop a copy delivered twice; absent in older clients.
+  | { type: 'chat'; from: string; text: string; t: string; id?: string };

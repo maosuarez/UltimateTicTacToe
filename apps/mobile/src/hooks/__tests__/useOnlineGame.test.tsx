@@ -83,4 +83,26 @@ describe('useOnlineGame', () => {
     await act(async () => handler?.({ type: 'clock_sync', moveCount: 2, nextTurn: 'X', timeRemainingX: 280, timeRemainingO: 290, lastTurnStartedAt: new Date().toISOString() }));
     expect(useNetworkStore.getState().clockSync).toMatchObject({ moveCount: 2, turn: 'X', timeRemainingO: 290 });
   });
+
+  it('applies a move delivered twice once, in order, and keeps moves without a number', async () => {
+    await renderHook(() => useOnlineGame(() => undefined));
+    await act(async () => {
+      useGameStore.getState().startOnlineGame('A', 'B', timed(300));
+      handler?.({ type: 'move', sb: 0, cell: 1, n: 2 });
+      handler?.({ type: 'move', sb: 0, cell: 0, n: 1 });
+      handler?.({ type: 'move', sb: 0, cell: 0, n: 1 });
+    });
+    expect(useGameStore.getState().game.history.map((h) => h.cell)).toEqual([0, 1]);
+    await act(async () => handler?.({ type: 'move', sb: 1, cell: 2 }));
+    expect(useGameStore.getState().game.history).toHaveLength(3);
+  });
+
+  it('shows a chat message delivered twice once', async () => {
+    await renderHook(() => useOnlineGame(() => undefined));
+    await act(async () => {
+      handler?.({ type: 'chat', from: 'Ana', text: 'hi', t: '10:00', id: 'm1' });
+      handler?.({ type: 'chat', from: 'Ana', text: 'hi', t: '10:00', id: 'm1' });
+    });
+    expect(useNetworkStore.getState().chatItems.filter((c) => c.kind === 'msg')).toHaveLength(1);
+  });
 });

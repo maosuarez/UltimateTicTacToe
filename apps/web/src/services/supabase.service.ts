@@ -395,6 +395,37 @@ export const supabaseService = {
     },
   },
 
+  // ── Broker access (server-side only) ───────────────────────────────────────
+  // Both run as the caller (their JWT), so RLS decides what they may see.
+
+  broker: {
+    /** The user id owning `accessToken` (guests included), or null when the token is not valid. */
+    async userIdWithToken(accessToken: string): Promise<string | null> {
+      if (!supabaseUrl || !supabaseAnonKey || !accessToken) return null;
+      try {
+        const scoped = createClient(supabaseUrl, supabaseAnonKey, {
+          auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+        });
+        const { data, error } = await scoped.auth.getUser(accessToken);
+        return error || !data.user ? null : data.user.id;
+      } catch {
+        return null;
+      }
+    },
+
+    /** Whether the owner of `accessToken` plays in the live match (active_matches is readable by participants only). Throws when the lookup itself fails. */
+    async isMatchParticipantWithToken(accessToken: string, matchId: string): Promise<boolean> {
+      if (!supabaseUrl || !supabaseAnonKey) throw new Error('Supabase is not configured');
+      const scoped = createClient(supabaseUrl, supabaseAnonKey, {
+        global: { headers: { Authorization: `Bearer ${accessToken}` } },
+        auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+      });
+      const { data, error } = await scoped.from('active_matches').select('id').eq('id', matchId).maybeSingle();
+      if (error) throw new Error(error.message);
+      return data !== null;
+    },
+  },
+
   auth: {
     // Returns `null` (not an error) when Supabase's project requires email
     // confirmation — `data.session` is legitimately absent until the user

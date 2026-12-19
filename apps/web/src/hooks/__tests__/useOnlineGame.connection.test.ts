@@ -79,8 +79,7 @@ describe('useOnlineGame connection', () => {
     await flush();
 
     expect(ws.connect).toHaveBeenCalledTimes(2);
-    expect(ws.connect).toHaveBeenLastCalledWith(playerId);
-    expect(ws.joinGroup).toHaveBeenCalledWith(code);
+    expect(ws.connect).toHaveBeenLastCalledWith(playerId, code);
     expect(state()).toMatchObject({ status: 'connected', roomCode: code, myPlayerId: playerId });
     expect(state().players).toHaveLength(1);
     expect(rooms.create).toHaveBeenCalledWith(expect.objectContaining({ code }));
