@@ -1,26 +1,20 @@
-import { useEffect, useState, type FC } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import type { FC } from 'react';
+import { View, Text, ActivityIndicator, StyleSheet } from 'react-native';
 import { colors, radii } from '@ultimate-tricki/ui';
 import { supabaseService } from '../../services/supabase.service';
-import type { RemoteMatch } from '../../types/match.types';
+import { useAsyncData } from '../../hooks/useAsyncData';
+import { LoadFailed } from '../ui/LoadFailed';
 
 export const CloudMatchList: FC<{ userId: string }> = ({ userId }) => {
-  const [matches, setMatches] = useState<RemoteMatch[]>([]);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    void supabaseService.matches
-      .getUserMatches(userId, { limit: 20 })
-      .then(setMatches)
-      .catch((err) => setError(String((err as { message?: string })?.message ?? err)));
-  }, [userId]);
+  const { data, loading, error, retry } = useAsyncData(() => supabaseService.matches.getUserMatches(userId, { limit: 20 }), true, [userId]);
 
   return (
     <View style={styles.list}>
       <Text style={styles.h2}>Match history</Text>
-      {error && <Text style={[styles.caption, { color: colors.redHi }]}>{error}</Text>}
-      {matches.length === 0 && !error && <Text style={styles.caption}>No saved matches yet.</Text>}
-      {matches.map((m) => (
+      {error ? <LoadFailed compact message={error} onRetry={retry} retrying={loading} /> : null}
+      {data === null && loading ? <ActivityIndicator color={colors.blue} accessibilityLabel="Loading matches" /> : null}
+      {data?.length === 0 && !error ? <Text style={styles.caption}>No saved matches yet.</Text> : null}
+      {(data ?? []).map((m) => (
         <View key={m.id} style={styles.row}>
           <Text style={styles.body}>
             {m.playerXName} vs {m.playerOName} — {m.result.toUpperCase()} ({m.mode}, {m.totalMoves} moves)

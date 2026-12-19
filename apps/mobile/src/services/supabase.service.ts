@@ -62,6 +62,24 @@ const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
 
 let client: SupabaseClient | null = null;
 
+// Every HTTP request (REST, RPC, auth refresh) gets a deadline: a dropped
+// connection otherwise leaves the promise pending forever and the UI stuck
+// loading. Realtime uses WebSockets and is unaffected. Each attempt; useAsyncData caps the whole load.
+const REQUEST_TIMEOUT_MS = 15_000;
+
+const fetchWithTimeout: typeof fetch = (input, init) => {
+  const controller = new AbortController();
+  const timeout = new Error('Request timed out');
+  timeout.name = 'TimeoutError';
+  const timer = setTimeout(() => controller.abort(timeout), REQUEST_TIMEOUT_MS);
+  const outer = init?.signal;
+  if (outer) {
+    if (outer.aborted) controller.abort(outer.reason);
+    else outer.addEventListener('abort', () => controller.abort(outer.reason), { once: true });
+  }
+  return fetch(input, { ...init, signal: controller.signal }).finally(() => clearTimeout(timer));
+};
+
 /** Lazily creates the Supabase client. Throws only when actually used without config. */
 function getClient(): SupabaseClient {
   if (client) return client;
@@ -72,6 +90,7 @@ function getClient(): SupabaseClient {
     );
   }
   client = createClient(supabaseUrl, supabaseAnonKey, {
+    global: { fetch: fetchWithTimeout },
     auth: {
       storage: AsyncStorage,
       autoRefreshToken: true,
@@ -95,6 +114,7 @@ function getOAuthClient(): SupabaseClient {
   if (oauthClient) return oauthClient;
   getClient(); // throws the standard config error when unconfigured
   oauthClient = createClient(supabaseUrl as string, supabaseAnonKey as string, {
+    global: { fetch: fetchWithTimeout },
     auth: {
       flowType: 'pkce',
       storageKey: 'tricki-oauth',

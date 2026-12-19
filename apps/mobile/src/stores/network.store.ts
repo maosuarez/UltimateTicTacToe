@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
-import type { ConnectionStatus, GamePhase, RoomPlayer } from '../types/network.types';
+import type { ConnectionFailure, ConnectionStatus, GamePhase, RoomPlayer } from '../types/network.types';
 import type { Player, TimeControl } from '@ultimate-tricki/types';
 import { TIME_PRESETS, startSeconds, type ClockSync } from '@ultimate-tricki/game-core';
 
@@ -25,6 +25,10 @@ export interface ChatItem {
 
 interface NetworkStore {
   status: ConnectionStatus;
+  /** Set when the room cannot be used; the lobby then offers Retry. */
+  failure: ConnectionFailure | null;
+  /** A public room could not be listed; the room itself still works, by code. */
+  listingFailed: boolean;
   roomCode: string | null;
   mySide: Player | null;
   myName: string;
@@ -58,7 +62,12 @@ interface NetworkStore {
   wasAuthoritative: boolean;
 
   setStatus: (status: ConnectionStatus) => void;
+  setFailure: (failure: ConnectionFailure | null) => void;
+  setListingFailed: (failed: boolean) => void;
+  /** Clears the failure and goes back to connecting, keeping the room and its players. */
+  beginRetry: () => void;
   setPlayers: (players: RoomPlayer[]) => void;
+  /** Adds the player, or replaces the entry with the same id. */
   addPlayer: (player: RoomPlayer) => void;
   setPlayerReady: (playerId: string, ready: boolean) => void;
   setPhase: (phase: GamePhase) => void;
@@ -85,6 +94,8 @@ interface NetworkStore {
 
 const INITIAL = {
   status: 'idle' as ConnectionStatus,
+  failure: null as ConnectionFailure | null,
+  listingFailed: false,
   roomCode: null as string | null,
   mySide: null as Player | null,
   myName: '',
@@ -113,8 +124,13 @@ export const useNetworkStore = create<NetworkStore>()(
       ...INITIAL,
 
       setStatus: (status) => set({ status }),
+      setFailure: (failure) =>
+        set((s) => ({ failure, status: failure === 'config' || failure === 'broker' ? 'error' : s.status })),
+      setListingFailed: (listingFailed) => set({ listingFailed }),
+      beginRetry: () => set({ failure: null, status: 'connecting' }),
       setPlayers: (players) => set({ players }),
-      addPlayer: (player) => set((s) => ({ players: [...s.players, player] })),
+      addPlayer: (player) =>
+        set((s) => ({ players: [...s.players.filter((p) => p.playerId !== player.playerId), player] })),
       setPlayerReady: (playerId, ready) =>
         set((s) => ({ players: s.players.map((p) => (p.playerId === playerId ? { ...p, ready } : p)) })),
       setPhase: (phase) => set({ phase }),

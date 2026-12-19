@@ -8,6 +8,7 @@ import { devtools } from 'zustand/middleware';
 import type { OAuthProvider, OAuthErrorCode } from '../types/user.types';
 import { supabaseService, isSupabaseConfigured, type AuthSession, type SupabaseError } from '../services/supabase.service';
 import { toOAuthErrorCode } from '../utils/oauthCallback';
+import { errorMessageOf } from '../utils/errorMessage';
 
 interface UserStoreState {
   session: AuthSession | null;
@@ -31,7 +32,8 @@ interface UserStoreState {
 }
 
 function extractErrorMessage(err: unknown): string {
-  return (err as SupabaseError | undefined)?.message ?? 'Something went wrong.';
+  console.warn('[auth] failed:', err);
+  return errorMessageOf(err);
 }
 
 let initStarted = false;

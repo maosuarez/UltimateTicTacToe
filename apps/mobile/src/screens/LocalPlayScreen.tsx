@@ -148,7 +148,7 @@ export const LocalPlayScreen: FC<LocalPlayScreenProps> = ({ onNavigate }) => {
             <Text style={styles.caption}>Cloud history requires Supabase to be configured (see .env.example).</Text>
           )}
           {(localSaveState === 'error' || cloudSaveState === 'error') && (
-            <Text style={[styles.caption, { color: colors.redHi }]}>Could not save match.</Text>
+            <Text style={[styles.caption, { color: colors.redHi }]} accessibilityRole="alert">Could not save match.</Text>
           )}
         </View>
       )}

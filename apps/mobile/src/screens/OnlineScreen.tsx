@@ -13,6 +13,7 @@ import { useMyUsername } from '../hooks/useMyUsername';
 import { ProfileGate } from '../components/online/ProfileGate';
 import { OnlineMenu } from '../components/online/OnlineMenu';
 import { RoomLobby } from '../components/online/RoomLobby';
+import { LobbyFailed } from '../components/online/LobbyFailed';
 import { OnlineGameView } from '../components/online/OnlineGameView';
 import { OnlineResultView } from '../components/online/OnlineResultView';
 import { LeaveMatchDialog } from '../components/online/LeaveMatchDialog';
@@ -34,7 +35,7 @@ const SAVE_LABEL: Record<ResultSaveState, string> = {
 export const OnlineScreen: FC<OnlineScreenProps> = ({ onNavigate }) => {
   const [started, setStarted] = useState(false);
   const { guestName } = useUserStore();
-  const { status, roomCode, mySide, players, phase, myPlayerId, isHost, chatItems, activeMatchId } = useNetworkStore();
+  const { status, roomCode, mySide, players, phase, myPlayerId, isHost, chatItems, activeMatchId, failure, listingFailed } = useNetworkStore();
   const { game, playerX, playerO, gameWinner, terminationReason, timeX, timeO, timeControl, makeMove, tickTimer } = useGameStore();
   const online = useOnlineGame(() => setStarted(true));
   const saveState = useOnlineResultSave();
@@ -110,6 +111,10 @@ export const OnlineScreen: FC<OnlineScreenProps> = ({ onNavigate }) => {
     );
   }
 
+  if (roomCode && failure !== null) {
+    return <LobbyFailed reason={failure} roomCode={roomCode} onRetry={online.retryConnection} onLeave={leaveRoom} />;
+  }
+
   if (roomCode) {
     return (
       <RoomLobby
@@ -119,6 +124,7 @@ export const OnlineScreen: FC<OnlineScreenProps> = ({ onNavigate }) => {
         myPlayerId={myPlayerId}
         isHost={isHost}
         chatItems={chatItems}
+        listingFailed={listingFailed}
         onReady={online.sendReady}
         onStart={online.sendStartGame}
         onChat={online.sendChat}

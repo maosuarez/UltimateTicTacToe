@@ -1,5 +1,6 @@
 import type { FC } from 'react';
 import { View, Text, Pressable } from 'react-native';
+import { colors } from '@ultimate-tricki/ui';
 import { onlineStyles as s } from './styles';
 
 interface Props {
@@ -13,7 +14,7 @@ export const ProfileGate: FC<Props> = ({ failed, onRetry, onBack }) => (
   <View style={s.page}>
     <Text style={s.h1}>Online Multiplayer</Text>
     <View style={s.card}>
-      <Text style={s.body} accessibilityRole="alert">
+      <Text style={[s.body, failed && { color: colors.redHi }]} accessibilityRole={failed ? 'alert' : undefined}>
         {failed ? 'Could not load your username. Online games need it.' : 'Loading your username…'}
       </Text>
       {failed && (

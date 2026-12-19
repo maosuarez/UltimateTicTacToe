@@ -7,13 +7,14 @@ import { useAsyncData } from '../hooks/useAsyncData';
 import { Avatar } from '../components/ui/Avatar';
 import { ScreenHeader } from '../components/ui/ScreenHeader';
 import { EmptyState } from '../components/ui/EmptyState';
+import { LoadFailed } from '../components/ui/LoadFailed';
 import type { RankingEntry } from '../types/api.types';
 
 const MEDAL = ['#F59E0B', '#A1A1AA', '#B45309'];
 
 export const RankingScreen: FC = () => {
   const myId = useUserStore((s) => s.session?.userId);
-  const { data, loading, error } = useAsyncData(() => supabaseService.stats.getGlobalRanking(50), isSupabaseConfigured());
+  const { data, loading, error, retry } = useAsyncData(() => supabaseService.stats.getGlobalRanking(50), isSupabaseConfigured());
 
   const renderItem = ({ item }: { item: RankingEntry }): React.ReactElement => {
     const { profile, stats, rank } = item;
@@ -36,16 +37,16 @@ export const RankingScreen: FC = () => {
       <ScreenHeader title="Ranking" subtitle="Top players worldwide" />
       {!isSupabaseConfigured() ? (
         <EmptyState title="Ranking unavailable" body="Connect the cloud backend to see the global ladder." />
-      ) : loading ? (
-        <EmptyState title="Loading ranking…" loading />
-      ) : error ? (
-        <EmptyState title="Couldn't load ranking" body={error} />
+      ) : data === null ? (
+        loading ? <EmptyState title="Loading ranking…" loading /> : <LoadFailed message={error ?? ''} onRetry={retry} retrying={loading} />
       ) : (
         <FlatList
-          data={data ?? []}
+          data={data}
           keyExtractor={(e) => e.profile.id}
           renderItem={renderItem}
           contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 16, gap: 8 }}
+          // A failed refresh keeps the ladder on screen.
+          ListHeaderComponent={error ? <LoadFailed compact message={error} onRetry={retry} retrying={loading} /> : undefined}
           ListEmptyComponent={<EmptyState title="No ranked players yet" />}
         />
       )}

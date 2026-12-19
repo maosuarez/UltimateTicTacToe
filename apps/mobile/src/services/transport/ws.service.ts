@@ -8,13 +8,23 @@
 // build that talks to the broker over RN's global `WebSocket` — no Node
 // net/tls sockets involved, same transport as the browser build uses.
 import mqtt from 'mqtt';
-import { BrokerTransport, adaptMqttClient, requestBrokerCredential, type BrokerCredential } from '@ultimate-tricki/game-core';
+import { BrokerConnectError, BrokerTransport, adaptMqttClient, requestBrokerCredential, type BrokerCredential } from '@ultimate-tricki/game-core';
 import type { GameMsg } from '../../types/network.types';
 import { supabaseService } from '../supabase.service';
 
 // Without it the request has no host and fails as a connection error.
 const webAppUrl = process.env.EXPO_PUBLIC_WEB_APP_URL ?? '';
 const CONNECT_TIMEOUT_MS = 10_000;
+
+/** Thrown by connect(); `reason` tells the lobby what to say. */
+export const WsConnectError = BrokerConnectError;
+
+// The credential request has no deadline of its own: a server that never answers would leave the lobby connecting forever.
+const timedFetch: typeof fetch = (input, init) => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), CONNECT_TIMEOUT_MS);
+  return fetch(input, { ...init, signal: controller.signal }).finally(() => clearTimeout(timer));
+};
 
 async function getAccessToken(): Promise<string | null> {
   try {
@@ -25,7 +35,7 @@ async function getAccessToken(): Promise<string | null> {
 }
 
 export const wsService = new BrokerTransport<GameMsg>({
-  getCredential: (group) => requestBrokerCredential({ baseUrl: webAppUrl, getAccessToken }, group),
+  getCredential: (group) => requestBrokerCredential({ baseUrl: webAppUrl, getAccessToken, fetchFn: timedFetch }, group),
   openClient: (credential: BrokerCredential, clientId: string) =>
     adaptMqttClient(mqtt.connect(credential.url, {
       username: credential.username,

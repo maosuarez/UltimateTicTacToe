@@ -7,6 +7,7 @@ import { useAsyncData } from '../hooks/useAsyncData';
 import { Avatar } from '../components/ui/Avatar';
 import { StatTile } from '../components/ui/StatTile';
 import { ScreenHeader } from '../components/ui/ScreenHeader';
+import { LoadFailed } from '../components/ui/LoadFailed';
 import { touchBox } from '../theme/touch';
 import type { Screen } from '../types/navigation.types';
 
@@ -23,8 +24,13 @@ export const ProfileScreen: FC<ProfileScreenProps> = ({ onNavigate }) => {
   const uid = session?.userId ?? '';
   const profile = useAsyncData(() => supabaseService.profile.getProfile(uid), !!session, [uid]);
   const stats = useAsyncData(() => supabaseService.stats.getUserStats(uid), !!session, [uid]);
-  const name = profile.data?.displayName || profile.data?.username || guestName || 'Guest';
+  // A signed-in player is never shown as a guest: until the profile arrives the account's email stands in.
+  const name = profile.data?.displayName || profile.data?.username || (session ? session.email : guestName || 'Guest');
   const s = stats.data;
+  // Stats of an account that did not load show a dash, not zeros; a guest has none, so zeros are true.
+  const stat = (v: number | undefined): string | number => (session && v === undefined ? '—' : v ?? 0);
+  const failed = profile.error ?? stats.error;
+  const retryFailed = (): void => { if (profile.error) profile.retry(); if (stats.error) stats.retry(); };
 
   return (
     <View style={styles.page}>
@@ -37,11 +43,13 @@ export const ProfileScreen: FC<ProfileScreenProps> = ({ onNavigate }) => {
           {profile.data ? <Text style={styles.rating}>Rating {profile.data.rating}</Text> : null}
         </View>
 
+        {failed ? <LoadFailed compact message={failed} onRetry={retryFailed} retrying={profile.loading || stats.loading} /> : null}
+
         <View style={styles.tiles}>
-          <StatTile label="Played" value={s?.totalMatches ?? 0} />
-          <StatTile label="Wins" value={s?.wins ?? 0} accent={colors.green} />
-          <StatTile label="Losses" value={s?.losses ?? 0} accent={colors.redHi} />
-          <StatTile label="Streak" value={s?.bestWinStreak ?? 0} accent={colors.amber} />
+          <StatTile label="Played" value={stat(s?.totalMatches)} />
+          <StatTile label="Wins" value={stat(s?.wins)} accent={colors.green} />
+          <StatTile label="Losses" value={stat(s?.losses)} accent={colors.redHi} />
+          <StatTile label="Streak" value={stat(s?.bestWinStreak)} accent={colors.amber} />
         </View>
 
         {LINKS.map((l) => (

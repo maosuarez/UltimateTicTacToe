@@ -16,6 +16,8 @@ interface Props {
   myPlayerId: string;
   isHost: boolean;
   chatItems: ChatItem[];
+  /** A public room that could not be listed still works by code. */
+  listingFailed?: boolean;
   onReady: (ready: boolean) => void;
   onStart: () => void;
   onChat: (text: string) => void;
@@ -27,7 +29,7 @@ const STATUS_LABEL: Record<ConnectionStatus, string> = {
   connecting: 'Connecting…',
   connected: 'Connected',
   disconnected: 'Disconnected — reconnecting…',
-  error: 'Connection error',
+  error: 'Connection error — reconnecting…',
 };
 
 async function copyCode(code: string): Promise<boolean> {
@@ -39,7 +41,7 @@ async function copyCode(code: string): Promise<boolean> {
   return false;
 }
 
-export const RoomLobby: FC<Props> = ({ roomCode, status, players, myPlayerId, isHost, chatItems, onReady, onStart, onChat, onLeave }) => {
+export const RoomLobby: FC<Props> = ({ roomCode, status, players, myPlayerId, isHost, chatItems, listingFailed = false, onReady, onStart, onChat, onLeave }) => {
   const [copied, setCopied] = useState(false);
   const me = players.find((p) => p.playerId === myPlayerId);
   const allReady = players.length >= 2 && players.every((p) => p.ready);
@@ -59,6 +61,7 @@ export const RoomLobby: FC<Props> = ({ roomCode, status, players, myPlayerId, is
           <RatedBadge />
         </View>
         <RatedNotice />
+        {listingFailed && <Text style={s.caption} accessibilityRole="alert">This room could not be listed publicly. Share the code to invite someone.</Text>}
       </View>
 
       <View style={s.card}>
@@ -71,7 +74,8 @@ export const RoomLobby: FC<Props> = ({ roomCode, status, players, myPlayerId, is
             <Text style={{ color: p.ready ? colors.green : colors.text3, fontSize: 12 }}>{p.ready ? 'Ready' : 'Not ready'}</Text>
           </View>
         ))}
-        {players.length < 2 && <Text style={s.caption}>Waiting for an opponent to join…</Text>}
+        {players.length === 0 && !isHost && <Text style={s.caption}>Looking for the room…</Text>}
+        {players.length < 2 && (players.length > 0 || isHost) && <Text style={s.caption}>Waiting for an opponent to join…</Text>}
       </View>
 
       {players.length >= 2 && (

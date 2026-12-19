@@ -6,6 +6,7 @@ import { Modal, View, Text, Pressable, ActivityIndicator, StyleSheet } from 'rea
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { colors, radii } from '@ultimate-tricki/ui';
 import { touchBox } from '../../theme/touch';
+import { errorMessageOf } from '../../utils/errorMessage';
 
 interface Props {
   visible: boolean;
@@ -46,7 +47,8 @@ export const ConfirmDialog: FC<Props> = ({ visible, title, message, confirmLabel
         running.current = false;
       }
     } catch (err) {
-      setError((err as { message?: string } | null)?.message ?? 'Something went wrong. Try again.');
+      console.warn('[confirm] action failed:', err);
+      setError(errorMessageOf(err));
       running.current = false;
     }
     setBusy(false);

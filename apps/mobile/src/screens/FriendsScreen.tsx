@@ -4,33 +4,41 @@ import { colors, radii } from '@ultimate-tricki/ui';
 import { supabaseService } from '../services/supabase.service';
 import { useUserStore } from '../stores/userStore';
 import { useAsyncData } from '../hooks/useAsyncData';
-import { Avatar } from '../components/ui/Avatar';
 import { FormScreen } from '../components/ui/FormScreen';
 import { ScreenHeader } from '../components/ui/ScreenHeader';
 import { touchBox, touchField } from '../theme/touch';
 import { EmptyState } from '../components/ui/EmptyState';
+import { LoadFailed } from '../components/ui/LoadFailed';
+import { FriendRow, RequestRow } from '../components/friends/FriendRows';
+import { errorMessageOf } from '../utils/errorMessage';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 
 export const FriendsScreen: FC = () => {
   const session = useUserStore((s) => s.session);
   const uid = session?.userId ?? '';
   const [username, setUsername] = useState('');
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ text: string; failed: boolean } | null>(null);
   const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null);
   const friends = useAsyncData(() => supabaseService.friends.getFriends(uid), !!session, [uid]);
   const requests = useAsyncData(() => supabaseService.friends.getRequests(uid), !!session, [uid]);
 
   const act = async (fn: () => Promise<void>, ok: string): Promise<void> => {
-    try { await fn(); setNotice(ok); friends.reload(); requests.reload(); }
-    catch (e) { setNotice((e as { message?: string })?.message ?? 'Something went wrong'); }
+    try { await fn(); setNotice({ text: ok, failed: false }); friends.reload(); requests.reload(); }
+    catch (e) {
+      console.warn('[friends] action failed:', e);
+      setNotice({ text: errorMessageOf(e), failed: true });
+    }
   };
+
+  // One Retry covers both lists: when the server is down they fail together.
+  const retryAll = (): void => { friends.retry(); if (requests.error) requests.retry(); };
 
   // Throws on failure so the dialog stays open and shows why.
   const removeFriend = async (): Promise<void> => {
     if (!removing) return;
     await supabaseService.friends.removeFriend(removing.id);
     setRemoving(null);
-    setNotice('Friend removed');
+    setNotice({ text: 'Friend removed', failed: false });
     friends.reload();
   };
 
@@ -45,7 +53,7 @@ export const FriendsScreen: FC = () => {
 
   return (
     <View style={styles.page}>
-      <ScreenHeader title="Friends" subtitle={`${friends.data?.length ?? 0} friends`} />
+      <ScreenHeader title="Friends" subtitle={friends.data ? `${friends.data.length} friends` : undefined} />
       <FormScreen contentStyle={{ paddingHorizontal: 16, paddingBottom: 16, gap: 8 }}>
         <View style={styles.addRow}>
           <TextInput style={styles.input} placeholder="Add by username" placeholderTextColor={colors.text3} autoCapitalize="none" accessibilityLabel="Username to add" value={username} onChangeText={setUsername} />
@@ -54,30 +62,24 @@ export const FriendsScreen: FC = () => {
             <Text style={styles.btnText}>Add</Text>
           </Pressable>
         </View>
-        {notice ? <Text style={styles.notice}>{notice}</Text> : null}
+        {notice ? <Text style={[styles.notice, notice.failed && styles.noticeFailed]} accessibilityRole={notice.failed ? 'alert' : undefined}>{notice.text}</Text> : null}
 
+        {requests.error && !friends.error ? <LoadFailed compact message={requests.error} onRetry={requests.retry} retrying={requests.loading} /> : null}
         {(requests.data ?? []).length > 0 && <Text style={styles.section}>Requests</Text>}
         {(requests.data ?? []).map((r) => (
-          <View key={r.friendship.id} style={styles.row}>
-            <Avatar name={r.profile.username} size={36} />
-            <Text style={[styles.name, { flex: 1 }]}>{r.profile.username}</Text>
-            <Pressable style={styles.btn} accessibilityRole="button" accessibilityLabel={`Accept ${r.profile.username}`} onPress={() => void act(() => supabaseService.friends.acceptRequest(r.friendship.id), 'Friend added')}><Text style={styles.btnText}>Accept</Text></Pressable>
-            <Pressable style={styles.btnGhost} accessibilityRole="button" accessibilityLabel={`Decline ${r.profile.username}`} onPress={() => void act(() => supabaseService.friends.rejectRequest(r.friendship.id), 'Request declined')}><Text style={styles.ghostText}>✕</Text></Pressable>
-          </View>
+          <RequestRow key={r.friendship.id} request={r}
+            onAccept={() => void act(() => supabaseService.friends.acceptRequest(r.friendship.id), 'Friend added')}
+            onDecline={() => void act(() => supabaseService.friends.rejectRequest(r.friendship.id), 'Request declined')} />
         ))}
 
         <Text style={styles.section}>All friends</Text>
-        {friends.loading ? <EmptyState title="Loading…" loading /> : (friends.data ?? []).length === 0 ? (
-          <EmptyState title="No friends yet" body="Add someone by username above." />
-        ) : (friends.data ?? []).map((f) => (
-          <View key={f.friendship.id} style={styles.row}>
-            <Avatar name={f.profile.username} size={36} />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.name}>{f.profile.displayName || f.profile.username}</Text>
-              <Text style={styles.meta}>Rating {f.profile.rating}</Text>
-            </View>
-            <Pressable style={styles.btnGhost} accessibilityRole="button" accessibilityLabel={`Remove ${f.profile.username}`} onPress={() => setRemoving({ id: f.friendship.id, name: f.profile.displayName || f.profile.username })}><Text style={styles.ghostText}>Remove</Text></Pressable>
-          </View>
+        {friends.error ? <LoadFailed compact={friends.data !== null} message={friends.error} onRetry={retryAll} retrying={friends.loading || requests.loading} /> : null}
+        {friends.data === null ? (
+          friends.loading ? <EmptyState title="Loading…" loading /> : null
+        ) : friends.data.length === 0 ? (
+          friends.error ? null : <EmptyState title="No friends yet" body="Add someone by username above." />
+        ) : friends.data.map((f) => (
+          <FriendRow key={f.friendship.id} friend={f} onRemove={() => setRemoving({ id: f.friendship.id, name: f.profile.displayName || f.profile.username })} />
         ))}
       </FormScreen>
       <ConfirmDialog
@@ -98,11 +100,7 @@ const styles = StyleSheet.create({
   input: { flex: 1, backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.border, borderRadius: radii.sm, color: colors.text, paddingHorizontal: 12, paddingVertical: 10, ...touchField },
   btn: { ...touchBox, backgroundColor: colors.blueFill, borderRadius: radii.sm, paddingHorizontal: 14, paddingVertical: 10, alignItems: 'center' },
   btnText: { color: '#fff', fontWeight: '600' },
-  btnGhost: { ...touchBox, paddingHorizontal: 10, paddingVertical: 8, alignItems: 'center' },
-  ghostText: { color: colors.text2 },
   notice: { color: colors.text2, fontSize: 12 },
+  noticeFailed: { color: colors.redHi },
   section: { color: colors.text3, fontSize: 12, textTransform: 'uppercase', marginTop: 8 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, padding: 12 },
-  name: { color: colors.text, fontWeight: '600', fontSize: 15 },
-  meta: { color: colors.text3, fontSize: 12, marginTop: 2 },
 });

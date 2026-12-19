@@ -6,12 +6,13 @@ import { useUserStore } from '../stores/userStore';
 import { useAsyncData } from '../hooks/useAsyncData';
 import { ScreenHeader } from '../components/ui/ScreenHeader';
 import { EmptyState } from '../components/ui/EmptyState';
+import { LoadFailed } from '../components/ui/LoadFailed';
 
 interface Props { onBack: () => void }
 
 export const AchievementsScreen: FC<Props> = ({ onBack }) => {
   const session = useUserStore((s) => s.session);
-  const { data, loading, error } = useAsyncData(() => supabaseService.achievements.getAll(session!.userId), !!session, [session?.userId]);
+  const { data, loading, error, retry } = useAsyncData(() => supabaseService.achievements.getAll(session!.userId), !!session, [session?.userId]);
   const unlocked = data?.filter((a) => a.unlocked).length ?? 0;
 
   return (
@@ -19,13 +20,12 @@ export const AchievementsScreen: FC<Props> = ({ onBack }) => {
       <ScreenHeader title="Achievements" onBack={onBack} subtitle={data ? `${unlocked} / ${data.length} unlocked` : undefined} />
       {!session ? (
         <EmptyState title="Sign in to track achievements" body="Guests can't unlock achievements." />
-      ) : loading ? (
-        <EmptyState title="Loading…" loading />
-      ) : error ? (
-        <EmptyState title="Couldn't load achievements" body={error} />
+      ) : data === null ? (
+        loading ? <EmptyState title="Loading…" loading /> : <LoadFailed message={error ?? ''} onRetry={retry} retrying={loading} />
       ) : (
         <ScrollView contentContainerStyle={styles.grid}>
-          {(data ?? []).map((a) => (
+          {error ? <View style={{ width: '100%' }}><LoadFailed compact message={error} onRetry={retry} retrying={loading} /></View> : null}
+          {data.map((a) => (
             <View key={a.id} style={[styles.card, !a.unlocked && { opacity: 0.45 }]}>
               <Text style={styles.emoji}>{a.isHidden && !a.unlocked ? '❔' : a.emoji}</Text>
               <Text style={styles.name} numberOfLines={1}>{a.isHidden && !a.unlocked ? 'Hidden' : a.name}</Text>

@@ -4,6 +4,8 @@
 import type { Player, RatedWire, TimeControlWire } from '@ultimate-tricki/types';
 
 export type ConnectionStatus = 'idle' | 'connecting' | 'connected' | 'error' | 'disconnected';
+/** Why a room cannot be used: no credential, no broker, or no host who answers. */
+export type ConnectionFailure = 'config' | 'broker' | 'no_host';
 export type GamePhase = 'lobby' | 'playing' | 'ended';
 
 export interface RoomPlayer {

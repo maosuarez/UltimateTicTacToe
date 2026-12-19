@@ -17,6 +17,7 @@ jest.mock('react-native', () => {
 });
 
 import { ConfirmDialog } from '../ConfirmDialog';
+import { ERROR_TEXT } from '../../../utils/errorMessage';
 
 const setup = async (visible = true) => {
   const onConfirm = jest.fn();
@@ -89,12 +90,14 @@ describe('ConfirmDialog', () => {
   });
 
   it('stays open with the error when the async action fails, and can be retried', async () => {
-    const onConfirm = jest.fn().mockRejectedValueOnce(new Error('Network down')).mockResolvedValue(undefined);
+    const onConfirm = jest.fn().mockRejectedValueOnce(new Error('relation "friendships" does not exist')).mockResolvedValue(undefined);
     await render(<ConfirmDialog visible title="T" message="m" confirmLabel="Go" onConfirm={onConfirm} onCancel={jest.fn()} />);
     await act(async () => { fireEvent.press(screen.getByText('Go')); });
-    expect(screen.getByText('Network down')).toBeTruthy();
+    // Raw database text never reaches the player; the detail goes to the console.
+    expect(screen.queryByText(/friendships/)).toBeNull();
+    expect(screen.getByText(ERROR_TEXT.generic)).toBeTruthy();
     await act(async () => { fireEvent.press(screen.getByText('Go')); });
     expect(onConfirm).toHaveBeenCalledTimes(2);
-    expect(screen.queryByText('Network down')).toBeNull();
+    expect(screen.queryByText(ERROR_TEXT.generic)).toBeNull();
   });
 });

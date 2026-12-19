@@ -10,6 +10,7 @@ import { colors, radii } from '@ultimate-tricki/ui';
 import { FormScreen } from '../components/ui/FormScreen';
 import { touchBox, touchField } from '../theme/touch';
 import { OAuthButtons } from '../components/auth/OAuthButtons';
+import { errorMessageOf } from '../utils/errorMessage';
 
 interface LoginScreenProps {
   onSignIn: (email: string, password: string) => Promise<void>;
@@ -63,7 +64,8 @@ export const LoginScreen: FC<LoginScreenProps> = ({ onSignIn, onSignUp, onGuest 
         await onSignUp(email, password, username);
       }
     } catch (err) {
-      setErrorMsg(err !== null && typeof err === 'object' && 'message' in err ? String((err as { message: unknown }).message) : String(err));
+      console.warn('[login] failed:', err);
+      setErrorMsg(errorMessageOf(err));
     } finally {
       setIsSubmitting(false);
     }
@@ -128,7 +130,7 @@ export const LoginScreen: FC<LoginScreenProps> = ({ onSignIn, onSignUp, onGuest 
               secureTextEntry
               accessibilityLabel="Password"
             />
-            {errorMsg && <Text style={styles.error}>{errorMsg}</Text>}
+            {errorMsg && <Text style={styles.error} accessibilityRole="alert">{errorMsg}</Text>}
             <Pressable style={styles.btn} onPress={() => void submit()} disabled={isSubmitting} accessibilityRole="button">
               <Text style={styles.btnText}>{isSubmitting ? 'Loading...' : tab === 'signIn' ? 'Sign In' : 'Create Account'}</Text>
             </Pressable>
