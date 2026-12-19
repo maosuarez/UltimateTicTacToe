@@ -8,6 +8,7 @@ import { useState, type FC } from 'react';
 import { View, Text, TextInput, Pressable, StyleSheet } from 'react-native';
 import { colors, radii } from '@ultimate-tricki/ui';
 import { FormScreen } from '../components/ui/FormScreen';
+import { touchBox, touchField } from '../theme/touch';
 import { OAuthButtons } from '../components/auth/OAuthButtons';
 
 interface LoginScreenProps {
@@ -83,7 +84,7 @@ export const LoginScreen: FC<LoginScreenProps> = ({ onSignIn, onSignUp, onGuest 
 
         <View style={styles.tabs}>
           {(['signIn', 'signUp', 'guest'] as LoginTab[]).map((k) => (
-            <Pressable key={k} style={[styles.tab, tab === k && styles.tabActive]} onPress={() => handleTabChange(k)}>
+            <Pressable key={k} style={[styles.tab, tab === k && styles.tabActive]} onPress={() => handleTabChange(k)} accessibilityRole="tab" accessibilityState={{ selected: tab === k }}>
               <Text style={[styles.tabText, tab === k && styles.tabTextActive]}>{TAB_LABELS[k]}</Text>
             </Pressable>
           ))}
@@ -92,9 +93,9 @@ export const LoginScreen: FC<LoginScreenProps> = ({ onSignIn, onSignUp, onGuest 
         {tab === 'guest' ? (
           <>
             <Text style={styles.label}>Temporary display name</Text>
-            <TextInput style={styles.input} value={guestName} onChangeText={setGuestName} placeholderTextColor={colors.text3} />
+            <TextInput style={styles.input} value={guestName} onChangeText={setGuestName} placeholderTextColor={colors.text3} accessibilityLabel="Temporary display name" />
             <Text style={styles.caption}>Play without an account. Your progress will not be saved and you cannot play ranked matches.</Text>
-            <Pressable style={styles.btn} onPress={() => onGuest(guestName || 'Guest_7H2K')}>
+            <Pressable style={styles.btn} onPress={() => onGuest(guestName || 'Guest_7H2K')} accessibilityRole="button">
               <Text style={styles.btnText}>Continue as Guest</Text>
             </Pressable>
           </>
@@ -103,7 +104,7 @@ export const LoginScreen: FC<LoginScreenProps> = ({ onSignIn, onSignUp, onGuest 
             {tab === 'signUp' && (
               <>
                 <Text style={styles.label}>Username</Text>
-                <TextInput style={styles.input} value={username} onChangeText={setUsername} placeholderTextColor={colors.text3} autoCapitalize="none" />
+                <TextInput style={styles.input} value={username} onChangeText={setUsername} placeholderTextColor={colors.text3} autoCapitalize="none" accessibilityLabel="Username" />
               </>
             )}
             <Text style={styles.label}>Email address</Text>
@@ -115,6 +116,7 @@ export const LoginScreen: FC<LoginScreenProps> = ({ onSignIn, onSignUp, onGuest 
               placeholderTextColor={colors.text3}
               autoCapitalize="none"
               keyboardType="email-address"
+              accessibilityLabel="Email address"
             />
             <Text style={styles.label}>Password</Text>
             <TextInput
@@ -124,9 +126,10 @@ export const LoginScreen: FC<LoginScreenProps> = ({ onSignIn, onSignUp, onGuest 
               placeholder="••••••••"
               placeholderTextColor={colors.text3}
               secureTextEntry
+              accessibilityLabel="Password"
             />
             {errorMsg && <Text style={styles.error}>{errorMsg}</Text>}
-            <Pressable style={styles.btn} onPress={() => void submit()} disabled={isSubmitting}>
+            <Pressable style={styles.btn} onPress={() => void submit()} disabled={isSubmitting} accessibilityRole="button">
               <Text style={styles.btnText}>{isSubmitting ? 'Loading...' : tab === 'signIn' ? 'Sign In' : 'Create Account'}</Text>
             </Pressable>
             <OAuthButtons />
@@ -141,18 +144,18 @@ const styles = StyleSheet.create({
   page: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   card: { width: '100%', maxWidth: 380, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radii.lg, padding: 24, gap: 4 },
   logoRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 18 },
-  logo: { width: 44, height: 44, borderRadius: 12, backgroundColor: colors.blue, alignItems: 'center', justifyContent: 'center' },
+  logo: { width: 44, height: 44, borderRadius: 12, backgroundColor: colors.blueFill, alignItems: 'center', justifyContent: 'center' },
   logoText: { color: '#fff', fontWeight: '800', fontSize: 20 },
   brand: { color: colors.text, fontWeight: '800', fontSize: 18 },
   caption: { color: colors.text3, fontSize: 12, marginBottom: 12 },
   tabs: { flexDirection: 'row', backgroundColor: colors.surface2, borderRadius: 8, padding: 3, marginBottom: 16, gap: 4 },
-  tab: { flex: 1, paddingVertical: 8, borderRadius: 6, alignItems: 'center' },
+  tab: { ...touchBox, flex: 1, paddingVertical: 8, borderRadius: 6, alignItems: 'center' },
   tabActive: { backgroundColor: colors.cardHi },
   tabText: { color: colors.text3, fontSize: 12, fontWeight: '600' },
   tabTextActive: { color: colors.text },
   label: { color: colors.text3, fontSize: 11, textTransform: 'uppercase', marginBottom: 4, marginTop: 8 },
-  input: { backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, color: colors.text, padding: 10 },
-  error: { color: colors.red, fontSize: 12, marginTop: 8 },
-  btn: { backgroundColor: colors.blue, borderRadius: radii.md, paddingVertical: 12, alignItems: 'center', marginTop: 16 },
+  input: { backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, color: colors.text, padding: 10, ...touchField },
+  error: { color: colors.redHi, fontSize: 12, marginTop: 8 },
+  btn: { ...touchBox, backgroundColor: colors.blueFill, borderRadius: radii.md, paddingVertical: 12, alignItems: 'center', marginTop: 16 },
   btnText: { color: '#fff', fontWeight: '600' },
 });

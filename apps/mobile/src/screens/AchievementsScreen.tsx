@@ -7,14 +7,16 @@ import { useAsyncData } from '../hooks/useAsyncData';
 import { ScreenHeader } from '../components/ui/ScreenHeader';
 import { EmptyState } from '../components/ui/EmptyState';
 
-export const AchievementsScreen: FC = () => {
+interface Props { onBack: () => void }
+
+export const AchievementsScreen: FC<Props> = ({ onBack }) => {
   const session = useUserStore((s) => s.session);
   const { data, loading, error } = useAsyncData(() => supabaseService.achievements.getAll(session!.userId), !!session, [session?.userId]);
   const unlocked = data?.filter((a) => a.unlocked).length ?? 0;
 
   return (
     <View style={styles.page}>
-      <ScreenHeader title="Achievements" subtitle={data ? `${unlocked} / ${data.length} unlocked` : undefined} />
+      <ScreenHeader title="Achievements" onBack={onBack} subtitle={data ? `${unlocked} / ${data.length} unlocked` : undefined} />
       {!session ? (
         <EmptyState title="Sign in to track achievements" body="Guests can't unlock achievements." />
       ) : loading ? (

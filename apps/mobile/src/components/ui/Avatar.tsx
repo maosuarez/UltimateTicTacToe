@@ -1,6 +1,6 @@
 import type { FC } from 'react';
 import { View, Text } from 'react-native';
-import { colors } from '@ultimate-tricki/ui';
+import { colors, fillTone } from '@ultimate-tricki/ui';
 
 interface AvatarProps {
   name: string;
@@ -8,7 +8,8 @@ interface AvatarProps {
   tone?: 'blue' | 'red' | 'violet' | 'green';
 }
 
-const TONES = { blue: colors.blue, red: colors.red, violet: colors.violet, green: colors.green } as const;
+// Initials are white, so each tone is darkened until it reaches AA behind them.
+const TONES = { blue: fillTone(colors.blue), red: fillTone(colors.red), violet: fillTone(colors.violet), green: fillTone(colors.green) } as const;
 
 /** Initials avatar; tone derives from the name so a player keeps one color. */
 export const Avatar: FC<AvatarProps> = ({ name, size = 40, tone }) => {

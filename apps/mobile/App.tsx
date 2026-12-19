@@ -43,7 +43,8 @@ function AppContent() {
   const isAuthenticated = !!session || isGuest;
   const { screen, navigate: setScreen, back } = useScreenHistory(session?.userId ?? (isGuest ? 'guest' : null));
   // Loading and login screens have nothing to go back to: the system closes the app.
-  useAndroidBack(authChecked && isAuthenticated, () => runBackInterceptors() || back());
+  const goBack = (): boolean => runBackInterceptors() || back();
+  useAndroidBack(authChecked && isAuthenticated, goBack);
 
   if (!authChecked) {
     return (
@@ -75,13 +76,13 @@ function AppContent() {
       {screen === 'home' && <HomeScreen onNavigate={setScreen} />}
       {screen === 'local' && <LocalPlayScreen onNavigate={setScreen} />}
       {screen === 'online' && <OnlineScreen onNavigate={setScreen} />}
-      {screen === 'account' && <AccountScreen onNavigate={setScreen} />}
+      {screen === 'account' && <AccountScreen onBack={goBack} />}
       {screen === 'ranking' && <RankingScreen />}
       {screen === 'history' && <HistoryScreen />}
       {screen === 'friends' && <FriendsScreen />}
-      {screen === 'achievements' && <AchievementsScreen />}
+      {screen === 'achievements' && <AchievementsScreen onBack={goBack} />}
       {screen === 'profile' && <ProfileScreen onNavigate={setScreen} />}
-      {screen === 'settings' && <SettingsScreen />}
+      {screen === 'settings' && <SettingsScreen onBack={goBack} />}
       {showTabBar && <TabBar current={screen} onNavigate={setScreen} />}
     </SafeAreaView>
   );

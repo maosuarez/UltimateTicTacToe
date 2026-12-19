@@ -17,6 +17,7 @@ import { Mark } from '../components/game/Mark';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useLeaveConfirm } from '../hooks/useLeaveConfirm';
 import { useBackInterceptor } from '../hooks/useBackInterceptor';
+import { touchBox, touchField, touchLink } from '../theme/touch';
 import type { Screen } from '../types/navigation.types';
 
 interface LocalPlayScreenProps {
@@ -101,17 +102,17 @@ export const LocalPlayScreen: FC<LocalPlayScreenProps> = ({ onNavigate }) => {
   if (!isActive) {
     return (
       <FormScreen contentStyle={styles.page}>
-        <Text style={styles.h1}>Local PvP</Text>
+        <Text style={styles.h1} accessibilityRole="header">Local PvP</Text>
         <View style={styles.form}>
           <Text style={styles.label}>Player X name</Text>
-          <TextInput style={styles.input} value={nameX} onChangeText={setNameX} placeholderTextColor={colors.text3} />
+          <TextInput style={styles.input} value={nameX} onChangeText={setNameX} placeholderTextColor={colors.text3} accessibilityLabel="Player X name" />
           <Text style={styles.label}>Player O name</Text>
-          <TextInput style={styles.input} value={nameO} onChangeText={setNameO} placeholderTextColor={colors.text3} />
-          <Pressable style={styles.btn} onPress={handleStart}>
+          <TextInput style={styles.input} value={nameO} onChangeText={setNameO} placeholderTextColor={colors.text3} accessibilityLabel="Player O name" />
+          <Pressable style={styles.btn} onPress={handleStart} accessibilityRole="button">
             <Text style={styles.btnText}>Start game</Text>
           </Pressable>
-          <Pressable onPress={() => onNavigate('home')}>
-            <Text style={styles.link}>&larr; Back to home</Text>
+          <Pressable style={styles.link} onPress={() => onNavigate('home')} accessibilityRole="button">
+            <Text style={styles.linkText}>&larr; Back to home</Text>
           </Pressable>
         </View>
       </FormScreen>
@@ -128,20 +129,20 @@ export const LocalPlayScreen: FC<LocalPlayScreenProps> = ({ onNavigate }) => {
       : `${game.turn === 'X' ? playerX : playerO}'s turn`;
 
   return (
-    <View style={styles.page}>
+    <FormScreen contentStyle={styles.game}>
       <View style={styles.statusRow}>
         {gameWinner === null && <Mark player={game.turn} size={22} />}
         <Text style={styles.h2}>{statusText}</Text>
       </View>
 
-      <Board game={game} canInteract={gameWinner === null} onMove={makeMove} />
+      <Board game={game} canInteract={gameWinner === null} onMove={makeMove} chrome={BOARD_CHROME} />
 
       <View style={styles.actionsRow}>
-        <Pressable style={styles.btnSecondary} onPress={resetGame}>
+        <Pressable style={styles.btnSecondary} onPress={resetGame} accessibilityRole="button">
           <Text style={styles.btnSecondaryText}>New game</Text>
         </Pressable>
-        <Pressable onPress={leaveConfirm.requestLeave}>
-          <Text style={styles.link}>&larr; Home</Text>
+        <Pressable style={styles.link} onPress={leaveConfirm.requestLeave} accessibilityRole="button">
+          <Text style={styles.linkText}>&larr; Home</Text>
         </Pressable>
       </View>
       <ConfirmDialog
@@ -160,6 +161,7 @@ export const LocalPlayScreen: FC<LocalPlayScreenProps> = ({ onNavigate }) => {
             style={styles.btnSecondary}
             onPress={() => void handleSaveLocalHistory()}
             disabled={localSaveState === 'saving' || localSaveState === 'saved'}
+            accessibilityRole="button"
           >
             <Text style={styles.btnSecondaryText}>
               {localSaveState === 'saved' ? 'Saved on this device' : localSaveState === 'saving' ? 'Saving…' : 'Save to device history'}
@@ -171,28 +173,33 @@ export const LocalPlayScreen: FC<LocalPlayScreenProps> = ({ onNavigate }) => {
               style={styles.btn}
               onPress={() => void handleSaveToCloud()}
               disabled={cloudSaveState === 'saving' || cloudSaveState === 'saved'}
+              accessibilityRole="button"
             >
               <Text style={styles.btnText}>
                 {cloudSaveState === 'saved' ? 'Saved to account' : cloudSaveState === 'saving' ? 'Saving…' : 'Save to account'}
               </Text>
             </Pressable>
           ) : isSupabaseConfigured() ? (
-            <Pressable onPress={() => onNavigate('account')}>
-              <Text style={styles.link}>Sign in to save this match to your account</Text>
+            <Pressable style={styles.link} onPress={() => onNavigate('account')} accessibilityRole="link">
+              <Text style={styles.linkText}>Sign in to save this match to your account</Text>
             </Pressable>
           ) : (
             <Text style={styles.caption}>Cloud history requires Supabase to be configured (see .env.example).</Text>
           )}
           {(localSaveState === 'error' || cloudSaveState === 'error') && (
-            <Text style={[styles.caption, { color: colors.red }]}>Could not save match.</Text>
+            <Text style={[styles.caption, { color: colors.redHi }]}>Could not save match.</Text>
           )}
         </View>
       )}
-    </View>
+    </FormScreen>
   );
 };
 
+// Space the game view keeps besides the board: padding, status row, gaps and the actions row.
+const BOARD_CHROME = { width: 12, height: 24 + 28 + 12 + 12 + 44 };
+
 const styles = StyleSheet.create({
+  game: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 6, paddingVertical: 12 },
   page: { flexGrow: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', gap: 20, padding: 24 },
   form: { width: '100%', maxWidth: 320, gap: 12 },
   h1: { color: colors.text, fontSize: 24, fontWeight: '700' },
@@ -205,10 +212,12 @@ const styles = StyleSheet.create({
     borderRadius: radii.sm,
     color: colors.text,
     padding: 10,
+    ...touchField,
   },
-  btn: { backgroundColor: colors.blue, borderRadius: radii.sm, paddingVertical: 12, paddingHorizontal: 20, alignItems: 'center' },
+  btn: { ...touchBox, backgroundColor: colors.blueFill, borderRadius: radii.sm, paddingVertical: 12, paddingHorizontal: 20, alignItems: 'center' },
   btnText: { color: '#fff', fontWeight: '600' },
   btnSecondary: {
+    ...touchBox,
     backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.border,
@@ -218,8 +227,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   btnSecondaryText: { color: colors.text },
-  link: { color: colors.text2, textAlign: 'center' },
+  link: touchLink,
+  linkText: { color: colors.text2, textAlign: 'center' },
   caption: { color: colors.text3, fontSize: 12, textAlign: 'center' },
-  statusRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  statusRow: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 28 },
   actionsRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
 });

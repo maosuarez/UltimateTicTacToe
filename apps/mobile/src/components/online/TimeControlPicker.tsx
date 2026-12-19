@@ -3,6 +3,7 @@ import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { UNLIMITED, timed } from '@ultimate-tricki/game-core';
 import type { TimeControl } from '@ultimate-tricki/types';
 import { colors, radii } from '@ultimate-tricki/ui';
+import { touchBox } from '../../theme/touch';
 import { onlineStyles as s } from './styles';
 
 export interface TimeControlOption {
@@ -29,7 +30,7 @@ export const TimeControlPicker: FC<Props> = ({ value, onChange }) => (
       {TIME_CONTROLS.map((o) => {
         const active = o.key === value;
         return (
-          <Pressable key={o.key} style={[styles.chip, active && styles.chipActive]} onPress={() => onChange(o)}>
+          <Pressable key={o.key} style={[styles.chip, active && styles.chipActive]} onPress={() => onChange(o)} accessibilityRole="radio" accessibilityState={{ selected: active }}>
             <Text style={[styles.chipText, active && { color: colors.text }]}>{o.label}</Text>
           </Pressable>
         );
@@ -40,7 +41,7 @@ export const TimeControlPicker: FC<Props> = ({ value, onChange }) => (
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 8 },
-  chip: { flex: 1, paddingVertical: 10, borderRadius: radii.sm, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface2, alignItems: 'center' },
+  chip: { ...touchBox, flex: 1, paddingVertical: 10, borderRadius: radii.sm, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface2, alignItems: 'center' },
   chipActive: { borderColor: colors.blue, backgroundColor: colors.blueDim },
   chipText: { color: colors.text2, fontSize: 12, fontWeight: '600' },
 });

@@ -19,6 +19,9 @@ export const colors = {
   blue: '#3B82F6',
   blueHi: '#60A5FA',
   blueDim: 'rgba(59,130,246,.14)',
+  // Behind white text; mirrors --blue-fill / --red-fill in tokens.css.
+  blueFill: '#3472D8',
+  redFill: '#D73D3D',
   red: '#EF4444',
   redHi: '#F87171',
   redDim: 'rgba(239,68,68,.14)',

@@ -4,6 +4,7 @@ import { colors } from '@ultimate-tricki/ui';
 import type { ChatItem } from '../../stores/network.store';
 import type { ConnectionStatus, RoomPlayer } from '../../types/network.types';
 import { FormScreen } from '../ui/FormScreen';
+import { touchBox } from '../../theme/touch';
 import { ChatPanel } from './ChatPanel';
 import { RatedBadge, RatedNotice } from './RatedBadge';
 import { onlineStyles as s } from './styles';
@@ -48,7 +49,7 @@ export const RoomLobby: FC<Props> = ({ roomCode, status, players, myPlayerId, is
     <FormScreen contentStyle={styles.content}>
       <View style={s.card}>
         <Text style={s.label}>Room code</Text>
-        <Pressable onPress={() => void copyCode(roomCode).then((ok) => setCopied(ok))}>
+        <Pressable style={styles.code} onPress={() => void copyCode(roomCode).then((ok) => setCopied(ok))} accessibilityRole="button" accessibilityLabel={`Copy room code ${roomCode}`}>
           <Text style={{ color: colors.text, fontSize: 32, fontWeight: '800', letterSpacing: 2 }}>{roomCode}</Text>
         </Pressable>
         <Text style={s.caption}>{copied ? 'Copied!' : 'Tap the code to copy / share it with your opponent.'}</Text>
@@ -74,23 +75,23 @@ export const RoomLobby: FC<Props> = ({ roomCode, status, players, myPlayerId, is
       </View>
 
       {players.length >= 2 && (
-        <Pressable style={s.btn} onPress={() => onReady(!me?.ready)}>
+        <Pressable style={s.btn} onPress={() => onReady(!me?.ready)} accessibilityRole="button">
           <Text style={s.btnText}>{me?.ready ? 'Cancel ready' : "I'm ready"}</Text>
         </Pressable>
       )}
       {isHost && (
-        <Pressable style={[s.btn, !allReady && s.disabled]} disabled={!allReady} onPress={onStart}>
+        <Pressable style={[s.btn, !allReady && s.disabled]} disabled={!allReady} onPress={onStart} accessibilityRole="button">
           <Text style={s.btnText}>Start game</Text>
         </Pressable>
       )}
 
       <ChatPanel items={chatItems} onSend={onChat} />
 
-      <Pressable style={s.btnSecondary} onPress={onLeave}>
+      <Pressable style={s.btnSecondary} onPress={onLeave} accessibilityRole="button">
         <Text style={s.btnSecondaryText}>Leave room</Text>
       </Pressable>
     </FormScreen>
   );
 };
 
-const styles = StyleSheet.create({ content: { padding: 16, gap: 14 } });
+const styles = StyleSheet.create({ content: { padding: 16, gap: 14 }, code: touchBox });

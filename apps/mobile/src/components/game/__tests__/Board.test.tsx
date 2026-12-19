@@ -11,8 +11,10 @@
 // @testing-library/react-native v14 made render/fireEvent async (concurrent
 // React 19 rendering support), so every interaction here is awaited.
 import { render, fireEvent } from '@testing-library/react-native';
+import { Dimensions, StyleSheet } from 'react-native';
 import { initGame } from '@ultimate-tricki/game-core';
 import { Board } from '../Board';
+import { computeBoardLayout } from '../../../utils/boardLayout';
 
 describe('Board (React Native)', () => {
   it('calls onMove with the pressed sub-board/cell when interaction is allowed', async () => {
@@ -56,5 +58,15 @@ describe('Board (React Native)', () => {
 
     await fireEvent.press(getByTestId('cell-0-0'));
     expect(onMove).not.toHaveBeenCalled();
+  });
+
+  it('sizes board and cells from the window, keeping 8 points or less of padding', async () => {
+    const { getByTestId } = await render(<Board game={initGame()} canInteract onMove={jest.fn()} chrome={{ width: 12, height: 120 }} />);
+    const { width, height } = Dimensions.get('window');
+    const expected = computeBoardLayout({ screenWidth: width, screenHeight: height, chromeWidth: 12, chromeHeight: 120 });
+    const board = StyleSheet.flatten(getByTestId('board').props.style);
+    expect(board).toMatchObject({ width: expected.board, height: expected.board });
+    expect(StyleSheet.flatten(getByTestId('cell-4-4').props.style)).toMatchObject({ width: expected.cell, height: expected.cell });
+    expect(board.padding).toBeLessThanOrEqual(8);
   });
 });

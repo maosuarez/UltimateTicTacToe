@@ -17,13 +17,13 @@ export const ProfileGate: FC<Props> = ({ failed, onRetry, onBack }) => (
         {failed ? 'Could not load your username. Online games need it.' : 'Loading your username…'}
       </Text>
       {failed && (
-        <Pressable style={s.btn} onPress={onRetry}>
+        <Pressable style={s.btn} onPress={onRetry} accessibilityRole="button">
           <Text style={s.btnText}>Retry</Text>
         </Pressable>
       )}
     </View>
-    <Pressable onPress={onBack}>
-      <Text style={s.link}>&larr; Home</Text>
+    <Pressable style={s.link} onPress={onBack} accessibilityRole="button">
+      <Text style={s.linkText}>&larr; Home</Text>
     </Pressable>
   </View>
 );

@@ -2,18 +2,35 @@
 // same props/logic (activeSb -> which sub-board is playable), rendered as a
 // 3x3 grid of nested flexbox rows instead of CSS grid (RN has no CSS grid).
 import type { FC } from 'react';
-import { View, StyleSheet } from 'react-native';
+import { View, StyleSheet, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { GameState } from '@ultimate-tricki/types';
 import { colors, radii } from '@ultimate-tricki/ui';
 import { SubBoard } from './SubBoard';
+import { BOARD_BORDER, BOARD_PAD, SB_GAP, computeBoardLayout } from '../../utils/boardLayout';
+
+/** Width and height the screen keeps for everything that is not the board (insets are added here). */
+export interface BoardChrome {
+  width: number;
+  height: number;
+}
 
 interface BoardProps {
   game: GameState;
   canInteract: boolean;
   onMove: (sb: number, cell: number) => void;
+  chrome?: BoardChrome;
 }
 
-export const Board: FC<BoardProps> = ({ game, canInteract, onMove }) => {
+export const Board: FC<BoardProps> = ({ game, canInteract, onMove, chrome = { width: 12, height: 0 } }) => {
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const layout = computeBoardLayout({
+    screenWidth: width,
+    screenHeight: height,
+    chromeWidth: chrome.width + insets.left + insets.right,
+    chromeHeight: chrome.height + insets.top + insets.bottom,
+  });
   const playCell = (sbIdx: number, cellIdx: number): void => {
     if (!canInteract) return;
     onMove(sbIdx, cellIdx);
@@ -22,7 +39,7 @@ export const Board: FC<BoardProps> = ({ game, canInteract, onMove }) => {
   const rows = [0, 1, 2];
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { width: layout.board, height: layout.board }]} testID="board">
       {rows.map((row) => (
         <View key={row} style={styles.row}>
           {rows.map((col) => {
@@ -38,6 +55,8 @@ export const Board: FC<BoardProps> = ({ game, canInteract, onMove }) => {
                 sb={sb}
                 isActive={isActive && canInteract}
                 isLocked={isLocked}
+                cellSize={layout.cell}
+                subSize={layout.sub}
                 lastMove={game.lastMove}
                 onCellClick={playCell}
               />
@@ -51,19 +70,17 @@ export const Board: FC<BoardProps> = ({ game, canInteract, onMove }) => {
 
 const styles = StyleSheet.create({
   container: {
-    width: '100%',
-    aspectRatio: 1,
+    alignSelf: 'center',
     flexDirection: 'column',
-    gap: 8,
-    padding: 4,
+    gap: SB_GAP,
+    padding: BOARD_PAD,
     backgroundColor: colors.surface,
-    borderWidth: 1,
+    borderWidth: BOARD_BORDER,
     borderColor: colors.border,
     borderRadius: radii.lg,
   },
   row: {
-    flex: 1,
     flexDirection: 'row',
-    gap: 8,
+    gap: SB_GAP,
   },
 });

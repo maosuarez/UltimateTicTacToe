@@ -1,17 +1,21 @@
 import type { FC } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { colors } from '@ultimate-tricki/ui';
+import { BackButton } from './BackButton';
 
 interface ScreenHeaderProps {
   title: string;
   subtitle?: string;
   right?: React.ReactNode;
+  /** Shown on screens that are not tabs. */
+  onBack?: () => void;
 }
 
-export const ScreenHeader: FC<ScreenHeaderProps> = ({ title, subtitle, right }) => (
+export const ScreenHeader: FC<ScreenHeaderProps> = ({ title, subtitle, right, onBack }) => (
   <View style={styles.row}>
+    {onBack ? <BackButton onPress={onBack} /> : null}
     <View style={{ flex: 1 }}>
-      <Text style={styles.title}>{title}</Text>
+      <Text style={styles.title} accessibilityRole="header">{title}</Text>
       {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
     </View>
     {right}

@@ -8,13 +8,13 @@ import { FormScreen } from '../components/ui/FormScreen';
 import { useAuthSession } from '../hooks/useAuthSession';
 import { supabaseService } from '../services/supabase.service';
 import type { RemoteMatch } from '../types/match.types';
-import type { Screen } from '../types/navigation.types';
+import { touchBox, touchField, touchLink } from '../theme/touch';
 
 interface AccountScreenProps {
-  onNavigate: (screen: Screen) => void;
+  onBack: () => void;
 }
 
-export const AccountScreen: FC<AccountScreenProps> = ({ onNavigate }) => {
+export const AccountScreen: FC<AccountScreenProps> = ({ onBack }) => {
   const { session, loading, error, configured, signIn, signUp, signOut } = useAuthSession();
   const [mode, setMode] = useState<'signIn' | 'signUp'>('signIn');
   const [email, setEmail] = useState('');
@@ -42,8 +42,8 @@ export const AccountScreen: FC<AccountScreenProps> = ({ onNavigate }) => {
           Supabase is not configured in this environment. Set EXPO_PUBLIC_SUPABASE_URL and
           EXPO_PUBLIC_SUPABASE_ANON_KEY (see .env.example) to enable sign-in and match history.
         </Text>
-        <Pressable onPress={() => onNavigate('home')}>
-          <Text style={styles.link}>&larr; Home</Text>
+        <Pressable style={styles.link} onPress={onBack} accessibilityRole="button" accessibilityLabel="Back">
+          <Text style={styles.linkText}>&larr; Back</Text>
         </Pressable>
       </FormScreen>
     );
@@ -62,13 +62,13 @@ export const AccountScreen: FC<AccountScreenProps> = ({ onNavigate }) => {
       <FormScreen contentStyle={styles.page}>
         <Text style={styles.h1}>Account</Text>
         <Text style={styles.body}>Signed in as {session.email}</Text>
-        <Pressable style={styles.btnSecondary} onPress={() => void signOut()}>
+        <Pressable style={styles.btnSecondary} onPress={() => void signOut()} accessibilityRole="button">
           <Text style={styles.btnSecondaryText}>Sign out</Text>
         </Pressable>
 
         <View style={{ width: '100%', maxWidth: 480, gap: 8 }}>
           <Text style={styles.h2}>Match history</Text>
-          {matchesError && <Text style={[styles.caption, { color: colors.red }]}>{matchesError}</Text>}
+          {matchesError && <Text style={[styles.caption, { color: colors.redHi }]}>{matchesError}</Text>}
           {matches.length === 0 && !matchesError && <Text style={styles.caption}>No saved matches yet.</Text>}
           {matches.map((m) => (
             <View key={m.id} style={styles.matchRow}>
@@ -79,8 +79,8 @@ export const AccountScreen: FC<AccountScreenProps> = ({ onNavigate }) => {
           ))}
         </View>
 
-        <Pressable onPress={() => onNavigate('home')}>
-          <Text style={styles.link}>&larr; Home</Text>
+        <Pressable style={styles.link} onPress={onBack} accessibilityRole="button" accessibilityLabel="Back">
+          <Text style={styles.linkText}>&larr; Back</Text>
         </Pressable>
       </FormScreen>
     );
@@ -102,6 +102,7 @@ export const AccountScreen: FC<AccountScreenProps> = ({ onNavigate }) => {
           <TextInput
             style={styles.input}
             placeholder="Username"
+            accessibilityLabel="Username"
             placeholderTextColor={colors.text3}
             value={username}
             onChangeText={setUsername}
@@ -110,6 +111,7 @@ export const AccountScreen: FC<AccountScreenProps> = ({ onNavigate }) => {
         <TextInput
           style={styles.input}
           placeholder="Email"
+            accessibilityLabel="Email"
           placeholderTextColor={colors.text3}
           autoCapitalize="none"
           keyboardType="email-address"
@@ -119,22 +121,23 @@ export const AccountScreen: FC<AccountScreenProps> = ({ onNavigate }) => {
         <TextInput
           style={styles.input}
           placeholder="Password"
+            accessibilityLabel="Password"
           placeholderTextColor={colors.text3}
           secureTextEntry
           value={password}
           onChangeText={setPassword}
         />
-        <Pressable style={styles.btn} onPress={() => void submit()}>
+        <Pressable style={styles.btn} onPress={() => void submit()} accessibilityRole="button">
           <Text style={styles.btnText}>{mode === 'signIn' ? 'Sign in' : 'Sign up'}</Text>
         </Pressable>
-        <Pressable style={styles.btnSecondary} onPress={() => setMode(mode === 'signIn' ? 'signUp' : 'signIn')}>
+        <Pressable style={styles.btnSecondary} accessibilityRole="button" onPress={() => setMode(mode === 'signIn' ? 'signUp' : 'signIn')}>
           <Text style={styles.btnSecondaryText}>
             {mode === 'signIn' ? 'Need an account? Sign up' : 'Have an account? Sign in'}
           </Text>
         </Pressable>
-        {error && <Text style={[styles.caption, { color: colors.red }]}>{error}</Text>}
-        <Pressable onPress={() => onNavigate('home')}>
-          <Text style={styles.link}>&larr; Home</Text>
+        {error && <Text style={[styles.caption, { color: colors.redHi }]}>{error}</Text>}
+        <Pressable style={styles.link} onPress={onBack} accessibilityRole="button" accessibilityLabel="Back">
+          <Text style={styles.linkText}>&larr; Back</Text>
         </Pressable>
       </View>
     </FormScreen>
@@ -155,10 +158,12 @@ const styles = StyleSheet.create({
     borderRadius: radii.sm,
     color: colors.text,
     padding: 10,
+    ...touchField,
   },
-  btn: { backgroundColor: colors.blue, borderRadius: radii.sm, paddingVertical: 12, paddingHorizontal: 20, alignItems: 'center' },
+  btn: { ...touchBox, backgroundColor: colors.blueFill, borderRadius: radii.sm, paddingVertical: 12, paddingHorizontal: 20, alignItems: 'center' },
   btnText: { color: '#fff', fontWeight: '600' },
   btnSecondary: {
+    ...touchBox,
     backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.border,
@@ -168,6 +173,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   btnSecondaryText: { color: colors.text },
-  link: { color: colors.text2, textAlign: 'center' },
+  link: touchLink,
+  linkText: { color: colors.text2, textAlign: 'center' },
   matchRow: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radii.sm, padding: 10 },
 });

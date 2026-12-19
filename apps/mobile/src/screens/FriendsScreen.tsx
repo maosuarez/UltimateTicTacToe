@@ -7,6 +7,7 @@ import { useAsyncData } from '../hooks/useAsyncData';
 import { Avatar } from '../components/ui/Avatar';
 import { FormScreen } from '../components/ui/FormScreen';
 import { ScreenHeader } from '../components/ui/ScreenHeader';
+import { touchBox, touchField } from '../theme/touch';
 import { EmptyState } from '../components/ui/EmptyState';
 
 export const FriendsScreen: FC = () => {
@@ -36,8 +37,8 @@ export const FriendsScreen: FC = () => {
       <ScreenHeader title="Friends" subtitle={`${friends.data?.length ?? 0} friends`} />
       <FormScreen contentStyle={{ paddingHorizontal: 16, paddingBottom: 16, gap: 8 }}>
         <View style={styles.addRow}>
-          <TextInput style={styles.input} placeholder="Add by username" placeholderTextColor={colors.text3} autoCapitalize="none" value={username} onChangeText={setUsername} />
-          <Pressable style={[styles.btn, !username.trim() && { opacity: 0.5 }]} disabled={!username.trim()}
+          <TextInput style={styles.input} placeholder="Add by username" placeholderTextColor={colors.text3} autoCapitalize="none" accessibilityLabel="Username to add" value={username} onChangeText={setUsername} />
+          <Pressable style={[styles.btn, !username.trim() && { opacity: 0.5 }]} disabled={!username.trim()} accessibilityRole="button"
             onPress={() => void act(async () => { await supabaseService.friends.sendRequest(uid, username); setUsername(''); }, 'Request sent')}>
             <Text style={styles.btnText}>Add</Text>
           </Pressable>
@@ -49,8 +50,8 @@ export const FriendsScreen: FC = () => {
           <View key={r.friendship.id} style={styles.row}>
             <Avatar name={r.profile.username} size={36} />
             <Text style={[styles.name, { flex: 1 }]}>{r.profile.username}</Text>
-            <Pressable style={styles.btn} onPress={() => void act(() => supabaseService.friends.acceptRequest(r.friendship.id), 'Friend added')}><Text style={styles.btnText}>Accept</Text></Pressable>
-            <Pressable style={styles.btnGhost} onPress={() => void act(() => supabaseService.friends.rejectRequest(r.friendship.id), 'Request declined')}><Text style={styles.ghostText}>✕</Text></Pressable>
+            <Pressable style={styles.btn} accessibilityRole="button" accessibilityLabel={`Accept ${r.profile.username}`} onPress={() => void act(() => supabaseService.friends.acceptRequest(r.friendship.id), 'Friend added')}><Text style={styles.btnText}>Accept</Text></Pressable>
+            <Pressable style={styles.btnGhost} accessibilityRole="button" accessibilityLabel={`Decline ${r.profile.username}`} onPress={() => void act(() => supabaseService.friends.rejectRequest(r.friendship.id), 'Request declined')}><Text style={styles.ghostText}>✕</Text></Pressable>
           </View>
         ))}
 
@@ -64,7 +65,7 @@ export const FriendsScreen: FC = () => {
               <Text style={styles.name}>{f.profile.displayName || f.profile.username}</Text>
               <Text style={styles.meta}>Rating {f.profile.rating}</Text>
             </View>
-            <Pressable style={styles.btnGhost} onPress={() => void act(() => supabaseService.friends.removeFriend(f.friendship.id), 'Friend removed')}><Text style={styles.ghostText}>Remove</Text></Pressable>
+            <Pressable style={styles.btnGhost} accessibilityRole="button" accessibilityLabel={`Remove ${f.profile.username}`} onPress={() => void act(() => supabaseService.friends.removeFriend(f.friendship.id), 'Friend removed')}><Text style={styles.ghostText}>Remove</Text></Pressable>
           </View>
         ))}
       </FormScreen>
@@ -75,10 +76,10 @@ export const FriendsScreen: FC = () => {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.bg },
   addRow: { flexDirection: 'row', gap: 8 },
-  input: { flex: 1, backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.border, borderRadius: radii.sm, color: colors.text, paddingHorizontal: 12, paddingVertical: 10 },
-  btn: { backgroundColor: colors.blue, borderRadius: radii.sm, paddingHorizontal: 14, paddingVertical: 10, justifyContent: 'center' },
+  input: { flex: 1, backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.border, borderRadius: radii.sm, color: colors.text, paddingHorizontal: 12, paddingVertical: 10, ...touchField },
+  btn: { ...touchBox, backgroundColor: colors.blueFill, borderRadius: radii.sm, paddingHorizontal: 14, paddingVertical: 10, alignItems: 'center' },
   btnText: { color: '#fff', fontWeight: '600' },
-  btnGhost: { paddingHorizontal: 10, paddingVertical: 8 },
+  btnGhost: { ...touchBox, paddingHorizontal: 10, paddingVertical: 8, alignItems: 'center' },
   ghostText: { color: colors.text2 },
   notice: { color: colors.text2, fontSize: 12 },
   section: { color: colors.text3, fontSize: 12, textTransform: 'uppercase', marginTop: 8 },

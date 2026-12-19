@@ -84,14 +84,14 @@ describe('OnlineMenu rated choice', () => {
   it('creates a rated private room when switched on', async () => {
     const onCreate = jest.fn();
     await create(onCreate);
-    await fireEvent(screen.getByLabelText('Rated match'), 'valueChange', true);
+    await fireEvent.press(screen.getByLabelText('Rated match'));
     await fireEvent.press(screen.getByText('Create room'));
     expect(onCreate).toHaveBeenCalledWith('Gus', false, expect.anything(), true);
   });
 
   it('offers no choice for a public room', async () => {
     await create(jest.fn());
-    await fireEvent(screen.getByLabelText('Public room'), 'valueChange', true);
+    await fireEvent.press(screen.getByLabelText('Public room'));
     expect(screen.getByText('Public rooms are always rated.')).toBeTruthy();
     expect(screen.queryByLabelText('Rated match')).toBeNull();
   });

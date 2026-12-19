@@ -40,7 +40,7 @@ export const PublicRooms: FC<Props> = ({ onJoin }) => {
             <Text style={s.body}>{r.hostName}</Text>
             <Text style={s.caption}>{r.code} · {r.exactTime ?? TIME_CLASS_LABEL[r.timeControl] ?? r.timeControl}{r.hostElo > 0 ? ` · ELO ${r.hostElo}` : ''}</Text>
           </View>
-          <Pressable style={[s.btn, { paddingVertical: 8 }]} onPress={() => onJoin(r.code)}>
+          <Pressable style={s.btn} onPress={() => onJoin(r.code)} accessibilityRole="button" accessibilityLabel={`Join room ${r.code}`}>
             <Text style={s.btnText}>Join</Text>
           </Pressable>
         </View>

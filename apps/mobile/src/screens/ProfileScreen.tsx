@@ -7,6 +7,7 @@ import { useAsyncData } from '../hooks/useAsyncData';
 import { Avatar } from '../components/ui/Avatar';
 import { StatTile } from '../components/ui/StatTile';
 import { ScreenHeader } from '../components/ui/ScreenHeader';
+import { touchBox } from '../theme/touch';
 import type { Screen } from '../types/navigation.types';
 
 interface ProfileScreenProps { onNavigate: (screen: Screen) => void }
@@ -44,7 +45,7 @@ export const ProfileScreen: FC<ProfileScreenProps> = ({ onNavigate }) => {
         </View>
 
         {LINKS.map((l) => (
-          <Pressable key={l.screen} style={styles.link} onPress={() => onNavigate(l.screen)}>
+          <Pressable key={l.screen} style={styles.link} onPress={() => onNavigate(l.screen)} accessibilityRole="button" accessibilityLabel={l.label}>
             <Text style={styles.glyph}>{l.glyph}</Text>
             <Text style={styles.linkText}>{l.label}</Text>
             <Text style={styles.chev}>›</Text>
@@ -62,7 +63,7 @@ const styles = StyleSheet.create({
   meta: { color: colors.text2, fontSize: 13 },
   rating: { color: colors.blueHi, fontWeight: '700' },
   tiles: { flexDirection: 'row', gap: 8 },
-  link: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, padding: 16 },
+  link: { ...touchBox, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, padding: 16 },
   glyph: { color: colors.blueHi, fontSize: 18, width: 24, textAlign: 'center' },
   linkText: { color: colors.text, flex: 1, fontSize: 15, fontWeight: '500' },
   chev: { color: colors.text3, fontSize: 20 },

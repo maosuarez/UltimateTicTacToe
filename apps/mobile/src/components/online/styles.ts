@@ -1,9 +1,12 @@
 // Shared RN styles for the online-multiplayer subcomponents.
 import { StyleSheet } from 'react-native';
 import { colors, radii } from '@ultimate-tricki/ui';
+import { touchBox, touchField, touchLink } from '../../theme/touch';
 
 export const onlineStyles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.bg, padding: 16, gap: 14 },
+  scroll: { flex: 1, backgroundColor: colors.bg },
+  game: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 6, paddingVertical: 12, gap: 10 },
   center: { alignItems: 'center', justifyContent: 'center' },
   h1: { color: colors.text, fontSize: 24, fontWeight: '700' },
   h2: { color: colors.text, fontSize: 18, fontWeight: '600' },
@@ -19,11 +22,13 @@ export const onlineStyles = StyleSheet.create({
     borderRadius: radii.sm,
     color: colors.text,
     padding: 10,
+    ...touchField,
   },
-  btn: { backgroundColor: colors.blue, borderRadius: radii.sm, paddingVertical: 12, paddingHorizontal: 20, alignItems: 'center' },
+  btn: { ...touchBox, backgroundColor: colors.blueFill, borderRadius: radii.sm, paddingVertical: 12, paddingHorizontal: 20, alignItems: 'center' },
   btnText: { color: '#fff', fontWeight: '600' },
-  btnDanger: { backgroundColor: colors.error, borderRadius: radii.sm, paddingVertical: 12, paddingHorizontal: 20, alignItems: 'center' },
+  btnDanger: { ...touchBox, backgroundColor: colors.error, borderRadius: radii.sm, paddingVertical: 12, paddingHorizontal: 20, alignItems: 'center' },
   btnSecondary: {
+    ...touchBox,
     backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.border,
@@ -33,7 +38,8 @@ export const onlineStyles = StyleSheet.create({
     alignItems: 'center',
   },
   btnSecondaryText: { color: colors.text },
-  link: { color: colors.text2, textAlign: 'center' },
+  link: touchLink,
+  linkText: { color: colors.text2, textAlign: 'center' },
   disabled: { opacity: 0.5 },
 });
 

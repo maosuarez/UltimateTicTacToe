@@ -6,23 +6,27 @@ import { View, Pressable, StyleSheet } from 'react-native';
 import type { SubBoardState } from '@ultimate-tricki/types';
 import { colors, radii } from '@ultimate-tricki/ui';
 import { Mark } from './Mark';
+import { CELL_BORDER, CELL_GAP, SB_BORDER, SB_PAD } from '../../utils/boardLayout';
 
 interface SubBoardProps {
   sbIdx: number;
   sb: SubBoardState;
   isActive: boolean;
   isLocked: boolean;
+  cellSize: number;
+  subSize: number;
   lastMove: { sb: number; cell: number } | null;
   onCellClick: (sbIdx: number, cellIdx: number) => void;
 }
 
-export const SubBoard: FC<SubBoardProps> = ({ sbIdx, sb, isActive, isLocked, lastMove, onCellClick }) => {
+export const SubBoard: FC<SubBoardProps> = ({ sbIdx, sb, isActive, isLocked, cellSize, subSize, lastMove, onCellClick }) => {
   const rows = [0, 1, 2];
 
   return (
     <View
       style={[
         styles.container,
+        { width: subSize, height: subSize },
         { backgroundColor: isActive ? colors.blueDim : colors.bg, borderColor: isActive ? colors.blue : colors.border },
       ]}
     >
@@ -41,8 +45,10 @@ export const SubBoard: FC<SubBoardProps> = ({ sbIdx, sb, isActive, isLocked, las
                   key={cellIdx}
                   testID={`cell-${sbIdx}-${cellIdx}`}
                   disabled={!isActive || Boolean(cell)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Sub-board ${sbIdx + 1}, cell ${cellIdx + 1}${cell ? `, ${cell}` : ''}`}
                   onPress={() => onCellClick(sbIdx, cellIdx)}
-                  style={[styles.cell, { backgroundColor: cellBg, borderColor: isLast ? 'rgba(245,158,11,.5)' : 'transparent' }]}
+                  style={[styles.cell, { width: cellSize, height: cellSize }, { backgroundColor: cellBg, borderColor: isLast ? 'rgba(245,158,11,.5)' : 'transparent' }]}
                 >
                   {cell && <Mark player={cell} size="72%" />}
                   {isLast && <View style={styles.lastDot} />}
@@ -66,25 +72,20 @@ export const SubBoard: FC<SubBoardProps> = ({ sbIdx, sb, isActive, isLocked, las
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
-    aspectRatio: 1,
-    borderWidth: 1,
+    borderWidth: SB_BORDER,
+    padding: SB_PAD,
     borderRadius: radii.sm,
   },
   grid: {
-    flex: 1,
     flexDirection: 'column',
-    gap: 3,
+    gap: CELL_GAP,
   },
   row: {
-    flex: 1,
     flexDirection: 'row',
-    gap: 3,
+    gap: CELL_GAP,
   },
   cell: {
-    flex: 1,
-    aspectRatio: 1,
-    borderWidth: 1,
+    borderWidth: CELL_BORDER,
     borderRadius: 4,
     alignItems: 'center',
     justifyContent: 'center',

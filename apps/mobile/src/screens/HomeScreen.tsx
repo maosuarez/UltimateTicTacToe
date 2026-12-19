@@ -5,6 +5,7 @@
 import type { FC } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { colors, radii } from '@ultimate-tricki/ui';
+import { touchBox } from '../theme/touch';
 import type { Screen } from '../types/navigation.types';
 
 interface HomeScreenProps {
@@ -19,17 +20,17 @@ export const HomeScreen: FC<HomeScreenProps> = ({ onNavigate }) => (
     </View>
 
     <View style={styles.modeGrid}>
-      <Pressable style={styles.card} onPress={() => onNavigate('local')}>
+      <Pressable style={styles.card} onPress={() => onNavigate('local')} accessibilityRole="button">
         <Text style={styles.cardTitle}>Local PvP</Text>
         <Text style={styles.cardBody}>Two players, one device — pass it to take turns.</Text>
       </Pressable>
 
-      <Pressable style={styles.card} onPress={() => onNavigate('online')}>
+      <Pressable style={styles.card} onPress={() => onNavigate('online')} accessibilityRole="button">
         <Text style={styles.cardTitle}>Online Multiplayer</Text>
         <Text style={styles.cardBody}>Create or join a room and play against another device.</Text>
       </Pressable>
 
-      <Pressable style={styles.card} onPress={() => onNavigate('account')}>
+      <Pressable style={styles.card} onPress={() => onNavigate('account')} accessibilityRole="button">
         <Text style={styles.cardTitle}>Account</Text>
         <Text style={styles.cardBody}>Sign in to save match history to the cloud.</Text>
       </Pressable>
@@ -62,6 +63,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   card: {
+    ...touchBox,
     backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.border,

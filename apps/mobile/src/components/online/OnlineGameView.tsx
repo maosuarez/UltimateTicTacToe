@@ -1,5 +1,5 @@
 import { useEffect, useState, type FC } from 'react';
-import { View, Text, Pressable } from 'react-native';
+import { View, Text, Pressable, ScrollView } from 'react-native';
 import { colors } from '@ultimate-tricki/ui';
 import type { GameState, Player } from '@ultimate-tricki/types';
 import type { ConnectionStatus } from '../../types/network.types';
@@ -21,6 +21,11 @@ interface Props {
   onTick: () => void;
   onResign: () => void;
 }
+
+// Height of what the screen shows besides the board: clocks, badge row, turn text, resign
+// button, the gaps between them and the vertical padding. The offline banner is added when shown.
+const BOARD_CHROME_HEIGHT = 40 + 16 + 22 + 44 + 4 * 10 + 24;
+const OFFLINE_BANNER = 34 + 10;
 
 const PlayerClock: FC<{ side: Player; name: string; time: number; active: boolean; unlimited: boolean }> = ({ side, name, time, active, unlimited }) => (
   <View style={[s.row, { flex: 1, padding: 8, borderRadius: 10, borderWidth: 1, borderColor: active ? colors.blue : colors.border, backgroundColor: colors.card }]}>
@@ -44,7 +49,7 @@ export const OnlineGameView: FC<Props> = ({ game, mySide, playerX, playerO, time
   const offline = status !== 'connected';
 
   return (
-    <View style={s.page}>
+    <ScrollView style={s.scroll} contentContainerStyle={s.game} keyboardShouldPersistTaps="handled">
       {offline && (
         <View style={{ backgroundColor: colors.redDim, borderRadius: 8, padding: 8 }}>
           <Text style={{ color: colors.redHi, textAlign: 'center', fontSize: 13 }}>
@@ -65,22 +70,22 @@ export const OnlineGameView: FC<Props> = ({ game, mySide, playerX, playerO, time
         {myTurn ? 'Your turn' : "Opponent's turn"}
       </Text>
 
-      <Board game={game} canInteract={myTurn && !offline} onMove={onMove} />
+      <Board game={game} canInteract={myTurn && !offline} onMove={onMove} chrome={{ width: 12, height: BOARD_CHROME_HEIGHT + (offline ? OFFLINE_BANNER : 0) }} />
 
       {confirming ? (
         <View style={s.row}>
-          <Pressable style={[s.btnDanger, { flex: 1 }]} onPress={() => { setConfirming(false); onResign(); }}>
+          <Pressable style={[s.btnDanger, { flex: 1 }]} onPress={() => { setConfirming(false); onResign(); }} accessibilityRole="button">
             <Text style={s.btnText}>Confirm resign</Text>
           </Pressable>
-          <Pressable style={[s.btnSecondary, { flex: 1 }]} onPress={() => setConfirming(false)}>
+          <Pressable style={[s.btnSecondary, { flex: 1 }]} onPress={() => setConfirming(false)} accessibilityRole="button">
             <Text style={s.btnSecondaryText}>Keep playing</Text>
           </Pressable>
         </View>
       ) : (
-        <Pressable style={s.btnSecondary} onPress={() => setConfirming(true)}>
+        <Pressable style={s.btnSecondary} onPress={() => setConfirming(true)} accessibilityRole="button">
           <Text style={s.btnSecondaryText}>Resign</Text>
         </Pressable>
       )}
-    </View>
+    </ScrollView>
   );
 };

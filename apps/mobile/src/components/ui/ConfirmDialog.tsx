@@ -4,6 +4,7 @@ import type { FC } from 'react';
 import { Modal, View, Text, Pressable, StyleSheet } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { colors, radii } from '@ultimate-tricki/ui';
+import { touchBox } from '../../theme/touch';
 
 interface Props {
   visible: boolean;
@@ -45,10 +46,10 @@ const styles = StyleSheet.create({
   title: { color: colors.text, fontSize: 18, fontWeight: '700' },
   message: { color: colors.text2, fontSize: 14 },
   row: { flexDirection: 'row', gap: 10, marginTop: 4 },
-  btn: { flex: 1, borderRadius: radii.sm, paddingVertical: 12, alignItems: 'center' },
+  btn: { ...touchBox, flex: 1, borderRadius: radii.sm, paddingVertical: 12, alignItems: 'center' },
   cancel: { backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.border },
   cancelText: { color: colors.text },
   danger: { backgroundColor: colors.error },
-  primary: { backgroundColor: colors.blue },
+  primary: { backgroundColor: colors.blueFill },
   confirmText: { color: '#fff', fontWeight: '600' },
 });

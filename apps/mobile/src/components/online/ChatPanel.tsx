@@ -32,9 +32,10 @@ export const ChatPanel: FC<Props> = ({ items, onSend }) => {
           onChangeText={setText}
           onSubmitEditing={send}
           placeholder="Message…"
+          accessibilityLabel="Chat message"
           placeholderTextColor={colors.text3}
         />
-        <Pressable style={s.btnSecondary} onPress={send}>
+        <Pressable style={s.btnSecondary} onPress={send} accessibilityRole="button" accessibilityLabel="Send message">
           <Text style={s.btnSecondaryText}>Send</Text>
         </Pressable>
       </View>

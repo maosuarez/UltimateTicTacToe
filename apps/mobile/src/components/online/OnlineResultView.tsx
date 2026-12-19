@@ -54,7 +54,7 @@ export const OnlineResultView: FC<Props> = ({ winner, mySide, reason, winnerName
       <RatedBadge />
       <RatingLine rating={rating} />
       <Text style={s.caption}>{saveLabel}</Text>
-      <Pressable style={[s.btn, { alignSelf: 'stretch' }]} onPress={onBack}>
+      <Pressable style={[s.btn, { alignSelf: 'stretch' }]} onPress={onBack} accessibilityRole="button">
         <Text style={s.btnText}>Back to home</Text>
       </Pressable>
     </View>

@@ -1,7 +1,8 @@
 import { useState, type FC } from 'react';
-import { View, Text, TextInput, Pressable, Switch } from 'react-native';
+import { View, Text, TextInput, Pressable } from 'react-native';
 import { colors } from '@ultimate-tricki/ui';
 import { FormScreen } from '../ui/FormScreen';
+import { SwitchRow } from '../ui/SwitchRow';
 import { TimeControlPicker, TIME_CONTROLS, type TimeControlOption } from './TimeControlPicker';
 import { PublicRooms } from './PublicRooms';
 import { onlineStyles as s } from './styles';
@@ -29,24 +30,20 @@ export const OnlineMenu: FC<Props> = ({ defaultName, onCreate, onJoin, onBack })
       <Text style={s.h1}>Online Multiplayer</Text>
       <View style={s.card}>
         <Text style={s.label}>Your name</Text>
-        <TextInput style={s.input} value={name} onChangeText={setName} placeholderTextColor={colors.text3} />
+        <TextInput style={s.input} value={name} onChangeText={setName} placeholderTextColor={colors.text3} accessibilityLabel="Your name" />
         <TimeControlPicker value={tc.key} onChange={setTc} />
-        <View style={[s.row, { justifyContent: 'space-between' }]}>
+        <SwitchRow value={isPublic} onChange={setIsPublic} label="Public room">
           <Text style={s.body}>Public room</Text>
-          <Switch value={isPublic} onValueChange={setIsPublic} accessibilityLabel="Public room" trackColor={{ true: colors.blue, false: colors.border }} />
-        </View>
+        </SwitchRow>
         {isPublic ? (
           <Text style={s.caption}>Public rooms are always rated.</Text>
         ) : (
-          <View style={[s.row, { justifyContent: 'space-between' }]}>
-            <View style={{ flex: 1 }}>
-              <Text style={s.body}>Rated match</Text>
-              <Text style={s.caption}>{rated ? 'Changes both ratings.' : 'Casual: ratings stay the same.'}</Text>
-            </View>
-            <Switch value={rated} onValueChange={setRated} trackColor={{ true: colors.blue, false: colors.border }} accessibilityLabel="Rated match" />
-          </View>
+          <SwitchRow value={rated} onChange={setRated} label="Rated match">
+            <Text style={s.body}>Rated match</Text>
+            <Text style={s.caption}>{rated ? 'Changes both ratings.' : 'Casual: ratings stay the same.'}</Text>
+          </SwitchRow>
         )}
-        <Pressable style={s.btn} onPress={() => onCreate(finalName, isPublic, tc, rated)}>
+        <Pressable style={s.btn} onPress={() => onCreate(finalName, isPublic, tc, rated)} accessibilityRole="button">
           <Text style={s.btnText}>Create room</Text>
         </Pressable>
       </View>
@@ -61,8 +58,9 @@ export const OnlineMenu: FC<Props> = ({ defaultName, onCreate, onJoin, onBack })
             value={code}
             onChangeText={(t) => setCode(t.toUpperCase())}
             autoCapitalize="characters"
+            accessibilityLabel="Room code"
           />
-          <Pressable style={[s.btnSecondary, !code.trim() && s.disabled]} disabled={!code.trim()} onPress={() => onJoin(code.trim(), finalName)}>
+          <Pressable style={[s.btnSecondary, !code.trim() && s.disabled]} disabled={!code.trim()} onPress={() => onJoin(code.trim(), finalName)} accessibilityRole="button">
             <Text style={s.btnSecondaryText}>Join</Text>
           </Pressable>
         </View>
@@ -70,8 +68,8 @@ export const OnlineMenu: FC<Props> = ({ defaultName, onCreate, onJoin, onBack })
 
       <PublicRooms onJoin={(c) => onJoin(c, finalName)} />
 
-      <Pressable onPress={onBack}>
-        <Text style={s.link}>&larr; Home</Text>
+      <Pressable style={s.link} onPress={onBack} accessibilityRole="button">
+        <Text style={s.linkText}>&larr; Home</Text>
       </Pressable>
     </FormScreen>
   );
