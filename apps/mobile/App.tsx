@@ -3,7 +3,6 @@
 // and no nested/back-stack navigation requirements (Simplicity First:
 // AGENTS.md core principles). Mirrors the ScreenName union pattern already
 // used by apps/desktop, scoped to the screens this app actually has.
-import { useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView, StyleSheet, ActivityIndicator } from 'react-native';
 import { colors } from '@ultimate-tricki/ui';
@@ -21,12 +20,18 @@ import { TabBar } from './src/components/ui/TabBar';
 import type { Screen } from './src/types/navigation.types';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { useAuthSession } from './src/hooks/useAuthSession';
+import { useScreenHistory } from './src/hooks/useScreenHistory';
+import { useAndroidBack } from './src/hooks/useAndroidBack';
+import { runBackInterceptors } from './src/utils/backRegistry';
 
 export type { Screen };
 
 export default function App() {
-  const [screen, setScreen] = useState<Screen>('home');
   const { authChecked, session, isGuest, signIn, signUp, enterAsGuest } = useAuthSession();
+  const isAuthenticated = !!session || isGuest;
+  const { screen, navigate: setScreen, back } = useScreenHistory(session?.userId ?? (isGuest ? 'guest' : null));
+  // Loading and login screens have nothing to go back to: the system closes the app.
+  useAndroidBack(authChecked && isAuthenticated, () => runBackInterceptors() || back());
 
   if (!authChecked) {
     return (
@@ -36,8 +41,6 @@ export default function App() {
       </SafeAreaView>
     );
   }
-
-  const isAuthenticated = !!session || isGuest;
 
   if (!isAuthenticated) {
     return (

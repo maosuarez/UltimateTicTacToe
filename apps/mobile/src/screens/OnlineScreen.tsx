@@ -15,6 +15,9 @@ import { OnlineMenu } from '../components/online/OnlineMenu';
 import { RoomLobby } from '../components/online/RoomLobby';
 import { OnlineGameView } from '../components/online/OnlineGameView';
 import { OnlineResultView } from '../components/online/OnlineResultView';
+import { LeaveMatchDialog } from '../components/online/LeaveMatchDialog';
+import { useLeaveConfirm } from '../hooks/useLeaveConfirm';
+import { useBackInterceptor } from '../hooks/useBackInterceptor';
 import type { Screen } from '../types/navigation.types';
 
 interface OnlineScreenProps {
@@ -31,22 +34,44 @@ const SAVE_LABEL: Record<ResultSaveState, string> = {
 export const OnlineScreen: FC<OnlineScreenProps> = ({ onNavigate }) => {
   const [started, setStarted] = useState(false);
   const { guestName } = useUserStore();
-  const { status, roomCode, mySide, players, phase, myPlayerId, isHost, chatItems } = useNetworkStore();
+  const { status, roomCode, mySide, players, phase, myPlayerId, isHost, chatItems, activeMatchId } = useNetworkStore();
   const { game, playerX, playerO, gameWinner, terminationReason, timeX, timeO, timeControl, makeMove, tickTimer } = useGameStore();
   const online = useOnlineGame(() => setStarted(true));
   const saveState = useOnlineResultSave();
   const rating = useOnlineRatingResult();
   const me = useMyUsername();
 
-  const leave = (): void => {
+  const leaveRoom = (): void => {
     online.cleanupRoom();
     online.reset();
     useGameStore.getState().resetGame();
     setStarted(false);
+  };
+  const leave = (): void => {
+    leaveRoom();
     onNavigate('home');
   };
 
-  if (phase === 'playing' && started && gameWinner !== null) {
+  const playing = phase === 'playing' && started;
+  const matchLive = playing && gameWinner === null;
+  const leaveConfirm = useLeaveConfirm(matchLive, leave);
+  // A lobby holds nothing worth confirming, so Back there returns to the menu.
+  // Menu, ProfileGate and the loading placeholder fall through to App (home).
+  useBackInterceptor(() => {
+    if (leaveConfirm.dismiss()) return true;
+    if (playing) {
+      if (gameWinner === null) leaveConfirm.requestLeave();
+      else leave();
+      return true;
+    }
+    if (roomCode) {
+      leaveRoom();
+      return true;
+    }
+    return false;
+  });
+
+  if (playing && gameWinner !== null) {
     return (
       <OnlineResultView
         winner={gameWinner}
@@ -61,24 +86,27 @@ export const OnlineScreen: FC<OnlineScreenProps> = ({ onNavigate }) => {
     );
   }
 
-  if (phase === 'playing' && started) {
+  if (playing) {
     return (
-      <OnlineGameView
-        game={game}
-        mySide={mySide}
-        playerX={playerX}
-        playerO={playerO}
-        timeX={timeX}
-        timeO={timeO}
-        unlimited={timeControl.unlimited}
-        status={status}
-        onMove={(sb, cell) => {
-          makeMove(sb, cell);
-          online.sendMove(sb, cell);
-        }}
-        onTick={tickTimer}
-        onResign={online.sendResign}
-      />
+      <>
+        <OnlineGameView
+          game={game}
+          mySide={mySide}
+          playerX={playerX}
+          playerO={playerO}
+          timeX={timeX}
+          timeO={timeO}
+          unlimited={timeControl.unlimited}
+          status={status}
+          onMove={(sb, cell) => {
+            makeMove(sb, cell);
+            online.sendMove(sb, cell);
+          }}
+          onTick={tickTimer}
+          onResign={online.sendResign}
+        />
+        <LeaveMatchDialog visible={leaveConfirm.open} authoritative={!!activeMatchId} onLeave={leaveConfirm.confirmLeave} onStay={leaveConfirm.stay} />
+      </>
     );
   }
 
@@ -94,7 +122,7 @@ export const OnlineScreen: FC<OnlineScreenProps> = ({ onNavigate }) => {
         onReady={online.sendReady}
         onStart={online.sendStartGame}
         onChat={online.sendChat}
-        onLeave={leave}
+        onLeave={leaveRoom}
       />
     );
   }

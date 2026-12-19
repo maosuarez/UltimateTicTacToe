@@ -13,6 +13,9 @@ import { supabaseService, isSupabaseConfigured, newId } from '../services/supaba
 import { storageService } from '../services/storage.service';
 import { Board } from '../components/game/Board';
 import { Mark } from '../components/game/Mark';
+import { ConfirmDialog } from '../components/ui/ConfirmDialog';
+import { useLeaveConfirm } from '../hooks/useLeaveConfirm';
+import { useBackInterceptor } from '../hooks/useBackInterceptor';
 import type { Screen } from '../types/navigation.types';
 
 interface LocalPlayScreenProps {
@@ -28,6 +31,20 @@ export const LocalPlayScreen: FC<LocalPlayScreenProps> = ({ onNavigate }) => {
   const [nameO, setNameO] = useState('Player O');
   const [localSaveState, setLocalSaveState] = useState<SaveState>('idle');
   const [cloudSaveState, setCloudSaveState] = useState<SaveState>('idle');
+
+  // Nothing to lose on an empty or finished board, so no confirmation there.
+  const inProgress = isActive && gameWinner === null && game.history.length > 0;
+  const leaveConfirm = useLeaveConfirm(inProgress, () => {
+    resetGame();
+    onNavigate('home');
+  });
+  // On the setup form Back is left to App (home); in a game it leaves via the confirmation.
+  useBackInterceptor(() => {
+    if (leaveConfirm.dismiss()) return true;
+    if (!isActive) return false;
+    leaveConfirm.requestLeave();
+    return true;
+  });
 
   const handleStart = (): void => {
     startLocalGame(nameX.trim() || 'Player X', nameO.trim() || 'Player O', timed(300));
@@ -122,10 +139,19 @@ export const LocalPlayScreen: FC<LocalPlayScreenProps> = ({ onNavigate }) => {
         <Pressable style={styles.btnSecondary} onPress={resetGame}>
           <Text style={styles.btnSecondaryText}>New game</Text>
         </Pressable>
-        <Pressable onPress={() => onNavigate('home')}>
+        <Pressable onPress={leaveConfirm.requestLeave}>
           <Text style={styles.link}>&larr; Home</Text>
         </Pressable>
       </View>
+      <ConfirmDialog
+        visible={leaveConfirm.open}
+        title="Leave this game?"
+        message="The game in progress will be lost."
+        confirmLabel="Leave"
+        cancelLabel="Keep playing"
+        onConfirm={leaveConfirm.confirmLeave}
+        onCancel={leaveConfirm.stay}
+      />
 
       {gameWinner !== null && (
         <View style={{ alignItems: 'center', gap: 8 }}>
