@@ -1,6 +1,7 @@
 import type { FC } from 'react';
 import { View, Text, Pressable } from 'react-native';
 import { colors } from '@ultimate-tricki/ui';
+import { BackLink } from '../ui/BackLink';
 import { onlineStyles as s } from './styles';
 
 interface Props {
@@ -23,8 +24,6 @@ export const ProfileGate: FC<Props> = ({ failed, onRetry, onBack }) => (
         </Pressable>
       )}
     </View>
-    <Pressable style={s.link} onPress={onBack} accessibilityRole="button">
-      <Text style={s.linkText}>&larr; Home</Text>
-    </Pressable>
+    <BackLink label="Home" onPress={onBack} />
   </View>
 );

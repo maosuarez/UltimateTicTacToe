@@ -6,37 +6,49 @@ import type { FC } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { colors, radii } from '@ultimate-tricki/ui';
 import { touchBox } from '../theme/touch';
+import { useUserStore } from '../stores/userStore';
 import type { Screen } from '../types/navigation.types';
 
 interface HomeScreenProps {
   onNavigate: (screen: Screen) => void;
 }
 
-export const HomeScreen: FC<HomeScreenProps> = ({ onNavigate }) => (
-  <View style={styles.page}>
-    <View style={{ alignItems: 'center' }}>
-      <Text style={styles.title}>Ultimate Tic Tac Toe</Text>
-      <Text style={styles.subtitle}>Choose how you want to play.</Text>
+/** What the Account card says: a sign-in hint only for someone with no account session (named guests and anonymous sessions included). */
+function accountHint(checked: boolean, session: { isAnonymous: boolean } | null): string | null {
+  if (!checked) return null;
+  return session && !session.isAnonymous ? 'View your account and saved matches.' : 'Sign in to save match history to the cloud.';
+}
+
+export const HomeScreen: FC<HomeScreenProps> = ({ onNavigate }) => {
+  const session = useUserStore((s) => s.session);
+  const authChecked = useUserStore((s) => s.authChecked);
+  const hint = accountHint(authChecked, session);
+  return (
+    <View style={styles.page}>
+      <View style={{ alignItems: 'center' }}>
+        <Text style={styles.title}>Ultimate Tic Tac Toe</Text>
+        <Text style={styles.subtitle}>Choose how you want to play.</Text>
+      </View>
+
+      <View style={styles.modeGrid}>
+        <Pressable style={styles.card} onPress={() => onNavigate('local')} accessibilityRole="button">
+          <Text style={styles.cardTitle}>Local PvP</Text>
+          <Text style={styles.cardBody}>Two players, one device — pass it to take turns.</Text>
+        </Pressable>
+
+        <Pressable style={styles.card} onPress={() => onNavigate('online')} accessibilityRole="button">
+          <Text style={styles.cardTitle}>Online Multiplayer</Text>
+          <Text style={styles.cardBody}>Create or join a room and play against another device.</Text>
+        </Pressable>
+
+        <Pressable style={styles.card} onPress={() => onNavigate('account')} accessibilityRole="button">
+          <Text style={styles.cardTitle}>Account</Text>
+          {hint ? <Text style={styles.cardBody} testID="account-hint">{hint}</Text> : null}
+        </Pressable>
+      </View>
     </View>
-
-    <View style={styles.modeGrid}>
-      <Pressable style={styles.card} onPress={() => onNavigate('local')} accessibilityRole="button">
-        <Text style={styles.cardTitle}>Local PvP</Text>
-        <Text style={styles.cardBody}>Two players, one device — pass it to take turns.</Text>
-      </Pressable>
-
-      <Pressable style={styles.card} onPress={() => onNavigate('online')} accessibilityRole="button">
-        <Text style={styles.cardTitle}>Online Multiplayer</Text>
-        <Text style={styles.cardBody}>Create or join a room and play against another device.</Text>
-      </Pressable>
-
-      <Pressable style={styles.card} onPress={() => onNavigate('account')} accessibilityRole="button">
-        <Text style={styles.cardTitle}>Account</Text>
-        <Text style={styles.cardBody}>Sign in to save match history to the cloud.</Text>
-      </Pressable>
-    </View>
-  </View>
-);
+  );
+};
 
 const styles = StyleSheet.create({
   page: {

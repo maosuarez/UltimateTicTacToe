@@ -30,6 +30,7 @@ jest.mock('../../../services/supabase.service', () => ({
     rooms: { listWaiting: async () => [{ id: '1', code: 'ABC-123', hostName: 'Zed', hostElo: 0, timeControl: 'blitz' }], subscribeToWaiting: () => () => undefined },
   },
   isSupabaseConfigured: () => true,
+  isPasswordResetAvailable: () => true,
 }));
 
 import { MIN_TOUCH } from '../../../theme/touch';

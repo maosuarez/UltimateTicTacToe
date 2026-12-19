@@ -115,7 +115,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: 'rgba(8,8,10,.5)',
+    backgroundColor: colors.lockedOverlay,
     borderRadius: radii.sm,
   },
 });

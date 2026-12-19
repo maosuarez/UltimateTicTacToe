@@ -10,6 +10,7 @@ jest.mock('react-native', () => {
 });
 
 import { TabBar } from '../TabBar';
+import { MAX_CONTENT } from '../../../theme/layout';
 
 const metrics = { frame: { x: 0, y: 0, width: 360, height: 640 }, insets: { top: 24, bottom: 34, left: 0, right: 0 } };
 
@@ -24,5 +25,19 @@ describe('TabBar insets', () => {
     const style = StyleSheet.flatten(bar?.props.style);
     expect(style.paddingBottom).toBe(6 + 34);
     expect(style.paddingTop).toBeUndefined();
+  });
+});
+
+describe('TabBar width', () => {
+  it('spans the screen with its background but keeps the tabs in the content column', async () => {
+    await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <TabBar current="home" onNavigate={jest.fn()} />
+      </SafeAreaProvider>,
+    );
+    const bar = StyleSheet.flatten(screen.getByTestId('tabbar').props.style);
+    const row = StyleSheet.flatten(screen.getByTestId('tabbar-tabs').props.style);
+    expect(bar.maxWidth).toBeUndefined();
+    expect(row).toMatchObject({ maxWidth: MAX_CONTENT, alignSelf: 'center', width: '100%' });
   });
 });

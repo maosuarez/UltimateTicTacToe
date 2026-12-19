@@ -4,6 +4,7 @@ import { colors } from '@ultimate-tricki/ui';
 import type { GameState, Player } from '@ultimate-tricki/types';
 import { winnerText } from '../../utils/matchSummary';
 import { FormScreen } from '../ui/FormScreen';
+import { BackLink } from '../ui/BackLink';
 import { Board } from '../game/Board';
 import { Mark } from '../game/Mark';
 import { onlineStyles as s } from '../online/styles';
@@ -36,9 +37,7 @@ export const LocalGameView: FC<Props> = ({ game, winner, playerX, playerO, onMov
       <Pressable style={s.btnSecondary} onPress={onPrimary} accessibilityRole="button">
         <Text style={s.btnSecondaryText}>{primaryLabel}</Text>
       </Pressable>
-      <Pressable style={s.link} onPress={onHome} accessibilityRole="button">
-        <Text style={s.linkText}>&larr; Home</Text>
-      </Pressable>
+      <BackLink label="Home" onPress={onHome} />
     </View>
   </FormScreen>
 );

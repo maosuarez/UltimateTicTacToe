@@ -1,0 +1,62 @@
+// Stroke icons drawn with react-native-svg so they look the same on every phone
+// (text symbols change with the system font). Paths are copied from
+// apps/web/src/components/ui/Icon.tsx; 'chev-l' is the mirror of its 'chev-r'.
+import type { FC } from 'react';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import { colors } from '@ultimate-tricki/ui';
+
+type Shape = { kind: 'path'; d: string; fill?: boolean } | { kind: 'circle'; cx: number; cy: number; r: number } | { kind: 'rect'; x: number; y: number; w: number; h: number; rx: number };
+
+const path = (d: string, fill = false): Shape => ({ kind: 'path', d, fill });
+
+const SHAPES = {
+  gamepad: [{ kind: 'rect', x: 2, y: 7, w: 20, h: 11, rx: 5 }, path('M7 12h2M8 11v2M15 11h.01M17 13h.01')],
+  trophy: [path('M8 4h8v4a4 4 0 11-8 0V4zM6 4H4v3a3 3 0 003 3M18 4h2v3a3 3 0 01-3 3M10 14h4v3l1 3H9l1-3v-3z')],
+  users: [{ kind: 'circle', cx: 9, cy: 8, r: 3.5 }, path('M2.5 20a6.5 6.5 0 0113 0M16 8.5a3 3 0 100-6M22 19a5 5 0 00-5-5')],
+  history: [path('M12 4a8 8 0 11-7.7 10M4 4v4h4M12 8v5l3 2')],
+  user: [{ kind: 'circle', cx: 12, cy: 8, r: 4 }, path('M4 21a8 8 0 0116 0')],
+  star: [path('M12 2l3 7 7 .6-5.3 4.7L18 22l-6-3.5L6 22l1.3-7.7L2 9.6 9 9z', true)],
+  shield: [path('M12 2l8 4v6c0 5-4 9-8 10-4-1-8-5-8-10V6z')],
+  lock: [{ kind: 'rect', x: 4, y: 11, w: 16, h: 10, rx: 2 }, path('M8 11V7a4 4 0 018 0v4')],
+  settings: [
+    { kind: 'circle', cx: 12, cy: 12, r: 3 },
+    path('M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1A2 2 0 113.3 17l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H2a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8L3.2 7A2 2 0 116 4.2l.1.1a1.7 1.7 0 001.8.3h.1A1.7 1.7 0 009 3.1V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1A2 2 0 1120.7 7l-.1.1a1.7 1.7 0 00-.3 1.8v.1a1.7 1.7 0 001.5 1H22a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z'),
+  ],
+  'chev-r': [path('M9 6l6 6-6 6')],
+  'chev-l': [path('M15 6l-6 6 6 6')],
+  'arrow-l': [path('M19 12H5M12 19l-7-7 7-7')],
+  x: [path('M6 6l12 12M18 6L6 18')],
+} satisfies Record<string, Shape[]>;
+
+export type IconName = keyof typeof SHAPES;
+
+interface IconProps {
+  name: IconName;
+  size?: number;
+  color?: string;
+  /** Names the icon for screen readers; leave out when the control around it already has a name. */
+  label?: string;
+}
+
+export const Icon: FC<IconProps> = ({ name, size = 20, color = colors.text, label }) => (
+  <Svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke={color}
+    strokeWidth={1.75}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    testID={`icon-${name}`}
+    {...(label
+      ? { accessible: true, accessibilityRole: 'image' as const, accessibilityLabel: label }
+      : { accessible: false, accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' as const, 'aria-hidden': true })}
+  >
+    {SHAPES[name].map((s: Shape, i) => {
+      if (s.kind === 'circle') return <Circle key={i} cx={s.cx} cy={s.cy} r={s.r} />;
+      if (s.kind === 'rect') return <Rect key={i} x={s.x} y={s.y} width={s.w} height={s.h} rx={s.rx} />;
+      return <Path key={i} d={s.d} fill={s.fill ? color : 'none'} />;
+    })}
+  </Svg>
+);

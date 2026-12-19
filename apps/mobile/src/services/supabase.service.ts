@@ -16,6 +16,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { makeRedirectUri } from 'expo-auth-session';
 import type { OAuthProvider, OAuthOutcome } from '../types/user.types';
 import { parseOAuthCallback } from '../utils/oauthCallback';
+import { USERNAME_TAKEN } from '../utils/authValidation';
 import { listedTimeLabel, ratedFromWire, timeControlFromWire, timeControlKey, timeControlToWire } from '@ultimate-tricki/game-core';
 import type { Player, ActiveMatchSnapshot, OnlineMoveResult, MatchTerminationResult, TimeControl } from '@ultimate-tricki/types';
 import type { RemoteMatch, NewRemoteMatch, RemoteMatchMove, MatchFilter } from '../types/match.types';
@@ -59,6 +60,10 @@ export interface RoomListing {
 
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
+
+// Password-reset emails open this web app's /reset-password page (as desktop does):
+// mobile has no page of its own to receive the link.
+const webAppUrl = (process.env.EXPO_PUBLIC_WEB_APP_URL ?? '').trim().replace(/\/+$/, '');
 
 let client: SupabaseClient | null = null;
 
@@ -157,6 +162,11 @@ export function isSupabaseConfigured(): boolean {
   return Boolean(supabaseUrl && supabaseAnonKey);
 }
 
+/** Whether a password reset can be requested: it needs Supabase and the web page the email links to. */
+export function isPasswordResetAvailable(): boolean {
+  return isSupabaseConfigured() && webAppUrl !== '';
+}
+
 /** Generates a v4 UUID for client-created rows (crypto.randomUUID is not available in Hermes). */
 export function newId(): string {
   return Crypto.randomUUID();
@@ -179,6 +189,27 @@ function toSupabaseError(raw: unknown): SupabaseError {
 
 function throwAs(raw: unknown): never {
   throw toSupabaseError(raw);
+}
+
+// Someone can take the name between the availability check and the account's creation:
+// the profile trigger then fails on the unique constraint and Auth reports it as a database error.
+function isUsernameConflict(err: SupabaseError): boolean {
+  return err.code === '23505' || /duplicate key|unique constraint|database error saving new user/i.test(err.message);
+}
+
+// Emails always contain '@' and usernames never do, so that alone decides whether a lookup is
+// needed (same rule as web and desktop). get_email_for_credentials returns the email only for a
+// correct password and is throttled per username, so an unknown username and a wrong password
+// both fail with Supabase's own wrong-password message.
+async function resolveSignInEmail(identifier: string, password: string): Promise<string> {
+  const trimmed = identifier.trim();
+  if (trimmed.includes('@')) return trimmed;
+  const { data, error } = await getClient().rpc('get_email_for_credentials', { p_username: trimmed, p_password: password });
+  if (error) throwAs(error);
+  if (typeof data !== 'string' || data === '') {
+    throwAs({ code: 'invalid_credentials', message: 'Invalid login credentials' });
+  }
+  return data;
 }
 
 let friendshipChannelSeq = 0;
@@ -374,12 +405,15 @@ export const supabaseService = {
         if (!data.session) throwAs({ code: 'NO_SESSION', message: 'No session returned after sign-up' });
         return sessionToAuthSession(data.session);
       } catch (err) {
-        throwAs(err);
+        const e = toSupabaseError(err);
+        throwAs(isUsernameConflict(e) ? USERNAME_TAKEN : e);
       }
     },
 
-    async signIn(email: string, password: string): Promise<AuthSession> {
+    // `identifier` is an email or a username; a username is resolved to its account email first.
+    async signIn(identifier: string, password: string): Promise<AuthSession> {
       try {
+        const email = await resolveSignInEmail(identifier, password);
         const { data, error } = await getClient().auth.signInWithPassword({ email, password });
         if (error) throwAs(error);
         if (!data.session) throwAs({ code: 'NO_SESSION', message: 'No session returned after sign-in' });
@@ -387,6 +421,16 @@ export const supabaseService = {
       } catch (err) {
         throwAs(err);
       }
+    },
+
+    // Same answer whether or not the email has an account: Supabase's rejections (rate limit,
+    // failed delivery) only happen for registered addresses, so only an unreachable server throws.
+    async resetPasswordForEmail(email: string): Promise<void> {
+      if (webAppUrl === '') throwAs({ code: 'RESET_UNAVAILABLE', message: 'Password reset is not available in this build' });
+      const { error } = await getClient().auth.resetPasswordForEmail(email, { redirectTo: `${webAppUrl}/reset-password` });
+      if (!error) return;
+      if (error.name === 'AuthRetryableFetchError') throwAs(error);
+      console.warn('[supabase] auth email request rejected:', error.message);
     },
 
     // Google/GitHub sign-in through an in-app browser session.

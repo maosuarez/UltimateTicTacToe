@@ -20,6 +20,7 @@ const mockSignOut = jest.fn(() => Promise.resolve());
 jest.mock('../../services/supabase.service', () => ({
   supabaseService: { auth: { signOut: () => mockSignOut(), getCurrentSession: async () => mockCurrent, onAuthStateChange: () => () => {} }, matches: { getUserMatches: async () => [] } },
   isSupabaseConfigured: () => true,
+  isPasswordResetAvailable: () => true,
 }));
 jest.mock('../../services/transport/ws.service', () => ({ wsService: { disconnect: jest.fn() } }));
 

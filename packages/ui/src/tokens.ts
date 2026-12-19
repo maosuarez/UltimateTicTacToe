@@ -12,6 +12,8 @@ export const colors = {
   border: '#2A2A2F',
   borderHi: '#3A3A41',
   overlay: 'rgba(8,8,10,.72)',
+  // Veil over a sub-board that is not playable; mirrors --locked-overlay in tokens.css.
+  lockedOverlay: 'rgba(8,8,10,.25)',
   text: '#FAFAFA',
   text2: '#A1A1AA',
   text3: '#9A9AA3',

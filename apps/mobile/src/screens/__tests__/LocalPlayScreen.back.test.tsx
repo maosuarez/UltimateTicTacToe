@@ -55,7 +55,7 @@ describe('LocalPlayScreen Back', () => {
     expect(await back()).toBe(true);
     expect(screen.queryByText('Leave this game?')).toBeNull();
     expect(nav).not.toHaveBeenCalled();
-    await act(async () => { fireEvent.press(screen.getByText('← Home')); });
+    await act(async () => { fireEvent.press(screen.getByText('Home')); });
     await act(async () => { fireEvent.press(screen.getByText('Keep playing')); });
     expect(nav).not.toHaveBeenCalled();
     expect(useGameStore.getState().isActive).toBe(true);

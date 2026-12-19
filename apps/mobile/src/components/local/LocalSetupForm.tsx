@@ -3,6 +3,7 @@ import { View, Text, TextInput, Pressable } from 'react-native';
 import { colors } from '@ultimate-tricki/ui';
 import { useGameStore } from '../../stores/gameStore';
 import { FormScreen } from '../ui/FormScreen';
+import { BackLink } from '../ui/BackLink';
 import { onlineStyles as s } from '../online/styles';
 
 interface Props {
@@ -24,9 +25,7 @@ export const LocalSetupForm: FC<Props> = ({ onStart, onHome }) => {
         <Pressable style={s.btn} onPress={() => onStart(nameX.trim() || 'Player X', nameO.trim() || 'Player O')} accessibilityRole="button">
           <Text style={s.btnText}>Start game</Text>
         </Pressable>
-        <Pressable style={s.link} onPress={onHome} accessibilityRole="button">
-          <Text style={s.linkText}>&larr; Back to home</Text>
-        </Pressable>
+        <BackLink label="Back to home" onPress={onHome} />
       </View>
     </FormScreen>
   );

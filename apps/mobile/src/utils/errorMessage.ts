@@ -19,7 +19,7 @@ const TIMEOUT_CODES = new Set(['57014', '408', '504', 'ETIMEDOUT', 'request_time
 // Answers the player caused and can act on; their text is written for people.
 const INTENDED_CODES = new Set([
   'USER_NOT_FOUND', 'invalid_credentials', 'user_already_exists', 'email_exists', 'weak_password', 'email_not_confirmed',
-  'validation_failed', 'over_request_rate_limit', 'over_email_send_rate_limit', 'signup_disabled',
+  'validation_failed', 'username_taken', 'over_request_rate_limit', 'over_email_send_rate_limit', 'signup_disabled',
 ]);
 
 function field(err: unknown, key: string): unknown {

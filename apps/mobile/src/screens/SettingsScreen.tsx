@@ -7,7 +7,7 @@ import { useSignOutConfirm } from '../hooks/useSignOutConfirm';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { touchBox } from '../theme/touch';
 import { ScreenHeader } from '../components/ui/ScreenHeader';
-import appJson from '../../app.json';
+import { APP_VERSION } from '../utils/appVersion';
 
 interface Props { onBack: () => void }
 
@@ -63,7 +63,7 @@ export const SettingsScreen: FC<Props> = ({ onBack }) => {
         </Pressable>
         {signOut.dialog}
 
-        <Text style={styles.version}>Ultimate Tic Tac Toe · v{appJson.expo.version}</Text>
+        <Text style={styles.version}>Ultimate Tic Tac Toe · v{APP_VERSION}</Text>
       </View>
     </View>
   );

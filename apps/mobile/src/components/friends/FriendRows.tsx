@@ -3,6 +3,7 @@ import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { colors, radii } from '@ultimate-tricki/ui';
 import { Avatar } from '../ui/Avatar';
 import { touchBox } from '../../theme/touch';
+import { Icon } from '../ui/Icon';
 import type { FriendEntry, FriendRequest } from '../../types/friends.types';
 
 interface RequestProps {
@@ -16,7 +17,7 @@ export const RequestRow: FC<RequestProps> = ({ request: r, onAccept, onDecline }
     <Avatar name={r.profile.username} size={36} />
     <Text style={[styles.name, { flex: 1 }]}>{r.profile.username}</Text>
     <Pressable style={styles.btn} accessibilityRole="button" accessibilityLabel={`Accept ${r.profile.username}`} onPress={onAccept}><Text style={styles.btnText}>Accept</Text></Pressable>
-    <Pressable style={styles.btnGhost} accessibilityRole="button" accessibilityLabel={`Decline ${r.profile.username}`} onPress={onDecline}><Text style={styles.ghostText}>✕</Text></Pressable>
+    <Pressable style={styles.btnGhost} accessibilityRole="button" accessibilityLabel={`Decline ${r.profile.username}`} onPress={onDecline}><Icon name="x" size={18} color={colors.text2} /></Pressable>
   </View>
 );
 

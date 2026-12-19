@@ -1,4 +1,5 @@
-import { act, render, screen } from '@testing-library/react-native';
+import { act, render, screen, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 // Every screen is a stub: only the safe-area wiring of App is under test.
 const mockEdges: (string[] | undefined)[] = [];
@@ -37,6 +38,7 @@ jest.mock('react-native', () => {
 });
 
 import App from '../App';
+import { MAX_CONTENT } from '../src/theme/layout';
 
 const lastEdges = (): string[] | undefined => mockEdges[mockEdges.length - 1];
 const NO_BOTTOM = ['top', 'left', 'right'];
@@ -74,5 +76,16 @@ describe('App safe areas', () => {
     mockAuth.session = null;
     await view.rerender(<App />);
     expect(lastEdges()).toEqual(ALL);
+  });
+});
+
+describe('App content width', () => {
+  it('keeps screens in a centred column on wide windows', async () => {
+    mockAuth.session = { userId: 'u' };
+    await render(<App />);
+    const column = screen.getByTestId('content-column');
+    expect(StyleSheet.flatten(column.props.style)).toMatchObject({ maxWidth: MAX_CONTENT, alignSelf: 'center', width: '100%' });
+    // The tab bar is not inside it: its background must reach the screen edges.
+    expect(within(column).queryByTestId('tabbar')).toBeNull();
   });
 });

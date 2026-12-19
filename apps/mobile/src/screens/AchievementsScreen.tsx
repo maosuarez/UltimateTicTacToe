@@ -4,6 +4,7 @@ import { colors, radii } from '@ultimate-tricki/ui';
 import { supabaseService } from '../services/supabase.service';
 import { useUserStore } from '../stores/userStore';
 import { useAsyncData } from '../hooks/useAsyncData';
+import { Icon } from '../components/ui/Icon';
 import { ScreenHeader } from '../components/ui/ScreenHeader';
 import { EmptyState } from '../components/ui/EmptyState';
 import { LoadFailed } from '../components/ui/LoadFailed';
@@ -27,7 +28,7 @@ export const AchievementsScreen: FC<Props> = ({ onBack }) => {
           {error ? <View style={{ width: '100%' }}><LoadFailed compact message={error} onRetry={retry} retrying={loading} /></View> : null}
           {data.map((a) => (
             <View key={a.id} style={[styles.card, !a.unlocked && { opacity: 0.45 }]}>
-              <Text style={styles.emoji}>{a.isHidden && !a.unlocked ? '❔' : a.emoji}</Text>
+              {a.isHidden && !a.unlocked ? <View style={styles.emojiBox}><Icon name="lock" size={28} color={colors.text3} /></View> : <Text style={styles.emoji}>{a.emoji}</Text>}
               <Text style={styles.name} numberOfLines={1}>{a.isHidden && !a.unlocked ? 'Hidden' : a.name}</Text>
               <Text style={styles.desc} numberOfLines={3}>{a.isHidden && !a.unlocked ? 'Keep playing to reveal.' : a.description}</Text>
             </View>
@@ -43,6 +44,7 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingHorizontal: 16, paddingBottom: 16 },
   card: { width: '48%', flexGrow: 1, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, padding: 14, gap: 4 },
   emoji: { fontSize: 28 },
+  emojiBox: { height: 34, justifyContent: 'center' },
   name: { color: colors.text, fontWeight: '600', fontSize: 14 },
   desc: { color: colors.text3, fontSize: 12 },
 });

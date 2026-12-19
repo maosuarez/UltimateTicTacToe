@@ -7,6 +7,7 @@ const mockState = {
   signIn: jest.fn(),
 };
 jest.mock('../../hooks/useOAuth', () => ({ useOAuth: () => mockState }));
+jest.mock('../../services/supabase.service', () => ({ isPasswordResetAvailable: () => true, supabaseService: {} }));
 
 // RN 0.88's Text/TextInput native components can't load under the current
 // jest-expo preset (react-native/react-private-interface is unmapped), so they

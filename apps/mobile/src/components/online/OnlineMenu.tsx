@@ -2,6 +2,7 @@ import { useState, type FC } from 'react';
 import { View, Text, TextInput, Pressable } from 'react-native';
 import { colors } from '@ultimate-tricki/ui';
 import { FormScreen } from '../ui/FormScreen';
+import { BackLink } from '../ui/BackLink';
 import { SwitchRow } from '../ui/SwitchRow';
 import { TimeControlPicker, TIME_CONTROLS, type TimeControlOption } from './TimeControlPicker';
 import { PublicRooms } from './PublicRooms';
@@ -68,9 +69,7 @@ export const OnlineMenu: FC<Props> = ({ defaultName, onCreate, onJoin, onBack })
 
       <PublicRooms onJoin={(c) => onJoin(c, finalName)} />
 
-      <Pressable style={s.link} onPress={onBack} accessibilityRole="button">
-        <Text style={s.linkText}>&larr; Home</Text>
-      </Pressable>
+      <BackLink label="Home" onPress={onBack} />
     </FormScreen>
   );
 };

@@ -4,7 +4,7 @@
 // AGENTS.md core principles). Mirrors the ScreenName union pattern already
 // used by apps/desktop, scoped to the screens this app actually has.
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, ActivityIndicator } from 'react-native';
 import { SafeAreaProvider, SafeAreaView, type Edge } from 'react-native-safe-area-context';
 import { colors } from '@ultimate-tricki/ui';
 import { HomeScreen } from './src/screens/HomeScreen';
@@ -24,6 +24,7 @@ import { useAuthSession } from './src/hooks/useAuthSession';
 import { useScreenHistory } from './src/hooks/useScreenHistory';
 import { useAndroidBack } from './src/hooks/useAndroidBack';
 import { runBackInterceptors } from './src/utils/backRegistry';
+import { MAX_CONTENT } from './src/theme/layout';
 
 export type { Screen };
 
@@ -59,11 +60,13 @@ function AppContent() {
     return (
       <SafeAreaView style={styles.root} edges={ALL_EDGES}>
         <StatusBar style="light" />
-        <LoginScreen
-          onSignIn={async (email, password) => { await signIn(email, password); }}
-          onSignUp={async (email, password, username) => { await signUp(email, password, username); }}
-          onGuest={(name) => enterAsGuest(name)}
-        />
+        <View testID="content-column" style={styles.column}>
+          <LoginScreen
+            onSignIn={async (identifier, password) => { await signIn(identifier, password); }}
+            onSignUp={async (email, password, username) => { await signUp(email, password, username); }}
+            onGuest={(name) => enterAsGuest(name)}
+          />
+        </View>
       </SafeAreaView>
     );
   }
@@ -73,16 +76,19 @@ function AppContent() {
     // With the tab bar, it pads the bottom inset itself so its background reaches the screen edge.
     <SafeAreaView style={styles.root} edges={showTabBar ? TOP_EDGES : ALL_EDGES}>
       <StatusBar style="light" />
-      {screen === 'home' && <HomeScreen onNavigate={setScreen} />}
-      {screen === 'local' && <LocalPlayScreen onNavigate={setScreen} />}
-      {screen === 'online' && <OnlineScreen onNavigate={setScreen} />}
-      {screen === 'account' && <AccountScreen onBack={goBack} />}
-      {screen === 'ranking' && <RankingScreen />}
-      {screen === 'history' && <HistoryScreen />}
-      {screen === 'friends' && <FriendsScreen />}
-      {screen === 'achievements' && <AchievementsScreen onBack={goBack} />}
-      {screen === 'profile' && <ProfileScreen onNavigate={setScreen} />}
-      {screen === 'settings' && <SettingsScreen onBack={goBack} />}
+      {/* The window and the tab bar's background fill the screen; screens stay in a centred column. */}
+      <View testID="content-column" style={styles.column}>
+        {screen === 'home' && <HomeScreen onNavigate={setScreen} />}
+        {screen === 'local' && <LocalPlayScreen onNavigate={setScreen} />}
+        {screen === 'online' && <OnlineScreen onNavigate={setScreen} />}
+        {screen === 'account' && <AccountScreen onBack={goBack} />}
+        {screen === 'ranking' && <RankingScreen />}
+        {screen === 'history' && <HistoryScreen />}
+        {screen === 'friends' && <FriendsScreen />}
+        {screen === 'achievements' && <AchievementsScreen onBack={goBack} />}
+        {screen === 'profile' && <ProfileScreen onNavigate={setScreen} />}
+        {screen === 'settings' && <SettingsScreen onBack={goBack} />}
+      </View>
       {showTabBar && <TabBar current={screen} onNavigate={setScreen} />}
     </SafeAreaView>
   );
@@ -92,6 +98,12 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
     backgroundColor: colors.bg,
+  },
+  column: {
+    flex: 1,
+    width: '100%',
+    maxWidth: MAX_CONTENT,
+    alignSelf: 'center',
   },
   centered: {
     alignItems: 'center',

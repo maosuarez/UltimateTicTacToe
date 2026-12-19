@@ -9,6 +9,7 @@ import type { OAuthProvider, OAuthErrorCode } from '../types/user.types';
 import { supabaseService, isSupabaseConfigured, type AuthSession, type SupabaseError } from '../services/supabase.service';
 import { toOAuthErrorCode } from '../utils/oauthCallback';
 import { errorMessageOf } from '../utils/errorMessage';
+import { USERNAME_TAKEN } from '../utils/authValidation';
 
 interface UserStoreState {
   session: AuthSession | null;
@@ -19,7 +20,8 @@ interface UserStoreState {
 
   init: () => void;
   setSession: (session: AuthSession | null) => void;
-  signIn: (email: string, password: string) => Promise<void>;
+  /** `identifier` is an email or a username. */
+  signIn: (identifier: string, password: string) => Promise<void>;
   signUp: (email: string, password: string, username: string) => Promise<void>;
   signOut: () => Promise<void>;
   enterAsGuest: (name: string) => void;
@@ -72,10 +74,10 @@ export const useUserStore = create<UserStoreState>()(
 
       setSession: (session) => set({ session }),
 
-      signIn: async (email, password) => {
+      signIn: async (identifier, password) => {
         set({ error: null });
         try {
-          const session = await supabaseService.auth.signIn(email, password);
+          const session = await supabaseService.auth.signIn(identifier, password);
           set({ session, isGuest: false, guestName: null });
         } catch (err) {
           set({ error: extractErrorMessage(err) });
@@ -86,6 +88,10 @@ export const useUserStore = create<UserStoreState>()(
       signUp: async (email, password, username) => {
         set({ error: null });
         try {
+          // The profile check only gives a friendly answer early; the service still handles losing a race.
+          if (!(await supabaseService.profile.checkUsernameAvailable(username))) {
+            throw USERNAME_TAKEN;
+          }
           const session = await supabaseService.auth.signUp(email, password, username);
           set({ session, isGuest: false, guestName: null });
         } catch (err) {
