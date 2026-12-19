@@ -342,7 +342,7 @@ function SettingsAccount(): React.ReactElement {
         <SettingsRow
           label="Email"
           desc={t(session.emailConfirmed ? 'settings.account.emailVerified' : 'settings.account.emailUnverified', { email })}
-          control={<span className="t-mono" style={{ color: 'var(--fg-muted)', overflowWrap: 'anywhere' }}>{email}</span>}
+          control={<span className="t-mono" style={{ color: 'var(--text-2)', overflowWrap: 'anywhere' }}>{email}</span>}
         />
         {profile && (
           <SettingsRow

@@ -147,7 +147,7 @@ const ReconnectModal: FC<ReconnectModalProps> = ({ onClose, navigate: _navigate 
       <div
         style={{
           width: 320,
-          background: 'var(--bg-2)',
+          background: 'var(--surface)',
           border: '1px solid var(--border)',
           borderRadius: 16,
           padding: 28,
@@ -279,7 +279,7 @@ const FlagModal: FC<FlagModalProps> = ({ onClose, navigate, sendResign }) => {
       <div
         style={{
           width: 320,
-          background: 'var(--bg-2)',
+          background: 'var(--surface)',
           border: '1px solid var(--border)',
           borderRadius: 16,
           padding: 28,
@@ -320,7 +320,7 @@ const FlagModal: FC<FlagModalProps> = ({ onClose, navigate, sendResign }) => {
           </button>
           <button
             className="btn"
-            style={{ flex: 1, background: 'var(--red)', color: '#fff' }}
+            style={{ flex: 1, background: 'var(--red-fill)', color: '#fff' }}
             onClick={handleResign}
           >
             Resign
@@ -376,7 +376,7 @@ const SettingsModal: FC<SettingsModalProps> = ({ onClose }) => {
       <div
         style={{
           width: 340,
-          background: 'var(--bg-2)',
+          background: 'var(--surface)',
           border: '1px solid var(--border)',
           borderRadius: 16,
           padding: 24,
@@ -725,7 +725,7 @@ function App() {
               </button>
             </div>
             {friendsLoading ? (
-              <div style={{ padding: '8px 10px', color: 'var(--fg-muted)', fontSize: 11.5 }}>
+              <div style={{ padding: '8px 10px', color: 'var(--text-2)', fontSize: 11.5 }}>
                 Loading...
               </div>
             ) : friends.length === 0 ? (
@@ -736,7 +736,7 @@ function App() {
                   alignItems: 'center',
                   padding: '12px 8px',
                   gap: 6,
-                  color: 'var(--fg-muted)',
+                  color: 'var(--text-2)',
                 }}
               >
                 <span
@@ -766,7 +766,7 @@ function App() {
                 {friends.length > 3 && (
                   <button
                     className="nav-item"
-                    style={{ padding: '5px 10px', color: 'var(--fg-muted)', fontSize: 11.5 }}
+                    style={{ padding: '5px 10px', color: 'var(--text-2)', fontSize: 11.5 }}
                     onClick={() => navigate('friends')}
                   >
                     <Icon name="users" size={12} />
@@ -972,7 +972,7 @@ function App() {
           onClick={() => setShowSignOutDialog(false)}
         >
           <div
-            style={{ width: 340, background: 'var(--bg-2)', border: '1px solid var(--border)', borderRadius: 16, padding: 24, display: 'flex', flexDirection: 'column', gap: 16 }}
+            style={{ width: 340, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 16, padding: 24, display: 'flex', flexDirection: 'column', gap: 16 }}
             onClick={(e) => e.stopPropagation()}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -988,7 +988,7 @@ function App() {
               <button className="btn ghost" style={{ flex: 1 }} onClick={() => setShowSignOutDialog(false)}>Cancel</button>
               <button
                 className="btn"
-                style={{ flex: 1, background: 'var(--red)', color: '#fff' }}
+                style={{ flex: 1, background: 'var(--red-fill)', color: '#fff' }}
                 onClick={() => { void signOut(); goTo('login'); setShowSignOutDialog(false); }}
               >
                 Sign Out

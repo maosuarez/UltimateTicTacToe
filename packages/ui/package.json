@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/tokens.ts",
     "./tokens.css": "./src/tokens.css",
-    "./avatars": "./src/avatars.ts"
+    "./avatars": "./src/avatars.ts",
+    "./cssVarAudit": "./src/cssVarAudit.ts"
   }
 }

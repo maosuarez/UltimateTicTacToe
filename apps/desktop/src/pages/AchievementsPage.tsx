@@ -49,7 +49,7 @@ function AchievementCard({ achievement: a }: AchievementCardProps): React.ReactE
           <div className="t-cap" style={{ marginBottom: 8, color: 'var(--text-3)' }}>{description}</div>
           {a.unlocked
             ? <span className="chip green" style={{ fontSize: 11 }}><Icon name="check" size={10}/> {t('achievements.unlockedChip')}</span>
-            : <span className="chip" style={{ fontSize: 11, color: 'var(--fg-muted)' }}><Icon name="lock" size={10}/> {t('achievements.lockedChip')}</span>
+            : <span className="chip" style={{ fontSize: 11, color: 'var(--text-2)' }}><Icon name="lock" size={10}/> {t('achievements.lockedChip')}</span>
           }
           {a.unlocked && a.unlockedAt && (
             <div className="t-cap" style={{ marginTop: 5, color: 'var(--text-3)', fontSize: 10 }}>

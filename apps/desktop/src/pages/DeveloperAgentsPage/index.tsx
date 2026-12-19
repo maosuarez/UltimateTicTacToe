@@ -263,7 +263,7 @@ export const ViewDeveloperAgents: FC<ViewDeveloperAgentsProps> = ({ navigate }) 
 
       {/* Agent list */}
       {loading && (
-        <div style={{ color: 'var(--fg-muted)', fontSize: 13.5, padding: '12px 0' }}>
+        <div style={{ color: 'var(--text-2)', fontSize: 13.5, padding: '12px 0' }}>
           Loading agents...
         </div>
       )}
@@ -311,11 +311,11 @@ export const ViewDeveloperAgents: FC<ViewDeveloperAgentsProps> = ({ navigate }) 
           borderRadius: 10,
           padding: '16px 18px',
           fontSize: 12.5,
-          color: 'var(--fg-muted)',
+          color: 'var(--text-2)',
           lineHeight: 1.6,
         }}
       >
-        <div style={{ fontWeight: 700, marginBottom: 6, color: 'var(--fg)' }}>
+        <div style={{ fontWeight: 700, marginBottom: 6, color: 'var(--text)' }}>
           Communication Protocol
         </div>
         <div>
@@ -360,7 +360,7 @@ const EmptyState: FC = () => (
         justifyContent: 'center',
       }}
     >
-      <Icon name="cpu" size={28} style={{ color: 'var(--fg-muted)' }} />
+      <Icon name="cpu" size={28} style={{ color: 'var(--text-2)' }} />
     </div>
     <div>
       <div className="t-h1" style={{ marginBottom: 8 }}>No Agents Found</div>
@@ -375,7 +375,7 @@ const EmptyState: FC = () => (
         borderRadius: 8,
         padding: '10px 14px',
         fontSize: 12,
-        color: 'var(--fg-muted)',
+        color: 'var(--text-2)',
         textAlign: 'left',
         fontFamily: 'monospace',
         lineHeight: 1.7,

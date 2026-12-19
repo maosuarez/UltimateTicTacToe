@@ -399,7 +399,7 @@ function SettingsAccount({ navigate }: SettingsAccountProps): React.ReactElement
         <SettingsRow
           label={t('settings.account.email')}
           desc={`${email} · verified`}
-          control={<span className="t-mono" style={{ color: 'var(--fg-muted)' }}>{email}</span>}
+          control={<span className="t-mono" style={{ color: 'var(--text-2)' }}>{email}</span>}
         />
         {profile && (
           <SettingsRow
