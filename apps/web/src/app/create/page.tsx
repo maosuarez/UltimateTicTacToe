@@ -19,7 +19,8 @@ import { useGameStore } from '@/stores/gameStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { useUserStore } from '@/stores/userStore';
 import { useOnlineGame } from '@/hooks/useOnlineGame';
-import { usePlayerName } from '@/hooks/usePlayerName';
+import { usePlayerIdentity } from '@/hooks/usePlayerName';
+import { ProfileNameNotice } from '@/components/create/ProfileNameNotice';
 import { useActiveMatchGuard, resumeIfActiveMatchExists } from '@/hooks/useActiveMatchGuard';
 import { ActiveMatchBlockedModal } from '@/components/ui/ActiveMatchBlockedModal';
 
@@ -100,7 +101,7 @@ export default function CreatePage(): React.ReactElement {
   const startLocalGame = useGameStore((s) => s.startLocalGame);
   const setLocalTimeControl = useSettingsStore((s) => s.setLocalTimeControl);
 
-  const playerName = usePlayerName();
+  const { name: playerName, status: nameStatus, retry: retryName } = usePlayerIdentity();
   const [mode, setMode] = useState<GameMode>('local');
   const [time, setTime] = useState<TimeControlKey>('blitz');
   const [customMinutes, setCustomMinutes] = useState(7);
@@ -119,7 +120,7 @@ export default function CreatePage(): React.ReactElement {
   const timeControl = time === 'custom' ? customTimeControl(customMinutes, customIncrement) : TIME_PRESETS[time];
 
   const handleCreate = async (): Promise<void> => {
-    const myName = playerName.trim() || 'Player 1';
+    const myName = playerName;
     if (mode === 'local') {
       setLocalTimeControl(timeControl);
       startLocalGame(myName, 'Player 2', timeControl);
@@ -150,7 +151,8 @@ export default function CreatePage(): React.ReactElement {
         : t('create.modeLabels.ai');
   const timeLabel = timeControl.unlimited ? t('create.times.none') : formatTimeControl(timeControl);
 
-  const isDisabled = !playerName.trim();
+  // Online rooms carry the username to strangers, so they wait for the profile.
+  const isDisabled = mode !== 'local' && nameStatus !== 'ready';
   const handleCancel = (): void => router.push('/');
 
   // The listener reads the latest render's handlers through a ref, so it never
@@ -232,6 +234,7 @@ export default function CreatePage(): React.ReactElement {
                 <Icon name="play" size={14} />
                 {mode === 'online' ? t('create.createPublicRoom') : mode === 'private' ? t('create.createPrivateRoom') : t('create.startLocalGame')}
               </button>
+              {mode !== 'local' && <ProfileNameNotice status={nameStatus} onRetry={retryName} />}
             </div>
 
             <CreateShortcutsCard onCreate={() => void handleCreate()} onCancel={handleCancel} createDisabled={isDisabled} />

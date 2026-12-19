@@ -299,6 +299,8 @@
     "createAccount": "Crear Cuenta",
     "guest": "Invitado",
     "player": "Jugador",
+    "profileLoading": "Cargando tu nombre de usuario…",
+    "profileFailed": "No se pudo cargar tu nombre de usuario. Las partidas en línea lo necesitan.",
     "email": "Correo Electrónico",
     "password": "Contraseña",
     "username": "Nombre de usuario",

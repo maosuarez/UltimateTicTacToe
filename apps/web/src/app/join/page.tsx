@@ -11,7 +11,8 @@ import type { TFunction } from 'i18next';
 import { Icon, Avatar } from '@/components/ui';
 import { supabaseService, type RoomListing } from '@/services/supabase.service';
 import { useOnlineGame } from '@/hooks/useOnlineGame';
-import { usePlayerName } from '@/hooks/usePlayerName';
+import { usePlayerIdentity } from '@/hooks/usePlayerName';
+import { ProfileNameNotice } from '@/components/create/ProfileNameNotice';
 import { useActiveMatchGuard, resumeIfActiveMatchExists } from '@/hooks/useActiveMatchGuard';
 import { ActiveMatchBlockedModal } from '@/components/ui/ActiveMatchBlockedModal';
 
@@ -167,7 +168,8 @@ export default function JoinPage(): React.ReactElement {
   const router = useRouter();
   const { isBlocked, closeBlockedModal } = useActiveMatchGuard();
   const { joinRoom } = useOnlineGame(() => {});
-  const playerName = usePlayerName();
+  const { name: playerName, status: nameStatus, retry: retryName } = usePlayerIdentity();
+  const nameReady = nameStatus === 'ready';
   const FILTERS = useFilters(t);
   const [filter, setFilter] = useState<FilterKey>('all');
   const [joinCode, setJoinCode] = useState('');
@@ -208,20 +210,22 @@ export default function JoinPage(): React.ReactElement {
   });
 
   const handleJoinCode = async (): Promise<void> => {
+    if (!nameReady) return;
     if (await resumeIfActiveMatchExists()) {
       router.push('/play');
       return;
     }
-    joinRoom(joinCode, playerName.trim() || 'Player');
+    joinRoom(joinCode, playerName);
     router.push('/lobby');
   };
 
   const handleJoinRoom = async (code: string): Promise<void> => {
+    if (!nameReady) return;
     if (await resumeIfActiveMatchExists()) {
       router.push('/play');
       return;
     }
-    joinRoom(code, playerName.trim() || 'Player');
+    joinRoom(code, playerName);
     router.push('/lobby');
   };
 
@@ -243,11 +247,12 @@ export default function JoinPage(): React.ReactElement {
           onChange={(raw) => setJoinCode(raw.length > 3 ? `${raw.slice(0, 3)}-${raw.slice(3)}` : raw)}
         />
         <div className="row wrap" style={{ marginTop: 14, gap: 10 }}>
-          <button className="btn primary lg" disabled={joinCode.length < 7} onClick={handleJoinCode}>
+          <button className="btn primary lg" disabled={joinCode.length < 7 || !nameReady} onClick={handleJoinCode}>
             {t('join.join')} <Icon name="arrow-r" size={14} />
           </button>
           <span className="t-cap">{t('join.pasteHint')}</span>
         </div>
+        <ProfileNameNotice status={nameStatus} onRetry={retryName} />
       </div>
 
       <div className="card" style={{ padding: 14, marginBottom: 12 }}>
@@ -317,7 +322,7 @@ export default function JoinPage(): React.ReactElement {
             <div className="t-mono" style={{ fontSize: 12 }}>{r.exactTime ?? timeControlLabel(t, r.timeControl)}</div>
             <div className="t-mono" style={{ fontSize: 12, color: 'var(--text-2)' }}>{relativeTime(t, r.createdAt)}</div>
             <div className="t-mono" style={{ fontSize: 12, color: 'var(--text-2)' }}>1/2</div>
-            <button className="btn sm primary" aria-label={t('join.joinHost', { name: r.hostName })} onClick={() => handleJoinRoom(r.code)}>{t('join.join')}</button>
+            <button className="btn sm primary" aria-label={t('join.joinHost', { name: r.hostName })} disabled={!nameReady} onClick={() => handleJoinRoom(r.code)}>{t('join.join')}</button>
           </div>
         ))}
       </div>

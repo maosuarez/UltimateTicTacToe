@@ -299,6 +299,8 @@
     "createAccount": "Create Account",
     "guest": "Guest",
     "player": "Player",
+    "profileLoading": "Loading your username…",
+    "profileFailed": "Could not load your username. Online games need it.",
     "email": "Email",
     "password": "Password",
     "username": "Username",

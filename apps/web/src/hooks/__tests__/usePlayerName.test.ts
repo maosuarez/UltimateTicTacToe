@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, renderHook } from '@testing-library/react';
 import { setAppLanguage } from '@/services/i18n';
 import { useUserStore } from '@/stores/userStore';
-import { usePlayerName } from '../usePlayerName';
+import { usePlayerIdentity, usePlayerName } from '../usePlayerName';
 
 const base = { userId: 'u1', accessToken: 'at', refreshToken: 'rt', expiresAt: 1, emailConfirmed: false };
 const loadUsername = vi.fn(async () => {});
@@ -21,11 +21,29 @@ afterEach(async () => {
 });
 
 describe('usePlayerName', () => {
-  it('prefers the username, then the email prefix', () => {
-    expect(nameFor('mao@x.com', false, 'Mao')).toBe('Mao');
+  it('uses the username and never the email prefix', () => {
+    expect(nameFor('jane.doe@x.com', false, 'nova')).toBe('nova');
     expect(loadUsername).not.toHaveBeenCalled();
-    expect(nameFor('mao@x.com', false, null)).toBe('mao');
+    expect(nameFor('jane.doe@x.com', false, null)).toBe('Player');
     expect(loadUsername).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports loading, failed and ready for a signed-in account', () => {
+    const statusFor = (username: string | null, usernameFailed: boolean) => {
+      useUserStore.setState({ session: { ...base, email: 'jane.doe@x.com', isAnonymous: false }, isGuest: false, username, usernameFailed, loadUsername });
+      const { result, unmount } = renderHook(() => usePlayerIdentity());
+      unmount();
+      return result.current;
+    };
+    expect(statusFor(null, false)).toMatchObject({ name: 'Player', status: 'loading' });
+    expect(statusFor(null, true)).toMatchObject({ name: 'Player', status: 'failed' });
+    expect(statusFor('nova', false)).toMatchObject({ name: 'nova', status: 'ready' });
+  });
+
+  it('never gates a guest', () => {
+    useUserStore.setState({ session: { ...base, email: '', isAnonymous: true }, isGuest: true, username: null, usernameFailed: false, loadUsername });
+    const { result } = renderHook(() => usePlayerIdentity());
+    expect(result.current).toMatchObject({ name: 'Guest', status: 'ready' });
   });
 
   it('never yields an empty name', async () => {

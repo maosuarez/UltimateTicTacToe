@@ -83,3 +83,18 @@ describe('loadRating', () => {
     await expect(useUserStore.getState().loadRating()).resolves.toBeNull();
   });
 });
+
+describe('useUserStore.loadUsername', () => {
+  const session = { userId: 'u9', email: 'jane.doe@x.com', accessToken: 'a', refreshToken: 'r', expiresAt: 1, emailConfirmed: true, isAnonymous: false };
+
+  it('flags a failed read, never fills the username, and clears the flag on retry', async () => {
+    useUserStore.setState({ session, isGuest: false, username: null, usernameFailed: false });
+    getProfile.mockRejectedValueOnce(new Error('offline'));
+    await useUserStore.getState().loadUsername();
+    expect(useUserStore.getState()).toMatchObject({ username: null, usernameFailed: true });
+
+    getProfile.mockResolvedValueOnce({ ...baseProfile, id: 'u9', username: 'nova' });
+    await useUserStore.getState().loadUsername();
+    expect(useUserStore.getState()).toMatchObject({ username: 'nova', usernameFailed: false });
+  });
+});

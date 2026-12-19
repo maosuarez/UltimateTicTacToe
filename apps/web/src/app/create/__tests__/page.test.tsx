@@ -13,8 +13,9 @@ vi.mock('@/hooks/useActiveMatchGuard', () => ({
 }));
 vi.mock('@/components/ui/ActiveMatchBlockedModal', () => ({ ActiveMatchBlockedModal: () => null }));
 
-let authSession: { session: { email: string } | null; isGuest: boolean } = {
-  session: { email: 'mao@x.com' }, isGuest: false,
+const EMAIL = 'jane.doe@x.com';
+let authSession: { session: { email: string; userId: string } | null; isGuest: boolean } = {
+  session: { email: EMAIL, userId: 'u1' }, isGuest: false,
 };
 vi.mock('@/hooks/useAuthSession', () => ({ useAuthSession: () => authSession }));
 const createRoom = vi.hoisted(() => vi.fn());
@@ -35,7 +36,8 @@ function setPlatform(platform: string): void {
 
 beforeEach(() => {
   isBlocked = false;
-  authSession = { session: { email: 'mao@x.com' }, isGuest: false };
+  authSession = { session: { email: EMAIL, userId: 'u1' }, isGuest: false };
+  useUserStore.setState({ username: 'nova', usernameFailed: false, loadUsername: vi.fn(async () => {}), loadRating: async () => 0 });
   setPlatform('Linux x86_64');
 });
 
@@ -81,7 +83,7 @@ describe('CreatePage (web)', () => {
     render(<CreatePage />);
 
     expect(fireEvent.keyDown(document, { key: 'Enter', metaKey: true })).toBe(false);
-    expect(startLocalGame).toHaveBeenCalledWith('mao', 'Player 2', TIME_PRESETS.blitz);
+    expect(startLocalGame).toHaveBeenCalledWith('nova', 'Player 2', TIME_PRESETS.blitz);
     expect(push).toHaveBeenCalledWith('/play');
   });
 
@@ -112,7 +114,7 @@ describe('CreatePage (web)', () => {
     fireEvent.click(screen.getByRole('radio', { name: new RegExp(`^${radio}`) }));
     fireEvent.keyDown(document, { key: 'Enter', ctrlKey: true });
 
-    await waitFor(() => expect(createRoom).toHaveBeenCalledWith('mao', isPublic, 1234, TIME_PRESETS.blitz, ...extra));
+    await waitFor(() => expect(createRoom).toHaveBeenCalledWith('nova', isPublic, 1234, TIME_PRESETS.blitz, ...extra));
     expect(push).toHaveBeenCalledWith('/lobby');
   });
 
@@ -122,7 +124,7 @@ describe('CreatePage (web)', () => {
     fireEvent.click(screen.getByRole('radio', { name: /^Private Room/ }));
     fireEvent.keyDown(document, { key: 'Enter', ctrlKey: true });
 
-    await waitFor(() => expect(createRoom).toHaveBeenCalledWith('mao', false, 0, TIME_PRESETS.blitz, false));
+    await waitFor(() => expect(createRoom).toHaveBeenCalledWith('nova', false, 0, TIME_PRESETS.blitz, false));
   });
 
   describe('rated choice', () => {
@@ -144,7 +146,7 @@ describe('CreatePage (web)', () => {
       fireEvent.click(screen.getByRole('radio', { name: /^Rated/ }));
       expect(screen.getByText('Yes, depends on both ratings')).toBeInTheDocument();
       fireEvent.keyDown(document, { key: 'Enter', ctrlKey: true });
-      await waitFor(() => expect(createRoom).toHaveBeenCalledWith('mao', false, 1000, TIME_PRESETS.blitz, true));
+      await waitFor(() => expect(createRoom).toHaveBeenCalledWith('nova', false, 1000, TIME_PRESETS.blitz, true));
     });
   });
 
@@ -156,7 +158,8 @@ describe('CreatePage (web)', () => {
   });
 
   it('lets a restored guest without email start a game', () => {
-    authSession = { session: { email: '' }, isGuest: true };
+    authSession = { session: { email: '', userId: 'g1' }, isGuest: true };
+    useUserStore.setState({ username: null });
     render(<CreatePage />);
 
     expect(screen.getByRole('button', { name: /create game/i })).toBeEnabled();
@@ -174,7 +177,7 @@ describe('CreatePage (web)', () => {
 
     expect(screen.getByText('12+60')).toBeInTheDocument();
     fireEvent.keyDown(document, { key: 'Enter', ctrlKey: true });
-    expect(startLocalGame).toHaveBeenCalledWith('mao', 'Player 2', timed(720, 60));
+    expect(startLocalGame).toHaveBeenCalledWith('nova', 'Player 2', timed(720, 60));
   });
 
   it('ignores shortcuts while the active-match modal is open', () => {
@@ -186,5 +189,46 @@ describe('CreatePage (web)', () => {
 
     expect(startLocalGame).not.toHaveBeenCalled();
     expect(push).not.toHaveBeenCalled();
+  });
+
+  describe('while the username is unknown', () => {
+    const waitFor_ = (failed: boolean): void => {
+      useUserStore.setState({ username: null, usernameFailed: failed });
+    };
+
+    it('still starts a local game, with a neutral name', () => {
+      waitFor_(false);
+      render(<CreatePage />);
+      fireEvent.keyDown(document, { key: 'Enter', ctrlKey: true });
+      expect(startLocalGame).toHaveBeenCalledWith('Player', 'Player 2', TIME_PRESETS.blitz);
+    });
+
+    it.each(['Online', 'Private Room'])('blocks %s rooms with a notice, button and shortcuts', (radio) => {
+      waitFor_(false);
+      render(<CreatePage />);
+      fireEvent.click(screen.getByRole('radio', { name: new RegExp(`^${radio}`) }));
+      expect(screen.getByText('Loading your username…')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /create (public|private) room/i })).toBeDisabled();
+      expect(screen.getByRole('button', { name: /create game/i })).toBeDisabled();
+      fireEvent.keyDown(document, { key: 'Enter', ctrlKey: true });
+      expect(createRoom).not.toHaveBeenCalled();
+      expect(document.body.textContent).not.toContain('jane.doe');
+    });
+
+    it('offers a retry after a failed read and then creates the room with the username', async () => {
+      waitFor_(true);
+      // The mount-time read fails; only the user's retry succeeds.
+      const loadUsername = vi.fn(async () => {
+        if (loadUsername.mock.calls.length > 1) useUserStore.setState({ username: 'nova', usernameFailed: false });
+      });
+      useUserStore.setState({ loadUsername });
+      render(<CreatePage />);
+      fireEvent.click(screen.getByRole('radio', { name: /^Online/ }));
+      expect(screen.getByText(/Could not load your username/)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+      await waitFor(() => expect(screen.getByRole('button', { name: /create public room/i })).toBeEnabled());
+      fireEvent.keyDown(document, { key: 'Enter', ctrlKey: true });
+      await waitFor(() => expect(createRoom).toHaveBeenCalledWith('nova', true, 0, TIME_PRESETS.blitz));
+    });
   });
 });

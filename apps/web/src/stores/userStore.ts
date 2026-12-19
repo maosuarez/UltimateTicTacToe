@@ -20,6 +20,8 @@ interface UserStoreState {
   isGuest: boolean;
   /** Profile username of the session user; `null` until loaded. */
   username: string | null;
+  /** True after the last profile read for `username` failed; cleared by the next attempt. */
+  usernameFailed: boolean;
   error: string | null;
 
   init: () => void;
@@ -71,7 +73,7 @@ function extractErrorMessage(err: unknown): string {
 let initStarted = false;
 let usernameLoadingFor: string | null = null;
 
-type SessionState = Pick<UserStoreState, 'session' | 'isGuest' | 'username'>;
+type SessionState = Pick<UserStoreState, 'session' | 'isGuest' | 'username' | 'usernameFailed'>;
 
 /** State for a new session; the username survives a token refresh or identity link of the same user. */
 function withSession(session: AuthSession | null): (state: UserStoreState) => SessionState {
@@ -79,6 +81,7 @@ function withSession(session: AuthSession | null): (state: UserStoreState) => Se
     session,
     isGuest: session?.isAnonymous ?? false,
     username: session && session.userId === state.session?.userId ? state.username : null,
+    usernameFailed: session && session.userId === state.session?.userId ? state.usernameFailed : false,
   });
 }
 
@@ -90,6 +93,7 @@ export const useUserStore = create<UserStoreState>()(
       authChecked: false,
       isGuest: false,
       username: null,
+      usernameFailed: false,
       error: null,
       oauthPending: null,
       oauthError: null,
@@ -134,11 +138,13 @@ export const useUserStore = create<UserStoreState>()(
         const userId = get().session?.userId;
         if (!userId || usernameLoadingFor === userId) return;
         usernameLoadingFor = userId;
+        set({ usernameFailed: false });
         try {
           const { username } = await supabaseService.profile.getProfile(userId);
           if (get().session?.userId === userId) set({ username });
         } catch {
-          // Non-critical: callers fall back to another name.
+          // Callers show a neutral name and offer a retry; never the email.
+          if (get().session?.userId === userId) set({ usernameFailed: true });
         } finally {
           if (usernameLoadingFor === userId) usernameLoadingFor = null;
         }

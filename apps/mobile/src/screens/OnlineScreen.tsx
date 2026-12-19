@@ -9,6 +9,8 @@ import { useOnlineGame } from '../hooks/useOnlineGame';
 import { useOnlineResultSave, type ResultSaveState } from '../hooks/useOnlineResultSave';
 import { useOnlineRatingResult } from '../hooks/useOnlineRatingResult';
 import { readMyRating } from '../hooks/readMyRating';
+import { useMyUsername } from '../hooks/useMyUsername';
+import { ProfileGate } from '../components/online/ProfileGate';
 import { OnlineMenu } from '../components/online/OnlineMenu';
 import { RoomLobby } from '../components/online/RoomLobby';
 import { OnlineGameView } from '../components/online/OnlineGameView';
@@ -28,12 +30,13 @@ const SAVE_LABEL: Record<ResultSaveState, string> = {
 
 export const OnlineScreen: FC<OnlineScreenProps> = ({ onNavigate }) => {
   const [started, setStarted] = useState(false);
-  const { session, guestName } = useUserStore();
+  const { guestName } = useUserStore();
   const { status, roomCode, mySide, players, phase, myPlayerId, isHost, chatItems } = useNetworkStore();
   const { game, playerX, playerO, gameWinner, terminationReason, timeX, timeO, timeControl, makeMove, tickTimer } = useGameStore();
   const online = useOnlineGame(() => setStarted(true));
   const saveState = useOnlineResultSave();
   const rating = useOnlineRatingResult();
+  const me = useMyUsername();
 
   const leave = (): void => {
     online.cleanupRoom();
@@ -96,9 +99,13 @@ export const OnlineScreen: FC<OnlineScreenProps> = ({ onNavigate }) => {
     );
   }
 
+  if (me.status !== 'ready') {
+    return <ProfileGate failed={me.status === 'failed'} onRetry={me.retry} onBack={() => onNavigate('home')} />;
+  }
+
   return (
     <OnlineMenu
-      defaultName={guestName ?? session?.email.split('@')[0] ?? 'Player'}
+      defaultName={guestName ?? (me.username || 'Player')}
       onCreate={(name, isPublic, tc, rated) => void readMyRating().then((elo) => online.createRoom(name, isPublic, elo ?? 0, tc.timeControl, rated))}
       onJoin={(code, name) => online.joinRoom(code, name)}
       onBack={() => onNavigate('home')}
