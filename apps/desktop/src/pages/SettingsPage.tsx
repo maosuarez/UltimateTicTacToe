@@ -5,6 +5,8 @@ import { OAuthButtons } from '../components/auth/OAuthButtons';
 import type { ScreenName } from '@ultimate-tricki/types';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useUserStore } from '../stores/userStore';
+import { useNetworkStore } from '../stores/network.store';
+import { useMatchStore } from '../stores/matchStore';
 import { useUpdaterStore } from '@/stores/updaterStore';
 import { UsernameEditor } from '@/components/settings/UsernameEditor';
 import { AdminSection } from '@/components/settings/admin/AdminSection';
@@ -347,18 +349,13 @@ function SettingsA11y(): React.ReactElement {
 }
 
 
-interface SettingsAccountProps {
-  navigate: (screen: ScreenName) => void;
-}
-
-function SettingsAccount({ navigate }: SettingsAccountProps): React.ReactElement {
+function SettingsAccount(): React.ReactElement {
   const { t } = useTranslation();
-  const { session, profile, isGuest, guestName, signOut, updateUsername } = useUserStore();
-
-  const handleSignOut = () => {
-    void signOut();
-    navigate('login');
-  };
+  const { session, profile, isGuest, guestName, updateUsername, openLogin, requestSignOut } = useUserStore();
+  // Signing in swaps the user id, which would orphan an online room or match.
+  const hasOnlineRoom = useNetworkStore((s) => s.roomCode !== null);
+  const hasActiveMatch = useMatchStore((s) => s.activeMatch !== null && s.activeMatch.result === null);
+  const signInBlocked = hasOnlineRoom || hasActiveMatch;
 
   if (isGuest) {
     const name = guestName ?? 'Guest';
@@ -368,10 +365,10 @@ function SettingsAccount({ navigate }: SettingsAccountProps): React.ReactElement
         <SettingsGroup title={t('settings.account.currentSession')}>
           <SettingsRow
             label={t('settings.account.guestMode')}
-            desc={t('settings.account.guestPlayingAs', { name })}
+            desc={signInBlocked ? t('settings.account.signInBlocked') : t('settings.account.guestPlayingAs', { name })}
             last
             control={
-              <button className="btn sm primary" onClick={() => navigate('login')}>
+              <button className="btn sm primary" disabled={signInBlocked} onClick={openLogin}>
                 {t('settings.account.signIn')}
               </button>
             }
@@ -420,7 +417,7 @@ function SettingsAccount({ navigate }: SettingsAccountProps): React.ReactElement
           desc={t('settings.account.signOutDesc')}
           last
           control={
-            <button className="btn sm" onClick={handleSignOut}>
+            <button className="btn sm" onClick={requestSignOut}>
               {t('settings.account.signOut')}
             </button>
           }
@@ -600,7 +597,7 @@ export function ViewSettings({ navigate }: ViewSettingsProps): React.ReactElemen
         {section === 'audio'      && <SettingsAudio />}
         {section === 'gameplay'   && <SettingsGameplay />}
         {section === 'a11y'       && <SettingsA11y />}
-        {section === 'account'    && <SettingsAccount navigate={navigate} />}
+        {section === 'account'    && <SettingsAccount />}
         {section === 'application' && <SettingsApplication />}
         {section === 'developer'  && <SettingsDeveloper navigate={navigate} />}
         {section === 'admin'      && <AdminSection navigate={navigate} />}

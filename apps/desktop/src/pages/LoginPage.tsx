@@ -12,6 +12,8 @@ interface ViewLoginProps {
   onSignUp: (email: string, password: string, username: string) => Promise<boolean>;
   onGuest: () => Promise<void>;
   onForgotPassword: (email: string) => Promise<void>;
+  /** Set when a guest opened this page: returns to the guest session untouched. */
+  onCancel?: () => void;
 }
 
 type LoginTab = 'login' | 'register' | 'guest';
@@ -32,7 +34,7 @@ function calcPasswordStrength(pw: string): number {
   return Math.min(score, 4);
 }
 
-export function ViewLogin({ navigate: _navigate, blueColor: _blueColor, onSignIn, onSignUp, onGuest, onForgotPassword }: ViewLoginProps): React.ReactElement {
+export function ViewLogin({ navigate: _navigate, blueColor: _blueColor, onSignIn, onSignUp, onGuest, onForgotPassword, onCancel }: ViewLoginProps): React.ReactElement {
   const { t } = useTranslation();
   const [tab, setTab] = React.useState<LoginTab>('login');
 
@@ -49,6 +51,16 @@ export function ViewLogin({ navigate: _navigate, blueColor: _blueColor, onSignIn
 
   const [forgotPasswordMode, setForgotPasswordMode] = React.useState(false);
   const [forgotSent, setForgotSent] = React.useState(false);
+
+  // Another anonymous user would orphan the guest session, so there is no Guest tab here.
+  const tabs: LoginTab[] = onCancel ? ['login', 'register'] : ['login', 'register', 'guest'];
+
+  React.useEffect(() => {
+    if (!onCancel) return;
+    const onKey = (e: KeyboardEvent): void => { if (e.key === 'Escape') onCancel(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onCancel]);
 
   const handleTabChange = (k: LoginTab) => {
     setTab(k);
@@ -219,7 +231,7 @@ export function ViewLogin({ navigate: _navigate, blueColor: _blueColor, onSignIn
 
         {/* Tabs */}
         <div style={{ display: 'flex', background: 'var(--surface-2)', borderRadius: 8, padding: 3, marginBottom: 20 }}>
-          {(['login', 'register', 'guest'] as LoginTab[]).map((k) => (
+          {tabs.map((k) => (
             <button
               key={k}
               onClick={() => handleTabChange(k)}
@@ -385,6 +397,11 @@ export function ViewLogin({ navigate: _navigate, blueColor: _blueColor, onSignIn
               </>
             )}
           </form>
+        )}
+        {onCancel && (
+          <button type="button" className="btn ghost" style={{ width: '100%', marginTop: 14 }} onClick={onCancel}>
+            {t('common.cancel')}
+          </button>
         )}
       </div>
     </div>

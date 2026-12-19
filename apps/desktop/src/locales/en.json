@@ -120,6 +120,7 @@
       "guestMode": "Guest Mode",
       "guestPlayingAs": "Playing as {{name}}",
       "signIn": "Sign In",
+      "signInBlocked": "Leave your online room or match before signing in",
       "profile": "Profile",
       "email": "Email",
       "emailVerified": "{{email}} · verified",

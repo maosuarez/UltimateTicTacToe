@@ -34,6 +34,9 @@ import { ViewHistory } from './pages/HistoryPage';
 import { ViewReplay } from './pages/ReplayPage';
 import { ViewSettings } from './pages/SettingsPage';
 import { ViewLogin } from './pages/LoginPage';
+import { NavFooter } from './components/navigation/NavFooter';
+import { SignOutDialog } from './components/auth/SignOutDialog';
+import { useAuthScreenReset } from './hooks/useAuthScreenReset';
 import { ViewAchievements } from './pages/AchievementsPage';
 import { ViewRanking } from './pages/RankingPage';
 import { ViewFriends } from './pages/FriendsPage';
@@ -80,7 +83,6 @@ function getScreenTitle(s: ScreenName): string {
     history: 'History',
     replay: 'Replay',
     settings: 'Settings',
-    login: 'Sign In',
     achievements: 'Achievements',
     ranking: 'Global Ranking',
     friends: 'Friends',
@@ -103,7 +105,6 @@ function getScreenIcon(s: ScreenName): string {
     history: 'history',
     replay: 'replay',
     settings: 'settings',
-    login: 'user',
     achievements: 'trophy',
     ranking: 'medal',
     friends: 'users',
@@ -424,7 +425,6 @@ function App() {
   const [viewingUserId, setViewingUserId] = useState<string | null>(null);
   const [replayMatch, setReplayMatch] = useState<RemoteMatch | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [showSignOutDialog, setShowSignOutDialog] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [appVersion, setAppVersion] = useState<string>(packageVersion);
   const { game, playerX, playerO, timeX, timeO, timeControl, mode, gameWinner, terminationReason, agentFailure } = useGameStore();
@@ -468,7 +468,10 @@ function App() {
 
 
   const { authChecked, session, isGuest, guestName } = useCurrentUser();
-  const { profile, signIn, signUp, enterAsGuest, signOut, resetPasswordForEmail } = useUserStore();
+  const { profile, signIn, signUp, enterAsGuest, resetPasswordForEmail } = useUserStore();
+  const loginOpen = useUserStore((s) => s.loginOpen);
+  const closeLogin = useUserStore((s) => s.closeLogin);
+  const signOutDialogOpen = useUserStore((s) => s.signOutDialogOpen);
 
   useAudioSync();
 
@@ -574,9 +577,10 @@ function App() {
   const showTabs = screen === 'profile';
 
   const isAuthenticated = !!session || isGuest;
+  useAuthScreenReset(isAuthenticated, isGuest, () => goTo('home'));
   const closeShortcuts = useCallback(() => setShowShortcuts(false), []);
   useGlobalShortcuts({
-    enabled: authChecked && !resuming && isAuthenticated && modal === null && !showSignOutDialog,
+    enabled: authChecked && !resuming && isAuthenticated && modal === null && !signOutDialogOpen && !loginOpen,
     onNavigate: (s) => { setShowShortcuts(false); navigate(s); },
     onToggleGuide: () => setShowShortcuts((open) => !open),
   });
@@ -599,29 +603,31 @@ function App() {
     );
   }
 
+  // For a guest it is an overlay, so the app underneath (Settings tab, online room) stays as it was.
+  const loginView = (
+    <ViewLogin
+      onCancel={isAuthenticated ? closeLogin : undefined}
+      navigate={navigate}
+      blueColor={accentColor}
+      onSignIn={async (email, password, rememberMe) => {
+        await signIn(email, password, rememberMe);
+        navigate('home');
+      }}
+      onSignUp={async (email, password, username) => {
+        const signedIn = await signUp(email, password, username);
+        if (signedIn) navigate('home');
+        return signedIn;
+      }}
+      onGuest={async () => {
+        await enterAsGuest();
+        navigate('home');
+      }}
+      onForgotPassword={resetPasswordForEmail}
+    />
+  );
+
   if (!isAuthenticated) {
-    return (
-      <div className="app is-fullscreen">
-        <ViewLogin
-          navigate={navigate}
-          blueColor={accentColor}
-          onSignIn={async (email, password, rememberMe) => {
-            await signIn(email, password, rememberMe);
-            navigate('home');
-          }}
-          onSignUp={async (email, password, username) => {
-            const signedIn = await signUp(email, password, username);
-            if (signedIn) navigate('home');
-            return signedIn;
-          }}
-          onGuest={async () => {
-            await enterAsGuest();
-            navigate('home');
-          }}
-          onForgotPassword={resetPasswordForEmail}
-        />
-      </div>
-    );
+    return <div className="app is-fullscreen">{loginView}</div>;
   }
 
   const displayInitial = isGuest ? (guestName?.[0] ?? 'G') : (profile?.username?.[0] ?? '?');
@@ -793,29 +799,13 @@ function App() {
         )}
 
         {/* Footer */}
-        <div className="nav-footer">
-          <div className="nav-avatar">{displayInitial}</div>
-          {sidebarOpen && (
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div className="nm">{displayName}</div>
-              <div className="el">{eloLine}</div>
-            </div>
-          )}
-          {sidebarOpen && (
-            <>
-              <button className="btn icon ghost" onClick={() => navigate('settings')} title={t('nav.settings')}>
-                <Icon name="settings" size={14} />
-              </button>
-              <button
-                className="btn icon ghost"
-                onClick={() => setShowSignOutDialog(true)}
-                title={t('nav.signOut')}
-              >
-                <Icon name="log-out" size={14} />
-              </button>
-            </>
-          )}
-        </div>
+        <NavFooter
+          initial={displayInitial}
+          name={displayName}
+          subtitle={eloLine}
+          expanded={sidebarOpen}
+          onSettings={() => navigate('settings')}
+        />
       </nav>
 
 
@@ -965,38 +955,8 @@ function App() {
         </ErrorBoundary>
       </main>
 
-      {/* Sign-out confirmation dialog */}
-      {showSignOutDialog && (
-        <div
-          style={{ position: 'fixed', inset: 0, zIndex: 200, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}
-          onClick={() => setShowSignOutDialog(false)}
-        >
-          <div
-            style={{ width: 340, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 16, padding: 24, display: 'flex', flexDirection: 'column', gap: 16 }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <div style={{ width: 44, height: 44, borderRadius: '50%', background: 'rgba(239,68,68,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--red)', flexShrink: 0 }}>
-                <Icon name="log-out" size={20} />
-              </div>
-              <div>
-                <div style={{ fontWeight: 700, fontSize: 15 }}>Sign Out?</div>
-                <div className="t-cap" style={{ marginTop: 2 }}>Your progress is safely stored in the cloud.</div>
-              </div>
-            </div>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <button className="btn ghost" style={{ flex: 1 }} onClick={() => setShowSignOutDialog(false)}>Cancel</button>
-              <button
-                className="btn"
-                style={{ flex: 1, background: 'var(--red-fill)', color: '#fff' }}
-                onClick={() => { void signOut(); goTo('login'); setShowSignOutDialog(false); }}
-              >
-                Sign Out
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <SignOutDialog />
+      {loginOpen && <div style={{ position: 'fixed', inset: 0, zIndex: 150, background: 'var(--bg)' }}>{loginView}</div>}
 
       {leavingTo !== null && (
         <LeaveTournamentDialog

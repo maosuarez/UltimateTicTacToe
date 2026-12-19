@@ -18,6 +18,9 @@ interface UserStoreState {
   authChecked: boolean;
   isGuest: boolean;
   guestName: string | null;
+  /** A guest (or anyone) asked for the login page; the guest session stays alive underneath. */
+  loginOpen: boolean;
+  signOutDialogOpen: boolean;
 
   // Profile state
   profile: UserProfile | null;
@@ -35,6 +38,11 @@ interface UserStoreState {
   signUp: (email: string, password: string, username: string) => Promise<boolean>;
   signOut: () => Promise<void>;
   enterAsGuest: () => Promise<void>;
+  openLogin: () => void;
+  /** Leaves the login page without touching the guest session. */
+  closeLogin: () => void;
+  requestSignOut: () => void;
+  cancelSignOut: () => void;
   resetPasswordForEmail: (email: string) => Promise<void>;
 
   // OAuth (Google/GitHub) — never throw; failures land in oauthError.
@@ -74,6 +82,16 @@ function oauthErrorCodeOf(err: unknown): string | undefined {
     : undefined;
 }
 
+// Applied when a real account takes over: no guest leftovers, and no stale guest profile.
+const ACCOUNT_STATE: Partial<UserStoreState> = {
+  isGuest: false,
+  guestName: null,
+  loginOpen: false,
+  profile: null,
+  stats: null,
+  recentMatches: [],
+};
+
 export const useUserStore = create<UserStoreState>()(
   devtools(
     (set, get) => ({
@@ -82,6 +100,8 @@ export const useUserStore = create<UserStoreState>()(
       authChecked: false,
       isGuest: false,
       guestName: null,
+      loginOpen: false,
+      signOutDialogOpen: false,
 
       // Profile state
       profile: null,
@@ -101,7 +121,7 @@ export const useUserStore = create<UserStoreState>()(
         set({ isLoading: true, error: null });
         try {
           const session = await supabaseService.auth.signIn(email, password, rememberMe);
-          set({ session, isLoading: false });
+          set({ session, isLoading: false, ...ACCOUNT_STATE });
           await get().fetchProfile(session.userId);
         } catch (err) {
           set({ isLoading: false, error: extractErrorMessage(err) });
@@ -117,7 +137,7 @@ export const useUserStore = create<UserStoreState>()(
             set({ isLoading: false });
             return false;
           }
-          set({ session, isLoading: false });
+          set({ session, isLoading: false, ...ACCOUNT_STATE });
           await get().fetchProfile(session.userId);
           return true;
         } catch (err) {
@@ -133,7 +153,7 @@ export const useUserStore = create<UserStoreState>()(
           // Ignore sign-out errors — clear local state regardless
         }
         get().clearUser();
-        set({ session: null, isGuest: false, guestName: null });
+        set({ session: null, isGuest: false, guestName: null, loginOpen: false, signOutDialogOpen: false });
       },
 
       enterAsGuest: async () => {
@@ -148,13 +168,24 @@ export const useUserStore = create<UserStoreState>()(
         }
       },
 
+      openLogin: () => set({ loginOpen: true, error: null, oauthError: null }),
+
+      closeLogin: () => {
+        get().cancelOAuth();
+        set({ loginOpen: false, error: null, oauthError: null });
+      },
+
+      requestSignOut: () => set({ signOutDialogOpen: true }),
+
+      cancelSignOut: () => set({ signOutDialogOpen: false }),
+
       signInWithOAuth: async (provider) => {
         set({ oauthPending: provider, oauthError: null });
         try {
           const outcome = await supabaseService.auth.signInWithOAuth(provider);
           const session = outcome === 'signed_in' ? await supabaseService.auth.getCurrentSession() : null;
           if (session) {
-            set({ session, isGuest: false, guestName: null });
+            set({ session, ...ACCOUNT_STATE });
             await get().fetchProfile(session.userId);
           }
           set({ oauthPending: null });

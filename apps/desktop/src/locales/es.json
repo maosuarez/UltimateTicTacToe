@@ -120,6 +120,7 @@
       "guestMode": "Modo Invitado",
       "guestPlayingAs": "Jugando como {{name}}",
       "signIn": "Iniciar Sesión",
+      "signInBlocked": "Sal de tu sala o partida en línea antes de iniciar sesión",
       "profile": "Perfil",
       "email": "Correo Electrónico",
       "emailVerified": "{{email}} · verificado",
