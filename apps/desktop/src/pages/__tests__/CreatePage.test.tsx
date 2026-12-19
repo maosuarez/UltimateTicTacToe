@@ -2,7 +2,7 @@
 import '@testing-library/jest-dom/vitest';
 import { TIME_PRESETS, timed } from '@ultimate-tricki/game-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 let isBlocked = false;
 const resumeIfActiveMatchExists = vi.fn(async () => false);
@@ -19,6 +19,7 @@ vi.mock('../../stores/gameStore', () => ({
     selector({ startLocalGame, startAiGame }),
 }));
 
+import { useUserStore } from '../../stores/userStore';
 import { ViewCreate } from '../CreatePage';
 
 const navigate = vi.fn();
@@ -39,6 +40,31 @@ afterEach(() => {
 });
 
 describe('ViewCreate', () => {
+  it.each([
+    ['Online', true],
+    ['Private Room', false],
+  ])('sends the host rating when creating a %s room', async (card, isPublic) => {
+    useUserStore.setState({ profile: { rating: 1234 } as never });
+    const onCreateRoom = vi.fn(() => 'ABC-123');
+    render(<ViewCreate navigate={navigate} blueColor="#00f" playerName="Ana" onCreateRoom={onCreateRoom} />);
+    fireEvent.click(screen.getByText(card));
+    fireEvent.keyDown(document, { key: 'Enter', ctrlKey: true });
+
+    await waitFor(() => expect(onCreateRoom).toHaveBeenCalledWith('Ana', isPublic, 1234, TIME_PRESETS.blitz));
+  });
+
+  it('sends no rating for a guest and promises no number of points', async () => {
+    useUserStore.setState({ profile: null });
+    const onCreateRoom = vi.fn(() => 'ABC-123');
+    render(<ViewCreate navigate={navigate} blueColor="#00f" playerName="Ana" onCreateRoom={onCreateRoom} />);
+    fireEvent.click(screen.getByText('Online'));
+    expect(screen.getByText('Yes, depends on both ratings')).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/±\s*\d/);
+    fireEvent.keyDown(document, { key: 'Enter', ctrlKey: true });
+
+    await waitFor(() => expect(onCreateRoom).toHaveBeenCalledWith('Ana', true, 0, TIME_PRESETS.blitz));
+  });
+
   it('renders no template UI and clears legacy template storage', () => {
     localStorage.setItem('tricki_templates', '[]');
     localStorage.setItem('tricki_web_templates', '[]');

@@ -239,7 +239,11 @@
     "winner": "Winner: {{player}}",
     "resign": "Resign",
     "confirmResignDialog": "Are you sure you want to resign?",
-    "restart": "Restart"
+    "restart": "Restart",
+    "ratingLabel": "Rating",
+    "ratingNow": "New rating {{rating}}",
+    "ratingWaiting": "Updating your rating…",
+    "ratingUnrated": "Not rated: this match does not change your rating."
   },
   "auth": {
     "signIn": "Sign In",

@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { TIME_PRESETS, timed } from '@ultimate-tricki/game-core';
 
 const push = vi.fn();
@@ -17,7 +17,8 @@ let authSession: { session: { email: string } | null; isGuest: boolean } = {
   session: { email: 'mao@x.com' }, isGuest: false,
 };
 vi.mock('@/hooks/useAuthSession', () => ({ useAuthSession: () => authSession }));
-vi.mock('@/hooks/useOnlineGame', () => ({ useOnlineGame: () => ({ createRoom: vi.fn() }) }));
+const createRoom = vi.hoisted(() => vi.fn());
+vi.mock('@/hooks/useOnlineGame', () => ({ useOnlineGame: () => ({ createRoom }) }));
 
 const startLocalGame = vi.fn();
 vi.mock('@/stores/gameStore', () => ({
@@ -25,6 +26,7 @@ vi.mock('@/stores/gameStore', () => ({
 }));
 
 import '@/services/i18n';
+import { useUserStore } from '@/stores/userStore';
 import CreatePage from '../page';
 
 function setPlatform(platform: string): void {
@@ -99,6 +101,35 @@ describe('CreatePage (web)', () => {
     fireEvent.click(screen.getByRole('button', { name: /create game/i }));
 
     expect(startLocalGame).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['Online', true],
+    ['Private Room', false],
+  ])('sends the host rating when creating a %s room', async (radio, isPublic) => {
+    useUserStore.setState({ loadRating: async () => 1234 });
+    render(<CreatePage />);
+    fireEvent.click(screen.getByRole('radio', { name: new RegExp(`^${radio}`) }));
+    fireEvent.keyDown(document, { key: 'Enter', ctrlKey: true });
+
+    await waitFor(() => expect(createRoom).toHaveBeenCalledWith('mao', isPublic, 1234, TIME_PRESETS.blitz));
+    expect(push).toHaveBeenCalledWith('/lobby');
+  });
+
+  it('creates the room with no rating for a guest', async () => {
+    useUserStore.setState({ loadRating: async () => null });
+    render(<CreatePage />);
+    fireEvent.click(screen.getByRole('radio', { name: /^Private Room/ }));
+    fireEvent.keyDown(document, { key: 'Enter', ctrlKey: true });
+
+    await waitFor(() => expect(createRoom).toHaveBeenCalledWith('mao', false, 0, TIME_PRESETS.blitz));
+  });
+
+  it('never promises a number of rating points', () => {
+    render(<CreatePage />);
+    fireEvent.click(screen.getByRole('radio', { name: /^Online/ }));
+    expect(screen.getByText('Yes, depends on both ratings')).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/±\s*\d/);
   });
 
   it('lets a restored guest without email start a game', () => {

@@ -7,3 +7,4 @@ export * from './brokerCredential';
 export * from './brokerTransport';
 export * from './messageDedupe';
 export * from './storedMatch';
+export * from './ratingResult';

@@ -1,10 +1,11 @@
 import { useEffect, type FC } from 'react';
 import type { BotTier } from '@ultimate-tricki/ui/avatars';
-import { usedSeconds } from '@ultimate-tricki/game-core';
+import { usedSeconds, type RatingResult } from '@ultimate-tricki/game-core';
 import type { Player, TerminationReason, TimeControl } from '@ultimate-tricki/types';
 import type { AgentFailure } from '@/types/agent.types';
 import { AgentFailureDetails } from './AgentFailureDetails';
 import { ResultPlayerCard, ResultStat } from './ResultPlayerCard';
+import { ResultRating } from './ResultRating';
 
 export type ResultKind = 'victory' | 'defeat' | 'draw';
 
@@ -23,6 +24,7 @@ export interface ResultModalProps {
   timeO: number;
   timeControl: TimeControl;
   mode: 'local' | 'ai' | 'online' | 'custom_agent';
+  rating?: RatingResult | null;
   /** Which side, if any, is the AI opponent — drives the bot avatar on the matching `ResultPlayerCard`. */
   botSide?: 'X' | 'O' | null;
   botTier?: BotTier;
@@ -51,23 +53,20 @@ const TERMINATION_LABEL: Record<TerminationReason, string> = {
   agent_failure: 'Agent Failure',
 };
 
-const fmt = (s: number): string =>
-  `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+const fmt = (s: number): string => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 
 /** Pure presentation of the header copy for a finished match. */
 export function resultHeader(kind: ResultKind, winner: Player | 'draw', mode: ResultModalProps['mode'], terminationReason: TerminationReason | null): { title: string; subtitle: string } {
-  const modeLabel = mode === 'online' ? 'Ranked' : mode === 'local' ? 'Local Match' : 'vs Agent';
+  const modeLabel = mode === 'online' ? 'Online' : mode === 'local' ? 'Local Match' : 'vs Agent';
   // Local hotseat has no single viewer: announce the winning side instead.
   const title = mode === 'local' && winner !== 'draw' ? `Player ${winner} Won` : TITLE[kind];
-  const subtitle = kind === 'draw'
-    ? `No rating change · ${modeLabel}`
-    : `${terminationReason ? TERMINATION_LABEL[terminationReason] : 'Match Finished'} · ${modeLabel}`;
+  const subtitle = `${terminationReason ? TERMINATION_LABEL[terminationReason] : 'Match Finished'} · ${modeLabel}`;
   return { title, subtitle };
 }
 
 export const ResultModal: FC<ResultModalProps> = ({
   kind, winner, terminationReason, agentFailure, playerX, playerO, xCaptures, oCaptures, movesCount,
-  timeX, timeO, timeControl, mode, botSide, botTier, onClose, onRematch, onBackToBuilder, blueColor, redColor,
+  timeX, timeO, timeControl, mode, rating = null, botSide, botTier, onClose, onRematch, onBackToBuilder, blueColor, redColor,
   onNavigateHome, onNavigateReplay,
 }) => {
   useEffect(() => {
@@ -131,6 +130,7 @@ export const ResultModal: FC<ResultModalProps> = ({
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(80px, 1fr))', gap: 8 }}>
           {stats.map((s) => <ResultStat key={s.label} label={s.label} value={s.value} />)}
         </div>
+        <ResultRating result={rating} />
 
         <div style={{ display: 'flex', gap: 8 }}>
           <button className="btn ghost" style={{ flex: 1 }} onClick={() => { onNavigateHome(); onClose(); }}>Home</button>

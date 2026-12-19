@@ -4,6 +4,7 @@ import { useSaveMatch } from '@/hooks/useSaveMatch';
 import { isSupabaseConfigured } from '@/services/supabase.service';
 import { useGameStore } from '@/stores/gameStore';
 import { useNetworkStore } from '@/stores/network.store';
+import { useRatingResultStore } from '@/stores/ratingResult.store';
 import { useUserStore } from '@/stores/userStore';
 
 interface MatchResultProps {
@@ -16,6 +17,7 @@ export function MatchResult({ onClose, onNavigateHome }: MatchResultProps): Reac
   const { game, gameWinner, terminationReason, playerX, playerO, mode, timeX, timeO, timeControl, playedMs, rematchLocalGame } = useGameStore();
   const { mySide, wasAuthoritative } = useNetworkStore();
   const session = useUserStore((s) => s.session);
+  const rating = useRatingResultStore((s) => s.result);
   // An online match can be resumed on another device, so its clocks are the
   // only full record; without them, what was played here is the best one.
   const durationSeconds = mode === 'online' && !timeControl.unlimited
@@ -42,6 +44,7 @@ export function MatchResult({ onClose, onNavigateHome }: MatchResultProps): Reac
       movesCount={game.history.length}
       durationSeconds={durationSeconds}
       mode={mode}
+      rating={rating}
       onClose={onClose}
       onRematch={mode === 'local' ? rematchLocalGame : undefined}
       onNavigateHome={onNavigateHome}

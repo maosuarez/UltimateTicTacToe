@@ -239,7 +239,11 @@
     "winner": "Ganador: {{player}}",
     "resign": "Rendirse",
     "confirmResignDialog": "¿Seguro que deseas rendirte?",
-    "restart": "Reiniciar"
+    "restart": "Reiniciar",
+    "ratingLabel": "Clasificación",
+    "ratingNow": "Nueva clasificación {{rating}}",
+    "ratingWaiting": "Actualizando tu clasificación…",
+    "ratingUnrated": "Sin clasificación: esta partida no cambia tu ELO."
   },
   "auth": {
     "signIn": "Iniciar Sesión",

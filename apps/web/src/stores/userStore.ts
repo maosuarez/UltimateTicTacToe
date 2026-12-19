@@ -26,6 +26,8 @@ interface UserStoreState {
   setSession: (session: AuthSession | null) => void;
   /** Loads `username` for the current session. Never throws. */
   loadUsername: () => Promise<void>;
+  /** Reads the current rating from the profile; null for guests, signed-out users and failed reads. Never throws. */
+  loadRating: () => Promise<number | null>;
   signIn: (email: string, password: string, rememberMe?: boolean) => Promise<void>;
   /** Resolves `true` if signed in immediately, `false` if the project requires email confirmation first. */
   signUp: (email: string, password: string, username: string) => Promise<boolean>;
@@ -139,6 +141,16 @@ export const useUserStore = create<UserStoreState>()(
           // Non-critical: callers fall back to another name.
         } finally {
           if (usernameLoadingFor === userId) usernameLoadingFor = null;
+        }
+      },
+
+      loadRating: async () => {
+        const { session, isGuest } = get();
+        if (!session || isGuest) return null;
+        try {
+          return (await supabaseService.profile.getProfile(session.userId)).rating;
+        } catch {
+          return null;
         }
       },
 

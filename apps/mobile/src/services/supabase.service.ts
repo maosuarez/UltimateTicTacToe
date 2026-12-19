@@ -18,7 +18,7 @@ import type { OAuthProvider, OAuthOutcome } from '../types/user.types';
 import { parseOAuthCallback } from '../utils/oauthCallback';
 import { listedTimeLabel, timeControlFromWire, timeControlKey, timeControlToWire } from '@ultimate-tricki/game-core';
 import type { Player, ActiveMatchSnapshot, OnlineMoveResult, MatchTerminationResult, TimeControl } from '@ultimate-tricki/types';
-import type { RemoteMatch, RemoteMatchMove, MatchFilter } from '../types/match.types';
+import type { RemoteMatch, NewRemoteMatch, RemoteMatchMove, MatchFilter } from '../types/match.types';
 import type { UserProfile, UserStats } from '../types/user.types';
 import type { RankingEntry } from '../types/api.types';
 import type { Achievement, AchievementWithStatus, UserAchievement } from '../types/achievement.types';
@@ -176,6 +176,8 @@ function rowToRemoteMatch(row: Record<string, unknown>): RemoteMatch {
     result: row.result as RemoteMatch['result'],
     totalMoves: row.total_moves as number,
     durationSeconds: row.duration_seconds as number,
+    ratingChangeX: row.rating_change_x as number,
+    ratingChangeO: row.rating_change_o as number,
     startedAt: row.started_at as string,
     endedAt: row.ended_at as string,
     createdAt: row.created_at as string,
@@ -452,7 +454,7 @@ export const supabaseService = {
   },
 
   matches: {
-    async saveMatch(matchData: RemoteMatch): Promise<RemoteMatch> {
+    async saveMatch(matchData: NewRemoteMatch): Promise<RemoteMatch> {
       try {
         const dbRow = {
           id: matchData.id,
@@ -526,6 +528,17 @@ export const supabaseService = {
         const { data, error } = await query;
         if (error) throwAs(error);
         return (data as Record<string, unknown>[]).map(rowToRemoteMatch);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    /** The stored row of a finished match, or null while the server has not archived it yet. */
+    async findMatch(matchId: string): Promise<RemoteMatch | null> {
+      try {
+        const { data, error } = await getClient().from('matches').select('*').eq('id', matchId).maybeSingle();
+        if (error) throwAs(error);
+        return data ? rowToRemoteMatch(data as Record<string, unknown>) : null;
       } catch (err) {
         throwAs(err);
       }

@@ -3,6 +3,7 @@ import { Icon } from '../components/ui';
 import { TIME_PRESETS, customTimeControl, formatTimeControl } from '@ultimate-tricki/game-core';
 import type { ScreenName, TimeControl, TimeControlKey } from '@ultimate-tricki/types';
 import { useGameStore } from '../stores/gameStore';
+import { useUserStore } from '../stores/userStore';
 import { useActiveMatchGuard, resumeIfActiveMatchExists } from '@/hooks/useActiveMatchGuard';
 import { ActiveMatchBlockedModal } from '@/components/ui/ActiveMatchBlockedModal';
 import { CreateShortcutsCard } from '@/components/create/CreateShortcutsCard';
@@ -110,6 +111,8 @@ export function ViewCreate({ navigate, blueColor: _blueColor, playerName = 'Play
   const [_privacy, setPrivacy] = React.useState<Privacy>('public');
   const startLocalGame = useGameStore((s) => s.startLocalGame);
   const startAiGame = useGameStore((s) => s.startAiGame);
+  // Guests have no profile and are never rated; 0 hides the rating in the room list.
+  const hostRating = useUserStore((s) => s.profile?.rating ?? 0);
 
   React.useEffect(() => {
     if (mode === 'private') setPrivacy('private');
@@ -140,14 +143,14 @@ export function ViewCreate({ navigate, blueColor: _blueColor, playerName = 'Play
         navigate('game');
         return;
       }
-      onCreateRoom(playerName, true, 0, timeControl);
+      onCreateRoom(playerName, true, hostRating, timeControl);
       navigate('lobby');
     } else if (mode === 'private' && onCreateRoom) {
       if (await resumeIfActiveMatchExists()) {
         navigate('game');
         return;
       }
-      onCreateRoom(playerName, false, 0, timeControl);
+      onCreateRoom(playerName, false, hostRating, timeControl);
       navigate('lobby');
     }
   };
@@ -254,7 +257,7 @@ export function ViewCreate({ navigate, blueColor: _blueColor, playerName = 'Play
               <SummaryRow k="Mode" v={modeLabel} />
               {mode === 'ai' && <SummaryRow k="Difficulty" v={diffLabel} />}
               <SummaryRow k="Time" v={timeLabel} />
-              <SummaryRow k="Rating Impact" v={mode === 'online' ? 'Yes, ±18' : 'No'} />
+              <SummaryRow k="Rating Impact" v={mode === 'online' ? 'Yes, depends on both ratings' : 'No'} />
               <SummaryRow k="Spectators" v="Allowed" />
             </div>
             <button

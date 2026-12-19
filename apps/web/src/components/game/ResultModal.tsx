@@ -3,7 +3,9 @@
 import type { FC, ReactNode } from 'react';
 import type { Player, TerminationReason } from '@ultimate-tricki/types';
 import { Dialog } from '@/components/ui';
+import type { RatingResult } from '@ultimate-tricki/game-core';
 import { ResultPlayerCard, ResultStat } from './ResultPlayerCard';
+import { ResultRating } from './ResultRating';
 
 export type ResultKind = 'victory' | 'defeat' | 'draw';
 
@@ -18,6 +20,8 @@ export interface ResultModalProps {
   movesCount: number;
   durationSeconds: number;
   mode: 'local' | 'ai' | 'online' | 'custom_agent';
+  /** What the server stored for the viewer's rating; null until known. */
+  rating?: RatingResult | null;
   onClose: () => void;
   onRematch?: () => void;
   /** Only for test-play games against an AI Builder model. */
@@ -50,18 +54,16 @@ const fmt = (s: number): string =>
 
 /** Pure presentation of the header copy for a finished match. */
 export function resultHeader(kind: ResultKind, winner: Player | 'draw', mode: ResultModalProps['mode'], terminationReason: TerminationReason | null): { title: string; subtitle: string } {
-  const modeLabel = mode === 'online' ? 'Ranked' : mode === 'local' ? 'Local Match' : 'vs Agent';
+  const modeLabel = mode === 'online' ? 'Online' : mode === 'local' ? 'Local Match' : 'vs Agent';
   // Local hotseat has no single viewer: announce the winning side instead.
   const title = mode === 'local' && winner !== 'draw' ? `Player ${winner} Won` : TITLE[kind];
-  const subtitle = kind === 'draw'
-    ? `No rating change · ${modeLabel}`
-    : `${terminationReason ? TERMINATION_LABEL[terminationReason] : 'Match Finished'} · ${modeLabel}`;
+  const subtitle = `${terminationReason ? TERMINATION_LABEL[terminationReason] : 'Match Finished'} · ${modeLabel}`;
   return { title, subtitle };
 }
 
 export const ResultModal: FC<ResultModalProps> = ({
   kind, winner, terminationReason, playerX, playerO, xCaptures, oCaptures, movesCount,
-  durationSeconds, mode, onClose, onRematch, onBackToBuilder, blueColor, redColor,
+  durationSeconds, mode, rating = null, onClose, onRematch, onBackToBuilder, blueColor, redColor,
   onNavigateHome, onNavigateReplay, extraActions,
 }) => {
   const { title, subtitle } = resultHeader(kind, winner, mode, terminationReason);
@@ -104,6 +106,8 @@ export const ResultModal: FC<ResultModalProps> = ({
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(80px, 1fr))', gap: 8 }}>
         {stats.map((s) => <ResultStat key={s.label} label={s.label} value={s.value} />)}
       </div>
+
+      <ResultRating result={rating} />
 
       <div style={{ display: 'flex', gap: 8 }}>
         <button className="btn ghost" style={{ flex: 1 }} onClick={() => { onNavigateHome(); onClose(); }}>Home</button>

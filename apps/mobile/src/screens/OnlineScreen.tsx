@@ -7,6 +7,8 @@ import { useNetworkStore } from '../stores/network.store';
 import { useUserStore } from '../stores/userStore';
 import { useOnlineGame } from '../hooks/useOnlineGame';
 import { useOnlineResultSave, type ResultSaveState } from '../hooks/useOnlineResultSave';
+import { useOnlineRatingResult } from '../hooks/useOnlineRatingResult';
+import { readMyRating } from '../hooks/readMyRating';
 import { OnlineMenu } from '../components/online/OnlineMenu';
 import { RoomLobby } from '../components/online/RoomLobby';
 import { OnlineGameView } from '../components/online/OnlineGameView';
@@ -31,6 +33,7 @@ export const OnlineScreen: FC<OnlineScreenProps> = ({ onNavigate }) => {
   const { game, playerX, playerO, gameWinner, terminationReason, timeX, timeO, timeControl, makeMove, tickTimer } = useGameStore();
   const online = useOnlineGame(() => setStarted(true));
   const saveState = useOnlineResultSave();
+  const rating = useOnlineRatingResult();
 
   const leave = (): void => {
     online.cleanupRoom();
@@ -49,6 +52,7 @@ export const OnlineScreen: FC<OnlineScreenProps> = ({ onNavigate }) => {
         winnerName={gameWinner === 'X' ? playerX : gameWinner === 'O' ? playerO : null}
         moves={game.history.length}
         saveLabel={SAVE_LABEL[saveState]}
+        rating={rating}
         onBack={leave}
       />
     );
@@ -95,8 +99,7 @@ export const OnlineScreen: FC<OnlineScreenProps> = ({ onNavigate }) => {
   return (
     <OnlineMenu
       defaultName={guestName ?? session?.email.split('@')[0] ?? 'Player'}
-      hostElo={0}
-      onCreate={(name, isPublic, elo, tc) => online.createRoom(name, isPublic, elo, tc.timeControl)}
+      onCreate={(name, isPublic, tc) => void readMyRating().then((elo) => online.createRoom(name, isPublic, elo ?? 0, tc.timeControl))}
       onJoin={(code, name) => online.joinRoom(code, name)}
       onBack={() => onNavigate('home')}
     />

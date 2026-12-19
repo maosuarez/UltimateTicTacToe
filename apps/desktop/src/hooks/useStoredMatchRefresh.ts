@@ -1,9 +1,11 @@
 import { useEffect, useRef } from 'react';
 import type { RemoteMatch } from '@/types/match.types';
-import { waitForStoredMatch } from '@ultimate-tricki/game-core';
+import { isRatedMatch, ratingResultFor, waitForStoredMatch } from '@ultimate-tricki/game-core';
+import type { Player } from '@ultimate-tricki/types';
 import { supabaseService } from '@/services/supabase.service';
 import { useGameStore } from '@/stores/gameStore';
 import { useNetworkStore } from '@/stores/network.store';
+import { useRatingResultStore } from '@/stores/ratingResult.store';
 import { useUserStore } from '@/stores/userStore';
 
 /** Waits for the server to archive an authoritative match; null when it never shows up. */
@@ -11,10 +13,24 @@ export function awaitStoredMatch(matchId: string): Promise<RemoteMatch | null> {
   return waitForStoredMatch(() => supabaseService.matches.findMatch(matchId));
 }
 
+async function settleRating(matchId: string, side: Player | null): Promise<void> {
+  const match = await awaitStoredMatch(matchId);
+  // Refresh even when the wait gave up: the rating may be stored regardless.
+  const { session, isGuest, refreshAfterMatch } = useUserStore.getState();
+  if (session && !isGuest) await refreshAfterMatch(session.userId).catch(() => undefined);
+  const { resolve } = useRatingResultStore.getState();
+  if (match === null || side === null) return resolve(matchId, { status: 'unavailable' });
+  // A failed refresh leaves the old profile in the store: better no number than a stale one.
+  const { profile, error } = useUserStore.getState();
+  const rating = isRatedMatch(match) && error === null ? profile?.rating ?? null : null;
+  resolve(matchId, ratingResultFor(match, side, rating));
+}
+
 /**
  * Refreshes profile, recent matches and ranking once the server has stored an
- * authoritative online match, for every ending. The match id is remembered
- * while it is active because the winner clears it before the result shows.
+ * authoritative online match, for every ending, and publishes what the server
+ * stored for the result window. The match id is remembered while it is active
+ * because the winner clears it before the result shows.
  */
 export function useStoredMatchRefresh(): void {
   const activeMatchId = useNetworkStore((s) => s.activeMatchId);
@@ -28,13 +44,15 @@ export function useStoredMatchRefresh(): void {
   }, [activeMatchId]);
 
   useEffect(() => {
+    const ratings = useRatingResultStore.getState();
+    if (gameWinner === null) return ratings.clear();
     const matchId = matchIdRef.current;
-    if (mode !== 'online' || gameWinner === null || matchId === null) return;
+    const { wasAuthoritative, mySide } = useNetworkStore.getState();
+    // Hot-seat, AI and guest matches never reach the server's rating rules.
+    if (mode !== 'online' || (matchId === null && !wasAuthoritative)) return ratings.begin(null, { status: 'unrated' });
+    if (matchId === null) return ratings.begin(null, { status: 'unavailable' });
     matchIdRef.current = null;
-    // Refresh even when the wait gave up: the rating may be stored regardless.
-    void awaitStoredMatch(matchId).finally(() => {
-      const { session, isGuest, refreshAfterMatch } = useUserStore.getState();
-      if (session && !isGuest) void refreshAfterMatch(session.userId);
-    });
+    ratings.begin(matchId, { status: 'waiting' });
+    void settleRating(matchId, mySide);
   }, [mode, gameWinner]);
 }

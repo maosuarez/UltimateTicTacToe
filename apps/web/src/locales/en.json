@@ -282,7 +282,11 @@
     "confirmResignDialog": "Are you sure you want to resign?",
     "restart": "Restart",
     "victory": "Victory",
-    "defeat": "Defeat"
+    "defeat": "Defeat",
+    "ratingLabel": "Rating",
+    "ratingNow": "New rating {{rating}}",
+    "ratingWaiting": "Updating your rating…",
+    "ratingUnrated": "Not rated: this match does not change your rating."
   },
   "auth": {
     "signIn": "Sign In",
@@ -418,7 +422,7 @@
     "summaryTime": "Time",
     "summaryRatingImpact": "Rating Impact",
     "summarySpectators": "Spectators",
-    "yesRatingImpact": "Yes, ±18",
+    "yesRatingImpact": "Yes, depends on both ratings",
     "no": "No",
     "allowed": "Allowed",
     "createPublicRoom": "Create Public Room",

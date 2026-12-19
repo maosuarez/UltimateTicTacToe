@@ -7,7 +7,7 @@
 import { createClient, type SupabaseClient, type AuthChangeEvent, type Session } from '@supabase/supabase-js';
 import { listedTimeLabel, timeControlFromWire, timeControlKey, timeControlToWire } from '@ultimate-tricki/game-core';
 import type { Player, ActiveMatchSnapshot, OnlineMoveResult, MatchTerminationResult, DownloadPlatform, TimeControl } from '@ultimate-tricki/types';
-import type { RemoteMatch, RemoteMatchMove, MatchFilter } from '@/types/match.types';
+import type { RemoteMatch, NewRemoteMatch, RemoteMatchMove, MatchFilter } from '@/types/match.types';
 import type { UserProfile, UserStats, OAuthProvider, OAuthOutcome } from '@/types/user.types';
 import type { RankingEntry } from '@/types/api.types';
 import type { Achievement, AchievementWithStatus, UserAchievement } from '@/types/achievement.types';
@@ -163,6 +163,8 @@ function rowToRemoteMatch(row: Record<string, unknown>): RemoteMatch {
     result: row.result as RemoteMatch['result'],
     totalMoves: row.total_moves as number,
     durationSeconds: row.duration_seconds as number,
+    ratingChangeX: row.rating_change_x as number,
+    ratingChangeO: row.rating_change_o as number,
     startedAt: row.started_at as string,
     endedAt: row.ended_at as string,
     createdAt: row.created_at as string,
@@ -587,7 +589,7 @@ export const supabaseService = {
   },
 
   matches: {
-    async saveMatch(matchData: RemoteMatch): Promise<RemoteMatch> {
+    async saveMatch(matchData: NewRemoteMatch): Promise<RemoteMatch> {
       try {
         const dbRow = {
           id: matchData.id,

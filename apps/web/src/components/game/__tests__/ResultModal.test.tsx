@@ -2,6 +2,7 @@
 import '@testing-library/jest-dom/vitest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import '@/services/i18n';
 import { ResultModal, resultHeader, type ResultModalProps } from '../ResultModal';
 
 function renderModal(overrides: Partial<ResultModalProps> = {}) {
@@ -31,6 +32,12 @@ function renderModal(overrides: Partial<ResultModalProps> = {}) {
 afterEach(cleanup);
 
 describe('ResultModal', () => {
+  it('shows the stored rating change inside the dialog', () => {
+    renderModal({ mode: 'online', rating: { status: 'rated', change: 24, newRating: 1024 } });
+    expect(within(screen.getByRole('dialog')).getByTestId('result-rating-change')).toHaveTextContent('+24');
+  });
+
+
   it('renders victory with an opaque surface and outcome glow', () => {
     renderModal();
     const dialog = screen.getByRole('dialog');
@@ -55,7 +62,7 @@ describe('ResultModal', () => {
     expect(screen.getByText('Draw')).toBeInTheDocument();
     expect(screen.getByText('🤝')).toBeInTheDocument();
     expect(screen.queryByText('WINNER')).toBeNull();
-    expect(screen.getByText('No rating change · vs Agent')).toBeInTheDocument();
+    expect(screen.getByText('Match Finished · vs Agent')).toBeInTheDocument();
   });
 
   it('announces the winning side in local mode', () => {
@@ -115,8 +122,13 @@ describe('ResultModal extraActions', () => {
 });
 
 describe('resultHeader', () => {
+  it('does not claim the rating stays put after an online draw', () => {
+    expect(resultHeader('draw', 'draw', 'online', null).subtitle).toBe('Match Finished · Online');
+  });
+
+
   it('maps online termination reasons', () => {
-    expect(resultHeader('defeat', 'O', 'online', 'resignation')).toEqual({ title: 'Defeat', subtitle: 'Resignation · Ranked' });
-    expect(resultHeader('victory', 'X', 'online', 'abandonment').subtitle).toBe('Disconnected · Ranked');
+    expect(resultHeader('defeat', 'O', 'online', 'resignation')).toEqual({ title: 'Defeat', subtitle: 'Resignation · Online' });
+    expect(resultHeader('victory', 'X', 'online', 'abandonment').subtitle).toBe('Disconnected · Online');
   });
 });

@@ -12,10 +12,16 @@ export interface RemoteMatch {
   result: 'x_wins' | 'o_wins' | 'draw' | 'abandoned';
   totalMoves: number;
   durationSeconds: number;
+  /** Stored by the server for each side; 0 for an unrated match. */
+  ratingChangeX: number;
+  ratingChangeO: number;
   startedAt: string;
   endedAt: string;
   createdAt: string;
 }
+
+/** A match as a client saves it: the server decides the rating changes. */
+export type NewRemoteMatch = Omit<RemoteMatch, 'ratingChangeX' | 'ratingChangeO'>;
 
 export interface RemoteMatchMove {
   id: number;

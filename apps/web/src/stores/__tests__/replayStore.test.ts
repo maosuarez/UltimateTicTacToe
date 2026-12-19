@@ -6,7 +6,7 @@ import { useReplayStore } from '../replayStore';
 const { history } = buildSampleGame();
 const meta: RemoteMatch = {
   id: 'm1', mode: 'local', playerXId: 'u1', playerOId: null, playerXName: 'A', playerOName: 'B',
-  result: 'x_wins', totalMoves: history.length, durationSeconds: 60,
+  result: 'x_wins', totalMoves: history.length, durationSeconds: 60, ratingChangeX: 0, ratingChangeO: 0,
   startedAt: '2026-09-01T00:00:00Z', endedAt: '2026-09-01T00:01:00Z', createdAt: '2026-09-01T00:01:00Z',
 };
 const filled = (): number => {

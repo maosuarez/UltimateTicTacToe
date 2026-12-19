@@ -282,7 +282,11 @@
     "confirmResignDialog": "¿Seguro que deseas rendirte?",
     "restart": "Reiniciar",
     "victory": "Victoria",
-    "defeat": "Derrota"
+    "defeat": "Derrota",
+    "ratingLabel": "Clasificación",
+    "ratingNow": "Nueva clasificación {{rating}}",
+    "ratingWaiting": "Actualizando tu clasificación…",
+    "ratingUnrated": "Sin clasificación: esta partida no cambia tu ELO."
   },
   "auth": {
     "signIn": "Iniciar Sesión",
@@ -418,7 +422,7 @@
     "summaryTime": "Tiempo",
     "summaryRatingImpact": "Impacto en Clasificación",
     "summarySpectators": "Espectadores",
-    "yesRatingImpact": "Sí, ±18",
+    "yesRatingImpact": "Sí, según la clasificación de ambos",
     "no": "No",
     "allowed": "Permitidos",
     "createPublicRoom": "Crear Sala Pública",

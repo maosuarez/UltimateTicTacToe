@@ -16,6 +16,7 @@ import { Icon, RadioCard } from '@/components/ui';
 import { CreateShortcutsCard } from '@/components/create/CreateShortcutsCard';
 import { useGameStore } from '@/stores/gameStore';
 import { useSettingsStore } from '@/stores/settingsStore';
+import { useUserStore } from '@/stores/userStore';
 import { useOnlineGame } from '@/hooks/useOnlineGame';
 import { usePlayerName } from '@/hooks/usePlayerName';
 import { useActiveMatchGuard, resumeIfActiveMatchExists } from '@/hooks/useActiveMatchGuard';
@@ -94,6 +95,7 @@ export default function CreatePage(): React.ReactElement {
   const router = useRouter();
   const { isBlocked, closeBlockedModal } = useActiveMatchGuard();
   const { createRoom } = useOnlineGame(() => {});
+  const loadRating = useUserStore((s) => s.loadRating);
   const startLocalGame = useGameStore((s) => s.startLocalGame);
   const setLocalTimeControl = useSettingsStore((s) => s.setLocalTimeControl);
 
@@ -124,14 +126,14 @@ export default function CreatePage(): React.ReactElement {
         router.push('/play');
         return;
       }
-      createRoom(myName, true, 0, timeControl);
+      createRoom(myName, true, (await loadRating()) ?? 0, timeControl);
       router.push('/lobby');
     } else if (mode === 'private') {
       if (await resumeIfActiveMatchExists()) {
         router.push('/play');
         return;
       }
-      createRoom(myName, false, 0, timeControl);
+      createRoom(myName, false, (await loadRating()) ?? 0, timeControl);
       router.push('/lobby');
     }
   };

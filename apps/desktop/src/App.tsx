@@ -6,6 +6,7 @@ import { useSettingsStore } from './stores/settingsStore';
 import { Icon, Avatar, Kbd, ProgressBar, ErrorBoundary } from './components/ui';
 import { useGameStore } from './stores/gameStore';
 import { useNetworkStore } from './stores/network.store';
+import { useRatingResultStore } from './stores/ratingResult.store';
 import { useUserStore } from './stores/userStore';
 import { useTournamentStore } from './stores/tournamentStore';
 import { useUpdaterStore } from './stores/updaterStore';
@@ -434,6 +435,7 @@ function App() {
   const startCustomModelGame = useGameStore((s) => s.startCustomModelGame);
   const customModelIr = useGameStore((s) => s.customModelIr);
   const resetGame = useGameStore((s) => s.resetGame);
+  const ratingResult = useRatingResultStore((s) => s.result);
   const roomCode = useNetworkStore((s) => s.roomCode);
   const networkPhase = useNetworkStore((s) => s.phase);
   const visibleNavKeys = visibleGameNavKeys(isGameActive, gameWinner, roomCode, networkPhase, screen);
@@ -934,6 +936,7 @@ function App() {
               timeO={timeO}
               timeControl={timeControl}
               mode={mode}
+              rating={ratingResult}
               botSide={botSide}
               botTier={resultBotTier}
               onClose={() => setModal(null)}

@@ -7,13 +7,12 @@ import { onlineStyles as s } from './styles';
 
 interface Props {
   defaultName: string;
-  hostElo: number;
-  onCreate: (name: string, isPublic: boolean, elo: number, tc: TimeControlOption) => void;
+  onCreate: (name: string, isPublic: boolean, tc: TimeControlOption) => void;
   onJoin: (code: string, name: string) => void;
   onBack: () => void;
 }
 
-export const OnlineMenu: FC<Props> = ({ defaultName, hostElo, onCreate, onJoin, onBack }) => {
+export const OnlineMenu: FC<Props> = ({ defaultName, onCreate, onJoin, onBack }) => {
   const [name, setName] = useState(defaultName);
   const [code, setCode] = useState('');
   const [isPublic, setIsPublic] = useState(false);
@@ -31,7 +30,7 @@ export const OnlineMenu: FC<Props> = ({ defaultName, hostElo, onCreate, onJoin, 
           <Text style={s.body}>Public room</Text>
           <Switch value={isPublic} onValueChange={setIsPublic} trackColor={{ true: colors.blue, false: colors.border }} />
         </View>
-        <Pressable style={s.btn} onPress={() => onCreate(finalName, isPublic, hostElo, tc)}>
+        <Pressable style={s.btn} onPress={() => onCreate(finalName, isPublic, tc)}>
           <Text style={s.btnText}>Create room</Text>
         </Pressable>
       </View>
