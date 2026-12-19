@@ -4,6 +4,8 @@ import type { ScreenName } from '@ultimate-tricki/types';
 import type { RoomListing } from '../types/api.types';
 import { supabaseService } from '../services/supabase.service';
 import { useActiveMatchGuard, resumeIfActiveMatchExists } from '@/hooks/useActiveMatchGuard';
+import { useOnlineIdentity } from '@/hooks/useOnlineIdentity';
+import { ProfileNameNotice } from '@/components/create/ProfileNameNotice';
 import { ActiveMatchBlockedModal } from '@/components/ui/ActiveMatchBlockedModal';
 
 const VALID_CHAR_RE = /^[A-HJ-NP-Z2-9]$/;
@@ -180,6 +182,7 @@ function relativeTime(isoStr: string): string {
 
 export function ViewJoin({ navigate, blueColor: _blueColor, redColor: _redColor, playerName = 'Player', onJoinRoom }: ViewJoinProps): React.ReactElement {
   const { isBlocked, closeBlockedModal } = useActiveMatchGuard('join');
+  const identity = useOnlineIdentity();
   const [filter, setFilter] = React.useState<FilterKey>('all');
   const [joinCode, setJoinCode] = React.useState('');
   const [search, setSearch] = React.useState('');
@@ -219,6 +222,7 @@ export function ViewJoin({ navigate, blueColor: _blueColor, redColor: _redColor,
   });
 
   async function handleJoinCode(): Promise<void> {
+    if (!identity.ready) return;
     if (await resumeIfActiveMatchExists()) {
       navigate('game');
       return;
@@ -228,6 +232,7 @@ export function ViewJoin({ navigate, blueColor: _blueColor, redColor: _redColor,
   }
 
   async function handleJoinRoom(code: string): Promise<void> {
+    if (!identity.ready) return;
     if (await resumeIfActiveMatchExists()) {
       navigate('game');
       return;
@@ -264,13 +269,14 @@ export function ViewJoin({ navigate, blueColor: _blueColor, redColor: _redColor,
         <div style={{ marginTop: 14, display: 'flex', alignItems: 'center', gap: 10 }}>
           <button
             className="btn primary lg"
-            disabled={joinCode.length < 7 || !onJoinRoom}
+            disabled={joinCode.length < 7 || !onJoinRoom || !identity.ready}
             onClick={() => { void handleJoinCode(); }}
           >
             Join <Icon name="arrow-r" size={14}/>
           </button>
           <span className="t-cap">Paste a shared code or browse available rooms below.</span>
         </div>
+        <ProfileNameNotice identity={identity} />
       </div>
 
       {/* Filters */}
@@ -353,6 +359,7 @@ export function ViewJoin({ navigate, blueColor: _blueColor, redColor: _redColor,
             <div className="t-mono" style={{ fontSize: 12, color: 'var(--text-2)' }}>1/2</div>
             <button
               className="btn sm primary"
+              disabled={!identity.ready}
               onClick={() => { void handleJoinRoom(r.code); }}
             >
               Join

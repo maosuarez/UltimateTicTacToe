@@ -859,7 +859,7 @@ function App() {
             <ViewCreate
               navigate={navigate}
               blueColor={accentColor}
-              playerName={displayName}
+              playerName={profile || isGuest ? displayName : 'Player'}
               onCreateRoom={createRoom}
             />
           )}
@@ -868,7 +868,7 @@ function App() {
               navigate={navigate}
               blueColor={accentColor}
               redColor={oColor}
-              playerName={displayName}
+              playerName={profile || isGuest ? displayName : 'Player'}
               onJoinRoom={joinRoom}
             />
           )}

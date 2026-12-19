@@ -8,6 +8,8 @@ import { useActiveMatchGuard, resumeIfActiveMatchExists } from '@/hooks/useActiv
 import { ActiveMatchBlockedModal } from '@/components/ui/ActiveMatchBlockedModal';
 import { CreateShortcutsCard } from '@/components/create/CreateShortcutsCard';
 import { RatedChoice } from '@/components/create/RatedChoice';
+import { ProfileNameNotice } from '@/components/create/ProfileNameNotice';
+import { useOnlineIdentity } from '@/hooks/useOnlineIdentity';
 import { AI_AGENTS } from '@/config/aiAgents';
 
 interface ViewCreateProps {
@@ -114,6 +116,7 @@ export function ViewCreate({ navigate, blueColor: _blueColor, playerName = 'Play
   const [rated, setRated] = React.useState(false);
   const startLocalGame = useGameStore((s) => s.startLocalGame);
   const startAiGame = useGameStore((s) => s.startAiGame);
+  const identity = useOnlineIdentity();
   // Guests have no profile and are never rated; 0 hides the rating in the room list.
   const hostRating = useUserStore((s) => s.profile?.rating ?? 0);
 
@@ -162,7 +165,9 @@ export function ViewCreate({ navigate, blueColor: _blueColor, playerName = 'Play
   const diffLabel = diff === 'easy' ? 'Easy' : diff === 'med' ? 'Medium' : diff === 'hard' ? 'Hard' : 'Expert';
   const timeLabel = timeControl.unlimited ? 'No limit' : formatTimeControl(timeControl);
 
-  const isDisabled = (mode === 'online' && !onCreateRoom) || (mode === 'private' && !onCreateRoom);
+  const online = mode === 'online' || mode === 'private';
+  // Online rooms carry the username to strangers, so they wait for the profile.
+  const isDisabled = online && (!onCreateRoom || !identity.ready);
   const timeStep = mode === 'ai' ? 3 : 2;
 
   const handleCancel = (): void => navigate('home');
@@ -274,6 +279,7 @@ export function ViewCreate({ navigate, blueColor: _blueColor, playerName = 'Play
               <Icon name="play" size={14}/>
               {mode === 'online' ? 'Create Public Room' : mode === 'private' ? 'Create Private Room' : mode === 'ai' ? `Play against ${diff === 'expert' ? AI_AGENTS.hard.name : AI_AGENTS[diff].name}` : 'Start Local Game'}
             </button>
+            {online && <ProfileNameNotice identity={identity} />}
           </div>
 
           <CreateShortcutsCard onCreate={() => void handleCreate()} onCancel={handleCancel} createDisabled={isDisabled} />

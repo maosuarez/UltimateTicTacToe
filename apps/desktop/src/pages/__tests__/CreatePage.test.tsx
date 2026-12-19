@@ -30,6 +30,7 @@ function setPlatform(platform: string): void {
 
 beforeEach(() => {
   isBlocked = false;
+  useUserStore.setState({ profile: { rating: 0 } as never, isGuest: false, error: null, isLoading: false });
   setPlatform('Win32');
 });
 
@@ -79,7 +80,7 @@ describe('ViewCreate', () => {
   });
 
   it('sends no rating for a guest and promises no number of points', async () => {
-    useUserStore.setState({ profile: null });
+    useUserStore.setState({ profile: null, isGuest: true });
     const onCreateRoom = vi.fn(() => 'ABC-123');
     render(<ViewCreate navigate={navigate} blueColor="#00f" playerName="Ana" onCreateRoom={onCreateRoom} />);
     fireEvent.click(screen.getByText('Online'));
@@ -178,5 +179,48 @@ describe('ViewCreate', () => {
 
     expect(startLocalGame).not.toHaveBeenCalled();
     expect(navigate).not.toHaveBeenCalled();
+  });
+
+  describe('while the username is unknown', () => {
+    const unknown = (error: string | null): void =>
+      useUserStore.setState({ profile: null, isGuest: false, isLoading: error === null, error, session: { userId: 'u1' } as never });
+
+    it.each(['Online', 'Private Room'])('blocks %s rooms: button, shortcut and notice', (card) => {
+      unknown(null);
+      const onCreateRoom = vi.fn(() => 'ABC-123');
+      render(<ViewCreate navigate={navigate} blueColor="#00f" playerName="Player" onCreateRoom={onCreateRoom} />);
+      fireEvent.click(screen.getByText(card));
+      expect(screen.getByText('Loading your username…')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /create (public|private) room/i })).toBeDisabled();
+      fireEvent.keyDown(document, { key: 'Enter', ctrlKey: true });
+      expect(onCreateRoom).not.toHaveBeenCalled();
+    });
+
+    it('offers Retry after a failed read, which reloads the profile', () => {
+      unknown('offline');
+      const fetchProfile = vi.fn(async () => {});
+      useUserStore.setState({ fetchProfile });
+      render(<ViewCreate navigate={navigate} blueColor="#00f" playerName="Player" onCreateRoom={vi.fn(() => 'ABC-123')} />);
+      fireEvent.click(screen.getByText('Online'));
+      expect(screen.getByText(/Could not load your username/)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+      expect(fetchProfile).toHaveBeenCalledWith('u1');
+    });
+
+    it('still starts a local game', () => {
+      unknown(null);
+      render(<ViewCreate navigate={navigate} blueColor="#00f" playerName="Player" onCreateRoom={vi.fn(() => 'ABC-123')} />);
+      fireEvent.keyDown(document, { key: 'Enter', ctrlKey: true });
+      expect(startLocalGame).toHaveBeenCalledWith('Player', 'Player 2', TIME_PRESETS.blitz);
+    });
+
+    it('never blocks a guest', async () => {
+      useUserStore.setState({ profile: null, isGuest: true, error: null });
+      const onCreateRoom = vi.fn(() => 'ABC-123');
+      render(<ViewCreate navigate={navigate} blueColor="#00f" playerName="Guest_1" onCreateRoom={onCreateRoom} />);
+      fireEvent.click(screen.getByText('Online'));
+      fireEvent.keyDown(document, { key: 'Enter', ctrlKey: true });
+      await waitFor(() => expect(onCreateRoom).toHaveBeenCalledWith('Guest_1', true, 0, TIME_PRESETS.blitz));
+    });
   });
 });
