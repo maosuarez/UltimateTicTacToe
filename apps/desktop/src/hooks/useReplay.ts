@@ -44,7 +44,11 @@ interface UseReplayResult {
   setPlaybackSpeed: (ms: number) => void;
 }
 
-export function useReplay(matchId: string | null, matchMeta: RemoteMatch | null): UseReplayResult {
+/**
+ * `memoryMoves` are the moves of a game that has just ended: they are copied in
+ * and the server is not asked, so the replay works for guests and offline.
+ */
+export function useReplay(matchId: string | null, matchMeta: RemoteMatch | null, memoryMoves: MoveHistory[] | null = null): UseReplayResult {
   const store = useReplayStore();
   const {
     loadReplay,
@@ -61,6 +65,11 @@ export function useReplay(matchId: string | null, matchMeta: RemoteMatch | null)
   useEffect(() => {
     if (!matchId || !matchMeta) {
       reset();
+      return;
+    }
+
+    if (memoryMoves !== null) {
+      loadReplay(matchId, matchMeta, memoryMoves.map((m) => ({ ...m })));
       return;
     }
 

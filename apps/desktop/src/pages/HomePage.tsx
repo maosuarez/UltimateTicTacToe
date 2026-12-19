@@ -10,6 +10,7 @@ interface ViewDashboardProps {
   navigate: (screen: ScreenName) => void;
   blueColor: string;
   redColor: string;
+  onSelectReplay: (match: RemoteMatch) => void;
 }
 
 function resolveResult(match: RemoteMatch, myId: string | undefined): 'win' | 'loss' | 'draw' {
@@ -41,7 +42,7 @@ function formatRelative(isoDate: string): string {
   return `${days}d ago`;
 }
 
-export function ViewDashboard({ navigate, blueColor, redColor }: ViewDashboardProps): React.ReactElement {
+export function ViewDashboard({ navigate, blueColor, redColor, onSelectReplay }: ViewDashboardProps): React.ReactElement {
   const { profile, stats, globalRanking, recentMatches, isLoading } = useCurrentUser();
 
   const displayName = profile?.username ?? 'Player';
@@ -182,7 +183,7 @@ export function ViewDashboard({ navigate, blueColor, redColor }: ViewDashboardPr
                     <div className="t-cap t-mono">{match.totalMoves} moves</div>
                     <div className="t-cap t-mono">{formatDuration(match.durationSeconds)}</div>
                     <div className="row" style={{ gap: 4 }}>
-                      <button className="btn sm ghost" title="View replay" onClick={() => navigate('replay')}>
+                      <button className="btn sm ghost" title="View replay" onClick={() => onSelectReplay(match)}>
                         <Icon name="replay" size={14}/>
                       </button>
                     </div>

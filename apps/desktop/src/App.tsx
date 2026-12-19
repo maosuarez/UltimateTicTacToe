@@ -18,14 +18,14 @@ import { useResumeActiveMatch } from './hooks/useActiveMatchGuard';
 import { useFriends } from './hooks/useFriends';
 import { useAchievements } from './hooks/useAchievements';
 import { useReplays } from './hooks/useReplays';
+import { useReplayEntry } from './hooks/useReplayEntry';
 import { useGlobalShortcuts } from './hooks/useGlobalShortcuts';
 import { ShortcutsGuideOverlay } from './components/navigation/ShortcutsGuideOverlay';
 import { UpdateBanner } from './components/ui/UpdateBanner';
 import * as audioService from '@/services/audio.service';
 import type { ScreenName, ModalName } from '@ultimate-tricki/types';
-import type { RemoteMatch } from './types/match.types';
 import { ViewDashboard } from './pages/HomePage';
-import { ViewGame } from './pages/GamePage';
+import { GameScreenHost } from './components/game/GameScreenHost';
 import { ViewLobby } from './pages/LobbyPage';
 import { ViewCreate } from './pages/CreatePage';
 import { ViewJoin } from './pages/JoinPage';
@@ -423,7 +423,7 @@ function App() {
   /** Where the user was going when asked about the running tournament. */
   const [leavingTo, setLeavingTo] = useState<ScreenName | null>(null);
   const [viewingUserId, setViewingUserId] = useState<string | null>(null);
-  const [replayMatch, setReplayMatch] = useState<RemoteMatch | null>(null);
+  const { replay, openStoredReplay, openFinishedReplay, closeReplay, guardTarget } = useReplayEntry(screen, (s) => navigate(s));
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [appVersion, setAppVersion] = useState<string>(packageVersion);
@@ -522,7 +522,8 @@ function App() {
     document.documentElement.setAttribute('data-reduce-motion', String(reduceMotion));
   }, [reduceMotion]);
 
-  const goTo = (s: ScreenName) => {
+  const goTo = (requested: ScreenName) => {
+    const s = guardTarget(requested);
     setLeavingTo(null);
     if (s !== 'profile') setViewingUserId(null);
     // Leaving a finished match (sidebar, result modal Home, ...) ends it, so
@@ -824,17 +825,17 @@ function App() {
         <ErrorBoundary resetKey={screen} onHome={() => navigate('home')}>
         <div style={{ flex: 1, overflow: 'hidden', position: 'relative' }}>
           {screen === 'home' && (
-            <ViewDashboard navigate={navigate} blueColor={accentColor} redColor={oColor} />
+            <ViewDashboard navigate={navigate} blueColor={accentColor} redColor={oColor} onSelectReplay={openStoredReplay} />
           )}
-          {screen === 'game' && (
-            <ViewGame
-              blueColor={accentColor}
-              redColor={oColor}
-              navigate={navigate}
-              openModal={setModal}
-              onSendMove={sendMove}
-            />
-          )}
+          <GameScreenHost
+            screen={screen}
+            replayFrom={replay?.from ?? null}
+            blueColor={accentColor}
+            redColor={oColor}
+            navigate={navigate}
+            openModal={setModal}
+            onSendMove={sendMove}
+          />
           {screen === 'lobby' && (
             <ViewLobby
               navigate={navigate}
@@ -875,16 +876,15 @@ function App() {
               navigate={navigate}
               blueColor={accentColor}
               redColor={oColor}
-              onSelectReplay={(match) => { setReplayMatch(match); navigate('replay'); }}
+              onSelectReplay={openStoredReplay}
             />
           )}
           {screen === 'replay' && (
             <ViewReplay
-              navigate={navigate}
               blueColor={accentColor}
               redColor={oColor}
-              matchId={replayMatch?.id ?? null}
-              matchMeta={replayMatch}
+              replay={replay}
+              onBack={closeReplay}
             />
           )}
           {screen === 'settings' && (
@@ -904,7 +904,7 @@ function App() {
               navigate={navigate}
               blueColor={accentColor}
               redColor={oColor}
-              onSelectReplay={(match) => setReplayMatch(match)}
+              onSelectReplay={openStoredReplay}
             />
           )}
           {screen === 'developer-agents' && isDeveloperMode && (
@@ -938,7 +938,7 @@ function App() {
               blueColor={accentColor}
               redColor={oColor}
               onNavigateHome={() => navigate('home')}
-              onNavigateReplay={() => navigate('replay')}
+              onNavigateReplay={openFinishedReplay}
             />
           )}
           {modal === 'reconnect' && (

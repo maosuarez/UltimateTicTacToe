@@ -800,5 +800,25 @@
     "disputedGame": "{{x}} vs {{o}}, game {{game}}, reported by {{reporter}}",
     "rerun": "Re-run on this device",
     "rerunning": "Re-running..."
+  },
+  "replayPage": {
+    "back": "Back",
+    "noMatch": "Select a match from the replays list to view it here.",
+    "noMoves": "This match has no recorded moves, so there is nothing to replay.",
+    "loadError": "The moves of this match could not be loaded: {{error}}",
+    "xWon": "{{name}} (X) won",
+    "oWon": "{{name}} (O) won",
+    "draw": "Draw",
+    "abandoned": "Abandoned",
+    "moves_one": "{{count}} move",
+    "moves_other": "{{count}} moves",
+    "timeControl": "Time control {{value}}",
+    "termination": {
+      "grid_victory": "Grid victory",
+      "resignation": "Resignation",
+      "timeout": "Timeout",
+      "abandonment": "Disconnected",
+      "agent_failure": "Agent failure"
+    }
   }
 }

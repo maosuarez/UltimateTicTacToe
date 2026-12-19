@@ -145,7 +145,7 @@ export function ViewReplays({ navigate, blueColor, redColor, onSelectReplay }: V
                   userId={userId}
                   blueColor={blueColor}
                   redColor={redColor}
-                  onView={(match) => { onSelectReplay(match); navigate('replay'); }}
+                  onView={onSelectReplay}
                 />
               ))}
             </div>

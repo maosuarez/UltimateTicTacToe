@@ -28,7 +28,7 @@ export function shouldConfirmLeavingTournament(from: ScreenName, target: ScreenN
   return running && from === 'tournament' && target !== 'tournament';
 }
 
-/** True when navigating to `target` leaves a finished match, which must then be reset. */
+/** True when navigating to `target` leaves a finished match, which must then be reset. The replay of that match keeps it, so Back finds the board. */
 export function shouldTeardownFinishedMatch(target: ScreenName, gameWinner: Player | 'draw' | null): boolean {
-  return gameWinner !== null && target !== 'game';
+  return gameWinner !== null && target !== 'game' && target !== 'replay';
 }

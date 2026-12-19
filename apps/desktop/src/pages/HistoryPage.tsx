@@ -9,7 +9,7 @@ interface ViewHistoryProps {
   navigate: (screen: ScreenName) => void;
   blueColor: string;
   redColor: string;
-  onSelectReplay?: (match: RemoteMatch) => void;
+  onSelectReplay: (match: RemoteMatch) => void;
 }
 
 type LocalResult = 'win' | 'loss' | 'draw';
@@ -196,7 +196,7 @@ export function ViewHistory({ navigate, blueColor: _blueColor, redColor: _redCol
                 <MatchRow
                   match={item.match}
                   userId={userId}
-                  onReplay={() => { if (onSelectReplay) { onSelectReplay(item.match); } else { navigate('replay'); } }}
+                  onReplay={() => onSelectReplay(item.match)}
                 />
               </React.Fragment>
             );

@@ -26,6 +26,8 @@ interface ViewGameProps {
   redColor: string;
   navigate: (screen: ScreenName) => void;
   openModal?: (modal: ModalName) => void;
+  /** False while the replay of this game is open: the page stays mounted so nothing runs twice. */
+  visible?: boolean;
   onSendMove?: (sb: number, cell: number) => void;
 }
 
@@ -181,6 +183,7 @@ export function ViewGame({
   navigate,
   openModal,
   onSendMove,
+  visible = true,
 }: ViewGameProps): React.ReactElement {
   const { game, makeMove, playerX, playerO, chatMessages, gameWinner, isActive, timeX, timeO, timeControl, tickTimer, aiAgentId, customModelIr, botSide, mode } = useGameStore();
   // Custom Python agents have no fixed difficulty id, so they always map to the
@@ -315,9 +318,10 @@ export function ViewGame({
     return () => clearInterval(t);
   }, [game.turn, gameWinner, tickTimer]);
 
-  // Open result modal when the game ends
+  // Open result modal when the game ends, and again when the screen comes back
+  // from the replay of that game (the page stays mounted, hidden, meanwhile).
   React.useEffect(() => {
-    if (gameWinner === null) return;
+    if (gameWinner === null || !visible) return;
     if (gameWinner === 'draw') {
       openModal?.('draw');
     } else if (mode === 'online') {
@@ -331,7 +335,7 @@ export function ViewGame({
       openModal?.('victory');
     }
     console.log('[Game] Result:', { winner: gameWinner, mode, playerX, playerO, moves: game.history.length });
-  }, [gameWinner, openModal, mode, playerX, playerO, game.history.length, mySide, botSide]);
+  }, [gameWinner, openModal, mode, playerX, playerO, game.history.length, mySide, botSide, visible]);
 
   // Auto-scroll chat to bottom when new messages arrive
   React.useEffect(() => {

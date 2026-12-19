@@ -1,16 +1,18 @@
 import React from 'react';
 import { Icon } from '../components/ui';
 import { UltimateBoard } from '../components/game';
-import type { ScreenName, MoveHistory } from '@ultimate-tricki/types';
-import type { RemoteMatch } from '../types/match.types';
+import type { MoveHistory } from '@ultimate-tricki/types';
+import type { ReplayRequest } from '../types/replay.types';
 import { useReplay } from '@/hooks/useReplay';
+import { useTranslation } from 'react-i18next';
+import { ReplayStatus } from '../components/replay/ReplayStatus';
+import { ReplaySummary } from '../components/replay/ReplaySummary';
 
 interface ViewReplayProps {
-  navigate: (screen: ScreenName) => void;
   blueColor: string;
   redColor: string;
-  matchId: string | null;
-  matchMeta: RemoteMatch | null;
+  replay: ReplayRequest | null;
+  onBack: () => void;
 }
 
 const SUB_BOARD_LABELS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'] as const;
@@ -75,13 +77,13 @@ function buildMovePairs(moves: MoveHistory[]): MovePair[] {
 }
 
 export function ViewReplay({
-  navigate,
   blueColor,
   redColor,
-  matchId,
-  matchMeta,
+  replay,
+  onBack,
 }: ViewReplayProps): React.ReactElement {
   const {
+    matchId: storeMatchId,
     moves,
     currentMoveIndex,
     isPlaying,
@@ -97,7 +99,9 @@ export function ViewReplay({
     play,
     pause,
     setPlaybackSpeed,
-  } = useReplay(matchId, matchMeta);
+  } = useReplay(replay?.match.id ?? null, replay?.match ?? null, replay?.moves ?? null);
+  const { t } = useTranslation();
+  const matchMeta = replay?.match ?? null;
 
   const moveListRef = React.useRef<HTMLDivElement>(null);
   const activeMoveRef = React.useRef<HTMLDivElement>(null);
@@ -109,19 +113,7 @@ export function ViewReplay({
   const currentMove = currentMoveIndex >= 0 ? moves[currentMoveIndex] : null;
   const movePairs   = buildMovePairs(moves);
 
-  if (!matchId || !matchMeta) {
-    return (
-      <div className="fade-in" style={{ padding: 28, height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
-        <div className="t-cap" style={{ color: 'var(--text-3)' }}>
-          Select a match from the replays list to view it here.
-        </div>
-        <button className="btn ghost sm" onClick={() => navigate('replays')}>
-          <Icon name="arrow-l" size={13} /> View Replays
-        </button>
-      </div>
-    );
-  }
-
+  if (!replay || !matchMeta) return <ReplayStatus message={t('replayPage.noMatch')} onBack={onBack} />;
   if (isLoading) {
     return (
       <div className="fade-in" style={{ padding: 28, height: '100%', display: 'grid', placeItems: 'center' }}>
@@ -129,19 +121,10 @@ export function ViewReplay({
       </div>
     );
   }
-
-  if (error) {
-    return (
-      <div className="fade-in" style={{ padding: 28, height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
-        <div className="t-cap" style={{ color: 'var(--red)' }}>Error loading replay: {error}</div>
-        <button className="btn ghost sm" onClick={() => navigate('replays')}>
-          <Icon name="arrow-l" size={13} /> Back
-        </button>
-      </div>
-    );
-  }
-
-  if (!currentBoardState) return <></>;
+  if (error) return <ReplayStatus tone="error" message={t('replayPage.loadError', { error })} onBack={onBack} />;
+  // The store still holds the previous match for one render after a change.
+  if (!currentBoardState || storeMatchId !== matchMeta.id) return <></>;
+  if (moves.length === 0) return <ReplayStatus message={t('replayPage.noMoves')} onBack={onBack} />;
 
   const totalMoves    = moves.length;
   const sliderValue   = currentMoveIndex + 1;
@@ -159,7 +142,7 @@ export function ViewReplay({
         {/* Match info */}
         <div className="card" style={{ padding: 14 }}>
           <div className="row" style={{ marginBottom: 8 }}>
-            <button className="btn sm ghost" onClick={() => navigate('replays')}>
+            <button className="btn sm ghost" onClick={onBack}>
               <Icon name="arrow-l" size={13} />
             </button>
             <span className="chip blue">REPLAY</span>
@@ -168,6 +151,7 @@ export function ViewReplay({
           <div className="t-cap" style={{ marginTop: 2 }}>
             {matchMeta.mode.toUpperCase()} · {dateLabel} · {durationLabel}
           </div>
+          <ReplaySummary match={matchMeta} terminationReason={replay.terminationReason} timeControl={replay.timeControl} totalMoves={totalMoves} />
         </div>
 
         {/* Current move metadata */}

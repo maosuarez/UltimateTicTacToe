@@ -33,12 +33,13 @@ describe('shouldTeardownFinishedMatch', () => {
   it('tears down a finished match when leaving the game screen', () => {
     expect(shouldTeardownFinishedMatch('home', 'X')).toBe(true);
     expect(shouldTeardownFinishedMatch('profile', 'draw')).toBe(true);
-    expect(shouldTeardownFinishedMatch('replay', 'O')).toBe(true);
+    expect(shouldTeardownFinishedMatch('replays', 'O')).toBe(true);
   });
 
   it('keeps the match when staying on the game screen or while it is still underway', () => {
     expect(shouldTeardownFinishedMatch('game', 'X')).toBe(false);
     expect(shouldTeardownFinishedMatch('home', null)).toBe(false);
+    expect(shouldTeardownFinishedMatch('replay', 'O')).toBe(false);
   });
 });
 

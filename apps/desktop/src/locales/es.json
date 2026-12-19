@@ -800,5 +800,25 @@
     "disputedGame": "{{x}} contra {{o}}, partida {{game}}, reportada por {{reporter}}",
     "rerun": "Repetir en este dispositivo",
     "rerunning": "Repitiendo..."
+  },
+  "replayPage": {
+    "back": "Volver",
+    "noMatch": "Elige una partida de la lista de repeticiones para verla aquí.",
+    "noMoves": "Esta partida no tiene jugadas registradas, así que no hay nada que repetir.",
+    "loadError": "No se pudieron cargar las jugadas de esta partida: {{error}}",
+    "xWon": "Ganó {{name}} (X)",
+    "oWon": "Ganó {{name}} (O)",
+    "draw": "Empate",
+    "abandoned": "Abandonada",
+    "moves_one": "{{count}} jugada",
+    "moves_other": "{{count}} jugadas",
+    "timeControl": "Control de tiempo {{value}}",
+    "termination": {
+      "grid_victory": "Victoria por tablero",
+      "resignation": "Rendición",
+      "timeout": "Tiempo agotado",
+      "abandonment": "Desconexión",
+      "agent_failure": "Fallo del agente"
+    }
   }
 }
