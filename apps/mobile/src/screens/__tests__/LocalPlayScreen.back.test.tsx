@@ -7,7 +7,10 @@ jest.mock('react-native', () => {
   const TextInput = (p: Record<string, unknown>) => createElement('TextInput', p);
   // Modal pulls in the native renderer, which this environment cannot load.
   const Modal = (p: { visible: boolean; children: unknown }) => (p.visible ? createElement('Modal', p) : null);
-  const stand: Record<string, unknown> = { Text, TextInput, Modal };
+  // FormScreen's ScrollView and KeyboardAvoidingView need it too.
+  const ScrollView = (p: Record<string, unknown>) => createElement('View', p);
+  const KeyboardAvoidingView = (p: Record<string, unknown>) => createElement('View', p);
+  const stand: Record<string, unknown> = { Text, TextInput, Modal, ScrollView, KeyboardAvoidingView };
   return new Proxy(actual, {
     get: (target, key) => (typeof key === 'string' && key in stand ? stand[key] : target[key as keyof typeof target]),
   });

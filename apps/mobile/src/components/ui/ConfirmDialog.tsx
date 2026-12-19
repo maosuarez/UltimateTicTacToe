@@ -2,6 +2,7 @@
 // cancels it instead of reaching the screen underneath.
 import type { FC } from 'react';
 import { Modal, View, Text, Pressable, StyleSheet } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { colors, radii } from '@ultimate-tricki/ui';
 
 interface Props {
@@ -16,21 +17,25 @@ interface Props {
 }
 
 export const ConfirmDialog: FC<Props> = ({ visible, title, message, confirmLabel, cancelLabel = 'Cancel', destructive = true, onConfirm, onCancel }) => (
-  <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
-    <View style={styles.backdrop}>
-      <View style={styles.card} accessibilityViewIsModal>
-        <Text style={styles.title}>{title}</Text>
-        <Text style={styles.message}>{message}</Text>
-        <View style={styles.row}>
-          <Pressable style={[styles.btn, styles.cancel]} onPress={onCancel} accessibilityRole="button">
-            <Text style={styles.cancelText}>{cancelLabel}</Text>
-          </Pressable>
-          <Pressable style={[styles.btn, destructive ? styles.danger : styles.primary]} onPress={onConfirm} accessibilityRole="button">
-            <Text style={styles.confirmText}>{confirmLabel}</Text>
-          </Pressable>
+  // The Modal is its own window: the translucent flags let the backdrop cover the system bars,
+  // and it needs its own provider and SafeAreaView to keep the card clear of them.
+  <Modal visible={visible} transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={onCancel}>
+    <SafeAreaProvider>
+      <SafeAreaView style={styles.backdrop}>
+        <View style={styles.card} accessibilityViewIsModal>
+          <Text style={styles.title}>{title}</Text>
+          <Text style={styles.message}>{message}</Text>
+          <View style={styles.row}>
+            <Pressable style={[styles.btn, styles.cancel]} onPress={onCancel} accessibilityRole="button">
+              <Text style={styles.cancelText}>{cancelLabel}</Text>
+            </Pressable>
+            <Pressable style={[styles.btn, destructive ? styles.danger : styles.primary]} onPress={onConfirm} accessibilityRole="button">
+              <Text style={styles.confirmText}>{confirmLabel}</Text>
+            </Pressable>
+          </View>
         </View>
-      </View>
-    </View>
+      </SafeAreaView>
+    </SafeAreaProvider>
   </Modal>
 );
 

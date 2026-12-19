@@ -4,6 +4,7 @@
 import { useEffect, useState, type FC } from 'react';
 import { View, Text, TextInput, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
 import { colors, radii } from '@ultimate-tricki/ui';
+import { FormScreen } from '../components/ui/FormScreen';
 import { useAuthSession } from '../hooks/useAuthSession';
 import { supabaseService } from '../services/supabase.service';
 import type { RemoteMatch } from '../types/match.types';
@@ -35,7 +36,7 @@ export const AccountScreen: FC<AccountScreenProps> = ({ onNavigate }) => {
 
   if (!configured) {
     return (
-      <View style={styles.page}>
+      <FormScreen contentStyle={styles.page}>
         <Text style={styles.h1}>Account</Text>
         <Text style={styles.body}>
           Supabase is not configured in this environment. Set EXPO_PUBLIC_SUPABASE_URL and
@@ -44,21 +45,21 @@ export const AccountScreen: FC<AccountScreenProps> = ({ onNavigate }) => {
         <Pressable onPress={() => onNavigate('home')}>
           <Text style={styles.link}>&larr; Home</Text>
         </Pressable>
-      </View>
+      </FormScreen>
     );
   }
 
   if (loading) {
     return (
-      <View style={styles.page}>
+      <FormScreen contentStyle={styles.page}>
         <ActivityIndicator color={colors.blue} />
-      </View>
+      </FormScreen>
     );
   }
 
   if (session) {
     return (
-      <View style={styles.page}>
+      <FormScreen contentStyle={styles.page}>
         <Text style={styles.h1}>Account</Text>
         <Text style={styles.body}>Signed in as {session.email}</Text>
         <Pressable style={styles.btnSecondary} onPress={() => void signOut()}>
@@ -81,7 +82,7 @@ export const AccountScreen: FC<AccountScreenProps> = ({ onNavigate }) => {
         <Pressable onPress={() => onNavigate('home')}>
           <Text style={styles.link}>&larr; Home</Text>
         </Pressable>
-      </View>
+      </FormScreen>
     );
   }
 
@@ -94,7 +95,7 @@ export const AccountScreen: FC<AccountScreenProps> = ({ onNavigate }) => {
   };
 
   return (
-    <View style={styles.page}>
+    <FormScreen contentStyle={styles.page}>
       <Text style={styles.h1}>{mode === 'signIn' ? 'Sign in' : 'Create account'}</Text>
       <View style={styles.form}>
         {mode === 'signUp' && (
@@ -136,12 +137,12 @@ export const AccountScreen: FC<AccountScreenProps> = ({ onNavigate }) => {
           <Text style={styles.link}>&larr; Home</Text>
         </Pressable>
       </View>
-    </View>
+    </FormScreen>
   );
 };
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 },
+  page: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 },
   form: { width: '100%', maxWidth: 320, gap: 12 },
   h1: { color: colors.text, fontSize: 24, fontWeight: '700' },
   h2: { color: colors.text, fontSize: 18, fontWeight: '600' },

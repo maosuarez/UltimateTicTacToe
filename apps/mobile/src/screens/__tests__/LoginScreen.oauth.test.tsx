@@ -16,8 +16,11 @@ jest.mock('react-native', () => {
   const { createElement } = jest.requireActual('react');
   const Text = (p: Record<string, unknown>) => createElement('Text', p);
   const TextInput = (p: Record<string, unknown>) => createElement('TextInput', p);
+  // FormScreen's ScrollView and KeyboardAvoidingView need it too.
+  const View = (p: Record<string, unknown>) => createElement('View', p);
+  const stand: Record<string, unknown> = { Text, TextInput, ScrollView: View, KeyboardAvoidingView: View };
   return new Proxy(actual, {
-    get: (target, key) => (key === 'Text' ? Text : key === 'TextInput' ? TextInput : target[key as keyof typeof target]),
+    get: (target, key) => (typeof key === 'string' && key in stand ? stand[key] : target[key as keyof typeof target]),
   });
 });
 

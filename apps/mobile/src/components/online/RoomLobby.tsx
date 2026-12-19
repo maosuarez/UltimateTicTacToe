@@ -1,8 +1,9 @@
 import { useState, type FC } from 'react';
-import { View, Text, Pressable, Share, Platform } from 'react-native';
+import { View, Text, Pressable, Share, Platform, StyleSheet } from 'react-native';
 import { colors } from '@ultimate-tricki/ui';
 import type { ChatItem } from '../../stores/network.store';
 import type { ConnectionStatus, RoomPlayer } from '../../types/network.types';
+import { FormScreen } from '../ui/FormScreen';
 import { ChatPanel } from './ChatPanel';
 import { RatedBadge, RatedNotice } from './RatedBadge';
 import { onlineStyles as s } from './styles';
@@ -44,7 +45,7 @@ export const RoomLobby: FC<Props> = ({ roomCode, status, players, myPlayerId, is
   const dot = status === 'connected' ? colors.green : status === 'connecting' ? colors.amber : colors.red;
 
   return (
-    <View style={s.page}>
+    <FormScreen contentStyle={styles.content}>
       <View style={s.card}>
         <Text style={s.label}>Room code</Text>
         <Pressable onPress={() => void copyCode(roomCode).then((ok) => setCopied(ok))}>
@@ -88,6 +89,8 @@ export const RoomLobby: FC<Props> = ({ roomCode, status, players, myPlayerId, is
       <Pressable style={s.btnSecondary} onPress={onLeave}>
         <Text style={s.btnSecondaryText}>Leave room</Text>
       </Pressable>
-    </View>
+    </FormScreen>
   );
 };
+
+const styles = StyleSheet.create({ content: { padding: 16, gap: 14 } });

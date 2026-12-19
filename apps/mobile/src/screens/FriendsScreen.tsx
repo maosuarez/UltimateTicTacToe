@@ -1,10 +1,11 @@
 import { useState, type FC } from 'react';
-import { View, Text, TextInput, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { View, Text, TextInput, Pressable, StyleSheet } from 'react-native';
 import { colors, radii } from '@ultimate-tricki/ui';
 import { supabaseService } from '../services/supabase.service';
 import { useUserStore } from '../stores/userStore';
 import { useAsyncData } from '../hooks/useAsyncData';
 import { Avatar } from '../components/ui/Avatar';
+import { FormScreen } from '../components/ui/FormScreen';
 import { ScreenHeader } from '../components/ui/ScreenHeader';
 import { EmptyState } from '../components/ui/EmptyState';
 
@@ -33,7 +34,7 @@ export const FriendsScreen: FC = () => {
   return (
     <View style={styles.page}>
       <ScreenHeader title="Friends" subtitle={`${friends.data?.length ?? 0} friends`} />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 16, gap: 8 }}>
+      <FormScreen contentStyle={{ paddingHorizontal: 16, paddingBottom: 16, gap: 8 }}>
         <View style={styles.addRow}>
           <TextInput style={styles.input} placeholder="Add by username" placeholderTextColor={colors.text3} autoCapitalize="none" value={username} onChangeText={setUsername} />
           <Pressable style={[styles.btn, !username.trim() && { opacity: 0.5 }]} disabled={!username.trim()}
@@ -66,7 +67,7 @@ export const FriendsScreen: FC = () => {
             <Pressable style={styles.btnGhost} onPress={() => void act(() => supabaseService.friends.removeFriend(f.friendship.id), 'Friend removed')}><Text style={styles.ghostText}>Remove</Text></Pressable>
           </View>
         ))}
-      </ScrollView>
+      </FormScreen>
     </View>
   );
 };

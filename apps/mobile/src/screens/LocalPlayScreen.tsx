@@ -11,6 +11,7 @@ import { useGameStore } from '../stores/gameStore';
 import { useAuthSession } from '../hooks/useAuthSession';
 import { supabaseService, isSupabaseConfigured, newId } from '../services/supabase.service';
 import { storageService } from '../services/storage.service';
+import { FormScreen } from '../components/ui/FormScreen';
 import { Board } from '../components/game/Board';
 import { Mark } from '../components/game/Mark';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
@@ -99,7 +100,7 @@ export const LocalPlayScreen: FC<LocalPlayScreenProps> = ({ onNavigate }) => {
 
   if (!isActive) {
     return (
-      <View style={styles.page}>
+      <FormScreen contentStyle={styles.page}>
         <Text style={styles.h1}>Local PvP</Text>
         <View style={styles.form}>
           <Text style={styles.label}>Player X name</Text>
@@ -113,7 +114,7 @@ export const LocalPlayScreen: FC<LocalPlayScreenProps> = ({ onNavigate }) => {
             <Text style={styles.link}>&larr; Back to home</Text>
           </Pressable>
         </View>
-      </View>
+      </FormScreen>
     );
   }
 
@@ -192,7 +193,7 @@ export const LocalPlayScreen: FC<LocalPlayScreenProps> = ({ onNavigate }) => {
 };
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', gap: 20, padding: 24 },
+  page: { flexGrow: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', gap: 20, padding: 24 },
   form: { width: '100%', maxWidth: 320, gap: 12 },
   h1: { color: colors.text, fontSize: 24, fontWeight: '700' },
   h2: { color: colors.text, fontSize: 18, fontWeight: '600' },

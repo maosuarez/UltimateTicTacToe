@@ -44,4 +44,9 @@ describe('ConfirmDialog', () => {
     await render(<ConfirmDialog visible title="T" message="m" confirmLabel="Go" onConfirm={jest.fn()} onCancel={onCancel} />);
     expect(mockModalProps?.onRequestClose).toBe(onCancel);
   });
+
+  it('draws its backdrop under the system bars', async () => {
+    await setup();
+    expect(mockModalProps).toMatchObject({ statusBarTranslucent: true, navigationBarTranslucent: true });
+  });
 });

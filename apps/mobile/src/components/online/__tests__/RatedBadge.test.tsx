@@ -9,7 +9,8 @@ jest.mock('react-native', () => {
   // ScrollView and Switch pull in the native renderer, which this environment cannot load.
   const ScrollView = (p: Record<string, unknown>) => createElement('View', p);
   const Switch = (p: Record<string, unknown>) => createElement('Switch', p);
-  const stand: Record<string, unknown> = { Text, TextInput, ScrollView, Switch };
+  const KeyboardAvoidingView = (p: Record<string, unknown>) => createElement('View', p);
+  const stand: Record<string, unknown> = { Text, TextInput, ScrollView, Switch, KeyboardAvoidingView };
   return new Proxy(actual, {
     get: (target, key) => (typeof key === 'string' && key in stand ? stand[key] : target[key as keyof typeof target]),
   });

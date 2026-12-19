@@ -4,7 +4,8 @@
 // AGENTS.md core principles). Mirrors the ScreenName union pattern already
 // used by apps/desktop, scoped to the screens this app actually has.
 import { StatusBar } from 'expo-status-bar';
-import { SafeAreaView, StyleSheet, ActivityIndicator } from 'react-native';
+import { StyleSheet, ActivityIndicator } from 'react-native';
+import { SafeAreaProvider, SafeAreaView, type Edge } from 'react-native-safe-area-context';
 import { colors } from '@ultimate-tricki/ui';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { LocalPlayScreen } from './src/screens/LocalPlayScreen';
@@ -26,7 +27,18 @@ import { runBackInterceptors } from './src/utils/backRegistry';
 
 export type { Screen };
 
+const ALL_EDGES: Edge[] = ['top', 'bottom', 'left', 'right'];
+const TOP_EDGES: Edge[] = ['top', 'left', 'right'];
+
 export default function App() {
+  return (
+    <SafeAreaProvider>
+      <AppContent />
+    </SafeAreaProvider>
+  );
+}
+
+function AppContent() {
   const { authChecked, session, isGuest, signIn, signUp, enterAsGuest } = useAuthSession();
   const isAuthenticated = !!session || isGuest;
   const { screen, navigate: setScreen, back } = useScreenHistory(session?.userId ?? (isGuest ? 'guest' : null));
@@ -35,7 +47,7 @@ export default function App() {
 
   if (!authChecked) {
     return (
-      <SafeAreaView style={[styles.root, styles.centered]}>
+      <SafeAreaView style={[styles.root, styles.centered]} edges={ALL_EDGES}>
         <StatusBar style="light" />
         <ActivityIndicator color={colors.blue} />
       </SafeAreaView>
@@ -44,7 +56,7 @@ export default function App() {
 
   if (!isAuthenticated) {
     return (
-      <SafeAreaView style={styles.root}>
+      <SafeAreaView style={styles.root} edges={ALL_EDGES}>
         <StatusBar style="light" />
         <LoginScreen
           onSignIn={async (email, password) => { await signIn(email, password); }}
@@ -55,8 +67,10 @@ export default function App() {
     );
   }
 
+  const showTabBar = screen !== 'local' && screen !== 'online';
   return (
-    <SafeAreaView style={styles.root}>
+    // With the tab bar, it pads the bottom inset itself so its background reaches the screen edge.
+    <SafeAreaView style={styles.root} edges={showTabBar ? TOP_EDGES : ALL_EDGES}>
       <StatusBar style="light" />
       {screen === 'home' && <HomeScreen onNavigate={setScreen} />}
       {screen === 'local' && <LocalPlayScreen onNavigate={setScreen} />}
@@ -68,7 +82,7 @@ export default function App() {
       {screen === 'achievements' && <AchievementsScreen />}
       {screen === 'profile' && <ProfileScreen onNavigate={setScreen} />}
       {screen === 'settings' && <SettingsScreen />}
-      {screen !== 'local' && screen !== 'online' && <TabBar current={screen} onNavigate={setScreen} />}
+      {showTabBar && <TabBar current={screen} onNavigate={setScreen} />}
     </SafeAreaView>
   );
 }

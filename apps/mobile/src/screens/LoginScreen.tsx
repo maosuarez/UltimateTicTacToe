@@ -7,6 +7,7 @@
 import { useState, type FC } from 'react';
 import { View, Text, TextInput, Pressable, StyleSheet } from 'react-native';
 import { colors, radii } from '@ultimate-tricki/ui';
+import { FormScreen } from '../components/ui/FormScreen';
 import { OAuthButtons } from '../components/auth/OAuthButtons';
 
 interface LoginScreenProps {
@@ -68,7 +69,7 @@ export const LoginScreen: FC<LoginScreenProps> = ({ onSignIn, onSignUp, onGuest 
   };
 
   return (
-    <View style={styles.page}>
+    <FormScreen contentStyle={styles.page}>
       <View style={styles.card}>
         <View style={styles.logoRow}>
           <View style={styles.logo}>
@@ -132,12 +133,12 @@ export const LoginScreen: FC<LoginScreenProps> = ({ onSignIn, onSignUp, onGuest 
           </>
         )}
       </View>
-    </View>
+    </FormScreen>
   );
 };
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  page: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   card: { width: '100%', maxWidth: 380, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radii.lg, padding: 24, gap: 4 },
   logoRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 18 },
   logo: { width: 44, height: 44, borderRadius: 12, backgroundColor: colors.blue, alignItems: 'center', justifyContent: 'center' },

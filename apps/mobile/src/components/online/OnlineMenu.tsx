@@ -1,6 +1,7 @@
 import { useState, type FC } from 'react';
-import { View, Text, TextInput, Pressable, Switch, ScrollView } from 'react-native';
+import { View, Text, TextInput, Pressable, Switch } from 'react-native';
 import { colors } from '@ultimate-tricki/ui';
+import { FormScreen } from '../ui/FormScreen';
 import { TimeControlPicker, TIME_CONTROLS, type TimeControlOption } from './TimeControlPicker';
 import { PublicRooms } from './PublicRooms';
 import { onlineStyles as s } from './styles';
@@ -12,6 +13,8 @@ interface Props {
   onBack: () => void;
 }
 
+const menuContent = { padding: 16, gap: 14, paddingBottom: 24 };
+
 export const OnlineMenu: FC<Props> = ({ defaultName, onCreate, onJoin, onBack }) => {
   const [name, setName] = useState(defaultName);
   const [code, setCode] = useState('');
@@ -22,7 +25,7 @@ export const OnlineMenu: FC<Props> = ({ defaultName, onCreate, onJoin, onBack })
   const finalName = name.trim() || 'Player';
 
   return (
-    <ScrollView style={s.page} contentContainerStyle={{ gap: 14, paddingBottom: 24 }}>
+    <FormScreen contentStyle={menuContent}>
       <Text style={s.h1}>Online Multiplayer</Text>
       <View style={s.card}>
         <Text style={s.label}>Your name</Text>
@@ -70,6 +73,6 @@ export const OnlineMenu: FC<Props> = ({ defaultName, onCreate, onJoin, onBack })
       <Pressable onPress={onBack}>
         <Text style={s.link}>&larr; Home</Text>
       </Pressable>
-    </ScrollView>
+    </FormScreen>
   );
 };

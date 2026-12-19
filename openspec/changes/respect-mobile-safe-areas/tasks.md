@@ -11,7 +11,7 @@
 
 ## 3. Verification
 
-- [ ] 3.1 Run the type check, the tests and `bundle:check`.
+- [x] 3.1 Run the type check, the tests and `bundle:check`.
 
 ## Workflow follow-up
 

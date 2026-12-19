@@ -1,5 +1,6 @@
 import type { FC } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '@ultimate-tricki/ui';
 import type { Screen } from '../../types/navigation.types';
 
@@ -18,22 +19,25 @@ interface TabBarProps {
   onNavigate: (screen: Screen) => void;
 }
 
-export const TabBar: FC<TabBarProps> = ({ current, onNavigate }) => (
-  <View style={styles.bar}>
-    {TABS.map((t) => {
-      const active = t.match.includes(current);
-      return (
-        <Pressable key={t.screen} style={styles.tab} onPress={() => onNavigate(t.screen)} accessibilityRole="button" accessibilityLabel={t.label}>
-          <Text style={[styles.glyph, active && styles.active]}>{t.glyph}</Text>
-          <Text style={[styles.label, active && styles.active]}>{t.label}</Text>
-        </Pressable>
-      );
-    })}
-  </View>
-);
+export const TabBar: FC<TabBarProps> = ({ current, onNavigate }) => {
+  const { bottom } = useSafeAreaInsets();
+  return (
+    <View testID="tabbar" style={[styles.bar, { paddingBottom: 6 + bottom }]}>
+      {TABS.map((t) => {
+        const active = t.match.includes(current);
+        return (
+          <Pressable key={t.screen} style={styles.tab} onPress={() => onNavigate(t.screen)} accessibilityRole="button" accessibilityLabel={t.label}>
+            <Text style={[styles.glyph, active && styles.active]}>{t.glyph}</Text>
+            <Text style={[styles.label, active && styles.active]}>{t.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+};
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: 'row', backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border, paddingBottom: 6 },
+  bar: { flexDirection: 'row', backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border },
   tab: { flex: 1, alignItems: 'center', paddingVertical: 8, gap: 2 },
   glyph: { color: colors.text3, fontSize: 18, height: 22, lineHeight: 22 },
   label: { color: colors.text3, fontSize: 11, fontWeight: '600' },
