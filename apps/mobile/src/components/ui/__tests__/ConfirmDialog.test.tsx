@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react-native';
+import { render, screen, fireEvent, act, within } from '@testing-library/react-native';
 
 let mockModalProps: { onRequestClose: () => void } | null = null;
 jest.mock('react-native', () => {
@@ -42,11 +42,59 @@ describe('ConfirmDialog', () => {
     const { onCancel } = await setup(false);
     expect(screen.queryByText('Sure?')).toBeNull();
     await render(<ConfirmDialog visible title="T" message="m" confirmLabel="Go" onConfirm={jest.fn()} onCancel={onCancel} />);
-    expect(mockModalProps?.onRequestClose).toBe(onCancel);
+    mockModalProps?.onRequestClose();
+    expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
   it('draws its backdrop under the system bars', async () => {
     await setup();
     expect(mockModalProps).toMatchObject({ statusBarTranslucent: true, navigationBarTranslucent: true });
+  });
+
+  it('cancels when the backdrop is tapped', async () => {
+    const { onCancel } = await setup();
+    await fireEvent.press(screen.getByTestId('confirm-backdrop', { includeHiddenElements: true }));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('is an alert dialog named by its title, with Cancel before the confirm button', async () => {
+    await setup();
+    // Not itself accessible (that would swallow the buttons for screen readers), so read its props.
+    const card = screen.getByLabelText('Sure?', { includeHiddenElements: true });
+    expect(card.props).toMatchObject({ role: 'alertdialog', 'aria-modal': true });
+    const buttons = screen.getAllByRole('button');
+    expect(buttons).toHaveLength(2);
+    expect(within(buttons[0]).getByText('Cancel')).toBeTruthy();
+    expect(within(buttons[1]).getByText('Do it')).toBeTruthy();
+  });
+
+  it('runs the action once on a double tap', async () => {
+    const { onConfirm } = await setup();
+    await act(async () => { fireEvent.press(screen.getByText('Do it')); fireEvent.press(screen.getByText('Do it')); });
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows progress while an async action runs and ignores cancel meanwhile', async () => {
+    let finish: () => void = () => {};
+    const onConfirm = jest.fn(() => new Promise<void>((r) => { finish = r; }));
+    const onCancel = jest.fn();
+    await render(<ConfirmDialog visible title="T" message="m" confirmLabel="Go" onConfirm={onConfirm} onCancel={onCancel} />);
+    await act(async () => { fireEvent.press(screen.getByText('Go')); });
+    expect(screen.queryByText('Go')).toBeNull();
+    expect(screen.getByLabelText('Working')).toBeTruthy();
+    await act(async () => { fireEvent.press(screen.getByText('Cancel')); mockModalProps?.onRequestClose(); });
+    expect(onCancel).not.toHaveBeenCalled();
+    await act(async () => { finish(); });
+    expect(screen.getByText('Go')).toBeTruthy();
+  });
+
+  it('stays open with the error when the async action fails, and can be retried', async () => {
+    const onConfirm = jest.fn().mockRejectedValueOnce(new Error('Network down')).mockResolvedValue(undefined);
+    await render(<ConfirmDialog visible title="T" message="m" confirmLabel="Go" onConfirm={onConfirm} onCancel={jest.fn()} />);
+    await act(async () => { fireEvent.press(screen.getByText('Go')); });
+    expect(screen.getByText('Network down')).toBeTruthy();
+    await act(async () => { fireEvent.press(screen.getByText('Go')); });
+    expect(onConfirm).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText('Network down')).toBeNull();
   });
 });

@@ -5,9 +5,10 @@ jest.mock('react-native', () => {
   const actual = jest.requireActual('react-native');
   const { createElement } = jest.requireActual('react');
   const host = (name: string) => (p: Record<string, unknown>) => createElement(name, p);
-  const stand: Record<string, unknown> = { Text: host('Text'), TextInput: host('TextInput'), ScrollView: host('View'), KeyboardAvoidingView: host('View'), ActivityIndicator: host('View') };
+  const stand: Record<string, unknown> = { Text: host('Text'), TextInput: host('TextInput'), ScrollView: host('View'), KeyboardAvoidingView: host('View'), ActivityIndicator: host('View'), Modal: (p: { visible: boolean }) => (p.visible ? createElement('Modal', p) : null) };
   return new Proxy(actual, { get: (t, k) => (typeof k === 'string' && k in stand ? stand[k] : t[k as keyof typeof t]) });
 });
+jest.mock('../../services/transport/ws.service', () => ({ wsService: { disconnect: jest.fn() } }));
 jest.mock('expo-status-bar', () => ({ StatusBar: () => null }));
 jest.mock('../../hooks/useAndroidBack', () => ({ useAndroidBack: () => undefined }));
 jest.mock('../../hooks/useAuthSession', () => ({

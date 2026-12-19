@@ -9,18 +9,29 @@ import { FormScreen } from '../components/ui/FormScreen';
 import { ScreenHeader } from '../components/ui/ScreenHeader';
 import { touchBox, touchField } from '../theme/touch';
 import { EmptyState } from '../components/ui/EmptyState';
+import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 
 export const FriendsScreen: FC = () => {
   const session = useUserStore((s) => s.session);
   const uid = session?.userId ?? '';
   const [username, setUsername] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null);
   const friends = useAsyncData(() => supabaseService.friends.getFriends(uid), !!session, [uid]);
   const requests = useAsyncData(() => supabaseService.friends.getRequests(uid), !!session, [uid]);
 
   const act = async (fn: () => Promise<void>, ok: string): Promise<void> => {
     try { await fn(); setNotice(ok); friends.reload(); requests.reload(); }
     catch (e) { setNotice((e as { message?: string })?.message ?? 'Something went wrong'); }
+  };
+
+  // Throws on failure so the dialog stays open and shows why.
+  const removeFriend = async (): Promise<void> => {
+    if (!removing) return;
+    await supabaseService.friends.removeFriend(removing.id);
+    setRemoving(null);
+    setNotice('Friend removed');
+    friends.reload();
   };
 
   if (!session) {
@@ -65,10 +76,18 @@ export const FriendsScreen: FC = () => {
               <Text style={styles.name}>{f.profile.displayName || f.profile.username}</Text>
               <Text style={styles.meta}>Rating {f.profile.rating}</Text>
             </View>
-            <Pressable style={styles.btnGhost} accessibilityRole="button" accessibilityLabel={`Remove ${f.profile.username}`} onPress={() => void act(() => supabaseService.friends.removeFriend(f.friendship.id), 'Friend removed')}><Text style={styles.ghostText}>Remove</Text></Pressable>
+            <Pressable style={styles.btnGhost} accessibilityRole="button" accessibilityLabel={`Remove ${f.profile.username}`} onPress={() => setRemoving({ id: f.friendship.id, name: f.profile.displayName || f.profile.username })}><Text style={styles.ghostText}>Remove</Text></Pressable>
           </View>
         ))}
       </FormScreen>
+      <ConfirmDialog
+        visible={removing !== null}
+        title={`Remove ${removing?.name ?? 'friend'}?`}
+        message="They will be removed from your friends list. You can send a new request later."
+        confirmLabel="Remove"
+        onConfirm={removeFriend}
+        onCancel={() => setRemoving(null)}
+      />
     </View>
   );
 };

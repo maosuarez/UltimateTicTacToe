@@ -14,6 +14,7 @@ jest.mock('react-native', () => {
   };
   return new Proxy(actual, { get: (t, k) => (typeof k === 'string' && k in stand ? stand[k] : t[k as keyof typeof t]) });
 });
+jest.mock('../../../services/transport/ws.service', () => ({ wsService: { disconnect: jest.fn() } }));
 jest.mock('../../../hooks/useOAuth', () => ({ useOAuth: () => ({ pending: null, error: null, signIn: jest.fn() }) }));
 jest.mock('../../../hooks/useAuthSession', () => ({
   useAuthSession: () => ({ session: null, loading: false, error: null, configured: true, signIn: jest.fn(), signUp: jest.fn(), signOut: jest.fn() }),

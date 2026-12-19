@@ -9,8 +9,8 @@ import { timed } from '@ultimate-tricki/game-core';
 import { colors, radii } from '@ultimate-tricki/ui';
 import { useGameStore } from '../stores/gameStore';
 import { useAuthSession } from '../hooks/useAuthSession';
-import { supabaseService, isSupabaseConfigured, newId } from '../services/supabase.service';
-import { storageService } from '../services/storage.service';
+import { useLocalMatchSave } from '../hooks/useLocalMatchSave';
+import { isSupabaseConfigured } from '../services/supabase.service';
 import { FormScreen } from '../components/ui/FormScreen';
 import { Board } from '../components/game/Board';
 import { Mark } from '../components/game/Mark';
@@ -24,25 +24,23 @@ interface LocalPlayScreenProps {
   onNavigate: (screen: Screen) => void;
 }
 
-type SaveState = 'idle' | 'saving' | 'saved' | 'error';
-
 export const LocalPlayScreen: FC<LocalPlayScreenProps> = ({ onNavigate }) => {
   const { session } = useAuthSession();
   const { game, playerX, playerO, gameWinner, isActive, startLocalGame, makeMove, resetGame } = useGameStore();
   const [nameX, setNameX] = useState('Player X');
   const [nameO, setNameO] = useState('Player O');
-  const [localSaveState, setLocalSaveState] = useState<SaveState>('idle');
-  const [cloudSaveState, setCloudSaveState] = useState<SaveState>('idle');
+  const { localSaveState, cloudSaveState, saveLocal, saveCloud, resetSaves } = useLocalMatchSave(session?.userId ?? null);
 
   // Nothing to lose on an empty or finished board, so no confirmation there.
   const inProgress = isActive && gameWinner === null && game.history.length > 0;
+  const newGame = useLeaveConfirm(inProgress, resetGame);
   const leaveConfirm = useLeaveConfirm(inProgress, () => {
     resetGame();
     onNavigate('home');
   });
   // On the setup form Back is left to App (home); in a game it leaves via the confirmation.
   useBackInterceptor(() => {
-    if (leaveConfirm.dismiss()) return true;
+    if (newGame.dismiss() || leaveConfirm.dismiss()) return true;
     if (!isActive) return false;
     leaveConfirm.requestLeave();
     return true;
@@ -50,53 +48,7 @@ export const LocalPlayScreen: FC<LocalPlayScreenProps> = ({ onNavigate }) => {
 
   const handleStart = (): void => {
     startLocalGame(nameX.trim() || 'Player X', nameO.trim() || 'Player O', timed(300));
-    setLocalSaveState('idle');
-    setCloudSaveState('idle');
-  };
-
-  // Every finished local game is recorded on-device via the mobile-native
-  // storage adapter, independent of whether the player is signed in.
-  const handleSaveLocalHistory = async (): Promise<void> => {
-    if (gameWinner === null) return;
-    setLocalSaveState('saving');
-    try {
-      await storageService.appendMatchHistory({
-        id: newId(),
-        playerXName: playerX,
-        playerOName: playerO,
-        result: gameWinner === 'draw' ? 'draw' : gameWinner === 'X' ? 'x' : 'o',
-        totalMoves: game.history.length,
-        playedAt: new Date().toISOString(),
-      });
-      setLocalSaveState('saved');
-    } catch {
-      setLocalSaveState('error');
-    }
-  };
-
-  const handleSaveToCloud = async (): Promise<void> => {
-    if (!session || gameWinner === null) return;
-    setCloudSaveState('saving');
-    try {
-      await supabaseService.matches.saveMatch({
-        id: newId(),
-        mode: 'local',
-        playerXId: session.userId,
-        playerOId: null,
-        playerXName: playerX,
-        playerOName: playerO,
-        result: gameWinner === 'draw' ? 'draw' : gameWinner === 'X' ? 'x_wins' : 'o_wins',
-        totalMoves: game.history.length,
-        durationSeconds: 0,
-        startedAt: useGameStore.getState().startedAt ?? new Date().toISOString(),
-        endedAt: new Date().toISOString(),
-        createdAt: new Date().toISOString(),
-      });
-      setCloudSaveState('saved');
-    } catch (err) {
-      console.error('[matches] saveMatch failed:', err);
-      setCloudSaveState('error');
-    }
+    resetSaves();
   };
 
   if (!isActive) {
@@ -138,13 +90,22 @@ export const LocalPlayScreen: FC<LocalPlayScreenProps> = ({ onNavigate }) => {
       <Board game={game} canInteract={gameWinner === null} onMove={makeMove} chrome={BOARD_CHROME} />
 
       <View style={styles.actionsRow}>
-        <Pressable style={styles.btnSecondary} onPress={resetGame} accessibilityRole="button">
+        <Pressable style={styles.btnSecondary} onPress={newGame.requestLeave} accessibilityRole="button">
           <Text style={styles.btnSecondaryText}>New game</Text>
         </Pressable>
         <Pressable style={styles.link} onPress={leaveConfirm.requestLeave} accessibilityRole="button">
           <Text style={styles.linkText}>&larr; Home</Text>
         </Pressable>
       </View>
+      <ConfirmDialog
+        visible={newGame.open}
+        title="Start a new game?"
+        message="The game in progress will be lost."
+        confirmLabel="New game"
+        cancelLabel="Keep playing"
+        onConfirm={newGame.confirmLeave}
+        onCancel={newGame.stay}
+      />
       <ConfirmDialog
         visible={leaveConfirm.open}
         title="Leave this game?"
@@ -159,7 +120,7 @@ export const LocalPlayScreen: FC<LocalPlayScreenProps> = ({ onNavigate }) => {
         <View style={{ alignItems: 'center', gap: 8 }}>
           <Pressable
             style={styles.btnSecondary}
-            onPress={() => void handleSaveLocalHistory()}
+            onPress={() => void saveLocal()}
             disabled={localSaveState === 'saving' || localSaveState === 'saved'}
             accessibilityRole="button"
           >
@@ -171,7 +132,7 @@ export const LocalPlayScreen: FC<LocalPlayScreenProps> = ({ onNavigate }) => {
           {session ? (
             <Pressable
               style={styles.btn}
-              onPress={() => void handleSaveToCloud()}
+              onPress={() => void saveCloud()}
               disabled={cloudSaveState === 'saving' || cloudSaveState === 'saved'}
               accessibilityRole="button"
             >

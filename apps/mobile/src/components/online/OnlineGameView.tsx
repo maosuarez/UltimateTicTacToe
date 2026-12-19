@@ -1,9 +1,12 @@
-import { useEffect, useState, type FC } from 'react';
+import { useEffect, type FC } from 'react';
 import { View, Text, Pressable, ScrollView } from 'react-native';
 import { colors } from '@ultimate-tricki/ui';
 import type { GameState, Player } from '@ultimate-tricki/types';
 import type { ConnectionStatus } from '../../types/network.types';
 import { Board } from '../game/Board';
+import { ConfirmDialog } from '../ui/ConfirmDialog';
+import { useLeaveConfirm } from '../../hooks/useLeaveConfirm';
+import { useBackInterceptor } from '../../hooks/useBackInterceptor';
 import { Mark } from '../game/Mark';
 import { RatedBadge, RatedMismatch } from './RatedBadge';
 import { onlineStyles as s, formatClock } from './styles';
@@ -38,7 +41,10 @@ const PlayerClock: FC<{ side: Player; name: string; time: number; active: boolea
 );
 
 export const OnlineGameView: FC<Props> = ({ game, mySide, playerX, playerO, timeX, timeO, unlimited, status, onMove, onTick, onResign }) => {
-  const [confirming, setConfirming] = useState(false);
+  // This view only exists while the match runs, so a result arriving under the question unmounts it.
+  const resign = useLeaveConfirm(true, onResign);
+  // Registered after the screen's own interceptor, so Back closes this question before "leave match".
+  useBackInterceptor(resign.dismiss);
 
   useEffect(() => {
     const t = setInterval(onTick, 1000);
@@ -72,20 +78,18 @@ export const OnlineGameView: FC<Props> = ({ game, mySide, playerX, playerO, time
 
       <Board game={game} canInteract={myTurn && !offline} onMove={onMove} chrome={{ width: 12, height: BOARD_CHROME_HEIGHT + (offline ? OFFLINE_BANNER : 0) }} />
 
-      {confirming ? (
-        <View style={s.row}>
-          <Pressable style={[s.btnDanger, { flex: 1 }]} onPress={() => { setConfirming(false); onResign(); }} accessibilityRole="button">
-            <Text style={s.btnText}>Confirm resign</Text>
-          </Pressable>
-          <Pressable style={[s.btnSecondary, { flex: 1 }]} onPress={() => setConfirming(false)} accessibilityRole="button">
-            <Text style={s.btnSecondaryText}>Keep playing</Text>
-          </Pressable>
-        </View>
-      ) : (
-        <Pressable style={s.btnSecondary} onPress={() => setConfirming(true)} accessibilityRole="button">
-          <Text style={s.btnSecondaryText}>Resign</Text>
-        </Pressable>
-      )}
+      <Pressable style={s.btnSecondary} onPress={resign.requestLeave} accessibilityRole="button">
+        <Text style={s.btnSecondaryText}>Resign</Text>
+      </Pressable>
+      <ConfirmDialog
+        visible={resign.open}
+        title="Resign this match?"
+        message="Resigning ends the match as a loss and your opponent is awarded the win."
+        confirmLabel="Resign"
+        cancelLabel="Keep playing"
+        onConfirm={resign.confirmLeave}
+        onCancel={resign.stay}
+      />
     </ScrollView>
   );
 };
