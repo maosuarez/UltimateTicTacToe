@@ -46,7 +46,7 @@ export function OAuthButtons({ mode = 'signin' }: OAuthButtonsProps): React.Reac
         </div>
       )}
       {error && (
-        <div role="alert" style={{ color: 'var(--red)', fontSize: 12, marginTop: 10 }}>
+        <div role="alert" style={{ color: 'var(--danger-text)', fontSize: 12, marginTop: 10 }}>
           {t(`auth.oauth.errors.${error}`)}
         </div>
       )}

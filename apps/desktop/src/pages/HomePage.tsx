@@ -168,7 +168,7 @@ export function ViewDashboard({ navigate, blueColor, redColor, onSelectReplay }:
                     <div style={{
                       width: 8, height: 24, borderRadius: 2,
                       background: result === 'win' ? 'var(--green)' :
-                                  result === 'loss' ? 'var(--red)' : 'var(--text-3)',
+                                  result === 'loss' ? 'var(--danger)' : 'var(--text-3)',
                     }}/>
                     <div className="row" style={{ gap: 10 }}>
                       <Avatar name={opponent} size={28} gradient={isAI ? 'linear-gradient(140deg,#52525B,#27272A)' : undefined} />

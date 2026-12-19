@@ -98,7 +98,7 @@ export function ViewAchievements({ navigate, blueColor: _blueColor, redColor: _r
         <div className="t-cap" style={{ textAlign: 'center', padding: 32 }}>{t('achievements.loading')}</div>
       )}
       {error && !loading && (
-        <div className="t-cap" style={{ textAlign: 'center', padding: 32, color: 'var(--red)' }}>
+        <div className="t-cap" style={{ textAlign: 'center', padding: 32, color: 'var(--danger-text)' }}>
           {t('achievements.errorLoading', { error })}
         </div>
       )}

@@ -44,9 +44,9 @@ export const ModelLibraryRow: FC<ModelLibraryRowProps> = ({ model: m, confirming
           {new Date(m.savedAt).toLocaleString(i18n.language)} · {m.hash.slice(0, 8)}
           {retired !== null && <> · {retiredReasonText(t, retired)}</>}
           {unreadable && (
-            <span style={{ color: 'var(--red-hi)' }}> · {t('builder.library.unreadable', { defaultValue: 'This model could not be read.' })}</span>
+            <span style={{ color: 'var(--danger-text)' }}> · {t('builder.library.unreadable', { defaultValue: 'This model could not be read.' })}</span>
           )}
-          {exported === 'failed' && <span role="alert" style={{ color: 'var(--red-hi)' }}> · {t('retiredModel.exportFailed')}</span>}
+          {exported === 'failed' && <span role="alert" style={{ color: 'var(--danger-text)' }}> · {t('retiredModel.exportFailed')}</span>}
         </span>
       </div>
       {retired !== null ? (

@@ -103,7 +103,7 @@ export default function ResetPasswordPage(): React.ReactElement {
             onChange={(e) => setConfirmPassword(e.target.value)}
           />
         </div>
-        {errorMsg && <div style={{ color: 'var(--red-text)', fontSize: 12, marginBottom: 10 }}>{errorMsg}</div>}
+        {errorMsg && <div style={{ color: 'var(--danger-text)', fontSize: 12, marginBottom: 10 }}>{errorMsg}</div>}
         <button type="submit" className="btn primary lg" style={{ width: '100%' }} disabled={isSubmitting}>
           {isSubmitting ? 'Updating...' : 'Update password'}
         </button>

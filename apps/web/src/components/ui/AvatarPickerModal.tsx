@@ -92,7 +92,7 @@ export function AvatarPickerModal({ isOpen, avatarUrl, displayName, onClose, onS
             {busyKey === 'url' ? t('common.loading') : t('profile.avatarPicker.apply')}
           </button>
         </div>
-        {urlError && <div style={{ fontSize: 11, color: 'var(--red-text)', marginTop: 6 }}>{urlError}</div>}
+        {urlError && <div style={{ fontSize: 11, color: 'var(--danger-text)', marginTop: 6 }}>{urlError}</div>}
       </div>
 
       {avatarUrl && (
@@ -101,7 +101,7 @@ export function AvatarPickerModal({ isOpen, avatarUrl, displayName, onClose, onS
         </button>
       )}
 
-      {saveError && <div style={{ fontSize: 12, color: 'var(--red-text)' }}>{saveError}</div>}
+      {saveError && <div style={{ fontSize: 12, color: 'var(--danger-text)' }}>{saveError}</div>}
     </Dialog>
   );
 }

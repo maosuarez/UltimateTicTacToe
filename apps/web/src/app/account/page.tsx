@@ -87,7 +87,7 @@ export default function AccountPage() {
 
         <div style={{ width: '100%', maxWidth: 480 }}>
           <h2 className="t-h2" style={{ marginBottom: 10 }}>Match history</h2>
-          {matchesError && <p className="t-cap" style={{ color: 'var(--red-text)' }}>{matchesError}</p>}
+          {matchesError && <p className="t-cap" style={{ color: 'var(--danger-text)' }}>{matchesError}</p>}
           {matches.length === 0 && !matchesError && <p className="t-cap">No saved matches yet.</p>}
           <ul style={{ listStyle: 'none', padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
             {matches.map((m) => (
@@ -219,7 +219,7 @@ export default function AccountPage() {
                   <><Icon name="check" size={12} style={{ color: 'var(--green-text)' }} /><span style={{ fontSize: 11, color: 'var(--green-text)' }}>Username available</span></>
                 )}
                 {!checkingUsername && usernameAvailable === false && (
-                  <><Icon name="x" size={12} style={{ color: 'var(--red-text)' }} /><span style={{ fontSize: 11, color: 'var(--red-text)' }}>Username taken</span></>
+                  <><Icon name="x" size={12} style={{ color: 'var(--danger-text)' }} /><span style={{ fontSize: 11, color: 'var(--danger-text)' }}>Username taken</span></>
                 )}
               </div>
             </div>
@@ -236,7 +236,7 @@ export default function AccountPage() {
                     style={{
                       flex: 1, height: 3, borderRadius: 2,
                       background: i <= pwStrength
-                        ? pwStrength <= 1 ? 'var(--red)' : pwStrength <= 2 ? 'var(--amber)' : 'var(--green)'
+                        ? pwStrength <= 1 ? 'var(--danger)' : pwStrength <= 2 ? 'var(--amber)' : 'var(--green)'
                         : 'var(--card-hi, var(--surface-2))',
                     }}
                   />
@@ -245,7 +245,7 @@ export default function AccountPage() {
             )}
           </div>
 
-          {(formError ?? error) && <p className="t-cap" style={{ color: 'var(--red-text)', marginBottom: 10 }}>{formError ?? error}</p>}
+          {(formError ?? error) && <p className="t-cap" style={{ color: 'var(--danger-text)', marginBottom: 10 }}>{formError ?? error}</p>}
 
           <button type="submit" className="btn primary lg" style={{ width: '100%', marginBottom: 14 }} disabled={isSubmitting}>
             {isSubmitting ? 'Loading…' : mode === 'signIn' ? 'Sign In' : 'Create Account'}

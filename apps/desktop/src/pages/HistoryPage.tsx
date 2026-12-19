@@ -73,7 +73,7 @@ function MatchRow({ match, userId, onReplay }: MatchRowProps): React.ReactElemen
   const eloChange    = match.playerXId === userId ? match.ratingChangeX : match.ratingChangeO;
   const eloSign      = eloChange > 0 ? '+' : '';
   const eloColor     =
-    eloChange > 0 ? 'var(--green)' : eloChange < 0 ? 'var(--red)' : 'var(--text-3)';
+    eloChange > 0 ? 'var(--green)' : eloChange < 0 ? 'var(--danger-text)' : 'var(--text-3)';
 
   return (
     <div style={{
@@ -89,7 +89,7 @@ function MatchRow({ match, userId, onReplay }: MatchRowProps): React.ReactElemen
         width: 4, height: 28, marginLeft: 14,
         background:
           localResult === 'win'  ? 'var(--green)' :
-          localResult === 'loss' ? 'var(--red)'   : 'var(--text-3)',
+          localResult === 'loss' ? 'var(--danger)'   : 'var(--text-3)',
         borderRadius: 2,
       }} />
 
@@ -165,7 +165,7 @@ export function ViewHistory({ navigate, blueColor: _blueColor, redColor: _redCol
       )}
 
       {error && !loading && (
-        <div className="t-cap" style={{ textAlign: 'center', padding: 48, color: 'var(--red)' }}>
+        <div className="t-cap" style={{ textAlign: 'center', padding: 48, color: 'var(--danger-text)' }}>
           Error loading history: {error}
         </div>
       )}

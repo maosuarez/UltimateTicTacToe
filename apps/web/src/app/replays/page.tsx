@@ -119,7 +119,7 @@ export default function ReplaysPage(): React.ReactElement {
 
       {loading && <div className="t-cap" style={{ textAlign: 'center', padding: 32 }}>{t('replays.loading')}</div>}
       {error && !loading && (
-        <div className="t-cap" style={{ textAlign: 'center', padding: 32, color: 'var(--red-text)' }}>
+        <div className="t-cap" style={{ textAlign: 'center', padding: 32, color: 'var(--danger-text)' }}>
           {t('replays.errorLoading', { error })}
         </div>
       )}

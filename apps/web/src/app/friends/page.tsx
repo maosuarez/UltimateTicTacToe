@@ -124,7 +124,7 @@ export default function FriendsPage(): React.ReactElement {
                 <Icon name="x" size={13} />
               </button>
             </div>
-            {sendError && <div className="t-cap" style={{ marginTop: 8, color: 'var(--red-text)' }}>{sendError}</div>}
+            {sendError && <div className="t-cap" style={{ marginTop: 8, color: 'var(--danger-text)' }}>{sendError}</div>}
           </div>
         )}
 
@@ -144,7 +144,7 @@ export default function FriendsPage(): React.ReactElement {
 
         {loading && <div className="t-cap" style={{ textAlign: 'center', padding: 32 }}>Loading…</div>}
         {error && !loading && (
-          <div className="t-cap" style={{ textAlign: 'center', padding: 32, color: 'var(--red-text)' }}>{error}</div>
+          <div className="t-cap" style={{ textAlign: 'center', padding: 32, color: 'var(--danger-text)' }}>{error}</div>
         )}
 
         {!loading && (

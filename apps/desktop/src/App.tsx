@@ -47,7 +47,8 @@ import { LeaveTournamentDialog } from './components/tournament/LeaveTournamentDi
 import { MetaBoard } from './components/game/MetaBoard';
 import { ResultModal } from './components/game/ResultModal';
 import { buildSampleGame } from '@ultimate-tricki/game-core';
-import { buildAccentVars } from '@ultimate-tricki/ui';
+import { buildAccentVars, buildRedVars } from '@ultimate-tricki/ui';
+import { useThemeSync } from './hooks/useThemeSync';
 import { useDeveloperMode } from './config/features';
 import { agentTierFromId } from './config/aiAgents';
 import { shouldConfirmLeavingTournament, shouldTeardownFinishedMatch, visibleGameNavKeys } from './utils/gameNav';
@@ -212,11 +213,11 @@ const DisconnectedView: FC<DisconnectedViewProps> = ({ onBack, navigate }) => (
         width: 72,
         height: 72,
         borderRadius: '50%',
-        background: 'rgba(239,68,68,0.15)',
+        background: 'var(--danger-dim)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        color: 'var(--red)',
+        color: 'var(--danger-text)',
       }}
     >
       <Icon name="wifi" size={32} />
@@ -297,11 +298,11 @@ const FlagModal: FC<FlagModalProps> = ({ onClose, navigate, sendResign }) => {
             width: 56,
             height: 56,
             borderRadius: '50%',
-            background: 'rgba(239,68,68,0.15)',
+            background: 'var(--danger-dim)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            color: 'var(--red)',
+            color: 'var(--danger-text)',
             fontSize: 26,
           }}
         >
@@ -321,7 +322,7 @@ const FlagModal: FC<FlagModalProps> = ({ onClose, navigate, sendResign }) => {
           </button>
           <button
             className="btn"
-            style={{ flex: 1, background: 'var(--red-fill)', color: '#fff' }}
+            style={{ flex: 1, background: 'var(--danger-fill)', color: '#fff' }}
             onClick={handleResign}
           >
             Resign
@@ -503,20 +504,10 @@ function App() {
   useEffect(() => {
     const rootStyle = document.documentElement.style;
     for (const [name, value] of Object.entries(buildAccentVars(accentColor))) rootStyle.setProperty(name, value);
-    rootStyle.setProperty('--red', oColor);
+    for (const [name, value] of Object.entries(buildRedVars(oColor))) rootStyle.setProperty(name, value);
   }, [accentColor, oColor]);
 
-  useEffect(() => {
-    const root = document.documentElement;
-    if (theme === 'dark') {
-      root.setAttribute('data-theme', 'dark');
-    } else if (theme === 'light') {
-      root.setAttribute('data-theme', 'light');
-    } else {
-      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      root.setAttribute('data-theme', prefersDark ? 'dark' : 'light');
-    }
-  }, [theme]);
+  useThemeSync(theme);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-reduce-motion', String(reduceMotion));

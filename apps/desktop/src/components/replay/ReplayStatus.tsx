@@ -17,7 +17,7 @@ export const ReplayStatus: FC<ReplayStatusProps> = ({ message, tone, onBack }) =
       role={tone === 'error' ? 'alert' : 'status'}
       style={{ padding: 28, height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}
     >
-      <div className="t-cap" style={{ color: tone === 'error' ? 'var(--red)' : 'var(--text-3)', textAlign: 'center' }}>{message}</div>
+      <div className="t-cap" style={{ color: tone === 'error' ? 'var(--danger-text)' : 'var(--text-3)', textAlign: 'center' }}>{message}</div>
       <button className="btn ghost sm" onClick={onBack}>
         <Icon name="arrow-l" size={13} /> {t('replayPage.back')}
       </button>

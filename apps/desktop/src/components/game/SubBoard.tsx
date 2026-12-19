@@ -191,7 +191,7 @@ export const SubBoard: FC<SubBoardProps> = ({
           style={{
             position: 'absolute',
             inset: 0,
-            background: 'rgba(8,8,10,.5)',
+            background: 'var(--locked-overlay)',
             borderRadius: 8,
           }}
         />

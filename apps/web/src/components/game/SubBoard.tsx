@@ -64,7 +64,7 @@ export const SubBoard = memo(function SubBoard({
         </div>
       )}
 
-      {isLocked && <div style={{ position: 'absolute', inset: 0, background: 'rgba(8,8,10,.5)', borderRadius: 8, pointerEvents: 'none' }} />}
+      {isLocked && <div style={{ position: 'absolute', inset: 0, background: 'var(--locked-overlay)', borderRadius: 8, pointerEvents: 'none' }} />}
     </div>
   );
 });

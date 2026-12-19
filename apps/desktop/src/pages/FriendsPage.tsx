@@ -154,7 +154,7 @@ export function ViewFriends({ navigate, blueColor: _blueColor, redColor: _redCol
               </button>
             </div>
             {sendError && (
-              <div className="t-cap" style={{ marginTop: 8, color: 'var(--red)' }}>{sendError}</div>
+              <div className="t-cap" style={{ marginTop: 8, color: 'var(--danger-text)' }}>{sendError}</div>
             )}
           </div>
         )}
@@ -178,7 +178,7 @@ export function ViewFriends({ navigate, blueColor: _blueColor, redColor: _redCol
           <div className="t-cap" style={{ textAlign: 'center', padding: 32 }}>Loading…</div>
         )}
         {error && !loading && (
-          <div className="t-cap" style={{ textAlign: 'center', padding: 32, color: 'var(--red)' }}>
+          <div className="t-cap" style={{ textAlign: 'center', padding: 32, color: 'var(--danger-text)' }}>
             {error}
           </div>
         )}

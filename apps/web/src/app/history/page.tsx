@@ -83,7 +83,7 @@ function MatchRow({ match, userId, onReplay }: MatchRowProps): React.ReactElemen
           height: 28,
           marginLeft: 14,
           background:
-            localResult === 'win' ? 'var(--green)' : localResult === 'loss' ? 'var(--red)' : 'var(--text-3)',
+            localResult === 'win' ? 'var(--green)' : localResult === 'loss' ? 'var(--danger)' : 'var(--text-3)',
           borderRadius: 2,
         }}
       />
@@ -152,7 +152,7 @@ export default function HistoryPage(): React.ReactElement {
       )}
 
       {error && !loading && (
-        <div className="t-cap" style={{ textAlign: 'center', padding: 48, color: 'var(--red-text)' }}>
+        <div className="t-cap" style={{ textAlign: 'center', padding: 48, color: 'var(--danger-text)' }}>
           Error loading history: {error}
         </div>
       )}

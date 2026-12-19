@@ -36,6 +36,14 @@
   --red-fill:           #D73D3D;
   --red-text-on-dark:   #F37575;
   --red-text-on-light:  #B13232;
+  /* Warning and destructive color: independent from the player colors. */
+  --danger:      #EF4444;
+  --danger-hi:   #F87171;
+  --danger-dim:  rgba(239,68,68,.14);
+  --danger-fill: #D73D3D;
+  --danger-text: #F37575;
+  /* Veil over sub-boards that cannot be played. */
+  --locked-overlay: rgba(8,8,10,.25);
   --blue-text:  var(--blue-text-on-dark);
   --red-text:   var(--red-text-on-dark);
   --green-text: #22C55E;
@@ -94,6 +102,12 @@
   --green:      #16A34A;
   --amber:      #D97706;
   --error:      #B91C1C;
+  --danger:      #DC2626;
+  --danger-hi:   #EF4444;
+  --danger-dim:  rgba(220,38,38,.12);
+  --danger-fill: #D73D3D;
+  --danger-text: #B13232;
+  --locked-overlay: rgba(63,63,70,.12);
   --blue-text:  var(--blue-text-on-light);
   --red-text:   var(--red-text-on-light);
   --green-text: #147638;

@@ -177,3 +177,17 @@ describe('useSettingsDomSync — colors', () => {
     expect(rootStyle.getPropertyValue('--red-hi')).toContain('#14B8A6');
   });
 });
+
+describe('useSettingsDomSync — danger tokens', () => {
+  it('leaves the danger tokens alone when the player colors change', () => {
+    installMatchMediaMock(false);
+    useSettingsStore.setState({ theme: 'dark', colorX: '#22C55E', colorO: '#22C55E' });
+
+    renderHook(() => useSettingsDomSync());
+
+    const rootStyle = document.documentElement.style;
+    const names = Array.from({ length: rootStyle.length }, (_, i) => rootStyle.item(i));
+    expect(names.filter((n) => n.includes('danger'))).toEqual([]);
+    expect(rootStyle.getPropertyValue('--red')).toBe('#22C55E');
+  });
+});

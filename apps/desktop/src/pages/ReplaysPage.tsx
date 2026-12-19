@@ -89,7 +89,7 @@ function ReplayCard({ match, userId, onView, blueColor, redColor }: ReplayCardPr
           <Icon name="play" size={13}/> View Replay
         </button>
         <button className="btn ghost sm"><Icon name="copy" size={13}/> Rename</button>
-        <button className="btn ghost sm" style={{ color: 'var(--red)' }}><Icon name="x" size={13}/></button>
+        <button className="btn ghost sm" style={{ color: 'var(--danger-text)' }}><Icon name="x" size={13}/></button>
       </div>
     </div>
   );
@@ -124,7 +124,7 @@ export function ViewReplays({ navigate, blueColor, redColor, onSelectReplay }: V
         <div className="t-cap" style={{ textAlign: 'center', padding: 32 }}>Loading…</div>
       )}
       {error && !loading && (
-        <div className="t-cap" style={{ textAlign: 'center', padding: 32, color: 'var(--red)' }}>
+        <div className="t-cap" style={{ textAlign: 'center', padding: 32, color: 'var(--danger-text)' }}>
           Error loading replays: {error}
         </div>
       )}

@@ -259,7 +259,7 @@ export function ViewLogin({ navigate: _navigate, blueColor: _blueColor, onSignIn
               A guest name will be generated for you automatically.
             </div>
             {errorMsg && (
-              <div style={{ color: 'var(--red)', fontSize: 12, marginBottom: 10 }}>{errorMsg}</div>
+              <div style={{ color: 'var(--danger-text)', fontSize: 12, marginBottom: 10 }}>{errorMsg}</div>
             )}
             <button
               type="submit"
@@ -298,7 +298,7 @@ export function ViewLogin({ navigate: _navigate, blueColor: _blueColor, onSignIn
                     <><Icon name="check" size={12} style={{ color: 'var(--green)' }}/><span style={{ fontSize: 11, color: 'var(--green)' }}>Username available</span></>
                   )}
                   {!checkingUsername && usernameAvailable === false && (
-                    <><Icon name="x" size={12} style={{ color: 'var(--red)' }}/><span style={{ fontSize: 11, color: 'var(--red)' }}>Username taken</span></>
+                    <><Icon name="x" size={12} style={{ color: 'var(--danger-text)' }}/><span style={{ fontSize: 11, color: 'var(--danger-text)' }}>Username taken</span></>
                   )}
                 </div>
               </div>
@@ -315,7 +315,7 @@ export function ViewLogin({ navigate: _navigate, blueColor: _blueColor, onSignIn
                       Enter your email above and we&apos;ll send you a link to reset your password.
                     </div>
                     {errorMsg && (
-                      <div style={{ color: 'var(--red)', fontSize: 12, marginBottom: 10 }}>{errorMsg}</div>
+                      <div style={{ color: 'var(--danger-text)', fontSize: 12, marginBottom: 10 }}>{errorMsg}</div>
                     )}
                     <button
                       type="button"
@@ -349,7 +349,7 @@ export function ViewLogin({ navigate: _navigate, blueColor: _blueColor, onSignIn
                         <div key={i} style={{
                           flex: 1, height: 3, borderRadius: 2,
                           background: i <= pwStrength
-                            ? pwStrength <= 1 ? 'var(--red)' : pwStrength <= 2 ? 'var(--amber)' : 'var(--green)'
+                            ? pwStrength <= 1 ? 'var(--danger)' : pwStrength <= 2 ? 'var(--amber)' : 'var(--green)'
                             : 'var(--card-hi)',
                         }}/>
                       ))}
@@ -378,7 +378,7 @@ export function ViewLogin({ navigate: _navigate, blueColor: _blueColor, onSignIn
                   <div style={{ color: 'var(--green)', fontSize: 12, marginBottom: 10 }}>{infoMsg}</div>
                 )}
                 {errorMsg && (
-                  <div style={{ color: 'var(--red)', fontSize: 12, marginBottom: 10 }}>{errorMsg}</div>
+                  <div style={{ color: 'var(--danger-text)', fontSize: 12, marginBottom: 10 }}>{errorMsg}</div>
                 )}
                 <button
                   type="submit"

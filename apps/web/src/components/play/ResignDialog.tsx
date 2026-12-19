@@ -11,7 +11,7 @@ export function ResignDialog({ online, onCancel, onConfirm }: ResignDialogProps)
   const { t } = useTranslation();
   return (
     <Dialog label={t('game.resignTitle')} over="match" onClose={onCancel} width="320px" style={{ alignItems: 'center', textAlign: 'center' }}>
-      <div style={{ width: 56, height: 56, borderRadius: '50%', background: 'rgba(239,68,68,0.15)', display: 'grid', placeItems: 'center', color: 'var(--red-text)', fontSize: 26 }}>
+      <div style={{ width: 56, height: 56, borderRadius: '50%', background: 'var(--danger-dim)', display: 'grid', placeItems: 'center', color: 'var(--danger-text)', fontSize: 26 }}>
         🏳️
       </div>
       <div>

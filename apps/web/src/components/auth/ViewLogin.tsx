@@ -225,7 +225,7 @@ export function ViewLogin({ onSignIn, onSignUp, onGuest, onForgotPassword }: Vie
             <div className="muted" style={{ fontSize: 13, marginBottom: 18 }}>
               A guest name will be generated for you automatically.
             </div>
-            {errorMsg && <div style={{ color: 'var(--red-text)', fontSize: 12, marginBottom: 10 }}>{errorMsg}</div>}
+            {errorMsg && <div style={{ color: 'var(--danger-text)', fontSize: 12, marginBottom: 10 }}>{errorMsg}</div>}
             <button type="submit" className="btn primary lg" style={{ width: '100%' }} disabled={isSubmitting}>
               {isSubmitting ? 'Loading...' : <>Continue as Guest <Icon name="arrow-r" size={14} /></>}
             </button>
@@ -254,7 +254,7 @@ export function ViewLogin({ onSignIn, onSignUp, onGuest, onForgotPassword }: Vie
                     <><Icon name="check" size={12} style={{ color: 'var(--green-text)' }} /><span style={{ fontSize: 11, color: 'var(--green-text)' }}>Username available</span></>
                   )}
                   {!checkingUsername && usernameAvailable === false && (
-                    <><Icon name="x" size={12} style={{ color: 'var(--red-text)' }} /><span style={{ fontSize: 11, color: 'var(--red-text)' }}>Username taken</span></>
+                    <><Icon name="x" size={12} style={{ color: 'var(--danger-text)' }} /><span style={{ fontSize: 11, color: 'var(--danger-text)' }}>Username taken</span></>
                   )}
                 </div>
               </div>
@@ -270,7 +270,7 @@ export function ViewLogin({ onSignIn, onSignUp, onGuest, onForgotPassword }: Vie
                     <div className="muted" style={{ fontSize: 13, marginBottom: 16 }}>
                       Enter your email above and we&apos;ll send you a link to reset your password.
                     </div>
-                    {errorMsg && <div style={{ color: 'var(--red-text)', fontSize: 12, marginBottom: 10 }}>{errorMsg}</div>}
+                    {errorMsg && <div style={{ color: 'var(--danger-text)', fontSize: 12, marginBottom: 10 }}>{errorMsg}</div>}
                     <button
                       type="button"
                       className="btn primary lg"
@@ -297,7 +297,7 @@ export function ViewLogin({ onSignIn, onSignUp, onGuest, onForgotPassword }: Vie
                         <div key={i} style={{
                           flex: 1, height: 3, borderRadius: 2,
                           background: i <= pwStrength
-                            ? pwStrength <= 1 ? 'var(--red)' : pwStrength <= 2 ? 'var(--amber)' : 'var(--green)'
+                            ? pwStrength <= 1 ? 'var(--danger)' : pwStrength <= 2 ? 'var(--amber)' : 'var(--green)'
                             : 'var(--card-hi)',
                         }} />
                       ))}
@@ -317,7 +317,7 @@ export function ViewLogin({ onSignIn, onSignUp, onGuest, onForgotPassword }: Vie
                   </div>
                 )}
                 {infoMsg && <div style={{ color: 'var(--green-text)', fontSize: 12, marginBottom: 10 }}>{infoMsg}</div>}
-                {errorMsg && <div style={{ color: 'var(--red-text)', fontSize: 12, marginBottom: 10 }}>{errorMsg}</div>}
+                {errorMsg && <div style={{ color: 'var(--danger-text)', fontSize: 12, marginBottom: 10 }}>{errorMsg}</div>}
                 <button type="submit" className="btn primary lg" style={{ width: '100%', marginBottom: 14 }} disabled={isSubmitting}>
                   {isSubmitting ? 'Loading...' : <>{tab === 'login' ? 'Sign In' : 'Create Account'} <Icon name="arrow-r" size={14} /></>}
                 </button>

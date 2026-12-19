@@ -78,7 +78,7 @@ export function ViewRanking({ navigate, blueColor: _blueColor, redColor: _redCol
         <div className="t-cap" style={{ textAlign: 'center', padding: 32 }}>Loading…</div>
       )}
       {error && !loading && (
-        <div className="t-cap" style={{ textAlign: 'center', padding: 32, color: 'var(--red)' }}>
+        <div className="t-cap" style={{ textAlign: 'center', padding: 32, color: 'var(--danger-text)' }}>
           Error loading ranking: {error}
         </div>
       )}

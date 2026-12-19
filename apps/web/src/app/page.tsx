@@ -169,7 +169,7 @@ export default function HomePage(): React.ReactElement {
                         width: 8,
                         height: 24,
                         borderRadius: 2,
-                        background: result === 'win' ? 'var(--green)' : result === 'loss' ? 'var(--red)' : 'var(--text-3)',
+                        background: result === 'win' ? 'var(--green)' : result === 'loss' ? 'var(--danger)' : 'var(--text-3)',
                       }}
                     />
                     <div className="row" style={{ gap: 10, minWidth: 0 }}>

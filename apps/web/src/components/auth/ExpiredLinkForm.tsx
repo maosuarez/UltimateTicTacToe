@@ -45,7 +45,7 @@ export function ExpiredLinkForm({ title, submitLabel, onRequest }: ExpiredLinkFo
             onChange={(e) => setEmail(e.target.value)}
             style={{ marginBottom: 12 }}
           />
-          {state === 'failed' && <div role="alert" style={{ color: 'var(--red-text)', fontSize: 12, marginBottom: 10 }}>{t('auth.links.failed')}</div>}
+          {state === 'failed' && <div role="alert" style={{ color: 'var(--danger-text)', fontSize: 12, marginBottom: 10 }}>{t('auth.links.failed')}</div>}
           <button type="submit" className="btn primary lg" style={{ width: '100%' }} disabled={state === 'sending'}>
             {state === 'sending' ? t('auth.links.sending') : submitLabel}
           </button>

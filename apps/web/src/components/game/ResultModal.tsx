@@ -38,7 +38,7 @@ export interface ResultModalProps {
 
 const GLOW: Record<ResultKind, string> = {
   victory: 'radial-gradient(ellipse at top, rgba(34,197,94,0.22) 0%, transparent 70%)',
-  defeat: 'radial-gradient(ellipse at top, rgba(239,68,68,0.22) 0%, transparent 70%)',
+  defeat: 'radial-gradient(ellipse at top, color-mix(in srgb, var(--danger) 22%, transparent) 0%, transparent 70%)',
   draw: 'radial-gradient(ellipse at top, rgba(161,161,170,0.15) 0%, transparent 70%)',
 };
 const ICON: Record<ResultKind, string> = { victory: '🏆', defeat: '💀', draw: '🤝' };

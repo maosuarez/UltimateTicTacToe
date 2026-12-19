@@ -22,7 +22,7 @@ export function SignOutDialog(): React.ReactElement | null {
         onClick={(e) => e.stopPropagation()}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div style={{ width: 44, height: 44, borderRadius: '50%', background: 'rgba(239,68,68,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--red)', flexShrink: 0 }}>
+          <div style={{ width: 44, height: 44, borderRadius: '50%', background: 'var(--danger-dim)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--danger-text)', flexShrink: 0 }}>
             <Icon name="log-out" size={20} />
           </div>
           <div>
@@ -34,7 +34,7 @@ export function SignOutDialog(): React.ReactElement | null {
           <button className="btn ghost" style={{ flex: 1 }} onClick={cancelSignOut}>Cancel</button>
           <button
             className="btn"
-            style={{ flex: 1, background: 'var(--red-fill)', color: '#fff' }}
+            style={{ flex: 1, background: 'var(--danger-fill)', color: '#fff' }}
             onClick={() => void signOut()}
           >
             Sign Out

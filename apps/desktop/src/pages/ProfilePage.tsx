@@ -185,7 +185,7 @@ function OwnProfileView({ navigate, blueColor, redColor }: OwnProfileViewProps):
     return (
       <div className="fade-in" style={{ display: 'grid', placeItems: 'center', height: '100%' }}>
         <div style={{ textAlign: 'center' as const }}>
-          <div className="t-cap" style={{ color: 'var(--red)', marginBottom: 12 }}>
+          <div className="t-cap" style={{ color: 'var(--danger-text)', marginBottom: 12 }}>
             {error ?? 'Could not load profile'}
           </div>
           <button className="btn ghost sm" onClick={() => navigate('home')}>
@@ -252,7 +252,7 @@ function PublicProfileView({ userId, navigate, blueColor, redColor }: PublicProf
     return (
       <div className="fade-in" style={{ display: 'grid', placeItems: 'center', height: '100%' }}>
         <div style={{ textAlign: 'center' as const }}>
-          <div className="t-cap" style={{ color: 'var(--red)', marginBottom: 12 }}>
+          <div className="t-cap" style={{ color: 'var(--danger-text)', marginBottom: 12 }}>
             {error ?? 'Could not load profile'}
           </div>
           <button className="btn ghost sm" onClick={() => navigate('home')}>
@@ -274,7 +274,7 @@ function PublicProfileView({ userId, navigate, blueColor, redColor }: PublicProf
         {requestSent ? 'Request Sent' : requestLoading ? 'Sending…' : 'Add Friend'}
       </button>
       {requestError && (
-        <span className="t-cap" style={{ color: 'var(--red)', fontSize: 11 }}>{requestError}</span>
+        <span className="t-cap" style={{ color: 'var(--danger-text)', fontSize: 11 }}>{requestError}</span>
       )}
     </div>
   );

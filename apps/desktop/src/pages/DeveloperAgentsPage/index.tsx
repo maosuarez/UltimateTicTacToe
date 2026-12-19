@@ -271,11 +271,11 @@ export const ViewDeveloperAgents: FC<ViewDeveloperAgentsProps> = ({ navigate }) 
       {error && (
         <div
           style={{
-            background: 'rgba(239,68,68,0.08)',
-            border: '1px solid rgba(239,68,68,0.3)',
+            background: 'var(--danger-dim)',
+            border: '1px solid var(--danger)',
             borderRadius: 8,
             padding: '12px 16px',
-            color: 'var(--red)',
+            color: 'var(--danger-text)',
             fontSize: 13,
             marginBottom: 16,
           }}

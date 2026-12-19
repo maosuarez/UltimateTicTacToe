@@ -104,7 +104,7 @@ export default function AchievementsPage(): React.ReactElement {
 
       {loading && <div className="t-cap" style={{ textAlign: 'center', padding: 32 }}>{t('achievements.loading')}</div>}
       {error && !loading && (
-        <div className="t-cap" style={{ textAlign: 'center', padding: 32, color: 'var(--red-text)' }}>
+        <div className="t-cap" style={{ textAlign: 'center', padding: 32, color: 'var(--danger-text)' }}>
           {t('achievements.errorLoading', { error })}
         </div>
       )}

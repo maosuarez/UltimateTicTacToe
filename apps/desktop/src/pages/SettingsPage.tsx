@@ -124,12 +124,13 @@ function SettingsAppearance(): React.ReactElement {
           label={t('settings.appearance.language')}
           desc={t('settings.appearance.languageDesc')}
           control={
-            <div className="row" style={{ gap: 4 }}>
+            <div className="segmented-group" role="group" aria-label={t('settings.appearance.language')}>
               {languageOptions.map(({ v, label }) => (
                 <button
                   key={v}
-                  className="btn sm"
-                  style={language === v ? { background: 'var(--card-hi)' } : undefined}
+                  type="button"
+                  aria-pressed={language === v}
+                  className={`segmented-btn${language === v ? ' active' : ''}`}
                   onClick={() => setLanguage(v)}
                 >
                   {label}
@@ -142,12 +143,13 @@ function SettingsAppearance(): React.ReactElement {
           label={t('settings.appearance.mode')}
           desc={t('settings.appearance.modeDesc')}
           control={
-            <div className="row" style={{ gap: 4 }}>
+            <div className="segmented-group" role="group" aria-label={t('settings.appearance.mode')}>
               {themeOptions.map(({ v, label }) => (
                 <button
                   key={v}
-                  className="btn sm"
-                  style={theme === v ? { background: 'var(--card-hi)' } : undefined}
+                  type="button"
+                  aria-pressed={theme === v}
+                  className={`segmented-btn${theme === v ? ' active' : ''}`}
                   onClick={() => setTheme(v)}
                 >
                   {label}
@@ -160,12 +162,13 @@ function SettingsAppearance(): React.ReactElement {
           label={t('settings.appearance.density')}
           desc={t('settings.appearance.densityDesc')}
           control={
-            <div className="row" style={{ gap: 4 }}>
+            <div className="segmented-group" role="group" aria-label={t('settings.appearance.density')}>
               {densityOptions.map(({ v, label }) => (
                 <button
                   key={v}
-                  className="btn sm"
-                  style={density === v ? { background: 'var(--card-hi)' } : undefined}
+                  type="button"
+                  aria-pressed={density === v}
+                  className={`segmented-btn${density === v ? ' active' : ''}`}
                   onClick={() => setDensity(v)}
                 >
                   {label}
@@ -190,7 +193,8 @@ function SettingsAppearance(): React.ReactElement {
                     height: 22,
                     borderRadius: '50%',
                     background: c,
-                    border: c === colorX ? '2px solid #fff' : '2px solid transparent',
+                    border: c === colorX ? '2px solid var(--text)' : '2px solid transparent',
+                    boxShadow: c === colorX ? '0 0 0 2px var(--card)' : 'none',
                     cursor: 'pointer',
                   }}
                 />
@@ -213,7 +217,8 @@ function SettingsAppearance(): React.ReactElement {
                     height: 22,
                     borderRadius: '50%',
                     background: c,
-                    border: c === colorO ? '2px solid #fff' : '2px solid transparent',
+                    border: c === colorO ? '2px solid var(--text)' : '2px solid transparent',
+                    boxShadow: c === colorO ? '0 0 0 2px var(--card)' : 'none',
                     cursor: 'pointer',
                   }}
                 />

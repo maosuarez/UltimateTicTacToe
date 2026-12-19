@@ -21,7 +21,7 @@ export const ResultRating: FC<ResultRatingProps> = ({ result }) => {
       </div>
     );
   }
-  const color = result.change > 0 ? 'var(--green-text)' : result.change < 0 ? 'var(--red-text)' : 'var(--text-2)';
+  const color = result.change > 0 ? 'var(--green-text)' : result.change < 0 ? 'var(--danger-text)' : 'var(--text-2)';
   return (
     <div
       role="status"

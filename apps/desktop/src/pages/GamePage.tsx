@@ -597,7 +597,7 @@ export function ViewGame({
                 </span>
               )}
               {aiStartError && (
-                <span className="t-cap" style={{ color: 'var(--red)', marginLeft: 8 }}>
+                <span className="t-cap" style={{ color: 'var(--danger-text)', marginLeft: 8 }}>
                   The AI could not start: {aiStartError}
                 </span>
               )}
