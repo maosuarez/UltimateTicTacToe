@@ -1,7 +1,11 @@
 import React from 'react';
 import type { BotTier } from '@ultimate-tricki/ui/avatars';
 import { Icon, Avatar } from '../components/ui';
-import { UltimateBoard, MetaBoard } from '../components/game';
+import { UltimateBoard } from '../components/game';
+import { PlayerCard } from '../components/game/PlayerCard';
+import { MatchOverview } from '../components/game/MatchOverview';
+import { MatchStatusCard } from '../components/game/MatchStatusCard';
+import { GameIdle } from '../components/game/GameIdle';
 import { formatClock } from '@ultimate-tricki/game-core';
 import type { ScreenName, ModalName, MoveHistory } from '@ultimate-tricki/types';
 import { agentTierFromId } from '@/config/aiAgents';
@@ -9,17 +13,16 @@ import { useGameStore } from '../stores/gameStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useNetworkStore } from '../stores/network.store';
 import { useMatchStore } from '../stores/matchStore';
-import { useUserStore } from '../stores/userStore';
 import { playMove, playSubBoardCapture } from '@/services/audio.service';
 import { useAIAgent } from '../hooks/useAIAgent';
 import { useAgentGame } from '../hooks/useAgentGame';
 import { useAgentTurn } from '../hooks/useAgentTurn';
 import { useSaveCompletedMatch } from '../hooks/useSaveCompletedMatch';
+import { useSaveRelayedOnlineMatch } from '../hooks/useSaveRelayedOnlineMatch';
 import { useStoredMatchRefresh } from '../hooks/useStoredMatchRefresh';
 import { useMatchRating } from '../hooks/useMatchRating';
 import { RatedMismatch } from '../components/game/RatedMismatch';
 import { pythonAgentService } from '@/services/native/python-agent.service';
-import { supabaseService } from '@/services/supabase.service';
 
 interface ViewGameProps {
   blueColor: string;
@@ -29,25 +32,8 @@ interface ViewGameProps {
   /** False while the replay of this game is open: the page stays mounted so nothing runs twice. */
   visible?: boolean;
   onSendMove?: (sb: number, cell: number) => void;
-}
-
-interface PlayerCardProps {
-  name: string;
-  elo?: number;
-  country: string;
-  color: string;
-  side: 'X' | 'O';
-  timeLabel: string;
-  active: boolean;
-  captures: number;
-  isYou?: boolean;
-  botTier?: BotTier;
-}
-
-interface CaptureRowProps {
-  label: string;
-  count: number;
-  color: string;
+  /** Resign as the player asks for it: confirmed or not, depending on the settings and the mode. */
+  onResign?: () => void;
 }
 
 interface ChatEventData {
@@ -67,59 +53,6 @@ interface MovePair {
   n: number;
   X: MoveHistory | null;
   O: MoveHistory | null;
-}
-
-function PlayerCard({ name, elo, country, color, side, timeLabel, active, captures, isYou, botTier }: PlayerCardProps): React.ReactElement {
-  return (
-    <div className="card" style={{
-      padding: 12,
-      border: active ? `1px solid ${color}` : '1px solid var(--border)',
-      boxShadow: active
-        ? `0 0 0 1px ${color}, 0 0 20px ${color === 'var(--blue)' ? 'rgba(59,130,246,.2)' : color === 'var(--red)' ? 'rgba(239,68,68,.2)' : 'rgba(0,0,0,.2)'}`
-        : 'none',
-      transition: 'all var(--t-base) var(--ease)',
-      position: 'relative',
-    }}>
-      <div className="row" style={{ gap: 10 }}>
-        <div style={{ position: 'relative' }}>
-          <Avatar name={name} size={40} square status="online" botTier={botTier}
-                  gradient={side === 'X' ? 'linear-gradient(140deg,#3B82F6,#1D4ED8)' : 'linear-gradient(140deg,#EF4444,#B91C1C)'} />
-        </div>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <span style={{ fontWeight: 700, fontSize: 13 }}>{name}</span>
-            {isYou && <span className="chip" style={{ padding: '1px 6px', fontSize: 9 }}>YOU</span>}
-          </div>
-          <div className="t-cap t-mono">{elo !== undefined ? `ELO ${elo} · ${country}` : '— Local'}</div>
-        </div>
-        <div style={{ textAlign: 'right' }}>
-          <div className="t-mono" style={{
-            fontSize: 22, fontWeight: 700, letterSpacing: '-.01em',
-            color: active ? color : 'var(--text-2)',
-          }}>{timeLabel}</div>
-          <div className="t-cap" style={{ textAlign: 'right' }}>{captures} boards</div>
-        </div>
-      </div>
-      {active && (
-        <div style={{
-          position: 'absolute', left: 0, top: 0, bottom: 0, width: 3,
-          background: color, borderRadius: '3px 0 0 3px',
-        }}/>
-      )}
-    </div>
-  );
-}
-
-function CaptureRow({ label, count, color }: CaptureRowProps): React.ReactElement {
-  return (
-    <div className="row" style={{ gap: 8 }}>
-      <span style={{ fontSize: 12, fontWeight: 700, color, width: 16 }}>{label}</span>
-      <div style={{ flex: 1, height: 6, background: 'var(--surface-2)', borderRadius: 3, overflow: 'hidden' }}>
-        <div style={{ width: `${(count / 9) * 100}%`, height: '100%', background: color, borderRadius: 3 }}/>
-      </div>
-      <span className="t-mono" style={{ fontSize: 11, color: 'var(--text-2)', width: 18, textAlign: 'right' }}>{count}/9</span>
-    </div>
-  );
 }
 
 function ChatEvent({ ev, blueColor: _blueColor, redColor: _redColor }: ChatEventProps): React.ReactElement {
@@ -183,6 +116,7 @@ export function ViewGame({
   navigate,
   openModal,
   onSendMove,
+  onResign,
   visible = true,
 }: ViewGameProps): React.ReactElement {
   const { game, makeMove, playerX, playerO, chatMessages, gameWinner, isActive, timeX, timeO, timeControl, tickTimer, aiAgentId, customModelIr, botSide, mode } = useGameStore();
@@ -191,11 +125,10 @@ export function ViewGame({
   const botTier: BotTier | undefined = mode === 'custom_agent' ? 'custom' : mode === 'ai' ? agentTierFromId(aiAgentId) : undefined;
   const resetGame = useGameStore((s) => s.resetGame);
   const { showCoordinates, highlightLastMove } = useSettingsStore();
-  const { mySide, isHost, wasAuthoritative } = useNetworkStore();
+  const mySide = useNetworkStore((s) => s.mySide);
   const { rating } = useMatchRating();
   const agentSessionId = useMatchStore((s) => s.agentSessionId);
   const clearAgentSession = useMatchStore((s) => s.clearAgentSession);
-  const { session, isGuest, refreshAfterMatch } = useUserStore();
 
   const chatRef = React.useRef<HTMLDivElement>(null);
   const [activeTab, setActiveTab] = React.useState<'Events' | 'Moves'>('Moves');
@@ -247,69 +180,7 @@ export function ViewGame({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameWinner, mode]);
 
-  // Persist online match header + moves to Supabase when the game ends —
-  // only for a non-authoritative (guest opponent) match. An authoritative
-  // match is already archived server-side the instant it ends (see
-  // _finish_active_match), so saving it again here would just create a
-  // second, redundant matches row.
-  const onlineSavedRef = React.useRef(false);
-  React.useEffect(() => {
-    if (mode !== 'online') return;
-    if (gameWinner === null) { onlineSavedRef.current = false; return; }
-    if (onlineSavedRef.current) return;
-    if (isGuest || !session) return;
-    if (wasAuthoritative) {
-      // Archived server-side; useStoredMatchRefresh refreshes once it is stored.
-      onlineSavedRef.current = true;
-      return;
-    }
-    if (!isHost) return;
-
-    onlineSavedRef.current = true;
-
-    const now = new Date().toISOString();
-    const historySnapshot: MoveHistory[] = [...game.history];
-    const matchId = crypto.randomUUID();
-
-    const matchData = {
-      id:              matchId,
-      mode:            'online' as const,
-      playerXId:       session.userId,
-      playerOId:       null,
-      playerXName:     playerX,
-      playerOName:     playerO,
-      result:          gameWinner === 'draw' ? ('draw' as const) : gameWinner === 'X' ? ('x_wins' as const) : ('o_wins' as const),
-      totalMoves:      historySnapshot.length,
-      durationSeconds: 0,
-      ratingChangeX:   0,
-      ratingChangeO:   0,
-      startedAt:       now,
-      endedAt:         now,
-      createdAt:       now,
-    };
-
-    const userId = session.userId;
-    supabaseService.matches.saveMatch(matchData).then((saved) => {
-      void refreshAfterMatch(userId);
-      const moveRows = historySnapshot.map((m: MoveHistory, i) => ({
-        moveNumber:  i + 1,
-        player:      m.by === 'X' ? ('x' as const) : ('o' as const),
-        macroRow:    Math.floor(m.sb / 3),
-        macroCol:    m.sb % 3,
-        microRow:    Math.floor(m.cell / 3),
-        microCol:    m.cell % 3,
-        // ms since match start (an int4 column — never a wall-clock epoch);
-        // this path has no timing, so every move is stamped 0.
-        timestampMs: 0,
-      }));
-      supabaseService.matches.saveMatchMoves(saved.id, moveRows).catch((err: unknown) => {
-        console.error('[GamePage] Failed to persist online match moves:', err);
-      });
-    }).catch((err: unknown) => {
-      console.error('[GamePage] Failed to persist online match:', err);
-    });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [gameWinner, mode]);
+  useSaveRelayedOnlineMatch(gameWinner);
 
   // Tick the active player's clock — stops when game is over
   React.useEffect(() => {
@@ -344,167 +215,15 @@ export function ViewGame({
     }
   }, [chatMessages]);
 
-  if (!isActive) {
-    const idleKeyframes = `
-      @keyframes idle-float {
-        0%, 100% { transform: translateY(0px); }
-        50%       { transform: translateY(-6px); }
-      }
-      @keyframes line-draw {
-        to { stroke-dashoffset: 0; }
-      }
-      @keyframes cell-appear {
-        0%   { opacity: 0; transform: scale(0.4); }
-        60%  { opacity: 1; transform: scale(1.15); }
-        100% { opacity: 1; transform: scale(1); }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        .idle-board-wrap * { animation: none !important; }
-      }
-    `;
+  if (!isActive) return <GameIdle navigate={navigate} />;
 
-    const LINE_LEN = 86;
-    const LINE_DUR = 0.55;
-    const LINE_STAGGER = 0.18;
-
-    return (
-      <div className="fade-in game-grid" style={{ gap: 14, padding: 14, height: '100%', overflow: 'hidden' }}>
-        <style dangerouslySetInnerHTML={{ __html: idleKeyframes }} />
-        <div className="game-panel-left" />
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 0 }}>
-          <div className="card" style={{ padding: '44px 40px 40px', textAlign: 'center', maxWidth: 420 }}>
-
-            {/* Animated mini Ultimate TTT board */}
-            <div
-              className="idle-board-wrap"
-              style={{
-                display: 'inline-block',
-                marginBottom: 24,
-                animation: 'idle-float 3.6s ease-in-out infinite',
-                animationDelay: `${LINE_DUR + LINE_STAGGER * 3 + 0.4}s`,
-              }}
-            >
-              <svg
-                width={96}
-                height={96}
-                viewBox="0 0 96 96"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-                aria-hidden="true"
-              >
-                <line
-                  x1={32} y1={4} x2={32} y2={92}
-                  stroke="var(--border-hi)"
-                  strokeWidth={1.5}
-                  strokeLinecap="round"
-                  strokeDasharray={LINE_LEN}
-                  strokeDashoffset={LINE_LEN}
-                  style={{
-                    animation: `line-draw ${LINE_DUR}s cubic-bezier(.22,.61,.36,1) forwards`,
-                    animationDelay: `${LINE_STAGGER * 0}s`,
-                  }}
-                />
-                <line
-                  x1={64} y1={4} x2={64} y2={92}
-                  stroke="var(--border-hi)"
-                  strokeWidth={1.5}
-                  strokeLinecap="round"
-                  strokeDasharray={LINE_LEN}
-                  strokeDashoffset={LINE_LEN}
-                  style={{
-                    animation: `line-draw ${LINE_DUR}s cubic-bezier(.22,.61,.36,1) forwards`,
-                    animationDelay: `${LINE_STAGGER * 1}s`,
-                  }}
-                />
-                <line
-                  x1={4} y1={32} x2={92} y2={32}
-                  stroke="var(--border-hi)"
-                  strokeWidth={1.5}
-                  strokeLinecap="round"
-                  strokeDasharray={LINE_LEN}
-                  strokeDashoffset={LINE_LEN}
-                  style={{
-                    animation: `line-draw ${LINE_DUR}s cubic-bezier(.22,.61,.36,1) forwards`,
-                    animationDelay: `${LINE_STAGGER * 2}s`,
-                  }}
-                />
-                <line
-                  x1={4} y1={64} x2={92} y2={64}
-                  stroke="var(--border-hi)"
-                  strokeWidth={1.5}
-                  strokeLinecap="round"
-                  strokeDasharray={LINE_LEN}
-                  strokeDashoffset={LINE_LEN}
-                  style={{
-                    animation: `line-draw ${LINE_DUR}s cubic-bezier(.22,.61,.36,1) forwards`,
-                    animationDelay: `${LINE_STAGGER * 3}s`,
-                  }}
-                />
-
-                <g
-                  style={{
-                    opacity: 0,
-                    transformOrigin: '16px 16px',
-                    animation: `cell-appear 0.4s cubic-bezier(.22,.61,.36,1) forwards`,
-                    animationDelay: `${LINE_DUR + LINE_STAGGER * 3 + 0.05}s`,
-                  }}
-                >
-                  <line x1={9} y1={9} x2={23} y2={23} stroke="var(--blue)" strokeWidth={2.2} strokeLinecap="round" />
-                  <line x1={23} y1={9} x2={9} y2={23} stroke="var(--blue)" strokeWidth={2.2} strokeLinecap="round" />
-                </g>
-
-                <circle
-                  cx={48}
-                  cy={48}
-                  r={9}
-                  stroke="var(--red)"
-                  strokeWidth={2.2}
-                  fill="none"
-                  style={{
-                    opacity: 0,
-                    transformOrigin: '48px 48px',
-                    animation: `cell-appear 0.4s cubic-bezier(.22,.61,.36,1) forwards`,
-                    animationDelay: `${LINE_DUR + LINE_STAGGER * 3 + 0.2}s`,
-                  }}
-                />
-
-                <g
-                  style={{
-                    opacity: 0,
-                    transformOrigin: '80px 80px',
-                    animation: `cell-appear 0.4s cubic-bezier(.22,.61,.36,1) forwards`,
-                    animationDelay: `${LINE_DUR + LINE_STAGGER * 3 + 0.35}s`,
-                  }}
-                >
-                  <line x1={73} y1={73} x2={87} y2={87} stroke="var(--blue)" strokeWidth={2.2} strokeLinecap="round" />
-                  <line x1={87} y1={73} x2={73} y2={87} stroke="var(--blue)" strokeWidth={2.2} strokeLinecap="round" />
-                </g>
-              </svg>
-            </div>
-
-            <div className="t-h2" style={{ marginBottom: 8 }}>No Active Game</div>
-            <div className="t-cap" style={{ marginBottom: 24 }}>
-              Create a new game or join an existing room to start playing.
-            </div>
-            <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
-              <button className="btn primary" onClick={() => navigate('create')}>Create Game</button>
-              <button className="btn ghost" onClick={() => navigate('join')}>Join Game</button>
-            </div>
-          </div>
-        </div>
-        <div className="game-panel-right" />
-      </div>
-    );
-  }
-
+  const placeLabel = mode === 'online' ? 'Online' : mode === 'local' ? 'Local' : 'This device';
   const chatEvents: ChatEventData[] = chatMessages.map((m) => ({
     kind: 'msg',
     who: m.who,
     txt: m.text,
     t: m.timestamp,
   }));
-
-  const pingBars = [12,8,14,10,16,9,11,7,13,10,12,15,8,11,9,13,10,8,12,9,11];
 
   return (
     <div className="fade-in game-grid" style={{ gap: 14, padding: 14, height: '100%', overflow: 'hidden' }}>
@@ -528,12 +247,14 @@ export function ViewGame({
         </div>
 
         <PlayerCard
+          place={placeLabel}
           name={playerO} country="—" color={redColor}
           side="O" timeLabel={formatClock(timeO, timeControl)} active={game.turn === 'O'}
           captures={game.sb.filter((s) => s.winner === 'O').length}
           botTier={botSide === 'O' ? botTier : undefined}
         />
         <PlayerCard
+          place={placeLabel}
           name={playerX} country="—" color={blueColor}
           side="X" timeLabel={formatClock(timeX, timeControl)} active={game.turn === 'X'}
           captures={game.sb.filter((s) => s.winner === 'X').length}
@@ -541,40 +262,9 @@ export function ViewGame({
           botTier={botSide === 'X' ? botTier : undefined}
         />
 
-        {/* Connection */}
-        <div className="card" style={{ padding: 12 }}>
-          <div className="row" style={{ marginBottom: 8 }}>
-            <Icon name="wifi" size={14} style={{ color: 'var(--green)' }} />
-            <span style={{ fontSize: 12, fontWeight: 600 }}>Local mode</span>
-            <div className="spacer" />
-            <span className="t-cap t-mono">0 ms</span>
-          </div>
-          <div style={{ display: 'flex', gap: 2, height: 18, alignItems: 'flex-end' }}>
-            {pingBars.map((h, i) => (
-              <div key={i} style={{
-                flex: 1, height: h, background: 'var(--green)',
-                borderRadius: 1, opacity: 0.45 + (i / 30),
-              }}/>
-            ))}
-          </div>
-          <div className="row" style={{ marginTop: 6 }}>
-            <span className="t-cap">Zero latency</span><div className="spacer"/>
-            <span className="t-cap t-mono">local match</span>
-          </div>
-        </div>
+        <MatchStatusCard mode={mode} opponent={playerO} />
 
-        {/* Meta overview */}
-        <div className="card" style={{ padding: 14 }}>
-          <div className="t-tag" style={{ marginBottom: 10 }}>Overview</div>
-          <div className="row" style={{ alignItems: 'flex-start', gap: 12 }}>
-            <MetaBoard game={game} size={96} blueColor={blueColor} redColor={redColor} />
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: 1 }}>
-              <CaptureRow label="X" count={game.sb.filter((s) => s.winner === 'X').length} color={blueColor} />
-              <CaptureRow label="O" count={game.sb.filter((s) => s.winner === 'O').length} color={redColor} />
-              <CaptureRow label="Open" count={game.sb.filter((s) => !s.winner).length} color="var(--text-3)" />
-            </div>
-          </div>
-        </div>
+        <MatchOverview game={game} blueColor={blueColor} redColor={redColor} />
 
         <div className="spacer" />
       </div>
@@ -615,7 +305,7 @@ export function ViewGame({
               <Icon name="arrow-l" size={13}/> Back to Builder
             </button>
           )}
-          <button className="btn danger sm" onClick={() => openModal?.('flag')}><Icon name="flag" size={13}/> Resign</button>
+          <button className="btn danger sm" onClick={() => (onResign ? onResign() : openModal?.('flag'))}><Icon name="flag" size={13}/> Resign</button>
         </div>
 
         {/* Board */}
@@ -695,7 +385,7 @@ export function ViewGame({
             }}>
               {chatEvents.filter((e) => e.kind === 'sys' || e.kind === 'event').length === 0 ? (
                 <div className="t-cap" style={{ textAlign: 'center', padding: '4px 0' }}>
-                  Game started · Local mode
+                  {mode === 'online' ? 'Game started · Online' : mode === 'local' ? 'Game started · Local' : 'Game started · Against the AI'}
                 </div>
               ) : (
                 chatEvents

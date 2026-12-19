@@ -25,6 +25,7 @@ CREATE TABLE public.profiles (id uuid PRIMARY KEY, username text, display_name t
 \i /s/migrations/20261218000004_online_time_controls.sql
 \i /s/migrations/20261218000006_elo_rating.sql
 \i /s/migrations/20261218000007_rated_private_rooms.sql
+\i /s/migrations/20261219000001_active_match_elapsed.sql
 
 INSERT INTO public.profiles (id, username, display_name, rating) VALUES
   ('00000000-0000-0000-0000-00000000000a', 'a', 'A', 1000), ('00000000-0000-0000-0000-00000000000b', 'b', 'B', 1200),
@@ -53,6 +54,8 @@ SELECT public.start_online_match(pg_temp.m(1), '00000000-0000-0000-0000-00000000
 DO $$ BEGIN
   ASSERT (SELECT is_rated FROM public.active_matches WHERE id = pg_temp.m(1)) = false, 'stored casual';
   ASSERT (public.get_active_match()->>'isRated') = 'false', 'resumed as casual';
+  UPDATE public.active_matches SET started_at = now() - interval '300 seconds' WHERE id = pg_temp.m(1);
+  ASSERT (public.get_active_match()->>'elapsedSeconds')::integer = 300, 'resume carries the time since the start';
 END $$;
 SELECT pg_temp.login('b');
 SELECT public.resign_online_match(pg_temp.m(1));

@@ -23,6 +23,10 @@ interface GameStore {
   /** Details behind `terminationReason: 'agent_failure'`; null in every other case. */
   agentFailure: AgentFailure | null;
   isActive: boolean;
+  /** When the game really began (the server's time for a resumed online match); null before any game. */
+  startedAtMs: number | null;
+  /** When the game ended; stays null while it is in progress. */
+  endedAtMs: number | null;
   timeX: number;
   timeO: number;
   timeControl: TimeControl;
@@ -41,7 +45,8 @@ interface GameStore {
   startAiGame: (nameX: string, agentId: string, timeControl: TimeControl) => void;
   /** Test-play against a model from the AI Builder. The session is opened by useAIAgent from `irJson`. */
   startCustomModelGame: (nameX: string, modelName: string, irJson: string, timeControl: TimeControl) => void;
-  startOnlineGame: (nameX: string, nameO: string, timeControl: TimeControl) => void;
+  /** `startedAtMs` is the original start of a match that is resumed; now when left out. */
+  startOnlineGame: (nameX: string, nameO: string, timeControl: TimeControl, startedAtMs?: number) => void;
   startAgentGame: (nameX: string, agentName: string, timeControl: TimeControl) => void;
   tickTimer: () => void;
   /** Applies a server-confirmed resignation, timeout or abandonment — never a locally-guessed outcome. */
@@ -59,6 +64,8 @@ export const useGameStore = create<GameStore>()(
       terminationReason: null,
       agentFailure: null,
       isActive: false,
+      startedAtMs: null,
+      endedAtMs: null,
       timeX: 300,
       timeO: 300,
       timeControl: TIME_PRESETS.blitz,
@@ -69,7 +76,7 @@ export const useGameStore = create<GameStore>()(
 
       setGame: (game) => set({ game }),
 
-      resetGame: () => set({ game: initGame(), gameWinner: null, terminationReason: null, agentFailure: null, chatMessages: [], isActive: false, timeX: 300, timeO: 300, timeControl: TIME_PRESETS.blitz, aiAgentId: null, customModelIr: null, botSide: null, mode: 'local' as 'local' | 'ai' | 'online' | 'custom_agent' }),
+      resetGame: () => set({ game: initGame(), gameWinner: null, terminationReason: null, agentFailure: null, chatMessages: [], isActive: false, startedAtMs: null, endedAtMs: null, timeX: 300, timeO: 300, timeControl: TIME_PRESETS.blitz, aiAgentId: null, customModelIr: null, botSide: null, mode: 'local' as 'local' | 'ai' | 'online' | 'custom_agent' }),
 
       makeMove: (sb, cell) => {
         const { game, gameWinner, mode, timeX, timeO, timeControl } = get();
@@ -112,6 +119,8 @@ export const useGameStore = create<GameStore>()(
           terminationReason: null,
           agentFailure: null,
           isActive: true,
+          startedAtMs: Date.now(),
+          endedAtMs: null,
           timeX: startSeconds(timeControl),
           timeO: startSeconds(timeControl),
           timeControl,
@@ -131,6 +140,8 @@ export const useGameStore = create<GameStore>()(
           terminationReason: null,
           agentFailure: null,
           isActive: true,
+          startedAtMs: Date.now(),
+          endedAtMs: null,
           timeX: startSeconds(timeControl),
           timeO: startSeconds(timeControl),
           timeControl,
@@ -150,6 +161,8 @@ export const useGameStore = create<GameStore>()(
           terminationReason: null,
           agentFailure: null,
           isActive: true,
+          startedAtMs: Date.now(),
+          endedAtMs: null,
           timeX: startSeconds(timeControl),
           timeO: startSeconds(timeControl),
           timeControl,
@@ -159,7 +172,7 @@ export const useGameStore = create<GameStore>()(
           mode: 'ai',
         }),
 
-      startOnlineGame: (nameX, nameO, timeControl) =>
+      startOnlineGame: (nameX, nameO, timeControl, startedAtMs = Date.now()) =>
         set({
           game: initGame(),
           playerX: nameX,
@@ -169,6 +182,8 @@ export const useGameStore = create<GameStore>()(
           terminationReason: null,
           agentFailure: null,
           isActive: true,
+          startedAtMs,
+          endedAtMs: null,
           timeX: startSeconds(timeControl),
           timeO: startSeconds(timeControl),
           timeControl,
@@ -188,6 +203,8 @@ export const useGameStore = create<GameStore>()(
           terminationReason: null,
           agentFailure: null,
           isActive: true,
+          startedAtMs: Date.now(),
+          endedAtMs: null,
           timeX: startSeconds(timeControl),
           timeO: startSeconds(timeControl),
           timeControl,
@@ -235,3 +252,11 @@ export const useGameStore = create<GameStore>()(
     { name: 'GameStore' }
   )
 );
+
+// Stamps the end of the game wherever it was decided (grid, clock, resignation,
+// agent failure), so the duration stops there and not when the result is read.
+useGameStore.subscribe((state) => {
+  if (state.gameWinner !== null && state.endedAtMs === null && state.startedAtMs !== null) {
+    useGameStore.setState({ endedAtMs: Date.now() });
+  }
+});

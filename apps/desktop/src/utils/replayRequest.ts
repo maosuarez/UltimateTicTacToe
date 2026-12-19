@@ -1,7 +1,7 @@
 // replayRequest.ts — builds the one argument every replay entry point passes.
 
-import { usedSeconds } from '@ultimate-tricki/game-core';
 import type { MoveHistory, Player, ScreenName, TerminationReason, TimeControl } from '@ultimate-tricki/types';
+import { matchSeconds } from '@/utils/matchDuration';
 import type { MatchMode, MatchResult, RemoteMatch } from '@/types/match.types';
 import type { ReplayRequest } from '@/types/replay.types';
 
@@ -18,8 +18,8 @@ export interface FinishedGame {
   gameWinner: Player | 'draw';
   terminationReason: TerminationReason | null;
   timeControl: TimeControl;
-  timeX: number;
-  timeO: number;
+  startedAtMs: number | null;
+  endedAtMs: number | null;
 }
 
 const RESULT: Record<Player | 'draw', MatchResult> = { X: 'x_wins', O: 'o_wins', draw: 'draw' };
@@ -38,7 +38,7 @@ let opened = 0;
  */
 export function finishedGameReplayRequest(game: FinishedGame, from: ScreenName, now: Date = new Date()): ReplayRequest {
   const moves = game.history.map((m) => ({ ...m }));
-  const durationSeconds = usedSeconds(game.timeControl, { timeX: game.timeX, timeO: game.timeO }, moves.length);
+  const durationSeconds = matchSeconds(game, now.getTime());
   const iso = now.toISOString();
   opened += 1;
   return {

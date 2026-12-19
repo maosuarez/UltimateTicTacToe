@@ -7,6 +7,7 @@ import { useGameStore } from '@/stores/gameStore';
 import { useNetworkStore } from '@/stores/network.store';
 import { supabaseService } from '@/services/supabase.service';
 import { wsService } from '@/services/transport/ws.service';
+import { resumedStartMs } from '@/utils/matchDuration';
 
 interface ActiveMatchGuardResult {
   isBlocked: boolean;
@@ -61,7 +62,7 @@ async function rehydrateFromSnapshot(snapshot: ActiveMatchSnapshot, myUserId: st
   );
 
   const gameStore = useGameStore.getState();
-  gameStore.startOnlineGame(snapshot.playerXName, snapshot.playerOName, snapshot.timeControl);
+  gameStore.startOnlineGame(snapshot.playerXName, snapshot.playerOName, snapshot.timeControl, resumedStartMs(snapshot, Date.now()));
   gameStore.setGame(reconstructed);
 
   const networkStore = useNetworkStore.getState();

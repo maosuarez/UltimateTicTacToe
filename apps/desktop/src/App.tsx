@@ -34,6 +34,7 @@ import { ViewHistory } from './pages/HistoryPage';
 import { ViewReplay } from './pages/ReplayPage';
 import { ViewSettings } from './pages/SettingsPage';
 import { ViewLogin } from './pages/LoginPage';
+import { StatusBarConnection } from './components/navigation/StatusBarConnection';
 import { NavFooter } from './components/navigation/NavFooter';
 import { SignOutDialog } from './components/auth/SignOutDialog';
 import { useAuthScreenReset } from './hooks/useAuthScreenReset';
@@ -46,11 +47,14 @@ import { AiBuilderScreen, TournamentPage } from './pages';
 import { LeaveTournamentDialog } from './components/tournament/LeaveTournamentDialog';
 import { MetaBoard } from './components/game/MetaBoard';
 import { ResultModal } from './components/game/ResultModal';
+import { FlagModal } from './components/game/FlagModal';
+import { useResign } from './hooks/useResign';
 import { buildSampleGame } from '@ultimate-tricki/game-core';
 import { buildAccentVars, buildRedVars } from '@ultimate-tricki/ui';
 import { useThemeSync } from './hooks/useThemeSync';
 import { useDeveloperMode } from './config/features';
 import { agentTierFromId } from './config/aiAgents';
+import { matchSeconds } from './utils/matchDuration';
 import { shouldConfirmLeavingTournament, shouldTeardownFinishedMatch, visibleGameNavKeys } from './utils/gameNav';
 
 const NAV = [
@@ -239,100 +243,6 @@ const DisconnectedView: FC<DisconnectedViewProps> = ({ onBack, navigate }) => (
   </div>
 );
 
-interface FlagModalProps {
-  onClose: () => void;
-  navigate: (s: ScreenName) => void;
-  sendResign: () => void;
-}
-
-const FlagModal: FC<FlagModalProps> = ({ onClose, navigate, sendResign }) => {
-  const resetGame = useGameStore((s) => s.resetGame);
-  const mode = useGameStore((s) => s.mode);
-  const isOnline = mode === 'online';
-
-  const handleResign = (): void => {
-    if (isOnline) {
-      // Sends resign_online_match (or resolves locally for a non-authoritative
-      // match) and sets gameWinner — GamePage's existing effect opens the
-      // result modal with the real outcome, same as a grid win.
-      sendResign();
-      onClose();
-      return;
-    }
-    resetGame();
-    onClose();
-    navigate('home');
-  };
-
-  return (
-    <div
-      style={{
-        position: 'absolute',
-        inset: 0,
-        zIndex: 50,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: 'rgba(0,0,0,0.6)',
-        backdropFilter: 'blur(4px)',
-      }}
-      onClick={onClose}
-    >
-      <div
-        style={{
-          width: 320,
-          background: 'var(--surface)',
-          border: '1px solid var(--border)',
-          borderRadius: 16,
-          padding: 28,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 16,
-          alignItems: 'center',
-          textAlign: 'center',
-        }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div
-          style={{
-            width: 56,
-            height: 56,
-            borderRadius: '50%',
-            background: 'var(--danger-dim)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: 'var(--danger-text)',
-            fontSize: 26,
-          }}
-        >
-          🏳️
-        </div>
-        <div>
-          <div style={{ fontWeight: 700, fontSize: 16 }}>Resign Match?</div>
-          <div className="t-cap" style={{ marginTop: 6 }}>
-            {isOnline
-              ? 'This counts as an immediate defeat by resignation for both players.'
-              : 'The match will end without rating penalty.'}
-          </div>
-        </div>
-        <div style={{ display: 'flex', gap: 10, width: '100%' }}>
-          <button className="btn ghost" style={{ flex: 1 }} onClick={onClose}>
-            Cancel
-          </button>
-          <button
-            className="btn"
-            style={{ flex: 1, background: 'var(--danger-fill)', color: '#fff' }}
-            onClick={handleResign}
-          >
-            Resign
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-};
-
 interface SettingsModalProps {
   onClose: () => void;
 }
@@ -428,7 +338,7 @@ function App() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [appVersion, setAppVersion] = useState<string>(packageVersion);
-  const { game, playerX, playerO, timeX, timeO, timeControl, mode, gameWinner, terminationReason, agentFailure } = useGameStore();
+  const { game, playerX, playerO, timeControl, mode, gameWinner, terminationReason, agentFailure, startedAtMs, endedAtMs } = useGameStore();
   const isGameActive = useGameStore((s) => s.isActive);
   const startLocalGame = useGameStore((s) => s.startLocalGame);
   const startAiGame = useGameStore((s) => s.startAiGame);
@@ -564,7 +474,11 @@ function App() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [screen]);
 
-  const { createRoom, joinRoom, sendReady, sendStartGame, sendMove, sendResign, sendChat, cleanupRoom } = useOnlineGame(goTo);
+  const { createRoom, joinRoom, retryConnection, sendReady, sendStartGame, sendMove, sendResign, sendChat, cleanupRoom } = useOnlineGame(goTo);
+
+  const { resign, requestResign } = useResign({
+    navigate, sendResign, closeDialog: () => setModal(null), openDialog: () => setModal('flag'),
+  });
 
   const showTabs = screen === 'profile';
 
@@ -826,6 +740,7 @@ function App() {
             navigate={navigate}
             openModal={setModal}
             onSendMove={sendMove}
+            onResign={requestResign}
           />
           {screen === 'lobby' && (
             <ViewLobby
@@ -834,6 +749,7 @@ function App() {
               redColor={oColor}
               onReady={sendReady}
               onStartGame={() => { cleanupRoom(); sendStartGame(); }}
+              onRetry={retryConnection}
               onSendChat={sendChat}
             />
           )}
@@ -915,9 +831,7 @@ function App() {
               xCaptures={xCaptures}
               oCaptures={oCaptures}
               movesCount={movesCount}
-              timeX={timeX}
-              timeO={timeO}
-              timeControl={timeControl}
+              durationSeconds={startedAtMs === null ? null : matchSeconds({ startedAtMs, endedAtMs }, Date.now())}
               mode={mode}
               rating={ratingResult}
               ratedLabel={mode === 'online' ? (matchKind === 'rated' ? 'Rated' : 'Casual') : undefined}
@@ -936,7 +850,7 @@ function App() {
             <ReconnectModal onClose={() => setModal(null)} navigate={navigate} />
           )}
           {modal === 'flag' && (
-            <FlagModal onClose={() => setModal(null)} navigate={navigate} sendResign={sendResign} />
+            <FlagModal onClose={() => setModal(null)} onResign={resign} />
           )}
           {modal === 'settings' && <SettingsModal onClose={() => setModal(null)} />}
           {modal === 'disconnected' && (
@@ -959,10 +873,7 @@ function App() {
 
       {/* Statusbar */}
       <div className="statusbar">
-        <div className="pill">
-          <div className={`dot ${session ? 'g' : ''}`} style={!session ? { background: 'var(--text-3)' } : undefined} />
-          <span>{session ? 'Online' : isGuest ? 'Guest' : 'Signed Out'}</span>
-        </div>
+        <StatusBarConnection signedIn={!!session && !isGuest} guest={isGuest} />
         <div className="spacer" />
         <div className="pill">
           <span>{replaysLoading ? '...' : `${replays.length} matches`}</span>

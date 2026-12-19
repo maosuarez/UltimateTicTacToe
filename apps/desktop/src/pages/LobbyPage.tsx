@@ -6,6 +6,9 @@ import { useNetworkStore } from '../stores/network.store';
 import { RatedChip } from '@/components/game/RatedChip';
 import { LobbyRated } from '@/components/lobby/LobbyRated';
 import { useMatchStore } from '@/stores/matchStore';
+import { ConnectionChip, connectionChip } from '@/components/lobby/ConnectionChip';
+import { LobbyFailed } from '@/components/lobby/LobbyFailed';
+import { useStartShortcut } from '@/hooks/useStartShortcut';
 
 interface ViewLobbyProps {
   navigate: (screen: ScreenName) => void;
@@ -13,6 +16,8 @@ interface ViewLobbyProps {
   redColor: string;
   onReady?: (ready: boolean) => void;
   onStartGame?: () => void;
+  /** Reconnects to the same room after a failure. */
+  onRetry?: () => void;
   onSendChat?: (text: string) => void;
 }
 
@@ -66,8 +71,8 @@ function SettingRow({ icon, label, value }: SettingRowProps): React.ReactElement
   );
 }
 
-export function ViewLobby({ navigate, blueColor, redColor, onReady, onStartGame, onSendChat }: ViewLobbyProps): React.ReactElement {
-  const { roomCode, players, isHost, phase, chatItems, status, mySide, myName, myPlayerId, isPublic, reset: resetNetwork } = useNetworkStore();
+export function ViewLobby({ navigate, blueColor, redColor, onReady, onStartGame, onRetry, onSendChat }: ViewLobbyProps): React.ReactElement {
+  const { roomCode, players, isHost, phase, chatItems, status, mySide, myName, myPlayerId, isPublic, failure, reset: resetNetwork } = useNetworkStore();
   const leaveLobby = useMatchStore((s) => s.leaveLobby);
   const [chatInput, setChatInput] = React.useState('');
   const [copied, setCopied] = React.useState(false);
@@ -77,6 +82,9 @@ export function ViewLobby({ navigate, blueColor, redColor, onReady, onStartGame,
   const isReady = myPlayer?.ready ?? false;
   // The host has no ready button: starting the match is how they say it.
   const allReady = players.length >= 2 && players.every(p => p.isHost || p.ready);
+  const online = status === 'connected';
+  const canStart = !isPublic && isHost && allReady && online && roomCode !== null;
+  useStartShortcut(canStart && failure === null, () => onStartGame?.());
 
   React.useEffect(() => {
     if (phase === 'playing') navigate('game');
@@ -121,6 +129,17 @@ export function ViewLobby({ navigate, blueColor, redColor, onReady, onStartGame,
     who: item.kind === 'msg' ? item.from : undefined,
     t: item.t,
   }));
+
+  if (isInLobby && failure !== null) {
+    return (
+      <LobbyFailed
+        reason={failure}
+        roomCode={roomCode}
+        onRetry={() => onRetry?.()}
+        onLeave={() => { const back = failure === 'no_host' ? 'join' : 'home'; leaveLobby(); resetNetwork(); navigate(back); }}
+      />
+    );
+  }
 
   if (!isInLobby) {
     const lobbyIdleKeyframes = `
@@ -266,11 +285,7 @@ export function ViewLobby({ navigate, blueColor, redColor, onReady, onStartGame,
                 {isConnecting ? 'Connecting to room…' : `${myName}'s Room`}
               </div>
               <div className="row" style={{ gap: 8 }}>
-                {isConnecting ? (
-                  <span className="chip amber">Connecting…</span>
-                ) : (
-                  <span className="chip green"><span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--green)', display: 'inline-block' }}/> Online</span>
-                )}
+                <ConnectionChip status={status} />
                 <span className="chip"><Icon name={isPublic ? 'globe' : 'lock'} size={11}/> {isPublic ? 'Public' : 'Private'}</span>
                 <RatedChip />
                 {mySide && (
@@ -283,6 +298,7 @@ export function ViewLobby({ navigate, blueColor, redColor, onReady, onStartGame,
             {!isPublic && !isHost && (
               <button
                 className={`btn${isReady ? '' : ' primary'}`}
+                disabled={!online}
                 onClick={() => onReady?.(!isReady)}
               >
                 {isReady ? 'Not Ready' : 'Ready'}
@@ -291,7 +307,7 @@ export function ViewLobby({ navigate, blueColor, redColor, onReady, onStartGame,
             {!isPublic && isHost && (
               <button
                 className="btn primary lg"
-                disabled={!allReady}
+                disabled={!allReady || !online}
                 onClick={() => onStartGame?.()}
               >
                 <Icon name="play" size={14}/> Start Match <Kbd>Enter</Kbd>
@@ -370,9 +386,7 @@ export function ViewLobby({ navigate, blueColor, redColor, onReady, onStartGame,
         <div className="row" style={{ padding: '14px 14px 8px' }}>
           <div className="t-h3">Room Chat</div>
           <div className="spacer"/>
-          <span className={`chip ${status === 'connected' ? 'green' : 'amber'}`}>
-            {status === 'connected' ? 'online' : 'connecting…'}
-          </span>
+          <span className={`chip ${connectionChip(status).tone}`}>{connectionChip(status).label.toLowerCase()}</span>
         </div>
         <div ref={chatRef} style={{ flex: 1, padding: 14, overflow: 'auto', display: 'flex', flexDirection: 'column', gap: 10 }}>
           {chatEvents.length === 0 && (

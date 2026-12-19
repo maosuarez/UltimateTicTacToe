@@ -6,9 +6,12 @@ import { useGameStore } from '@/stores/gameStore';
 import { useMatchStore } from '@/stores/matchStore';
 import { useUserStore } from '@/stores/userStore';
 import { playMatchFound } from '@/services/audio.service';
-import { MoveInbox, SeenIds, guestFromWire, ratedFromWire, TIME_PRESETS, formatTimeControl, timeControlFromWire, timeControlToWire, withoutIncrement } from '@ultimate-tricki/game-core';
+import { BrokerConnectError, MoveInbox, SeenIds, guestFromWire, ratedFromWire, TIME_PRESETS, formatTimeControl, timeControlFromWire, timeControlToWire, withoutIncrement } from '@ultimate-tricki/game-core';
 import { learnHostAccount, noteRatedClaim, playersWithAccounts, verifyStoredRated } from '@/hooks/ratedCheck';
 import type { ScreenName, TimeControl } from '@ultimate-tricki/types';
+
+/** How long a joiner waits for the host to answer. */
+export const JOIN_REPLY_TIMEOUT_MS = 10_000;
 
 function nowTime(): string {
   return new Date().toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
@@ -28,6 +31,8 @@ function agreedTimeControl(): TimeControl {
 export function useOnlineGame(navigate: (s: ScreenName) => void): {
   createRoom: (playerName: string, isPublic?: boolean, hostElo?: number, timeControl?: TimeControl, rated?: boolean) => string;
   joinRoom: (code: string, playerName: string) => void;
+  /** Reconnects to the same room with the same player id. Only acts on a failed connection. */
+  retryConnection: () => void;
   sendReady: (ready: boolean) => void;
   sendStartGame: () => void;
   sendMove: (sb: number, cell: number) => void;
@@ -162,6 +167,7 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
         }
 
         case 'room_state':
+          useNetworkStore.getState().setFailure(null);
           setPlayers(msg.players);
           if (!isHost) {
             useNetworkStore.getState().setRated(ratedFromWire(msg.rated));
@@ -175,6 +181,7 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
           break;
 
         case 'game_started':
+          useNetworkStore.getState().setFailure(null);
           noteRatedClaim(typeof msg.rated === 'boolean' ? msg.rated : undefined);
           useNetworkStore.getState().setTimeControl(timeControlFromWire(msg));
           applyGameStarted(timeControlFromWire(msg));
@@ -234,6 +241,19 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Nobody owns a room code, so an unknown one looks like a silent host. The
+  // wait is derived from the store because the page that called joinRoom
+  // may unmount: this hook lives in App, so the timer always runs.
+  const awaitingHost = useNetworkStore(
+    (s) => s.roomCode !== null && !s.isHost && s.phase === 'lobby' && s.players.length === 0
+      && s.status === 'connected' && s.failure === null,
+  );
+  useEffect(() => {
+    if (!awaitingHost) return;
+    const timer = setTimeout(() => useNetworkStore.getState().setFailure('no_host'), JOIN_REPLY_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [awaitingHost]);
+
   // Claims a timeout the instant the active player's displayed clock hits 0,
   // instead of declaring a winner locally — the server has the final say
   // (claim_online_timeout re-measures elapsed time itself and can reject a
@@ -288,6 +308,7 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
     };
 
     const onOpponentLeave = (): void => {
+      useNetworkStore.getState().setOpponentAway(true);
       clearPendingAbandonmentTimer();
       abandonmentTimerRef.current = setTimeout(() => {
         abandonmentTimerRef.current = null;
@@ -305,6 +326,7 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
     };
 
     const onOpponentReturn = (): void => {
+      useNetworkStore.getState().setOpponentAway(false);
       clearPendingAbandonmentTimer();
     };
 
@@ -312,10 +334,66 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
 
     return () => {
       clearPendingAbandonmentTimer();
+      useNetworkStore.getState().setOpponentAway(false);
       presenceCleanupRef.current?.();
       presenceCleanupRef.current = null;
     };
   }, [activeMatchId]);
+
+  /** Publishes a public room in the list. A listing that cannot be made is only logged: the code still works. */
+  const publishRoom = async (): Promise<void> => {
+    const { roomCode, isPublic, myUserId, myName, myPlayerId, timeControl, players } = useNetworkStore.getState();
+    if (!roomCode) return;
+    const hostElo = players.find((p) => p.playerId === myPlayerId)?.elo ?? 0;
+    try {
+      if (myUserId) await supabaseService.rooms.deleteAllWaitingForHost(myUserId);
+      // The host may have left in the meantime; don't list an abandoned room.
+      if (!isPublic || useNetworkStore.getState().roomCode !== roomCode) return;
+      await supabaseService.rooms.create({ code: roomCode, hostName: myName, hostElo, timeControl, isPublic: true, hostId: myUserId });
+    } catch (err) {
+      console.error('[useOnlineGame] publishing the room failed:', err);
+    }
+  };
+
+  /** Connects to the store's current room and announces this player. Shared by create, join and retry. */
+  const openConnection = (): void => {
+    const { roomCode, isHost, myName, myPlayerId, myUserId, myIsGuest } = useNetworkStore.getState();
+    if (!roomCode) return;
+    const isCurrent = (): boolean => useNetworkStore.getState().myPlayerId === myPlayerId;
+    const guest = myIsGuest || undefined;
+    void (async () => {
+      try {
+        await wsService.connect(myPlayerId, roomCode);
+      } catch (err) {
+        console.error('[WS] room connection failed:', err);
+        if (!isCurrent()) return;
+        wsService.disconnect();
+        useNetworkStore.getState().setFailure(err instanceof BrokerConnectError ? err.reason : 'broker');
+        return;
+      }
+      if (!isCurrent()) return;
+      // The 'connected' event can fire before this hook listens to it.
+      setStatus('connected');
+      const me = { name: myName, playerId: myPlayerId, userId: myUserId ?? undefined, guest };
+      wsService.send(isHost ? { type: 'host_joined', side: 'X', ...me } : { type: 'player_joined', ...me, appliesIncrement: true });
+      if (isHost) await publishRoom();
+    })();
+  };
+
+  const retryConnection = (): void => {
+    const { failure, beginRetry } = useNetworkStore.getState();
+    if (failure === null) return;
+    beginRetry();
+    openConnection();
+  };
+
+  const rememberSession = (): void => {
+    const { session } = useUserStore.getState();
+    if (session) {
+      useNetworkStore.getState().setMyUserId(session.userId);
+      useNetworkStore.getState().setMyIsGuest(session.isAnonymous);
+    }
+  };
 
   const createRoom = (playerName: string, isPublic = false, hostElo = 0, timeControl: TimeControl = TIME_PRESETS.blitz, rated = true): string => {
     // A dedicated connection id, not the display name, so the self-echo
@@ -324,46 +402,16 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
     // as the application-level playerId for room identity.
     const playerId = crypto.randomUUID();
     const code = useNetworkStore.getState().createRoom(playerName, playerId, isPublic, hostElo, timeControl, rated);
-    const { session } = useUserStore.getState();
-    if (session) {
-      useNetworkStore.getState().setMyUserId(session.userId);
-      useNetworkStore.getState().setMyIsGuest(session.isAnonymous);
-    }
-    void (async () => {
-      try {
-        await wsService.connect(playerId, code);
-        wsService.send({ type: 'host_joined', name: playerName, playerId, side: 'X', userId: session ? session.userId : undefined, guest: session?.isAnonymous || undefined });
-        if (session) {
-          await supabaseService.rooms.deleteAllWaitingForHost(session.userId);
-        }
-        if (isPublic) {
-          await supabaseService.rooms.create({ code, hostName: playerName, hostElo, timeControl, isPublic: true, hostId: session ? session.userId : null });
-        }
-      } catch (err) {
-        console.error('[WS] createRoom failed:', err);
-        useNetworkStore.getState().setStatus('error');
-      }
-    })();
+    rememberSession();
+    openConnection();
     return code;
   };
 
   const joinRoom = (code: string, playerName: string): void => {
     const playerId = crypto.randomUUID();
     useNetworkStore.getState().joinRoom(code, playerName, playerId);
-    const { session } = useUserStore.getState();
-    if (session) {
-      useNetworkStore.getState().setMyUserId(session.userId);
-      useNetworkStore.getState().setMyIsGuest(session.isAnonymous);
-    }
-    void (async () => {
-      try {
-        await wsService.connect(playerId, code);
-        wsService.send({ type: 'player_joined', name: playerName, playerId, userId: session ? session.userId : undefined, guest: session?.isAnonymous || undefined, appliesIncrement: true });
-      } catch (err) {
-        console.error('[WS] joinRoom failed:', err);
-        useNetworkStore.getState().setStatus('error');
-      }
-    })();
+    rememberSession();
+    openConnection();
   };
 
   const sendReady = (ready: boolean): void => {
@@ -472,5 +520,5 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
     useNetworkStore.getState().reset();
   };
 
-  return { createRoom, joinRoom, sendReady, sendStartGame, sendMove, sendResign, sendChat, cleanupRoom, reset };
+  return { createRoom, joinRoom, retryConnection, sendReady, sendStartGame, sendMove, sendResign, sendChat, cleanupRoom, reset };
 }

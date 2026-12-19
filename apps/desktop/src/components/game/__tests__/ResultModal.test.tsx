@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
-import { timed } from '@ultimate-tricki/game-core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import '@/services/i18n';
@@ -16,9 +15,7 @@ function renderModal(overrides: Partial<ResultModalProps> = {}) {
     xCaptures: 3,
     oCaptures: 1,
     movesCount: 42,
-    timeX: 240,
-    timeO: 210,
-    timeControl: timed(300),
+    durationSeconds: 150,
     mode: 'ai',
     onClose: vi.fn(),
     onRematch: vi.fn(),
@@ -74,17 +71,25 @@ describe('ResultModal', () => {
     expect(screen.getByText('Grid Victory · Local Match')).toBeInTheDocument();
   });
 
-  it('computes stats from captures, moves and elapsed clocks', () => {
+  it('computes stats from captures, moves and the real duration', () => {
     renderModal();
     expect(screen.getByText('42')).toBeInTheDocument();
-    expect(screen.getByText('02:30')).toBeInTheDocument(); // 60 + 90 seconds
+    expect(screen.getByText('02:30')).toBeInTheDocument();
     expect(screen.getByText('3 boards')).toBeInTheDocument();
     expect(screen.getByText('1 boards')).toBeInTheDocument();
   });
 
-  it('shows --:-- when no time elapsed', () => {
-    renderModal({ timeX: 300, timeO: 300 });
+  it('shows --:-- when the duration is unknown', () => {
+    renderModal({ durationSeconds: null });
     expect(screen.getByText('--:--')).toBeInTheDocument();
+  });
+
+  it('shows the duration of an unlimited game and a short one', () => {
+    renderModal({ durationSeconds: 3725 });
+    expect(screen.getByText('62:05')).toBeInTheDocument();
+    cleanup();
+    renderModal({ durationSeconds: 0 });
+    expect(screen.getByText('00:00')).toBeInTheDocument();
   });
 
   it('closes on Escape and stops listening after unmount', () => {

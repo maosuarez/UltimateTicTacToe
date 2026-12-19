@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
-import type { ConnectionStatus, GamePhase, RoomPlayer } from '@/types/network.types';
+import type { ConnectionFailure, ConnectionStatus, GamePhase, RoomPlayer } from '@/types/network.types';
 import type { Player, TimeControl } from '@ultimate-tricki/types';
 import { TIME_PRESETS, startSeconds, type ClockSync } from '@ultimate-tricki/game-core';
 
@@ -25,6 +25,10 @@ export interface ChatItem {
 
 interface NetworkStore {
   status: ConnectionStatus;
+  /** Set while the room is unusable; cleared by a retry or a late host reply. */
+  failure: ConnectionFailure | null;
+  /** True while the opponent of a server-tracked match is known to be disconnected. */
+  opponentAway: boolean;
   roomCode: string | null;
   mySide: Player | null;
   myName: string;
@@ -59,7 +63,12 @@ interface NetworkStore {
 
   // Internal setters (used by useOnlineGame hook)
   setStatus: (status: ConnectionStatus) => void;
+  setFailure: (failure: ConnectionFailure | null) => void;
+  setOpponentAway: (away: boolean) => void;
+  /** Clears the failure and goes back to connecting, keeping the room and its players. */
+  beginRetry: () => void;
   setPlayers: (players: RoomPlayer[]) => void;
+  /** Adds the player, or replaces the entry with the same id (a retried join announces itself again). */
   addPlayer: (player: RoomPlayer) => void;
   setPlayerReady: (playerId: string, ready: boolean) => void;
   setPhase: (phase: GamePhase) => void;
@@ -93,6 +102,8 @@ interface NetworkStore {
 
 const INITIAL = {
   status: 'idle' as ConnectionStatus,
+  failure: null as ConnectionFailure | null,
+  opponentAway: false,
   roomCode: null as string | null,
   mySide: null as Player | null,
   myName: '',
@@ -121,8 +132,12 @@ export const useNetworkStore = create<NetworkStore>()(
       ...INITIAL,
 
       setStatus: (status) => set({ status }),
+      setFailure: (failure) =>
+        set((s) => ({ failure, status: failure === 'config' || failure === 'broker' ? 'error' : s.status })),
+      setOpponentAway: (opponentAway) => set({ opponentAway }),
+      beginRetry: () => set({ failure: null, status: 'connecting' }),
       setPlayers: (players) => set({ players }),
-      addPlayer: (player) => set((s) => ({ players: [...s.players, player] })),
+      addPlayer: (player) => set((s) => ({ players: [...s.players.filter((p) => p.playerId !== player.playerId), player] })),
       setPlayerReady: (playerId, ready) => set((s) => ({
         players: s.players.map(p => p.playerId === playerId ? { ...p, ready } : p),
       })),
@@ -164,7 +179,7 @@ export const useNetworkStore = create<NetworkStore>()(
         },
       }),
 
-      clearActiveMatch: () => set({ activeMatchId: null, clockSync: null }),
+      clearActiveMatch: () => set({ activeMatchId: null, clockSync: null, opponentAway: false }),
 
       createRoom: (playerName, playerId, isPublic = false, hostElo = 0, timeControl = TIME_PRESETS.blitz, rated = true) => {
         const code = generateCode();

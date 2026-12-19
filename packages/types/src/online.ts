@@ -35,6 +35,8 @@ export interface ActiveMatchSnapshot {
   lastTurnStartedAt: string;
   /** Seconds already spent in the current turn, by the server clock. timeRemainingX/O don't discount them. */
   turnElapsedSeconds: number;
+  /** Seconds since the match started, by the server clock. Missing from servers that predate it. */
+  elapsedSeconds?: number;
   timeControl: TimeControl;
   /** Stored when the match started; false means a casual match that leaves ratings unchanged. */
   isRated: boolean;

@@ -245,6 +245,7 @@ function jsonToActiveMatchSnapshot(json: Record<string, unknown>): ActiveMatchSn
     timeRemainingO:    json.timeRemainingO as number,
     lastTurnStartedAt: json.lastTurnStartedAt as string,
     turnElapsedSeconds: (json.turnElapsedSeconds as number | undefined) ?? 0,
+    elapsedSeconds:    typeof json.elapsedSeconds === 'number' ? json.elapsedSeconds : undefined,
     timeControl: timeControlFromWire({
       // Not stored for unlimited matches nor for those started before the column existed.
       timeControlSeconds: (json.baseSeconds as number | null | undefined)

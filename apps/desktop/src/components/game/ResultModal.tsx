@@ -1,7 +1,7 @@
 import { useEffect, type FC } from 'react';
 import type { BotTier } from '@ultimate-tricki/ui/avatars';
-import { usedSeconds, type RatingResult } from '@ultimate-tricki/game-core';
-import type { Player, TerminationReason, TimeControl } from '@ultimate-tricki/types';
+import { type RatingResult } from '@ultimate-tricki/game-core';
+import type { Player, TerminationReason } from '@ultimate-tricki/types';
 import type { AgentFailure } from '@/types/agent.types';
 import { AgentFailureDetails } from './AgentFailureDetails';
 import { ResultPlayerCard, ResultStat } from './ResultPlayerCard';
@@ -20,9 +20,8 @@ export interface ResultModalProps {
   xCaptures: number;
   oCaptures: number;
   movesCount: number;
-  timeX: number;
-  timeO: number;
-  timeControl: TimeControl;
+  /** Real time from the start of the game to its end; null when unknown. */
+  durationSeconds: number | null;
   mode: 'local' | 'ai' | 'online' | 'custom_agent';
   rating?: RatingResult | null;
   /** Rated or Casual, shown next to the mode. */
@@ -68,7 +67,7 @@ export function resultHeader(kind: ResultKind, winner: Player | 'draw', mode: Re
 
 export const ResultModal: FC<ResultModalProps> = ({
   kind, winner, terminationReason, agentFailure, playerX, playerO, xCaptures, oCaptures, movesCount,
-  timeX, timeO, timeControl, mode, rating = null, ratedLabel, botSide, botTier, onClose, onRematch, onBackToBuilder, blueColor, redColor,
+  durationSeconds, mode, rating = null, ratedLabel, botSide, botTier, onClose, onRematch, onBackToBuilder, blueColor, redColor,
   onNavigateHome, onNavigateReplay,
 }) => {
   useEffect(() => {
@@ -78,12 +77,11 @@ export const ResultModal: FC<ResultModalProps> = ({
   }, [onClose]);
 
   const { title, subtitle } = resultHeader(kind, winner, mode, terminationReason, ratedLabel);
-  const totalDuration = usedSeconds(timeControl, { timeX, timeO }, movesCount);
   const stats = [
     { label: 'Moves', value: String(movesCount) },
     { label: 'Boards X', value: String(xCaptures) },
     { label: 'Boards O', value: String(oCaptures) },
-    { label: 'Duration', value: totalDuration > 0 ? fmt(totalDuration) : '--:--' },
+    { label: 'Duration', value: durationSeconds !== null ? fmt(durationSeconds) : '--:--' },
   ];
 
   return (

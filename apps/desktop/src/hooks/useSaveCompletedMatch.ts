@@ -4,13 +4,13 @@
 // already-persisted matches (guarded by a ref).
 
 import { useEffect, useRef } from 'react';
-import { usedSeconds } from '@ultimate-tricki/game-core';
 import type { Player, MoveHistory } from '@ultimate-tricki/types';
 import type { MatchResult } from '@/types/match.types';
 import { useGameStore } from '@/stores/gameStore';
 import { useUserStore } from '@/stores/userStore';
 import { useMatchStore } from '@/stores/matchStore';
 import { supabaseService } from '@/services/supabase.service';
+import { matchSeconds } from '@/utils/matchDuration';
 import { agentNameFromId } from '@/config/aiAgents';
 
 // Maps the last segment of a builtin agent ID to a readable Spanish label.
@@ -36,8 +36,7 @@ function resolveResult(winner: Player | 'draw'): MatchResult {
 }
 
 export function useSaveCompletedMatch(gameWinner: Player | 'draw' | null): void {
-  const { game, playerX, playerO, aiAgentId, customModelIr, mode, timeControl, timeX, timeO } =
-    useGameStore();
+  const { game, playerX, playerO, aiAgentId, customModelIr, mode } = useGameStore();
   const { session, profile, isGuest, refreshAfterMatch } = useUserStore();
   const agentName = useMatchStore((s) => s.agentName);
 
@@ -67,7 +66,8 @@ export function useSaveCompletedMatch(gameWinner: Player | 'draw' | null): void 
     savedRef.current = true;
 
     const now = new Date().toISOString();
-    const durationSeconds = usedSeconds(timeControl, { timeX, timeO }, game.history.length);
+    const span = useGameStore.getState();
+    const durationSeconds = matchSeconds(span, Date.now());
 
     const playerOName =
       mode === 'ai' && aiAgentId
@@ -96,9 +96,7 @@ export function useSaveCompletedMatch(gameWinner: Player | 'draw' | null): void 
       durationSeconds,
       ratingChangeX:   0,
       ratingChangeO:   0,
-      // startedAt is approximated from endedAt minus duration — the store
-      // does not track a start timestamp. This is accurate to the second.
-      startedAt:       new Date(Date.now() - durationSeconds * 1000).toISOString(),
+      startedAt:       new Date(span.startedAtMs ?? Date.now() - durationSeconds * 1000).toISOString(),
       endedAt:         now,
       createdAt:       now,
     };
