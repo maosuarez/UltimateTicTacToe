@@ -1,6 +1,7 @@
-import { type FC, useEffect, useState } from 'react';
+import { type FC, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ONLINE_TOURNAMENT_LIMITS, SERIES_LIMITS } from '@ultimate-tricki/types';
-import { Icon } from '@/components/ui';
+import { DialogFrame, Icon, Switch } from '@/components/ui';
 import { useOnlineTournamentStore } from '@/stores/tournamentStore';
 import { parseWholeNumber, validateAbsenceTimeout, validateGamesPerPairing } from '@/utils/tournamentSetup';
 import { AgentExplorer } from './AgentExplorer';
@@ -13,6 +14,7 @@ export interface CreateTournamentModalProps {
 
 /** Configure and create an online tournament room, optionally entering an agent immediately. */
 export const CreateTournamentModal: FC<CreateTournamentModalProps> = ({ currentUserId, onClose }) => {
+  const { t } = useTranslation();
   const create = useOnlineTournamentStore((s) => s.create);
   const actionError = useOnlineTournamentStore((s) => s.actionError);
   const clearActionError = useOnlineTournamentStore((s) => s.clearActionError);
@@ -26,14 +28,6 @@ export const CreateTournamentModal: FC<CreateTournamentModalProps> = ({ currentU
   const [absenceTimeout, setAbsenceTimeout] = useState(String(ONLINE_TOURNAMENT_LIMITS.absenceTimeoutMinutes.default));
   // Local, not the store's shared `busy`: this form only waits for its own request.
   const [submitting, setSubmitting] = useState(false);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
 
   const titleError =
     title.trim().length === 0
@@ -66,10 +60,10 @@ export const CreateTournamentModal: FC<CreateTournamentModalProps> = ({ currentU
 
   return (
     <div className="modal-backdrop" role="presentation" onClick={onClose}>
-      <div className="card tournament-modal" role="dialog" aria-modal="true" aria-label="Create tournament" onClick={(e) => e.stopPropagation()}>
+      <DialogFrame className="card tournament-modal" label="Create tournament" onClose={onClose}>
         <div className="row" style={{ justifyContent: 'space-between' }}>
           <div className="t-h3">Create Tournament</div>
-          <button type="button" className="btn ghost sm" onClick={onClose}>
+          <button type="button" className="btn ghost sm" aria-label={t('common.close')} onClick={onClose}>
             <Icon name="x" size={14} />
           </button>
         </div>
@@ -81,10 +75,11 @@ export const CreateTournamentModal: FC<CreateTournamentModalProps> = ({ currentU
         )}
 
         <div>
-          <label className="t-cap" style={{ display: 'block', marginBottom: 4 }}>
+          <label htmlFor="tournament-title" className="t-cap" style={{ display: 'block', marginBottom: 4 }}>
             Title
           </label>
           <input
+            id="tournament-title"
             className="input"
             value={title}
             maxLength={titleMaxLength}
@@ -98,10 +93,11 @@ export const CreateTournamentModal: FC<CreateTournamentModalProps> = ({ currentU
         </div>
 
         <div>
-          <label className="t-cap" style={{ display: 'block', marginBottom: 4 }}>
+          <label htmlFor="tournament-max" className="t-cap" style={{ display: 'block', marginBottom: 4 }}>
             Max participants ({minParticipants}-{maxParticipants})
           </label>
           <input
+            id="tournament-max"
             className="input"
             type="number"
             min={minParticipants}
@@ -122,11 +118,7 @@ export const CreateTournamentModal: FC<CreateTournamentModalProps> = ({ currentU
         />
 
         <label className="row" style={{ gap: 6, fontSize: 12, color: 'var(--text-2)' }}>
-          <span
-            className={`switch${isPublic ? ' on' : ''}`}
-            onClick={() => setIsPublic((p) => !p)}
-            style={{ cursor: 'pointer' }}
-          />
+          <Switch on={isPublic} onChange={setIsPublic} label="Public (listed in the open lobby)" />
           Public (listed in the open lobby)
         </label>
 
@@ -141,7 +133,7 @@ export const CreateTournamentModal: FC<CreateTournamentModalProps> = ({ currentU
             {submitting ? 'Creating...' : 'Create'}
           </button>
         </div>
-      </div>
+      </DialogFrame>
     </div>
   );
 };

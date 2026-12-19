@@ -57,13 +57,13 @@ describe('ViewCreate', () => {
   describe('rated choice', () => {
     it('offers it only for private rooms, casual by default', () => {
       render(<ViewCreate navigate={navigate} blueColor="#00f" playerName="Ana" onCreateRoom={vi.fn(() => 'ABC-123')} />);
-      expect(screen.queryByRole('radio', { name: /Casual/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('radio', { name: /^Casual,/ })).not.toBeInTheDocument();
       fireEvent.click(screen.getByText('Online'));
-      expect(screen.queryByRole('radio', { name: /Casual/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('radio', { name: /^Casual,/ })).not.toBeInTheDocument();
       expect(screen.getByText('Online · Rated')).toBeInTheDocument();
       fireEvent.click(screen.getByText('Private Room'));
-      expect(screen.getByRole('radio', { name: /Casual/ })).toHaveAttribute('aria-checked', 'true');
-      expect(screen.getByRole('radio', { name: /Rated/ })).toHaveAttribute('aria-checked', 'false');
+      expect(screen.getByRole('radio', { name: /^Casual,/ })).toBeChecked();
+      expect(screen.getByRole('radio', { name: /^Rated,/ })).not.toBeChecked();
       expect(screen.getByText('No, ratings stay the same')).toBeInTheDocument();
     });
 
@@ -72,7 +72,7 @@ describe('ViewCreate', () => {
       const onCreateRoom = vi.fn(() => 'ABC-123');
       render(<ViewCreate navigate={navigate} blueColor="#00f" playerName="Ana" onCreateRoom={onCreateRoom} />);
       fireEvent.click(screen.getByText('Private Room'));
-      fireEvent.click(screen.getByRole('radio', { name: /Rated/ }));
+      fireEvent.click(screen.getByRole('radio', { name: /^Rated,/ }));
       expect(screen.getByText('Private · Rated')).toBeInTheDocument();
       fireEvent.keyDown(document, { key: 'Enter', ctrlKey: true });
       await waitFor(() => expect(onCreateRoom).toHaveBeenCalledWith('Ana', false, 1000, TIME_PRESETS.blitz, true));

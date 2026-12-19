@@ -68,13 +68,14 @@ interface MatchRowProps {
 }
 
 function MatchRow({ match, userId, onReplay }: MatchRowProps): React.ReactElement {
+  const { t } = useTranslation();
   const isAI        = match.mode === 'ai';
   const opponentName = match.playerXId === userId ? match.playerOName : match.playerXName;
   const localResult  = toLocalResult(match.result, userId, match);
   const eloChange    = match.playerXId === userId ? match.ratingChangeX : match.ratingChangeO;
   const eloSign      = eloChange > 0 ? '+' : '';
   const eloColor     =
-    eloChange > 0 ? 'var(--green)' : eloChange < 0 ? 'var(--danger-text)' : 'var(--text-3)';
+    eloChange > 0 ? 'var(--green-text)' : eloChange < 0 ? 'var(--danger-text)' : 'var(--text-3)';
 
   return (
     <div style={{
@@ -121,7 +122,7 @@ function MatchRow({ match, userId, onReplay }: MatchRowProps): React.ReactElemen
             {eloSign}{eloChange}
           </div>
         )}
-        <button className="btn sm ghost" onClick={onReplay}>
+        <button className="btn sm ghost" aria-label={t('a11y.viewReplay', { opponent: opponentName })} onClick={onReplay}>
           <Icon name="replay" size={13} />
         </button>
       </div>
@@ -147,7 +148,7 @@ export function ViewHistory({ navigate, blueColor: _blueColor, redColor: _redCol
           <button className="btn ghost sm" onClick={() => navigate('home')}>
             <Icon name="arrow-l" size={14} /> Home
           </button>
-          <div className="t-h1" style={{ marginTop: 12 }}>History</div>
+          <h1 className="t-h1" style={{ marginTop: 12 }}>History</h1>
           <div className="muted" style={{ fontSize: 13 }}>
             {loading
               ? 'Loading matches…'

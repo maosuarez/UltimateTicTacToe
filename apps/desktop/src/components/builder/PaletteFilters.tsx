@@ -1,7 +1,7 @@
 import type { FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PORT_INFO } from '@/config/aiBlocks';
-import { Icon } from '@/components/ui';
+import { Icon, RadioCard } from '@/components/ui';
 import type { PaletteFilter, PaletteTypeFilter } from '@/utils/aiBuilderPalette';
 
 export interface PaletteFiltersProps {
@@ -34,17 +34,17 @@ export const PaletteFilters: FC<PaletteFiltersProps> = ({ filter, onChange }) =>
       </div>
       <div className="palette-type-chips" role="radiogroup" aria-label={t('builder.palette.filterByType', { defaultValue: 'Filter by output' })}>
         {TYPES.map((type) => (
-          <button
+          <RadioCard
             key={type}
-            type="button"
-            role="radio"
-            aria-checked={filter.type === type}
+            name="palette-type"
+            label={chipLabel(type)}
+            checked={filter.type === type}
+            onSelect={() => onChange({ ...filter, type })}
             className={`palette-type-chip ${type}${filter.type === type ? ' on' : ''}`}
-            onClick={() => onChange({ ...filter, type })}
           >
             {type !== 'all' && <span className={`port-shape ${type}`} />}
             {chipLabel(type)}
-          </button>
+          </RadioCard>
         ))}
       </div>
     </div>

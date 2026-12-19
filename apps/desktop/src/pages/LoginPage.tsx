@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Icon } from '../components/ui';
+import { DialogFrame, Icon, Switch, TabList, TabPanel } from '../components/ui';
 import { OAuthButtons } from '../components/auth/OAuthButtons';
 import { supabaseService } from '../services/supabase.service';
 import type { ScreenName } from '@ultimate-tricki/types';
@@ -54,13 +54,6 @@ export function ViewLogin({ navigate: _navigate, blueColor: _blueColor, onSignIn
 
   // Another anonymous user would orphan the guest session, so there is no Guest tab here.
   const tabs: LoginTab[] = onCancel ? ['login', 'register'] : ['login', 'register', 'guest'];
-
-  React.useEffect(() => {
-    if (!onCancel) return;
-    const onKey = (e: KeyboardEvent): void => { if (e.key === 'Escape') onCancel(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onCancel]);
 
   const handleTabChange = (k: LoginTab) => {
     setTab(k);
@@ -199,12 +192,15 @@ export function ViewLogin({ navigate: _navigate, blueColor: _blueColor, onSignIn
 
   const pwStrength = calcPasswordStrength(password);
 
-  return (
-    <div className="fade-in" style={{
-      height: '100%', display: 'grid', placeItems: 'center',
-      padding: 40,
-      background: 'radial-gradient(800px 500px at 50% 0%, rgba(59,130,246,.10), transparent 70%)',
-    }}>
+  // The page already has its own h1 under a dialog.
+  const Heading = onCancel ? 'h2' : 'h1';
+  const frameStyle: React.CSSProperties = {
+    height: '100%', display: 'grid', placeItems: 'center',
+    padding: 40,
+    background: 'radial-gradient(800px 500px at 50% 0%, rgba(59,130,246,.10), transparent 70%)',
+  };
+  const card = (
+    <>
       <div style={{
         width: 'min(420px, 100%)',
         background: 'var(--card)',
@@ -224,31 +220,22 @@ export function ViewLogin({ navigate: _navigate, blueColor: _blueColor, onSignIn
             <span style={{ fontWeight: 800, color: '#fff', fontSize: 20 }}>U</span>
           </div>
           <div>
-            <div style={{ fontWeight: 800, fontSize: 18, letterSpacing: '-.01em' }}>Ultimate</div>
+            <Heading id="login-title" style={{ margin: 0, fontWeight: 800, fontSize: 18, letterSpacing: '-.01em' }}>Ultimate</Heading>
             <div className="t-cap">Tic Tac Toe</div>
           </div>
         </div>
 
-        {/* Tabs */}
-        <div style={{ display: 'flex', background: 'var(--surface-2)', borderRadius: 8, padding: 3, marginBottom: 20 }}>
-          {tabs.map((k) => (
-            <button
-              key={k}
-              onClick={() => handleTabChange(k)}
-              className="btn"
-              style={{
-                flex: 1, padding: '8px 10px',
-                background: tab === k ? 'var(--card-hi)' : 'transparent',
-                border: 'none',
-                color: tab === k ? 'var(--text)' : 'var(--text-3)',
-                fontSize: 12,
-              }}
-            >
-              {t(TAB_LABEL_KEYS[k])}
-            </button>
-          ))}
-        </div>
+        <TabList
+          id="login"
+          label={t('a11y.loginMethod')}
+          tabs={tabs.map((k) => ({ key: k, label: t(TAB_LABEL_KEYS[k]) }))}
+          value={tab}
+          onChange={handleTabChange}
+          style={{ display: 'flex', background: 'var(--surface-2)', borderRadius: 8, padding: 3, marginBottom: 20 }}
+          tabClassName={(on) => `seg-tab${on ? ' active' : ''}`}
+        />
 
+        <TabPanel id="login" value={tab}>
         {tab === 'guest' ? (
           <form onSubmit={(e) => void handleGuest(e)}>
             <div className="t-tag" style={{ marginBottom: 8 }}>Guest Mode</div>
@@ -259,7 +246,7 @@ export function ViewLogin({ navigate: _navigate, blueColor: _blueColor, onSignIn
               A guest name will be generated for you automatically.
             </div>
             {errorMsg && (
-              <div style={{ color: 'var(--danger-text)', fontSize: 12, marginBottom: 10 }}>{errorMsg}</div>
+              <div role="alert" style={{ color: 'var(--danger-text)', fontSize: 12, marginBottom: 10 }}>{errorMsg}</div>
             )}
             <button
               type="submit"
@@ -273,10 +260,11 @@ export function ViewLogin({ navigate: _navigate, blueColor: _blueColor, onSignIn
         ) : (
           <form onSubmit={tab === 'login' ? handleSignIn : handleSignUp}>
             <div style={{ marginBottom: 12 }}>
-              <label className="t-cap" style={{ marginBottom: 4, display: 'block' }}>
+              <label htmlFor="login-email" className="t-cap" style={{ marginBottom: 4, display: 'block' }}>
                 {tab === 'login' && !forgotPasswordMode ? 'Email or username' : 'Email address'}
               </label>
               <input
+                id="login-email"
                 className="input"
                 placeholder={tab === 'login' && !forgotPasswordMode ? 'player@example.com or player' : 'player@example.com'}
                 value={email}
@@ -285,8 +273,9 @@ export function ViewLogin({ navigate: _navigate, blueColor: _blueColor, onSignIn
             </div>
             {tab === 'register' && (
               <div style={{ marginBottom: 12 }}>
-                <label className="t-cap" style={{ marginBottom: 4, display: 'block' }}>Username</label>
+                <label htmlFor="login-username" className="t-cap" style={{ marginBottom: 4, display: 'block' }}>Username</label>
                 <input
+                  id="login-username"
                   className="input"
                   placeholder="@player"
                   value={username}
@@ -295,7 +284,7 @@ export function ViewLogin({ navigate: _navigate, blueColor: _blueColor, onSignIn
                 <div className="row" style={{ marginTop: 4, gap: 6 }}>
                   {checkingUsername && <span style={{ fontSize: 11, color: 'var(--text-3)' }}>Checking...</span>}
                   {!checkingUsername && usernameAvailable === true && (
-                    <><Icon name="check" size={12} style={{ color: 'var(--green)' }}/><span style={{ fontSize: 11, color: 'var(--green)' }}>Username available</span></>
+                    <><Icon name="check" size={12} style={{ color: 'var(--green-text)' }}/><span style={{ fontSize: 11, color: 'var(--green-text)' }}>Username available</span></>
                   )}
                   {!checkingUsername && usernameAvailable === false && (
                     <><Icon name="x" size={12} style={{ color: 'var(--danger-text)' }}/><span style={{ fontSize: 11, color: 'var(--danger-text)' }}>Username taken</span></>
@@ -306,7 +295,7 @@ export function ViewLogin({ navigate: _navigate, blueColor: _blueColor, onSignIn
             {tab === 'login' && forgotPasswordMode ? (
               <>
                 {forgotSent ? (
-                  <div style={{ color: 'var(--green)', fontSize: 13, marginBottom: 16 }}>
+                  <div style={{ color: 'var(--green-text)', fontSize: 13, marginBottom: 16 }}>
                     If that email exists, we&apos;ve sent a reset link.
                   </div>
                 ) : (
@@ -315,7 +304,7 @@ export function ViewLogin({ navigate: _navigate, blueColor: _blueColor, onSignIn
                       Enter your email above and we&apos;ll send you a link to reset your password.
                     </div>
                     {errorMsg && (
-                      <div style={{ color: 'var(--danger-text)', fontSize: 12, marginBottom: 10 }}>{errorMsg}</div>
+                      <div role="alert" style={{ color: 'var(--danger-text)', fontSize: 12, marginBottom: 10 }}>{errorMsg}</div>
                     )}
                     <button
                       type="button"
@@ -335,8 +324,9 @@ export function ViewLogin({ navigate: _navigate, blueColor: _blueColor, onSignIn
             ) : (
               <>
                 <div style={{ marginBottom: 16 }}>
-                  <label className="t-cap" style={{ marginBottom: 4, display: 'block' }}>Password</label>
+                  <label htmlFor="login-password" className="t-cap" style={{ marginBottom: 4, display: 'block' }}>Password</label>
                   <input
+                    id="login-password"
                     className="input"
                     type="password"
                     placeholder="••••••••"
@@ -359,26 +349,19 @@ export function ViewLogin({ navigate: _navigate, blueColor: _blueColor, onSignIn
                 {tab === 'login' && (
                   <div className="row" style={{ marginBottom: 18 }}>
                     <label className="row" style={{ gap: 6, fontSize: 12, color: 'var(--text-2)' }}>
-                      <span
-                        className={`switch${rememberMe ? ' on' : ''}`}
-                        onClick={() => setRememberMe(r => !r)}
-                        style={{ cursor: 'pointer' }}
-                      />Remember me
+                      <Switch on={rememberMe} onChange={setRememberMe} label="Remember me" />Remember me
                     </label>
                     <div className="spacer" />
-                    <span
-                      style={{ fontSize: 12, color: 'var(--blue)', cursor: 'pointer' }}
-                      onClick={() => setForgotPasswordMode(true)}
-                    >
+                    <button type="button" className="link-btn" style={{ fontSize: 12 }} onClick={() => setForgotPasswordMode(true)}>
                       Forgot?
-                    </span>
+                    </button>
                   </div>
                 )}
                 {infoMsg && (
-                  <div style={{ color: 'var(--green)', fontSize: 12, marginBottom: 10 }}>{infoMsg}</div>
+                  <div style={{ color: 'var(--green-text)', fontSize: 12, marginBottom: 10 }}>{infoMsg}</div>
                 )}
                 {errorMsg && (
-                  <div style={{ color: 'var(--danger-text)', fontSize: 12, marginBottom: 10 }}>{errorMsg}</div>
+                  <div role="alert" style={{ color: 'var(--danger-text)', fontSize: 12, marginBottom: 10 }}>{errorMsg}</div>
                 )}
                 <button
                   type="submit"
@@ -398,12 +381,17 @@ export function ViewLogin({ navigate: _navigate, blueColor: _blueColor, onSignIn
             )}
           </form>
         )}
+        </TabPanel>
         {onCancel && (
           <button type="button" className="btn ghost" style={{ width: '100%', marginTop: 14 }} onClick={onCancel}>
             {t('common.cancel')}
           </button>
         )}
       </div>
-    </div>
+    </>
   );
+  // Opened over a guest session it is a dialog; otherwise it is the page.
+  return onCancel
+    ? <DialogFrame labelledBy="login-title" onClose={onCancel} className="fade-in" style={frameStyle}>{card}</DialogFrame>
+    : <main className="fade-in" style={frameStyle}>{card}</main>;
 }

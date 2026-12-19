@@ -8,8 +8,8 @@
 
 .tournament-alert { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: var(--r-md); border: 1px solid var(--border); background: var(--card); font-size: 12.5px; }
 .tournament-alert.err { background: var(--danger-dim); border-color: var(--danger); color: var(--danger-text); }
-.tournament-alert.warn { border-color: rgba(245, 158, 11, .4); color: var(--amber); }
-.tournament-alert.ok { border-color: rgba(34, 197, 94, .4); color: var(--green); }
+.tournament-alert.warn { border-color: rgba(245, 158, 11, .4); color: var(--amber-text); }
+.tournament-alert.ok { border-color: rgba(34, 197, 94, .4); color: var(--green-text); }
 .tournament-alert svg { flex-shrink: 0; }
 
 .model-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }

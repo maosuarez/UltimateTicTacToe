@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Icon, Avatar, Stat, LoadFailed } from '../components/ui';
 import { HomeRanking } from '../components/home/HomeRanking';
 import { MetaBoard } from '../components/game';
@@ -44,6 +45,7 @@ function formatRelative(isoDate: string): string {
 }
 
 export function ViewDashboard({ navigate, blueColor, redColor, onSelectReplay }: ViewDashboardProps): React.ReactElement {
+  const { t } = useTranslation();
   const {
     profile, stats, globalRanking, recentMatches, isLoading,
     profileError, statsError, rankingStatus, rankingError, recentStatus, recentError, retryRecent, retryProfile, retryStats, retryRanking,
@@ -96,7 +98,7 @@ export function ViewDashboard({ navigate, blueColor, redColor, onSelectReplay }:
       }}>
         <div>
           <div className="t-tag" style={{ marginBottom: 10 }}>Welcome back</div>
-          <div className="t-display" style={{ marginBottom: 6 }}>Hello, <span style={{ color: blueColor }}>{displayName}</span>.</div>
+          <h1 className="t-display" style={{ marginBottom: 6 }}>Hello, <span style={{ color: 'var(--blue-text)' }}>{displayName}</span>.</h1>
           <div className="muted" style={{ fontSize: 14, marginBottom: 18, maxWidth: 540 }}>
             {lastMatchText}
           </div>
@@ -123,8 +125,8 @@ export function ViewDashboard({ navigate, blueColor, redColor, onSelectReplay }:
         {isLoading ? (
           <>
             <Stat label="ELO"        value="…" sub="loading" accent="var(--text)" />
-            <Stat label="Wins"       value="…" sub="loading" accent="var(--green)" />
-            <Stat label="Streak"     value="…" sub="loading" accent={blueColor} />
+            <Stat label="Wins"       value="…" sub="loading" accent="var(--green-text)" />
+            <Stat label="Streak"     value="…" sub="loading" accent="var(--blue-text)" />
             <Stat label="Total Time" value="…" sub="this season" />
           </>
         ) : statsFailure !== null ? (
@@ -137,8 +139,8 @@ export function ViewDashboard({ navigate, blueColor, redColor, onSelectReplay }:
         ) : (
           <>
             <Stat label="ELO"        value={eloDisplay}        sub={eloSub}         accent="var(--text)" />
-            <Stat label="Wins"       value={winsDisplay}       sub={winrateSub}      accent="var(--green)" />
-            <Stat label="Streak"     value={streakDisplay}     sub={streakSub}       accent={blueColor} />
+            <Stat label="Wins"       value={winsDisplay}       sub={winrateSub}      accent="var(--green-text)" />
+            <Stat label="Streak"     value={streakDisplay}     sub={streakSub}       accent="var(--blue-text)" />
             <Stat label="Total Time" value={totalTimeDisplay}  sub="this season" />
           </>
         )}
@@ -198,7 +200,7 @@ export function ViewDashboard({ navigate, blueColor, redColor, onSelectReplay }:
                     <div className="t-cap t-mono">{match.totalMoves} moves</div>
                     <div className="t-cap t-mono">{formatDuration(match.durationSeconds)}</div>
                     <div className="row" style={{ gap: 4 }}>
-                      <button className="btn sm ghost" title="View replay" onClick={() => onSelectReplay(match)}>
+                      <button className="btn sm ghost" aria-label={t('a11y.viewReplay', { opponent })} onClick={() => onSelectReplay(match)}>
                         <Icon name="replay" size={14}/>
                       </button>
                     </div>

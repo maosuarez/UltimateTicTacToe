@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { getVersion } from '@tauri-apps/api/app';
 import { version as packageVersion } from '../package.json';
 import { useSettingsStore } from './stores/settingsStore';
-import { Icon, Avatar, Kbd, ProgressBar, ErrorBoundary } from './components/ui';
+import { Icon, Avatar, Kbd, ErrorBoundary } from './components/ui';
 import { useGameStore } from './stores/gameStore';
 import { useNetworkStore } from './stores/network.store';
 import { useMatchRating } from './hooks/useMatchRating';
@@ -20,6 +20,7 @@ import { useAchievements } from './hooks/useAchievements';
 import { useReplays } from './hooks/useReplays';
 import { useReplayEntry } from './hooks/useReplayEntry';
 import { useGlobalShortcuts } from './hooks/useGlobalShortcuts';
+import { ReconnectDialog, DisconnectedDialog, QuickSettingsDialog } from './components/navigation/AppDialogs';
 import { ShortcutsGuideOverlay } from './components/navigation/ShortcutsGuideOverlay';
 import { UpdateBanner } from './components/ui/UpdateBanner';
 import * as audioService from '@/services/audio.service';
@@ -120,192 +121,6 @@ function getScreenIcon(s: ScreenName): string {
   };
   return map[s];
 }
-
-interface ReconnectModalProps {
-  onClose: () => void;
-  navigate: (s: ScreenName) => void;
-}
-
-const ReconnectModal: FC<ReconnectModalProps> = ({ onClose, navigate: _navigate }) => {
-  const [pct, setPct] = useState(38);
-
-  useEffect(() => {
-    if (pct >= 100) return;
-    const id = setInterval(() => {
-      setPct((p) => Math.min(p + 4, 100));
-    }, 200);
-    return () => clearInterval(id);
-  }, [pct]);
-
-  return (
-    <div
-      style={{
-        position: 'absolute',
-        inset: 0,
-        zIndex: 50,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: 'rgba(0,0,0,0.6)',
-        backdropFilter: 'blur(4px)',
-      }}
-    >
-      <div
-        style={{
-          width: 320,
-          background: 'var(--surface)',
-          border: '1px solid var(--border)',
-          borderRadius: 16,
-          padding: 28,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 16,
-          alignItems: 'center',
-          textAlign: 'center',
-        }}
-      >
-        <div
-          style={{
-            width: 56,
-            height: 56,
-            borderRadius: '50%',
-            background: 'var(--surface)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Icon name="wifi" size={24} />
-        </div>
-        <div>
-          <div style={{ fontWeight: 700, fontSize: 16 }}>Reconnecting…</div>
-          <div className="t-cap" style={{ marginTop: 4 }}>
-            Attempt 2/5 · last ping: 482ms · 14s remaining
-          </div>
-        </div>
-        <ProgressBar value={pct} />
-        <button className="btn ghost" style={{ width: '100%' }} onClick={onClose}>
-          Cancel
-        </button>
-      </div>
-    </div>
-  );
-};
-
-interface DisconnectedViewProps {
-  onBack: () => void;
-  navigate: (s: ScreenName) => void;
-}
-
-const DisconnectedView: FC<DisconnectedViewProps> = ({ onBack, navigate }) => (
-  <div
-    style={{
-      position: 'absolute',
-      inset: 0,
-      zIndex: 60,
-      background: 'var(--bg)',
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: 20,
-      textAlign: 'center',
-    }}
-  >
-    <div
-      style={{
-        width: 72,
-        height: 72,
-        borderRadius: '50%',
-        background: 'var(--danger-dim)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        color: 'var(--danger-text)',
-      }}
-    >
-      <Icon name="wifi" size={32} />
-    </div>
-    <div>
-      <div className="t-display">Connection Lost</div>
-      <div className="t-cap" style={{ marginTop: 8, maxWidth: 260 }}>
-        Lost connection with server. Check your network connection and try again.
-      </div>
-    </div>
-    <div style={{ display: 'flex', gap: 10 }}>
-      <button className="btn ghost" onClick={() => { onBack(); navigate('home'); }}>
-        Back to Home
-      </button>
-      <button className="btn primary" onClick={onBack}>
-        Reconnect
-      </button>
-    </div>
-  </div>
-);
-
-interface SettingsModalProps {
-  onClose: () => void;
-}
-
-interface QuickStoreProps {
-  label: string;
-  value: boolean;
-  onChange: (v: boolean) => void;
-}
-
-const Quick: FC<QuickStoreProps> = ({ label, value, onChange }) => (
-  <div className="row" style={{ padding: '8px 0' }}>
-    <span style={{ fontSize: 13.5 }}>{label}</span>
-    <div className="spacer" />
-    <div className={`switch ${value ? 'on' : ''}`} onClick={() => onChange(!value)} />
-  </div>
-);
-
-const SettingsModal: FC<SettingsModalProps> = ({ onClose }) => {
-  const {
-    showCoordinates,
-    setShowCoordinates,
-    highlightLastMove,
-    setHighlightLastMove,
-    mutedAll,
-    setMutedAll,
-  } = useSettingsStore();
-
-  return (
-    <div
-      style={{
-        position: 'absolute',
-        inset: 0,
-        zIndex: 50,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: 'rgba(0,0,0,0.6)',
-        backdropFilter: 'blur(4px)',
-      }}
-      onClick={onClose}
-    >
-      <div
-        style={{
-          width: 340,
-          background: 'var(--surface)',
-          border: '1px solid var(--border)',
-          borderRadius: 16,
-          padding: 24,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 4,
-        }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 8 }}>Quick Settings</div>
-        <Quick label="Show coordinates" value={showCoordinates} onChange={setShowCoordinates} />
-        <Quick label="Highlight last move" value={highlightLastMove} onChange={setHighlightLastMove} />
-        <Quick label="Mute audio" value={mutedAll} onChange={setMutedAll} />
-      </div>
-    </div>
-  );
-};
 
 export const UnderConstruction: FC<{ label: string; icon: string; navigate: (s: ScreenName) => void }> = ({ label, icon, navigate }) => (
   <div className="fade-in" style={{ padding: 28, overflow: 'auto', height: '100%' }}>
@@ -493,7 +308,7 @@ function App() {
 
   if (!authChecked || resuming) {
     return (
-      <div className="app is-fullscreen" style={{ display: 'grid', placeItems: 'center' }}>
+      <main className="app is-fullscreen" style={{ display: 'grid', placeItems: 'center' }}>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
           <div style={{
             width: 48, height: 48, borderRadius: 12,
@@ -503,9 +318,9 @@ function App() {
           }}>
             <span style={{ fontWeight: 800, color: '#fff', fontSize: 22 }}>U</span>
           </div>
-          <div className="t-cap">Verifying session...</div>
+          <div className="t-cap" role="status">Verifying session...</div>
         </div>
-      </div>
+      </main>
     );
   }
 
@@ -543,13 +358,14 @@ function App() {
   return (
     <div className={`app${sidebarOpen ? '' : ' is-collapsed'}`}>
       {/* Nav panel */}
-      <nav className="nav-panel">
+      <nav className="nav-panel" aria-label={t('a11y.sidebar')}>
         {/* Header */}
         <div className="nav-head">
           <button
             className="nav-toggle"
             onClick={() => setSidebarOpen(!sidebarOpen)}
-            title={sidebarOpen ? 'Collapse sidebar' : 'Expand sidebar'}
+            aria-label={sidebarOpen ? t('a11y.collapseSidebar') : t('a11y.expandSidebar')}
+            aria-expanded={sidebarOpen}
           >
             <span className="nav-toggle-board">
               <MetaBoard game={SAMPLE_GAME} size={34} blueColor={accentColor} redColor={oColor} />
@@ -576,6 +392,7 @@ function App() {
               key={n.k}
               onClick={() => navigate(n.screen as ScreenName)}
               className={`nav-item ${screen === n.screen ? 'active' : ''}`}
+              aria-current={screen === n.screen ? 'page' : undefined}
               title={t(n.labelKey)}
             >
               <Icon name={n.icon} size={16} className="nav-icon" />
@@ -613,7 +430,7 @@ function App() {
               }
             }
             return (
-              <button key={n.k} className={`nav-item ${screen === n.screen ? 'active' : ''}`} onClick={() => navigate(n.screen as ScreenName)} title={t(n.labelKey)}>
+              <button key={n.k} className={`nav-item ${screen === n.screen ? 'active' : ''}`} aria-current={screen === n.screen ? 'page' : undefined} onClick={() => navigate(n.screen as ScreenName)} title={t(n.labelKey)}>
                 <Icon name={n.icon} size={16} className="nav-icon" />
                 <span className="nav-text">{t(n.labelKey)}</span>
                 {badge !== undefined && <span className="nav-count">{badge}</span>}
@@ -631,7 +448,7 @@ function App() {
                 className="btn icon ghost"
                 style={{ width: 18, height: 18, padding: 0 }}
                 onClick={() => navigate('friends')}
-                title="Add friend"
+                aria-label={t('a11y.addFriend')}
               >
                 <Icon name="plus" size={12} />
               </button>
@@ -696,6 +513,7 @@ function App() {
         {!sidebarOpen && (
           <button
             className={`nav-item ${screen === 'settings' ? 'active' : ''}`}
+            aria-current={screen === 'settings' ? 'page' : undefined}
             onClick={() => navigate('settings')}
             title={t('nav.settings')}
           >
@@ -847,14 +665,14 @@ function App() {
             />
           )}
           {modal === 'reconnect' && (
-            <ReconnectModal onClose={() => setModal(null)} navigate={navigate} />
+            <ReconnectDialog onClose={() => setModal(null)} />
           )}
           {modal === 'flag' && (
             <FlagModal onClose={() => setModal(null)} onResign={resign} />
           )}
-          {modal === 'settings' && <SettingsModal onClose={() => setModal(null)} />}
+          {modal === 'settings' && <QuickSettingsDialog onClose={() => setModal(null)} />}
           {modal === 'disconnected' && (
-            <DisconnectedView onBack={() => setModal(null)} navigate={navigate} />
+            <DisconnectedDialog onBack={() => setModal(null)} navigate={navigate} />
           )}
         </div>
         </ErrorBoundary>
@@ -872,7 +690,7 @@ function App() {
       )}
 
       {/* Statusbar */}
-      <div className="statusbar">
+      <footer className="statusbar">
         <StatusBarConnection signedIn={!!session && !isGuest} guest={isGuest} />
         <div className="spacer" />
         <div className="pill">
@@ -895,7 +713,7 @@ function App() {
         <div className="pill">
           <span>v{appVersion}</span>
         </div>
-      </div>
+      </footer>
       {showShortcuts && <ShortcutsGuideOverlay onClose={closeShortcuts} />}
     </div>
   );

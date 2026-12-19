@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PLAYER_AVATAR_IDS, presetAvatarUrl, parsePresetAvatarId, isHttpUrl } from '@ultimate-tricki/ui/avatars';
+import { DialogFrame } from './Dialog';
 import { AvatarPresetButton } from './AvatarPresetButton';
 import Icon from './Icon';
 import { isErrorKey } from '@/utils/errorMessage';
@@ -14,20 +15,16 @@ interface AvatarPickerModalProps {
   onSave: (avatarUrl: string | null) => Promise<void>;
 }
 
-export function AvatarPickerModal({ isOpen, avatarUrl, displayName, onClose, onSave }: AvatarPickerModalProps): React.ReactElement | null {
+export function AvatarPickerModal({ isOpen, ...props }: AvatarPickerModalProps): React.ReactElement | null {
+  return isOpen ? <AvatarPicker {...props} /> : null;
+}
+
+function AvatarPicker({ avatarUrl, displayName, onClose, onSave }: Omit<AvatarPickerModalProps, 'isOpen'>): React.ReactElement {
   const { t } = useTranslation();
   const [urlDraft, setUrlDraft] = useState('');
   const [urlError, setUrlError] = useState<string | null>(null);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
-
-  React.useEffect(() => {
-    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    if (isOpen) window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
-  }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
 
   const selectedPreset = parsePresetAvatarId(avatarUrl);
 
@@ -60,16 +57,14 @@ export function AvatarPickerModal({ isOpen, avatarUrl, displayName, onClose, onS
       style={{ position: 'fixed', inset: 0, zIndex: 60, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--overlay)', backdropFilter: 'blur(4px)' }}
       onClick={onClose}
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={t('profile.avatarPicker.title')}
+      <DialogFrame
+        label={t('profile.avatarPicker.title')}
+        onClose={onClose}
         style={{ width: 'min(92vw, 440px)', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 16, padding: 24, display: 'flex', flexDirection: 'column', gap: 16 }}
-        onClick={(e) => e.stopPropagation()}
       >
         <div className="row">
           <div>
-            <div style={{ fontWeight: 700, fontSize: 16 }}>{t('profile.avatarPicker.title')}</div>
+            <h2 style={{ margin: 0, fontWeight: 700, fontSize: 16 }}>{t('profile.avatarPicker.title')}</h2>
             <div className="t-cap" style={{ marginTop: 2 }}>{t('profile.avatarPicker.subtitle')}</div>
           </div>
           <div className="spacer" />
@@ -116,8 +111,8 @@ export function AvatarPickerModal({ isOpen, avatarUrl, displayName, onClose, onS
           </button>
         )}
 
-        {saveError && <div style={{ fontSize: 12, color: 'var(--danger-text)' }}>{saveError}</div>}
-      </div>
+        {saveError && <div role="alert" style={{ fontSize: 12, color: 'var(--danger-text)' }}>{saveError}</div>}
+      </DialogFrame>
     </div>
   );
 }

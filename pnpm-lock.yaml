@@ -81,6 +81,9 @@ importers:
       '@vitejs/plugin-react':
         specifier: ^4.6.0
         version: 4.7.0(vite@7.3.3(@types/node@22.20.2)(lightningcss@1.33.0)(terser@5.51.2)(yaml@2.9.1))
+      axe-core:
+        specifier: 4.10.3
+        version: 4.10.3
       jsdom:
         specifier: ^30.1.0
         version: 30.1.0

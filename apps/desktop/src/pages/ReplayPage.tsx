@@ -7,6 +7,7 @@ import { useReplay } from '@/hooks/useReplay';
 import { useTranslation } from 'react-i18next';
 import { ReplayStatus } from '../components/replay/ReplayStatus';
 import { ReplaySummary } from '../components/replay/ReplaySummary';
+import { ReplayMoveButton } from '../components/replay/ReplayMoveButton';
 
 interface ViewReplayProps {
   blueColor: string;
@@ -105,7 +106,7 @@ export function ViewReplay({
   const matchMeta = replay?.match ?? null;
 
   const moveListRef = React.useRef<HTMLDivElement>(null);
-  const activeMoveRef = React.useRef<HTMLDivElement>(null);
+  const activeMoveRef = React.useRef<HTMLButtonElement>(null);
 
   React.useEffect(() => {
     activeMoveRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -138,17 +139,22 @@ export function ViewReplay({
       className="fade-in game-grid"
       style={{ gap: 14, padding: 14, height: '100%', overflow: 'hidden' }}
     >
+      <div className="sr-only" role="status" data-testid="replay-announcer">
+        {currentMove
+          ? t('board.announce.move', { name: currentMove.by === 'X' ? matchMeta.playerXName : matchMeta.playerOName, board: currentMove.sb + 1, cell: currentMove.cell + 1 })
+          : t('a11y.replay.initial')}
+      </div>
       {/* LEFT PANEL */}
       <div className="game-panel-left" style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0 }}>
         {/* Match info */}
         <div className="card" style={{ padding: 14 }}>
           <div className="row" style={{ marginBottom: 8 }}>
-            <button className="btn sm ghost" onClick={onBack}>
+            <button className="btn sm ghost" aria-label={t('common.back')} onClick={onBack}>
               <Icon name="arrow-l" size={13} />
             </button>
             <span className="chip blue">REPLAY</span>
           </div>
-          <div className="t-h3">{title}</div>
+          <h1 className="t-h3">{title}</h1>
           <div className="t-cap" style={{ marginTop: 2 }}>
             {matchMeta.mode.toUpperCase()} · {dateLabel} · {durationLabel}
           </div>
@@ -170,7 +176,7 @@ export function ViewReplay({
                 <div className="spacer" />
                 <span
                   className="chip"
-                  style={{ background: currentMove.by === 'X' ? blueColor : redColor, color: '#fff' }}
+                  style={{ background: currentMove.by === 'X' ? 'var(--blue-fill)' : 'var(--red-fill)', color: '#fff' }}
                 >
                   {currentMove.by === 'X' ? matchMeta.playerXName : matchMeta.playerOName}
                 </span>
@@ -224,7 +230,7 @@ export function ViewReplay({
             {/* Go to start */}
             <button
               className="btn icon"
-              title="Start"
+              aria-label={t('a11y.replay.start')}
               onClick={goToStart}
               disabled={currentMoveIndex === -1}
             >
@@ -234,7 +240,7 @@ export function ViewReplay({
             {/* Previous move */}
             <button
               className="btn icon"
-              title="Previous move"
+              aria-label={t('a11y.replay.previous')}
               onClick={() => { pause(); goToPrevious(); }}
               disabled={currentMoveIndex === -1}
             >
@@ -243,13 +249,13 @@ export function ViewReplay({
 
             {/* Play / Pause */}
             {isPlaying ? (
-              <button className="btn icon primary" title="Pause" onClick={pause}>
+              <button className="btn icon primary" aria-label={t('a11y.replay.pause')} onClick={pause}>
                 <Icon name="pause" size={14} />
               </button>
             ) : (
               <button
                 className="btn icon primary"
-                title="Play"
+                aria-label={t('a11y.replay.play')}
                 onClick={play}
                 disabled={currentMoveIndex >= totalMoves - 1}
               >
@@ -260,7 +266,7 @@ export function ViewReplay({
             {/* Next move */}
             <button
               className="btn icon"
-              title="Next move"
+              aria-label={t('a11y.replay.next')}
               onClick={() => { pause(); goToNext(); }}
               disabled={currentMoveIndex >= totalMoves - 1}
             >
@@ -270,7 +276,7 @@ export function ViewReplay({
             {/* Go to end */}
             <button
               className="btn icon"
-              title="End"
+              aria-label={t('a11y.replay.end')}
               onClick={goToEnd}
               disabled={currentMoveIndex >= totalMoves - 1}
             >
@@ -293,6 +299,7 @@ export function ViewReplay({
             {SPEED_OPTIONS.map((opt) => (
               <button
                 key={opt.label}
+                aria-pressed={playbackSpeed === opt.ms}
                 className="btn sm"
                 style={
                   playbackSpeed === opt.ms
@@ -309,6 +316,7 @@ export function ViewReplay({
           {/* Timeline slider */}
           <input
             type="range"
+            aria-label={t('a11y.replay.position')}
             min={0}
             max={totalMoves}
             value={sliderValue}
@@ -351,37 +359,24 @@ export function ViewReplay({
                   {pair.n}.
                 </div>
 
-                <div
-                  ref={xActive ? activeMoveRef : undefined}
-                  style={{
-                    color: blueColor,
-                    padding: '4px 8px',
-                    borderRadius: 4,
-                    background: xActive ? 'var(--card-hi)' : 'transparent',
-                    cursor: pair.xMove ? 'pointer' : 'default',
-                  }}
-                  onClick={() => {
-                    if (xMoveIdx !== -1) { pause(); goToMove(xMoveIdx); }
-                  }}
-                >
-                  {pair.xMove ? moveLabel(pair.xMove) : '—'}
-                </div>
-
-                <div
-                  ref={oActive ? activeMoveRef : undefined}
-                  style={{
-                    color: redColor,
-                    padding: '4px 8px',
-                    borderRadius: 4,
-                    background: oActive ? 'var(--card-hi)' : 'transparent',
-                    cursor: pair.oMove ? 'pointer' : 'default',
-                  }}
-                  onClick={() => {
-                    if (oMoveIdx !== -1) { pause(); goToMove(oMoveIdx); }
-                  }}
-                >
-                  {pair.oMove ? moveLabel(pair.oMove) : '—'}
-                </div>
+                {pair.xMove ? (
+                  <ReplayMoveButton
+                    buttonRef={xActive ? activeMoveRef : undefined}
+                    label={moveLabel(pair.xMove)}
+                    color="var(--blue-text)"
+                    active={xActive}
+                    onSelect={() => { pause(); goToMove(xMoveIdx); }}
+                  />
+                ) : <div style={{ padding: '4px 8px' }}>—</div>}
+                {pair.oMove ? (
+                  <ReplayMoveButton
+                    buttonRef={oActive ? activeMoveRef : undefined}
+                    label={moveLabel(pair.oMove)}
+                    color="var(--red-text)"
+                    active={oActive}
+                    onSelect={() => { pause(); goToMove(oMoveIdx); }}
+                  />
+                ) : <div style={{ padding: '4px 8px' }}>—</div>}
               </React.Fragment>
             );
           })}

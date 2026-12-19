@@ -53,7 +53,7 @@ export function HomeRanking({ entries, status, error, myId, onRetry }: HomeRanki
               <Avatar name={entry.profile.username} size={24} />
               <div style={{ fontWeight: isMe ? 700 : 500, fontSize: 13 }}>{entry.profile.username}</div>
               <div className="t-mono" style={{ fontSize: 12, color: 'var(--text-2)' }}>{entry.profile.rating}</div>
-              <div className="t-mono" style={{ fontSize: 11, color: 'var(--green)' }}>+{entry.stats.wins}W</div>
+              <div className="t-mono" style={{ fontSize: 11, color: 'var(--green-text)' }}>+{entry.stats.wins}W</div>
             </div>
           );
         })}

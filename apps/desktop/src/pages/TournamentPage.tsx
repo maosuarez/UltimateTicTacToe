@@ -1,6 +1,7 @@
 import { type FC, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { ScreenName } from '@ultimate-tricki/types';
-import { Icon } from '../components/ui';
+import { Icon, TabList, TabPanel } from '../components/ui';
 import { OnlineTournamentDashboard } from '@/components/tournament/OnlineTournamentDashboard';
 import { OnlineTournamentLobby } from '@/components/tournament/OnlineTournamentLobby';
 import { TournamentDashboard } from '@/components/tournament/TournamentDashboard';
@@ -31,6 +32,7 @@ const TABS: ReadonlyArray<{ id: PageTab; label: string }> = [
 // "Local Test Mode" shows the setup, or the live view / results of the local
 // run while it is running or finished ("New tournament" returns to the setup).
 export const TournamentPage: FC<TournamentPageProps> = ({ navigate, blueColor, redColor }) => {
+  const { t } = useTranslation();
   const { session } = useCurrentUser();
   const { status: localStatus } = useTournamentRun();
   // Held here so the ticked models survive the setup screen unmounting while a run is in progress.
@@ -54,24 +56,20 @@ export const TournamentPage: FC<TournamentPageProps> = ({ navigate, blueColor, r
         <button className="btn ghost sm" onClick={() => navigate('home')}>
           <Icon name="arrow-l" size={14} /> Home
         </button>
-        <div className="t-h1">Tournament</div>
+        <h1 className="t-h1">Tournament</h1>
       </div>
 
-      <div className="row tournament-tabs" role="tablist">
-        {TABS.map(({ id, label }) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={tab === id}
-            className={`btn sm${tab === id ? ' active' : ''}`}
-            onClick={() => setTab(id)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <TabList
+        id="tournament"
+        label={t('a11y.tournamentSections')}
+        tabs={TABS.map(({ id, label }) => ({ key: id, label }))}
+        value={tab}
+        onChange={setTab}
+        className="row tournament-tabs"
+        tabClassName={(on) => `btn sm${on ? ' active' : ''}`}
+      />
 
+      <TabPanel id="tournament" value={tab} style={{ display: 'contents' }}>
       {tab === 'online' &&
         (onlineTournament === null ? (
           <OnlineTournamentLobby currentUserId={session?.userId ?? null} />
@@ -84,6 +82,7 @@ export const TournamentPage: FC<TournamentPageProps> = ({ navigate, blueColor, r
         ) : (
           <TournamentSetup setup={setup} />
         ))}
+      </TabPanel>
     </div>
   );
 };

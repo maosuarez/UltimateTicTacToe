@@ -17,6 +17,7 @@ vi.mock('@/services/supabase.service', () => ({
   },
 }));
 
+import '@/services/i18n';
 import { useUserStore } from '../../stores/userStore';
 import { ViewJoin } from '../JoinPage';
 
@@ -31,7 +32,7 @@ it('lists the exact time of custom rooms and the class of the others', async () 
 
 const roomJoin = async (): Promise<HTMLElement> => {
   await screen.findByText('7+4');
-  return screen.getAllByRole('button', { name: 'Join' }).at(-1) as HTMLElement;
+  return screen.getByRole('button', { name: 'Join c' });
 };
 
 const known = (): void => useUserStore.setState({ profile: { username: 'nova' } as never, isGuest: false });

@@ -65,7 +65,7 @@ export function ViewRanking({ navigate, blueColor: _blueColor, redColor: _redCol
           <button className="btn ghost sm" onClick={() => navigate('home')} style={{ marginBottom: 10 }}>
             <Icon name="arrow-l" size={14}/> Home
           </button>
-          <div className="t-h1" style={{ marginBottom: 6 }}>Global Ranking</div>
+          <h1 className="t-h1" style={{ marginBottom: 6 }}>Global Ranking</h1>
         </div>
         <div className="spacer"/>
         <span className="chip amber" style={{ alignSelf: 'flex-end', marginBottom: 2, fontSize: 11 }}>

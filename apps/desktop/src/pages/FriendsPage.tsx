@@ -87,7 +87,7 @@ export function ViewFriends({ navigate, blueColor: _blueColor, redColor: _redCol
             <button className="btn ghost sm" onClick={() => navigate('home')} style={{ marginBottom: 10 }}>
               <Icon name="arrow-l" size={14}/> Home
             </button>
-            <div className="t-h1">My Friends</div>
+            <h1 className="t-h1">My Friends</h1>
           </div>
           <div className="spacer"/>
           <button

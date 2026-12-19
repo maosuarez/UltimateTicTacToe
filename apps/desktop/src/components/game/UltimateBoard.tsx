@@ -1,5 +1,7 @@
-import { type FC, useState } from 'react';
-import type { GameState, Player } from '@ultimate-tricki/types';
+import { useCallback, useRef, type FC } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { GameState } from '@ultimate-tricki/types';
+import { useBoardKeyboard } from '@/hooks/useBoardKeyboard';
 import { SubBoard } from './SubBoard';
 
 interface UltimateBoardProps {
@@ -14,63 +16,55 @@ interface UltimateBoardProps {
   finished?: boolean;
 }
 
+// minmax(0, 1fr) tracks + border-box keep the 3x3 grid exactly square: plain `1fr`
+// has an `auto` minimum that lets aspect-ratio children push tracks past the frame.
+const CONTAINER_STYLE: React.CSSProperties = {
+  display: 'grid',
+  gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+  gridTemplateRows: 'repeat(3, minmax(0, 1fr))',
+  gap: 8,
+  padding: 10,
+  boxSizing: 'border-box',
+  width: '100%',
+  height: '100%',
+  background: 'var(--surface)',
+  border: '1px solid var(--border)',
+  borderRadius: 'var(--r-lg)',
+  aspectRatio: '1/1',
+  boxShadow: 'var(--shadow-md)',
+};
+
 export const UltimateBoard: FC<UltimateBoardProps> = ({
-  game,
-  blueColor,
-  redColor,
-  canInteract,
-  onMove,
-  showCoordinates,
-  highlightLastMove,
-  finished = false,
+  game, blueColor, redColor, canInteract, onMove, showCoordinates, highlightLastMove, finished = false,
 }) => {
-  const [hover, setHover] = useState<{ sb: number; cell: number } | null>(null);
+  const { t } = useTranslation();
+  const { tabStop, boardProps } = useBoardKeyboard(game);
 
-  const playCell = (sbIdx: number, cellIdx: number) => {
-    if (!canInteract) return;
-    onMove(sbIdx, cellIdx);
-    setHover(null);
-  };
-
-  const hoverWithTurn: { sb: number; cell: number; turn: Player } | null =
-    hover ? { ...hover, turn: game.turn } : null;
-
-  // minmax(0, 1fr) tracks + border-box keep the 3x3 grid exactly square: plain `1fr`
-  // has an `auto` minimum that lets aspect-ratio children push tracks past the frame.
-  const containerStyle: React.CSSProperties = {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-    gridTemplateRows: 'repeat(3, minmax(0, 1fr))',
-    gap: 8,
-    padding: 10,
-    boxSizing: 'border-box',
-    width: '100%',
-    height: '100%',
-    background: 'var(--surface)',
-    border: '1px solid var(--border)',
-    borderRadius: 'var(--r-lg)',
-    aspectRatio: '1/1',
-    boxShadow: 'var(--shadow-md)',
-  };
+  // Stable for the memoized sub-boards, whatever the parent passes on each render.
+  const moveRef = useRef({ canInteract, onMove });
+  moveRef.current = { canInteract, onMove };
+  const playCell = useCallback((sb: number, cell: number): void => {
+    if (moveRef.current.canInteract) moveRef.current.onMove(sb, cell);
+  }, []);
 
   return (
-    <div style={containerStyle}>
+    <div style={CONTAINER_STYLE} role="group" aria-label={t('board.label')} {...boardProps}>
       {game.sb.map((sb, i) => {
-        const isActive =
-          !finished && (game.activeSb === null ? !sb.winner : game.activeSb === i);
-        const isLocked = !finished && !isActive && !sb.winner;
-
+        const isActive = !finished && canInteract && (game.activeSb === null ? !sb.winner : game.activeSb === i);
+        // The highlighted sub-board stays highlighted while it is the opponent's turn.
+        const isTarget = !finished && (game.activeSb === null ? !sb.winner : game.activeSb === i);
         return (
           <SubBoard
             key={i}
             sbIdx={i}
             sb={sb}
-            isActive={isActive}
-            isLocked={isLocked}
-            lastMove={game.lastMove}
+            isActive={isTarget}
+            isLocked={!finished && !isTarget && !sb.winner}
+            playable={isActive}
+            turn={game.turn}
+            lastCell={game.lastMove?.sb === i ? game.lastMove.cell : null}
+            tabStop={tabStop.sb === i ? tabStop.cell : null}
             onCellClick={playCell}
-            hover={hoverWithTurn}
-            setHover={setHover}
             blueColor={blueColor}
             redColor={redColor}
             showCoordinates={showCoordinates}

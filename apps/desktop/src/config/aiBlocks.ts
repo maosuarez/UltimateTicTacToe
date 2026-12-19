@@ -441,35 +441,40 @@ export const PALETTE_GROUPS: readonly PaletteGroup[] = [
   { key: 'search', label: 'Search', blocks: ['after_my_move', 'their_best_reply', 'my_best_reply'] },
 ] as const;
 
-export const PORT_INFO: Record<IrPortType, { label: string; plural: string; color: string; description: string }> = {
+export const PORT_INFO: Record<IrPortType, { label: string; plural: string; color: string; /** For text: the color itself is too faint on some surfaces. */ textColor: string; description: string }> = {
   selector: {
     label: 'Decider',
     plural: 'Deciders',
     color: 'var(--blue)',
+    textColor: 'var(--blue-text)',
     description: 'Chooses which move to play.',
   },
   scorer: {
     label: 'Scorer',
     plural: 'Scorers',
     color: 'var(--amber)',
+    textColor: 'var(--amber-text)',
     description: 'Rates moves. Plug into a Best Score block.',
   },
   condition: {
     label: 'Question',
     plural: 'Questions',
     color: 'var(--green)',
+    textColor: 'var(--green-text)',
     description: 'True or false. Plug into Logic or If / Then / Else blocks.',
   },
   evaluator: {
     label: 'Evaluator',
     plural: 'Evaluators',
     color: 'var(--rose)',
+    textColor: 'var(--rose)',
     description: 'Scores a board position for you. Plug into After My Move, a reply block or Add Evaluators.',
   },
   move_check: {
     label: 'Move Check',
     plural: 'Move Checks',
     color: 'var(--violet)',
+    textColor: 'var(--violet)',
     description: 'True or false about one move. Plug into a Sieve rule, Points If or the move logic blocks.',
   },
 };

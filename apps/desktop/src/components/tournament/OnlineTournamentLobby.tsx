@@ -1,6 +1,7 @@
 import { type FC, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { OnlineTournamentStatus } from '@ultimate-tricki/types';
-import { Icon } from '@/components/ui';
+import { Icon, TabList, TabPanel } from '@/components/ui';
 import { useOnlineLobby } from '@/hooks/useOnlineLobby';
 import { useOnlineTournamentStore } from '@/stores/tournamentStore';
 import { CreateTournamentModal } from './CreateTournamentModal';
@@ -8,6 +9,7 @@ import { JoinTournamentPanel } from './JoinTournamentPanel';
 import { LobbyRoomRow } from './LobbyRoomRow';
 
 export type LobbyFilter = 'all' | 'open' | 'running' | 'finished';
+const FILTERS: readonly LobbyFilter[] = ['all', 'open', 'running', 'finished'];
 
 const FILTER_STATUSES: Record<LobbyFilter, readonly OnlineTournamentStatus[] | null> = {
   all: null,
@@ -22,6 +24,7 @@ export interface OnlineTournamentLobbyProps {
 
 /** Public lobby of online tournaments: filter, join, create, or open one you're already in. */
 export const OnlineTournamentLobby: FC<OnlineTournamentLobbyProps> = ({ currentUserId }) => {
+  const { t } = useTranslation();
   const { lobby, status, error, refresh } = useOnlineLobby();
   const open = useOnlineTournamentStore((s) => s.open);
   // Opening a room that fails leaves no tournament open, so the lobby must show why.
@@ -65,25 +68,21 @@ export const OnlineTournamentLobby: FC<OnlineTournamentLobbyProps> = ({ currentU
       )}
 
       <div className="row online-lobby-toolbar">
-        <div className="row lobby-filters" role="tablist">
-          {(['all', 'open', 'running', 'finished'] as const).map((f) => (
-            <button
-              key={f}
-              type="button"
-              role="tab"
-              aria-selected={filter === f}
-              className={`btn sm${filter === f ? ' active' : ''}`}
-              onClick={() => setFilter(f)}
-            >
-              {f[0].toUpperCase() + f.slice(1)}
-            </button>
-          ))}
-        </div>
+        <TabList
+          id="lobby-filter"
+          label={t('a11y.tournamentFilter')}
+          tabs={FILTERS.map((f) => ({ key: f, label: f[0].toUpperCase() + f.slice(1) }))}
+          value={filter}
+          onChange={setFilter}
+          className="row lobby-filters"
+          tabClassName={(on) => `btn sm${on ? ' active' : ''}`}
+        />
         <button type="button" className="btn primary sm" disabled={!canAct} onClick={() => setShowCreate(true)}>
           <Icon name="plus" size={14} /> Create Tournament
         </button>
       </div>
 
+      <TabPanel id="lobby-filter" value={filter} style={{ display: 'contents' }}>
       {status === 'loading' && <div className="muted">Loading tournaments...</div>}
       {status === 'ready' && visible.length === 0 && (
         <div className="card tournament-empty">
@@ -98,6 +97,7 @@ export const OnlineTournamentLobby: FC<OnlineTournamentLobbyProps> = ({ currentU
           ))}
         </ul>
       )}
+      </TabPanel>
 
       {showCreate && currentUserId !== null && <CreateTournamentModal currentUserId={currentUserId} onClose={() => setShowCreate(false)} />}
       {joiningId !== null && currentUserId !== null && (

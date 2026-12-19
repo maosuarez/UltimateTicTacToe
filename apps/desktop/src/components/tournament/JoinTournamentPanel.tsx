@@ -1,5 +1,6 @@
-import { type FC, useEffect, useState } from 'react';
-import { Icon } from '@/components/ui';
+import { type FC, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { DialogFrame, Icon } from '@/components/ui';
 import { useOnlineTournamentStore } from '@/stores/tournamentStore';
 import { AgentExplorer } from './AgentExplorer';
 
@@ -11,19 +12,12 @@ export interface JoinTournamentPanelProps {
 
 /** Pick a registered agent and enter it into an open tournament, then open it. */
 export const JoinTournamentPanel: FC<JoinTournamentPanelProps> = ({ tournamentId, currentUserId, onClose }) => {
+  const { t } = useTranslation();
   const join = useOnlineTournamentStore((s) => s.join);
   const open = useOnlineTournamentStore((s) => s.open);
   const busy = useOnlineTournamentStore((s) => s.busy);
   const actionError = useOnlineTournamentStore((s) => s.actionError);
   const [selectedHash, setSelectedHash] = useState<string | null>(null);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
 
   const confirm = async (): Promise<void> => {
     if (selectedHash === null) return;
@@ -36,10 +30,10 @@ export const JoinTournamentPanel: FC<JoinTournamentPanelProps> = ({ tournamentId
 
   return (
     <div className="modal-backdrop" role="presentation" onClick={onClose}>
-      <div className="card tournament-modal" role="dialog" aria-modal="true" aria-label="Join tournament" onClick={(e) => e.stopPropagation()}>
+      <DialogFrame className="card tournament-modal" label="Join tournament" onClose={onClose}>
         <div className="row" style={{ justifyContent: 'space-between' }}>
           <div className="t-h3">Enter an agent</div>
-          <button type="button" className="btn ghost sm" onClick={onClose}>
+          <button type="button" className="btn ghost sm" aria-label={t('common.close')} onClick={onClose}>
             <Icon name="x" size={14} />
           </button>
         </div>
@@ -57,7 +51,7 @@ export const JoinTournamentPanel: FC<JoinTournamentPanelProps> = ({ tournamentId
             {busy ? 'Joining...' : 'Join Tournament'}
           </button>
         </div>
-      </div>
+      </DialogFrame>
     </div>
   );
 };

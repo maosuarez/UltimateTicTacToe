@@ -63,7 +63,8 @@ export function useGlobalShortcuts({ enabled, onNavigate, onToggleGuide }: Globa
       if (e.defaultPrevented || e.repeat) return;
       const target = e.target instanceof Element ? e.target : null;
       if (isTextEntryElement(target) || isTextEntryElement(document.activeElement)) return;
-      if (document.querySelector('[aria-modal="true"]')) return;
+      // The shortcuts guide is the one dialog that the global keys may still close.
+      if (document.querySelector('[aria-modal="true"]:not([data-shortcuts-guide])')) return;
       const action = resolveShortcut(e);
       if (!action) return;
       e.preventDefault();

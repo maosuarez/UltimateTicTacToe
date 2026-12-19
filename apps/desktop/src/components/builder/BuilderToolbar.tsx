@@ -52,7 +52,7 @@ export const BuilderToolbar: FC<BuilderToolbarProps> = ({
       <button className="btn ghost sm" onClick={onBack}>
         <Icon name="arrow-l" size={14} /> {t('builder.actions.home', { defaultValue: 'Home' })}
       </button>
-      <div className="t-h3">{t('builder.title', { defaultValue: 'AI Builder' })}</div>
+      <h1 className="t-h3">{t('builder.title', { defaultValue: 'AI Builder' })}</h1>
       <button
         className="btn ghost icon"
         style={{ width: 30, height: 30, padding: 0 }}

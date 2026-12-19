@@ -21,12 +21,12 @@ export const LiveMatchSpectator: FC<LiveMatchSpectatorProps> = ({ blueColor, red
     <div className="ff-viewer" data-testid="live-match-spectator">
       <div className="ff-players">
         {status === 'replay' && <span className="chip">Replay</span>}
-        <span className="ff-player" style={{ color: blueColor }}>
+        <span className="ff-player" style={{ color: 'var(--blue-text)' }}>
           X {xName || '-'}
           {xAuthor !== '' ? ` (${xAuthor})` : ''}
         </span>
         <span className="muted">vs</span>
-        <span className="ff-player" style={{ color: redColor }}>
+        <span className="ff-player" style={{ color: 'var(--red-text)' }}>
           O {oName || '-'}
           {oAuthor !== '' ? ` (${oAuthor})` : ''}
         </span>

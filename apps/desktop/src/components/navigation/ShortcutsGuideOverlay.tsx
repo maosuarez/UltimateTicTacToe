@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { FC } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Kbd, ProgressBar } from '@/components/ui';
+import { DialogFrame, Kbd, ProgressBar } from '@/components/ui';
 import { NAV_SHORTCUTS } from '@/hooks/useGlobalShortcuts';
 
 export const SHORTCUTS_GUIDE_TIMEOUT_MS = 10_000;
@@ -22,34 +22,26 @@ export const ShortcutsGuideOverlay: FC<ShortcutsGuideOverlayProps> = ({ onClose 
     const startedAt = Date.now();
     const dismiss = window.setTimeout(onClose, SHORTCUTS_GUIDE_TIMEOUT_MS);
     const tick = window.setInterval(() => setRemaining(Math.max(0, SHORTCUTS_GUIDE_TIMEOUT_MS - (Date.now() - startedAt))), TICK_MS);
-    // Capture phase so page-level Escape handlers (e.g. CreatePage → home) don't also fire.
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key !== 'Escape') return;
-      e.preventDefault();
-      e.stopPropagation();
-      onClose();
-    };
-    window.addEventListener('keydown', onKey, true);
     return () => {
       window.clearTimeout(dismiss);
       window.clearInterval(tick);
-      window.removeEventListener('keydown', onKey, true);
     };
   }, [onClose]);
 
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 250 }} onClick={onClose} data-testid="shortcuts-guide-backdrop">
-      <div
-        role="dialog"
-        aria-labelledby="shortcuts-guide-title"
-        onClick={(e) => e.stopPropagation()}
+      <DialogFrame
+        labelledBy="shortcuts-guide-title"
+        onClose={onClose}
+        focusSelf
+        data-shortcuts-guide="true"
         style={{
           position: 'absolute', right: 14, bottom: 36, width: 300,
           background: 'var(--surface)', border: '1px solid var(--border-hi)', borderRadius: 14,
           boxShadow: 'var(--shadow-lg)', padding: 16, display: 'flex', flexDirection: 'column', gap: 10,
         }}
       >
-        <div id="shortcuts-guide-title" className="t-h3">{t('shortcuts.title', { defaultValue: 'Keyboard shortcuts' })}</div>
+        <h2 id="shortcuts-guide-title" className="t-h3">{t('shortcuts.title', { defaultValue: 'Keyboard shortcuts' })}</h2>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           {NAV_SHORTCUTS.map((b) => (
             <div key={b.screen} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -68,7 +60,7 @@ export const ShortcutsGuideOverlay: FC<ShortcutsGuideOverlayProps> = ({ onClose 
           {t('shortcuts.autoClose', { defaultValue: 'Closes in {{seconds}}s · Esc to close', seconds: Math.ceil(remaining / 1000) })}
         </div>
         <ProgressBar value={remaining} max={SHORTCUTS_GUIDE_TIMEOUT_MS} height={3} />
-      </div>
+      </DialogFrame>
     </div>
   );
 };

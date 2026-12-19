@@ -91,7 +91,7 @@ export function LobbyEmpty({ navigate }: LobbyEmptyProps): React.ReactElement {
           }} />
         </div>
 
-        <div className="t-h2" style={{ marginBottom: 8 }}>{t('lobby.noRoomTitle')}</div>
+        <h1 className="t-h2" style={{ marginBottom: 8 }}>{t('lobby.noRoomTitle')}</h1>
         <div className="t-cap" style={{ marginBottom: 24, color: 'var(--text-2, #A1A1AA)', maxWidth: 320, marginInline: 'auto' }}>
           Create a room and share the code with your opponent, or join an existing match to begin.
         </div>

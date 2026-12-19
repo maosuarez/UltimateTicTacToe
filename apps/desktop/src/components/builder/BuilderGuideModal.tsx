@@ -3,7 +3,7 @@ import type { FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { IrPortType } from '@ultimate-tricki/types';
 import { PORT_INFO } from '@/config/aiBlocks';
-import { Icon } from '@/components/ui';
+import { DialogFrame, Icon } from '@/components/ui';
 import { BuilderGuideDiagram, BuilderSearchDiagram } from './BuilderGuideDiagram';
 
 export interface BuilderGuideModalProps {
@@ -30,12 +30,7 @@ export const BuilderGuideModal: FC<BuilderGuideModalProps> = ({ open, onClose, h
   useEffect(() => {
     if (!open) return;
     setConfirming(false);
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 
@@ -47,13 +42,7 @@ export const BuilderGuideModal: FC<BuilderGuideModalProps> = ({ open, onClose, h
 
   return (
     <div className="modal-backdrop builder-guide-backdrop" onClick={onClose}>
-      <div
-        className="builder-guide"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="builder-guide-title"
-        onClick={(e) => e.stopPropagation()}
-      >
+      <DialogFrame className="builder-guide" labelledBy="builder-guide-title" onClose={onClose}>
         <div className="row">
           <div id="builder-guide-title" className="t-h2">{t('builder.guide.title', { defaultValue: 'How AI models work' })}</div>
           <div className="spacer" />
@@ -107,7 +96,7 @@ export const BuilderGuideModal: FC<BuilderGuideModalProps> = ({ open, onClose, h
 
         <div className="row" style={{ justifyContent: 'flex-end', gap: 8 }}>
           {hasBlocks && (
-            <span className="t-cap" style={{ color: 'var(--amber)' }}>
+            <span className="t-cap" style={{ color: 'var(--amber-text)' }}>
               {t('builder.guide.replaceWarning', { defaultValue: 'This replaces the blocks on the canvas.' })}
             </span>
           )}
@@ -118,7 +107,7 @@ export const BuilderGuideModal: FC<BuilderGuideModalProps> = ({ open, onClose, h
               : t('builder.guide.loadDemo', { defaultValue: 'Load demo model' })}
           </button>
         </div>
-      </div>
+      </DialogFrame>
     </div>
   );
 };

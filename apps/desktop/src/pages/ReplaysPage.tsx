@@ -106,7 +106,7 @@ export function ViewReplays({ navigate, blueColor, redColor, onSelectReplay }: V
           <button className="btn ghost sm" onClick={() => navigate('home')} style={{ marginBottom: 10 }}>
             <Icon name="arrow-l" size={14}/> Home
           </button>
-          <div className="t-h1" style={{ marginBottom: 6 }}>Saved Replays</div>
+          <h1 className="t-h1" style={{ marginBottom: 6 }}>Saved Replays</h1>
           <div className="row" style={{ gap: 8 }}>
             <span className="chip"><Icon name="history" size={11}/> {replays.length} saved</span>
           </div>

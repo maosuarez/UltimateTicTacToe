@@ -37,7 +37,7 @@ export const BuilderGuideDiagram: FC = () => {
   const weight = t('builder.params.weight.label', { defaultValue: 'Strength' });
   const port = (name: string): string => t(`builder.ports.${name}`, { defaultValue: INPUT_PORT_LABELS[name] });
   return (
-    <div className="guide-diagram">
+    <div className="guide-diagram" tabIndex={0} role="group" aria-label={t('a11y.guideDiagram')}>
       <div className="guide-col">
         <DiagramBlock kind="move_wins_game" type="move_check" detail={port('rule_1')} />
         <DiagramBlock kind="move_not" type="move_check" detail={`${port('rule_2')} · ${t('builder.blocks.move_sends_to_game_threat.label', { defaultValue: BLOCK_INFO.move_sends_to_game_threat.label })}`} />
@@ -58,7 +58,7 @@ export const BuilderSearchDiagram: FC = () => {
   const { t } = useTranslation();
   const points = t('builder.params.points.label', { defaultValue: 'Points' });
   return (
-    <div className="guide-diagram">
+    <div className="guide-diagram" tabIndex={0} role="group" aria-label={t('a11y.guideDiagram')}>
       <div className="guide-col">
         <DiagramBlock kind="eval_game_over" type="evaluator" detail={`${points} 10000`} />
         <DiagramBlock kind="eval_boards_won" type="evaluator" detail={`${points} 100`} />

@@ -15,6 +15,67 @@
     "retry": "Retry",
     "goHome": "Go to home"
   },
+  "board": {
+    "label": "Ultimate Tic Tac Toe board",
+    "name": "Board {{board}}",
+    "cell": "Board {{board}}, cell {{cell}}, {{content}}",
+    "empty": "empty",
+    "playable": "playable",
+    "drawn": "drawn",
+    "wonBy": "won by {{side}}",
+    "announce": {
+      "move": "{{name}} played board {{board}}, cell {{cell}}.",
+      "boardWon": "{{name}} won board {{board}}.",
+      "boardDrawn": "Board {{board}} is drawn.",
+      "nextBoard": "{{name}} must play in board {{board}}.",
+      "anyBoard": "{{name}} can play in any open board.",
+      "matchWon": "{{name}} wins the match.",
+      "matchDrawn": "The match is a draw."
+    }
+  },
+  "a11y": {
+    "sidebar": "Main navigation",
+    "collapseSidebar": "Collapse sidebar",
+    "expandSidebar": "Expand sidebar",
+    "addFriend": "Add friend",
+    "loginMethod": "Sign-in method",
+    "codeCharacter": "Character {{position}} of 6",
+    "searchHosts": "Search by host",
+    "roomFilter": "Filter rooms",
+    "joinHost": "Join {{name}}",
+    "quickSettings": "Quick settings",
+    "matchPanel": "Match information",
+    "colors": {
+      "blue": "Blue",
+      "cyan": "Cyan",
+      "violet": "Violet",
+      "green": "Green",
+      "red": "Red",
+      "amber": "Amber",
+      "pink": "Pink",
+      "grey": "Grey"
+    },
+    "screens": {
+      "game": "Game in progress"
+    },
+    "replay": {
+      "start": "Go to start",
+      "previous": "Previous move",
+      "pause": "Pause",
+      "play": "Play",
+      "next": "Next move",
+      "end": "Go to end",
+      "position": "Move shown",
+      "initial": "Initial board state."
+    },
+    "viewReplay": "View replay against {{opponent}}",
+    "chatMessage": "Chat message",
+    "sendMessage": "Send message",
+    "tournamentSections": "Tournament modes",
+    "agentSources": "Agent sources",
+    "tournamentFilter": "Filter tournaments",
+    "guideDiagram": "Diagram of an example model"
+  },
   "errors": {
     "timeout": "The request took too long. Try again.",
     "offline": "No connection. Check your network and try again.",

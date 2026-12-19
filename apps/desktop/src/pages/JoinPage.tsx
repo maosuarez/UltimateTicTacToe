@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Icon, Avatar } from '../components/ui';
 import type { ScreenName } from '@ultimate-tricki/types';
 import type { RoomListing } from '../types/api.types';
@@ -16,6 +17,7 @@ interface CodeInputProps {
 }
 
 function CodeInput({ value, onChange }: CodeInputProps): React.ReactElement {
+  const { t } = useTranslation();
   const refs = [
     React.useRef<HTMLInputElement>(null),
     React.useRef<HTMLInputElement>(null),
@@ -119,6 +121,7 @@ function CodeInput({ value, onChange }: CodeInputProps): React.ReactElement {
         key={i}
         ref={refs[i]}
         value={chars[i]}
+        aria-label={t('a11y.codeCharacter', { position: i + 1 })}
         maxLength={2}
         onKeyDown={(e) => handleKeyDown(i, e)}
         onChange={(e) => handleChange(i, e)}
@@ -181,6 +184,7 @@ function relativeTime(isoStr: string): string {
 }
 
 export function ViewJoin({ navigate, blueColor: _blueColor, redColor: _redColor, playerName = 'Player', onJoinRoom }: ViewJoinProps): React.ReactElement {
+  const { t } = useTranslation();
   const { isBlocked, closeBlockedModal } = useActiveMatchGuard('join');
   const identity = useOnlineIdentity();
   const [filter, setFilter] = React.useState<FilterKey>('all');
@@ -253,7 +257,7 @@ export function ViewJoin({ navigate, blueColor: _blueColor, redColor: _redColor,
         <div className="spacer"/>
         <button className="btn primary" onClick={() => navigate('create')}><Icon name="plus" size={14}/> Create Game</button>
       </div>
-      <div className="t-h1" style={{ marginBottom: 4 }}>Join Game</div>
+      <h1 className="t-h1" style={{ marginBottom: 4 }}>Join Game</h1>
       <div className="muted" style={{ fontSize: 13, marginBottom: 22 }}>Enter a room code or browse public games.</div>
 
       {/* Code joiner */}
@@ -290,15 +294,17 @@ export function ViewJoin({ navigate, blueColor: _blueColor, redColor: _redColor,
             <input
               style={{ background: 'transparent', border: 'none', outline: 'none', color: 'var(--text)', fontSize: 13, width: '100%' }}
               placeholder="Search by host..."
+              aria-label={t('a11y.searchHosts')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
-          <div className="row" style={{ gap: 4 }}>
+          <div className="row" role="group" aria-label={t('a11y.roomFilter')} style={{ gap: 4 }}>
             {FILTERS.map(([k, l]) => (
               <button
                 key={k}
                 onClick={() => setFilter(k)}
+                aria-pressed={filter === k}
                 className="btn sm"
                 style={{
                   background: filter === k ? 'var(--card-hi)' : 'transparent',
@@ -360,6 +366,7 @@ export function ViewJoin({ navigate, blueColor: _blueColor, redColor: _redColor,
             <button
               className="btn sm primary"
               disabled={!identity.ready}
+              aria-label={t('a11y.joinHost', { name: r.hostName })}
               onClick={() => { void handleJoinRoom(r.code); }}
             >
               Join

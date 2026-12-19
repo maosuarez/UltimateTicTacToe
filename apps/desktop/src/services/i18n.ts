@@ -16,6 +16,13 @@ void i18n
     },
   });
 
+// Screen readers pick their voice from <html lang>.
+const syncHtmlLang = (lng: string): void => {
+  if (typeof document !== 'undefined') document.documentElement.lang = lng;
+};
+syncHtmlLang(DEFAULT_LANGUAGE);
+i18n.on('languageChanged', syncHtmlLang);
+
 export async function setAppLanguage(lang: SupportedLanguage): Promise<void> {
   await i18n.changeLanguage(lang);
 }

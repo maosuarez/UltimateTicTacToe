@@ -36,11 +36,11 @@ export const PaletteBlockItem: FC<DraggableProps & { type: IrNodeType }> = ({ ty
       <div className="palette-item-desc">{description}</div>
       <div className="palette-badges">
         {inputs.map((port) => (
-          <span key={port.name} className="io-badge" style={{ color: port.color }}>
+          <span key={port.name} className="io-badge" style={{ color: port.textColor }}>
             {inShort}: {port.arityText}
           </span>
         ))}
-        <span className="io-badge out" style={{ color: output.color }}>
+        <span className="io-badge out" style={{ color: output.textColor }}>
           {outShort}: {output.label}
         </span>
       </div>
@@ -60,7 +60,7 @@ export const EventRow: FC = () => {
       <span className="palette-item-title">{label}</span>
       <div className="palette-item-desc">{description}</div>
       <div className="palette-badges">
-        <span className="io-badge" style={{ color: PORT_INFO.selector.color }}>
+        <span className="io-badge" style={{ color: PORT_INFO.selector.textColor }}>
           {t('builder.ports.inShort', { defaultValue: 'IN' })}:{' '}
           {t('builder.ports.arityRequired', { type: decider, defaultValue: `Required · 1 ${decider}` })}
         </span>

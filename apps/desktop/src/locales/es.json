@@ -15,6 +15,67 @@
     "retry": "Reintentar",
     "goHome": "Ir al inicio"
   },
+  "board": {
+    "label": "Tablero de Ultimate Tic Tac Toe",
+    "name": "Tablero {{board}}",
+    "cell": "Tablero {{board}}, casilla {{cell}}, {{content}}",
+    "empty": "vacía",
+    "playable": "jugable",
+    "drawn": "empatado",
+    "wonBy": "ganado por {{side}}",
+    "announce": {
+      "move": "{{name}} jugó en el tablero {{board}}, casilla {{cell}}.",
+      "boardWon": "{{name}} ganó el tablero {{board}}.",
+      "boardDrawn": "El tablero {{board}} quedó empatado.",
+      "nextBoard": "{{name}} debe jugar en el tablero {{board}}.",
+      "anyBoard": "{{name}} puede jugar en cualquier tablero abierto.",
+      "matchWon": "{{name}} gana la partida.",
+      "matchDrawn": "La partida terminó en empate."
+    }
+  },
+  "a11y": {
+    "sidebar": "Navegación principal",
+    "collapseSidebar": "Contraer la barra lateral",
+    "expandSidebar": "Expandir la barra lateral",
+    "addFriend": "Añadir amigo",
+    "loginMethod": "Método de inicio de sesión",
+    "codeCharacter": "Carácter {{position}} de 6",
+    "searchHosts": "Buscar por anfitrión",
+    "roomFilter": "Filtrar salas",
+    "joinHost": "Unirse a {{name}}",
+    "quickSettings": "Ajustes rápidos",
+    "matchPanel": "Información de la partida",
+    "colors": {
+      "blue": "Azul",
+      "cyan": "Cian",
+      "violet": "Violeta",
+      "green": "Verde",
+      "red": "Rojo",
+      "amber": "Ámbar",
+      "pink": "Rosa",
+      "grey": "Gris"
+    },
+    "screens": {
+      "game": "Partida en curso"
+    },
+    "replay": {
+      "start": "Ir al inicio",
+      "previous": "Movimiento anterior",
+      "pause": "Pausar",
+      "play": "Reproducir",
+      "next": "Siguiente movimiento",
+      "end": "Ir al final",
+      "position": "Movimiento mostrado",
+      "initial": "Estado inicial del tablero."
+    },
+    "viewReplay": "Ver la repetición contra {{opponent}}",
+    "chatMessage": "Mensaje del chat",
+    "sendMessage": "Enviar mensaje",
+    "tournamentSections": "Modos de torneo",
+    "agentSources": "Origen de los agentes",
+    "tournamentFilter": "Filtrar torneos",
+    "guideDiagram": "Diagrama de un modelo de ejemplo"
+  },
   "errors": {
     "timeout": "La solicitud tardó demasiado. Inténtalo de nuevo.",
     "offline": "Sin conexión. Revisa tu red e inténtalo de nuevo.",

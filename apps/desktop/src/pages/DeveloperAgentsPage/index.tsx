@@ -190,7 +190,7 @@ export const ViewDeveloperAgents: FC<ViewDeveloperAgentsProps> = ({ navigate }) 
       </div>
 
       <div style={{ marginBottom: 20 }}>
-        <div className="t-h1" style={{ marginBottom: 4 }}>Python Agents</div>
+        <h1 className="t-h1" style={{ marginBottom: 4 }}>Python Agents</h1>
         <div className="muted" style={{ fontSize: 13.5 }}>
           Load custom Python agents and play matches against them.
         </div>
@@ -252,7 +252,7 @@ export const ViewDeveloperAgents: FC<ViewDeveloperAgentsProps> = ({ navigate }) 
             border: '1px solid rgba(34,197,94,0.3)',
             borderRadius: 8,
             padding: '10px 14px',
-            color: 'var(--green)',
+            color: 'var(--green-text)',
             fontSize: 13,
             marginBottom: 16,
           }}
@@ -363,7 +363,7 @@ const EmptyState: FC = () => (
       <Icon name="cpu" size={28} style={{ color: 'var(--text-2)' }} />
     </div>
     <div>
-      <div className="t-h1" style={{ marginBottom: 8 }}>No Agents Found</div>
+      <h2 className="t-h2" style={{ marginBottom: 8 }}>No Agents Found</h2>
       <div className="muted" style={{ fontSize: 13, maxWidth: 320 }}>
         Create a <code>.py</code> file defining an <code>Agent</code> class and save it to{' '}
         <code style={{ whiteSpace: 'nowrap' }}>~/.tricki/agents/</code>
@@ -381,7 +381,7 @@ const EmptyState: FC = () => (
         lineHeight: 1.7,
       }}
     >
-      <div style={{ color: 'var(--green)' }}># ~/.tricki/agents/my_agent.py</div>
+      <div style={{ color: 'var(--green-text)' }}># ~/.tricki/agents/my_agent.py</div>
       <div>class Agent:</div>
       <div>&nbsp;&nbsp;def mount(self): pass</div>
       <div>&nbsp;&nbsp;def act(self, state) -&gt; tuple:</div>

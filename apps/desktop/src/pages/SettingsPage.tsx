@@ -1,6 +1,6 @@
-import React, { type FC } from 'react';
+import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Icon } from '../components/ui';
+import { Icon, Switch, ColorChoice, TabList, TabPanel } from '../components/ui';
 import { OAuthButtons } from '../components/auth/OAuthButtons';
 import type { ScreenName } from '@ultimate-tricki/types';
 import { useSettingsStore } from '../stores/settingsStore';
@@ -79,17 +79,9 @@ function SettingsRow({ label, desc, control, last }: SettingsRowProps): React.Re
   );
 }
 
-interface ToggleProps {
-  on: boolean;
-  onChange: (v: boolean) => void;
-}
 
-const Toggle: FC<ToggleProps> = ({ on, onChange }) => (
-  <div className={`switch ${on ? 'on' : ''}`} onClick={() => onChange(!on)} />
-);
-
-const COLORS_X = ['#3B82F6', '#06B6D4', '#8B5CF6', '#22C55E'] as const;
-const COLORS_O = ['#EF4444', '#F59E0B', '#EC4899', '#71717A'] as const;
+const COLORS_X = { '#3B82F6': 'blue', '#06B6D4': 'cyan', '#8B5CF6': 'violet', '#22C55E': 'green' } as const;
+const COLORS_O = { '#EF4444': 'red', '#F59E0B': 'amber', '#EC4899': 'pink', '#71717A': 'grey' } as const;
 
 type ThemeValue = 'dark' | 'light' | 'system';
 type DensityValue = 'compact' | 'comfortable' | 'spacious';
@@ -98,6 +90,9 @@ function SettingsAppearance(): React.ReactElement {
   const { t } = useTranslation();
   const { theme, density, language, colorX, colorO, setTheme, setDensity, setLanguage, setColorX, setColorO } =
     useSettingsStore();
+
+  const colorNames = (colors: Record<string, string>): Record<string, string> =>
+    Object.fromEntries(Object.entries(colors).map(([hex, name]) => [hex, t(`a11y.colors.${name}`)]));
 
   const themeOptions: { v: ThemeValue; label: string }[] = [
     { v: 'dark', label: t('settings.appearance.modes.dark') },
@@ -118,7 +113,7 @@ function SettingsAppearance(): React.ReactElement {
 
   return (
     <div>
-      <div className="t-h1" style={{ marginBottom: 18 }}>{t('settings.appearance.title')}</div>
+      <h1 className="t-h1" style={{ marginBottom: 18 }}>{t('settings.appearance.title')}</h1>
       <SettingsGroup title={t('settings.appearance.themeGroup')}>
         <SettingsRow
           label={t('settings.appearance.language')}
@@ -182,49 +177,13 @@ function SettingsAppearance(): React.ReactElement {
         <SettingsRow
           label={t('settings.appearance.colorX')}
           desc={t('settings.appearance.colorXDesc')}
-          control={
-            <div className="row" style={{ gap: 6 }}>
-              {COLORS_X.map((c) => (
-                <div
-                  key={c}
-                  onClick={() => setColorX(c)}
-                  style={{
-                    width: 22,
-                    height: 22,
-                    borderRadius: '50%',
-                    background: c,
-                    border: c === colorX ? '2px solid var(--text)' : '2px solid transparent',
-                    boxShadow: c === colorX ? '0 0 0 2px var(--card)' : 'none',
-                    cursor: 'pointer',
-                  }}
-                />
-              ))}
-            </div>
-          }
+          control={<ColorChoice name="colorX" label={t('settings.appearance.colorX')} colors={colorNames(COLORS_X)} value={colorX} onChange={setColorX} />}
         />
         <SettingsRow
           label={t('settings.appearance.colorO')}
           desc={t('settings.appearance.colorODesc')}
           last
-          control={
-            <div className="row" style={{ gap: 6 }}>
-              {COLORS_O.map((c) => (
-                <div
-                  key={c}
-                  onClick={() => setColorO(c)}
-                  style={{
-                    width: 22,
-                    height: 22,
-                    borderRadius: '50%',
-                    background: c,
-                    border: c === colorO ? '2px solid var(--text)' : '2px solid transparent',
-                    boxShadow: c === colorO ? '0 0 0 2px var(--card)' : 'none',
-                    cursor: 'pointer',
-                  }}
-                />
-              ))}
-            </div>
-          }
+          control={<ColorChoice name="colorO" label={t('settings.appearance.colorO')} colors={colorNames(COLORS_O)} value={colorO} onChange={setColorO} />}
         />
       </SettingsGroup>
     </div>
@@ -239,7 +198,7 @@ function SettingsAudio(): React.ReactElement {
 
   return (
     <div>
-      <div className="t-h1" style={{ marginBottom: 10 }}>{t('settings.audio.title')}</div>
+      <h1 className="t-h1" style={{ marginBottom: 10 }}>{t('settings.audio.title')}</h1>
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 6, marginBottom: 18 }}>
         <span className="chip amber"><Icon name="info" size={11} /> {t('settings.audio.statusChip')}</span>
         <span className="t-cap">{t('settings.audio.statusNote')}</span>
@@ -248,7 +207,7 @@ function SettingsAudio(): React.ReactElement {
         <SettingsRow
           label={t('settings.audio.muteAll')}
           desc={t('settings.audio.muteAllDesc')}
-          control={<Toggle on={mutedAll} onChange={setMutedAll} />}
+          control={<Switch on={mutedAll} onChange={setMutedAll} label={t('settings.audio.muteAll')} />}
         />
         <SettingsRow
           label={t('settings.audio.masterVolume')}
@@ -256,6 +215,7 @@ function SettingsAudio(): React.ReactElement {
           control={
             <input
               type="range"
+              aria-label={t('settings.audio.masterVolume')}
               min={0}
               max={100}
               value={volumeMaster}
@@ -270,6 +230,7 @@ function SettingsAudio(): React.ReactElement {
           control={
             <input
               type="range"
+              aria-label={t('settings.audio.sfxVolume')}
               min={0}
               max={100}
               value={volumeSfx}
@@ -285,6 +246,7 @@ function SettingsAudio(): React.ReactElement {
           control={
             <input
               type="range"
+              aria-label={t('settings.audio.musicVolume')}
               min={0}
               max={100}
               value={volumeMusic}
@@ -311,23 +273,23 @@ function SettingsGameplay(): React.ReactElement {
 
   return (
     <div>
-      <div className="t-h1" style={{ marginBottom: 18 }}>{t('settings.gameplay.title')}</div>
+      <h1 className="t-h1" style={{ marginBottom: 18 }}>{t('settings.gameplay.title')}</h1>
       <SettingsGroup title={t('settings.gameplay.behaviorGroup')}>
         <SettingsRow
           label={t('settings.gameplay.showCoordinates')}
           desc={t('settings.gameplay.showCoordinatesDesc')}
-          control={<Toggle on={showCoordinates} onChange={setShowCoordinates} />}
+          control={<Switch on={showCoordinates} onChange={setShowCoordinates} label={t('settings.gameplay.showCoordinates')} />}
         />
         <SettingsRow
           label={t('settings.gameplay.highlightLastMove')}
           desc={t('settings.gameplay.highlightLastMoveDesc')}
-          control={<Toggle on={highlightLastMove} onChange={setHighlightLastMove} />}
+          control={<Switch on={highlightLastMove} onChange={setHighlightLastMove} label={t('settings.gameplay.highlightLastMove')} />}
         />
         <SettingsRow
           label={t('settings.gameplay.confirmResign')}
           desc={t('settings.gameplay.confirmResignDesc')}
           last
-          control={<Toggle on={confirmResign} onChange={setConfirmResign} />}
+          control={<Switch on={confirmResign} onChange={setConfirmResign} label={t('settings.gameplay.confirmResign')} />}
         />
       </SettingsGroup>
     </div>
@@ -340,13 +302,13 @@ function SettingsA11y(): React.ReactElement {
 
   return (
     <div>
-      <div className="t-h1" style={{ marginBottom: 18 }}>{t('settings.a11y.title')}</div>
+      <h1 className="t-h1" style={{ marginBottom: 18 }}>{t('settings.a11y.title')}</h1>
       <SettingsGroup title={t('settings.a11y.visualGroup')}>
         <SettingsRow
           label={t('settings.a11y.reduceMotion')}
           desc={t('settings.a11y.reduceMotionDesc')}
           last
-          control={<Toggle on={reduceMotion} onChange={setReduceMotion} />}
+          control={<Switch on={reduceMotion} onChange={setReduceMotion} label={t('settings.a11y.reduceMotion')} />}
         />
       </SettingsGroup>
     </div>
@@ -366,7 +328,7 @@ function SettingsAccount(): React.ReactElement {
     const name = guestName ?? 'Guest';
     return (
       <div>
-        <div className="t-h1" style={{ marginBottom: 18 }}>{t('settings.account.title')}</div>
+        <h1 className="t-h1" style={{ marginBottom: 18 }}>{t('settings.account.title')}</h1>
         <SettingsGroup title={t('settings.account.currentSession')}>
           <SettingsRow
             label={t('settings.account.guestMode')}
@@ -396,7 +358,7 @@ function SettingsAccount(): React.ReactElement {
 
   return (
     <div>
-      <div className="t-h1" style={{ marginBottom: 18 }}>{t('settings.account.title')}</div>
+      <h1 className="t-h1" style={{ marginBottom: 18 }}>{t('settings.account.title')}</h1>
       <SettingsGroup title={t('settings.account.profile')}>
         <SettingsRow
           label={t('settings.account.email')}
@@ -445,7 +407,7 @@ function SettingsApplication(): React.ReactElement {
 
   return (
     <div>
-      <div className="t-h1" style={{ marginBottom: 18 }}>{t('settings.application.title')}</div>
+      <h1 className="t-h1" style={{ marginBottom: 18 }}>{t('settings.application.title')}</h1>
       <SettingsGroup title={t('settings.application.version')}>
         <SettingsRow
           label={t('settings.application.installedVersion')}
@@ -515,12 +477,12 @@ function SettingsDeveloper({ navigate }: SettingsDeveloperProps): React.ReactEle
 
   return (
     <div>
-      <div className="t-h1" style={{ marginBottom: 18 }}>{t('settings.developer.title')}</div>
+      <h1 className="t-h1" style={{ marginBottom: 18 }}>{t('settings.developer.title')}</h1>
       <SettingsGroup title={t('settings.developer.devModeGroup')}>
         <SettingsRow
           label={t('settings.developer.enableDevMode')}
           desc={t('settings.developer.enableDevModeDesc')}
-          control={<Toggle on={developerMode} onChange={setDeveloperMode} />}
+          control={<Switch on={developerMode} onChange={setDeveloperMode} label={t('settings.developer.enableDevMode')} />}
         />
         {developerMode && (
           <div style={{ padding: '8px 18px 10px', borderBottom: '1px solid var(--border)' }}>
@@ -584,20 +546,18 @@ export function ViewSettings({ navigate }: ViewSettingsProps): React.ReactElemen
         <div className="t-tag" style={{ padding: '4px 10px', marginBottom: 8 }}>
           {t('settings.title')}
         </div>
-        {sections.map((s) => (
-          <div
-            key={s.k}
-            onClick={() => setSection(s.k)}
-            className={`nav-item ${section === s.k ? 'active' : ''}`}
-          >
-            <Icon name={s.icon} size={15} className="nav-icon" />
-            <span>{t(s.labelKey)}</span>
-          </div>
-        ))}
+        <TabList
+          id="settings"
+          label={t('settings.title')}
+          tabs={sections.map((s) => ({ key: s.k, label: <><Icon name={s.icon} size={15} className="nav-icon" /><span>{t(s.labelKey)}</span></> }))}
+          value={section}
+          onChange={setSection}
+          tabClassName={(on) => `nav-item ${on ? 'active' : ''}`}
+        />
       </div>
 
       {/* Content */}
-      <div style={{ padding: 28, overflow: 'auto' }}>
+      <TabPanel id="settings" value={section} style={{ padding: 28, overflow: 'auto' }}>
         {section === 'appearance' && <SettingsAppearance />}
         {section === 'audio'      && <SettingsAudio />}
         {section === 'gameplay'   && <SettingsGameplay />}
@@ -606,7 +566,7 @@ export function ViewSettings({ navigate }: ViewSettingsProps): React.ReactElemen
         {section === 'application' && <SettingsApplication />}
         {section === 'developer'  && <SettingsDeveloper navigate={navigate} />}
         {section === 'admin'      && <AdminSection navigate={navigate} />}
-      </div>
+      </TabPanel>
     </div>
   );
 }

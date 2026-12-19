@@ -36,20 +36,19 @@ function AchievementCard({ achievement: a }: AchievementCardProps): React.ReactE
   return (
     <div className="card" style={{
       padding: 18,
-      opacity: a.unlocked ? 1 : 0.5,
       border: a.unlocked ? '1px solid var(--border-hi)' : '1px solid var(--border)',
       background: a.unlocked
         ? 'linear-gradient(135deg, rgba(34,197,94,.06), var(--surface))'
         : 'var(--surface)',
     }}>
       <div className="row" style={{ alignItems: 'flex-start', gap: 14 }}>
-        <div style={{ fontSize: 40, lineHeight: 1 }}>{a.emoji}</div>
+        <div aria-hidden="true" style={{ fontSize: 40, lineHeight: 1, opacity: a.unlocked ? 1 : 0.5 }}>{a.emoji}</div>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 3 }}>{name}</div>
           <div className="t-cap" style={{ marginBottom: 8, color: 'var(--text-3)' }}>{description}</div>
           {a.unlocked
             ? <span className="chip green" style={{ fontSize: 11 }}><Icon name="check" size={10}/> {t('achievements.unlockedChip')}</span>
-            : <span className="chip" style={{ fontSize: 11, color: 'var(--text-2)' }}><Icon name="lock" size={10}/> {t('achievements.lockedChip')}</span>
+            : <span className="chip" style={{ fontSize: 11 }}><Icon name="lock" size={10}/> {t('achievements.lockedChip')}</span>
           }
           {a.unlocked && a.unlockedAt && (
             <div className="t-cap" style={{ marginTop: 5, color: 'var(--text-3)', fontSize: 10 }}>
@@ -74,7 +73,7 @@ export function ViewAchievements({ navigate, blueColor: _blueColor, redColor: _r
           <button className="btn ghost sm" onClick={() => navigate('home')} style={{ marginBottom: 10 }}>
             <Icon name="arrow-l" size={14}/> {t('achievements.backToHome')}
           </button>
-          <div className="t-h1" style={{ marginBottom: 6 }}>{t('achievements.title')}</div>
+          <h1 className="t-h1" style={{ marginBottom: 6 }}>{t('achievements.title')}</h1>
           <div className="row" style={{ gap: 8 }}>
             <span className="chip green"><Icon name="trophy" size={11}/> {t('achievements.unlockedCount', { unlocked, total })}</span>
           </div>
@@ -90,7 +89,7 @@ export function ViewAchievements({ navigate, blueColor: _blueColor, redColor: _r
             {progress}%
           </span>
         </div>
-        <ProgressBar value={progress} color="var(--green)" />
+        <ProgressBar value={progress} color="var(--green)" label={t('achievements.totalProgress')} />
       </div>
 
       {/* Loading / error states */}

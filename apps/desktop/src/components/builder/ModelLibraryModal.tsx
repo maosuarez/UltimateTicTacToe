@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { LocalModel } from '@/types/localModel.types';
-import { Icon } from '@/components/ui';
+import { DialogFrame, Icon } from '@/components/ui';
 import { ModelLibraryRow } from './ModelLibraryRow';
 import type { LibraryAction } from './ModelLibraryRow';
 
@@ -28,12 +28,7 @@ export const ModelLibraryModal: FC<ModelLibraryModalProps> = ({ open, onClose, m
     if (!open) return;
     setConfirming(null);
     setUnreadable(null);
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 
@@ -49,7 +44,7 @@ export const ModelLibraryModal: FC<ModelLibraryModalProps> = ({ open, onClose, m
 
   return (
     <div className="modal-backdrop builder-guide-backdrop" onClick={onClose}>
-      <div className="builder-guide" role="dialog" aria-modal="true" aria-labelledby="model-library-title" onClick={(e) => e.stopPropagation()}>
+      <DialogFrame className="builder-guide" labelledBy="model-library-title" onClose={onClose}>
         <div className="row">
           <div id="model-library-title" className="t-h2">{t('builder.library.title', { defaultValue: 'My models' })}</div>
           <div className="spacer" />
@@ -82,7 +77,7 @@ export const ModelLibraryModal: FC<ModelLibraryModalProps> = ({ open, onClose, m
             {t('builder.library.deleteNote', { defaultValue: 'Deleting removes the model from this device. A model already registered online stays registered.' })}
           </p>
         )}
-      </div>
+      </DialogFrame>
     </div>
   );
 };

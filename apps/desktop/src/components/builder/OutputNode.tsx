@@ -33,7 +33,7 @@ export const OutputNode: FC<NodeProps<OutputFlowNode>> = ({ selected }) => {
           title={t('builder.ports.inputOneDecider', { defaultValue: 'Input: one Decider' })}
         />
         <span>{portLabel}</span>
-        <span className="arity-pill required" style={{ color: PORT_INFO.selector.color }}>
+        <span className="arity-pill required" style={{ color: PORT_INFO.selector.textColor }}>
           {t('builder.ports.arityRequired', { type: selectorLabel, defaultValue: `Required · 1 ${selectorLabel}` })}
         </span>
       </div>

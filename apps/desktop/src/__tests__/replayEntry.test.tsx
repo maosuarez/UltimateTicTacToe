@@ -72,7 +72,7 @@ describe('replay entry points', () => {
   it('Home opens the match of its row', () => {
     const onSelectReplay = vi.fn();
     render(<ViewDashboard navigate={vi.fn()} {...COLORS} onSelectReplay={onSelectReplay} />);
-    fireEvent.click(screen.getByTitle('View replay'));
+    fireEvent.click(screen.getAllByRole('button', { name: /View replay against/ })[0]);
     expect(onSelectReplay).toHaveBeenCalledWith(stored);
   });
 
@@ -151,7 +151,7 @@ describe('replay of the game that has just finished', () => {
     finishGame('local', ['Guest', 'Friend']);
     render(<Shell onScreen={() => {}} />);
     fireEvent.click(screen.getByText('open-finished'));
-    fireEvent.click(screen.getByTitle('End'));
+    fireEvent.click(screen.getByRole('button', { name: 'Go to end' }));
     expect(useReplayStore.getState().currentBoardState?.sb).toEqual(reconstructBoardState(sample.history, sample.history.length - 1).sb);
   });
 
@@ -163,7 +163,7 @@ describe('replay of the game that has just finished', () => {
     useGameStore.getState().makeMove(4, 4);
     expect(useGameStore.getState().game.history).toHaveLength(1);
     expect(useReplayStore.getState().moves).toHaveLength(sample.history.length);
-    fireEvent.click(screen.getByTitle('End'));
+    fireEvent.click(screen.getByRole('button', { name: 'Go to end' }));
     expect(useReplayStore.getState().currentBoardState?.history).toHaveLength(sample.history.length);
   });
 

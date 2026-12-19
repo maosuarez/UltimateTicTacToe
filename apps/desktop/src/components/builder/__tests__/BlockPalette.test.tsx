@@ -34,7 +34,7 @@ describe('BlockPalette type filters', () => {
   it('offers a chip for All and every IR output port type', () => {
     renderPalette();
     const chips = within(screen.getByRole('radiogroup')).getAllByRole('radio');
-    expect(chips.map((c) => c.textContent)).toEqual([
+    expect(chips.map((c) => c.closest('label')?.textContent)).toEqual([
       'All',
       ...(['selector', 'scorer', 'condition', 'evaluator', 'move_check'] as const).map((type) => PORT_INFO[type].plural),
     ]);
@@ -61,7 +61,7 @@ describe('BlockPalette type filters', () => {
     localStorage.setItem('ai-builder.palette-layout', JSON.stringify({ width: 340, collapsed: true }));
     renderPalette();
     fireEvent.click(screen.getByRole('button', { name: PORT_INFO.evaluator.plural }));
-    expect(screen.getByRole('radio', { name: PORT_INFO.evaluator.plural })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('radio', { name: PORT_INFO.evaluator.plural })).toBeChecked();
     expect(blockLabels().some((l) => l.includes(BLOCK_INFO.eval_sum.label))).toBe(true);
     expect(blockLabels().some((l) => l.includes(BLOCK_INFO.move_not.label))).toBe(false);
   });

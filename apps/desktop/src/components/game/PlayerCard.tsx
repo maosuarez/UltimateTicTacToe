@@ -7,6 +7,8 @@ interface PlayerCardProps {
   elo?: number;
   country: string;
   color: string;
+  /** The color as text: the player color itself can be too faint on the card. */
+  textColor?: string;
   timeLabel: string;
   active: boolean;
   captures: number;
@@ -18,7 +20,7 @@ interface PlayerCardProps {
   status?: 'online' | 'away' | 'offline';
 }
 
-export function PlayerCard({ name, elo, country, color, timeLabel, active, captures, isYou, botTier, place = 'Local', status }: PlayerCardProps): React.ReactElement {
+export function PlayerCard({ name, elo, country, color, textColor = color, timeLabel, active, captures, isYou, botTier, place = 'Local', status }: PlayerCardProps): React.ReactElement {
   return (
     <div className="card" style={{
       padding: 10,
@@ -46,7 +48,7 @@ export function PlayerCard({ name, elo, country, color, timeLabel, active, captu
         <div style={{ textAlign: 'right', flexShrink: 0 }}>
           <div className="t-mono" style={{
             fontSize: 18, fontWeight: 700, letterSpacing: '-.01em',
-            color: active ? color : 'var(--text-2)',
+            color: active ? textColor : 'var(--text-2)',
           }}>{timeLabel}</div>
           <div className="t-cap" style={{ textAlign: 'right' }}>{captures} boards</div>
         </div>

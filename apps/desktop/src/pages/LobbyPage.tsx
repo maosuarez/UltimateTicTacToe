@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Icon, Avatar, Kbd } from '../components/ui';
 import { Mark } from '../components/ui/Mark';
 import type { Player, ScreenName } from '@ultimate-tricki/types';
@@ -78,6 +79,7 @@ function SettingRow({ icon, label, value }: SettingRowProps): React.ReactElement
 }
 
 export function ViewLobby({ navigate, blueColor, redColor, onReady, onStartGame, onRetry, onSendChat }: ViewLobbyProps): React.ReactElement {
+  const { t } = useTranslation();
   const { roomCode, players, isHost, phase, chatItems, status, mySide, myName, myPlayerId, isPublic, failure, reset: resetNetwork } = useNetworkStore();
   const leaveLobby = useMatchStore((s) => s.leaveLobby);
   const [chatInput, setChatInput] = React.useState('');
@@ -193,9 +195,9 @@ export function ViewLobby({ navigate, blueColor, redColor, onReady, onStartGame,
           {/* Title + status chips + host/ready controls */}
           <div className="row" style={{ alignItems: 'flex-start' }}>
             <div>
-              <div className="t-h1" style={{ marginBottom: 4 }}>
+              <h1 className="t-h1" style={{ marginBottom: 4 }}>
                 {isConnecting ? 'Connecting to room…' : `${myName}'s Room`}
-              </div>
+              </h1>
               <div className="row" style={{ gap: 8 }}>
                 <ConnectionChip status={status} />
                 <span className="chip"><Icon name={isPublic ? 'globe' : 'lock'} size={11}/> {isPublic ? 'Public' : 'Private'}</span>
@@ -312,13 +314,14 @@ export function ViewLobby({ navigate, blueColor, redColor, onReady, onStartGame,
           <input
             className="input"
             placeholder="Type a message..."
+            aria-label={t('a11y.chatMessage')}
             value={chatInput}
             onChange={e => setChatInput(e.target.value)}
             onKeyDown={handleChatKey}
             style={{ padding: '7px 10px', fontSize: 12 }}
             disabled={status !== 'connected'}
           />
-          <button className="btn icon ghost" onClick={handleSendChat} disabled={status !== 'connected'}>
+          <button className="btn icon ghost" aria-label={t('a11y.sendMessage')} onClick={handleSendChat} disabled={status !== 'connected'}>
             <Icon name="send" size={14}/>
           </button>
         </div>

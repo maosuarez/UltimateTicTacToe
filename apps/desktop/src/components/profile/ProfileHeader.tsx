@@ -40,7 +40,7 @@ export function ProfileHeader({ profile, isSelf, friendRequestButton, avatarEdit
         />
         <div style={{ paddingBottom: 6 }}>
           <div className="row" style={{ gap: 8 }}>
-            <div className="t-h1">{displayName}</div>
+            <h1 className="t-h1">{displayName}</h1>
             {profile.username ? <span className="chip blue">@{profile.username}</span> : null}
           </div>
           <div className="row" style={{ gap: 14, marginTop: 6, color: 'var(--text-2)', fontSize: 12 }}>

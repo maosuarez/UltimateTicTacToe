@@ -62,9 +62,9 @@ export const FastForwardViewer: FC<FastForwardViewerProps> = ({
   return (
     <div className="ff-viewer" data-testid="fast-forward-viewer">
       <div className="ff-players">
-        <span className="ff-player" style={{ color: blueColor }}>X {modelXName || '-'}</span>
+        <span className="ff-player" style={{ color: 'var(--blue-text)' }}>X {modelXName || '-'}</span>
         <span className="muted">vs</span>
-        <span className="ff-player" style={{ color: redColor }}>O {modelOName || '-'}</span>
+        <span className="ff-player" style={{ color: 'var(--red-text)' }}>O {modelOName || '-'}</span>
       </div>
       <div className="ff-board">
         <UltimateBoard

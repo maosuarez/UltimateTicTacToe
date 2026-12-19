@@ -52,7 +52,7 @@ export const BlockNode: FC<NodeProps<BlockFlowNode>> = ({ id, data, selected }) 
       <div className="block-node-head" style={{ borderTopColor: output.color }}>
         <span className={`port-shape ${output.type}`} />
         <span className="block-node-title">{blockTitle}</span>
-        <span className="chip" style={{ color: output.color }}>{output.label}</span>
+        <span className="chip" style={{ color: output.textColor }}>{output.label}</span>
         <button
           className="btn ghost icon nodrag"
           style={{ width: 24, height: 24, padding: 0 }}
@@ -78,7 +78,7 @@ export const BlockNode: FC<NodeProps<BlockFlowNode>> = ({ id, data, selected }) 
             title={t('builder.ports.inputTitle', { arity: port.arityText, defaultValue: `Input: ${port.arityText}` })}
           />
           <span>{port.label}</span>
-          <span className={`arity-pill ${port.arity}`} style={{ color: port.color }}>{port.arityText}</span>
+          <span className={`arity-pill ${port.arity}`} style={{ color: port.textColor }}>{port.arityText}</span>
         </div>
       ))}
       {info.params.map((param) => (
@@ -92,7 +92,7 @@ export const BlockNode: FC<NodeProps<BlockFlowNode>> = ({ id, data, selected }) 
       <div className="block-port-row block-output-row" title={targets}>
         <div className="block-output-text">
           <span className="block-section-label inline">{t('builder.ports.outputHeading', { defaultValue: 'Output' })}</span>
-          <span style={{ color: output.color }}>{output.label}</span>
+          <span style={{ color: output.textColor }}>{output.label}</span>
           <span className="block-output-targets">
             {t('builder.ports.connectsTo', { targets, defaultValue: `Plugs into: ${targets}` })}
           </span>

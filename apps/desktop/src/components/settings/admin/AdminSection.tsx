@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ScreenName } from '@ultimate-tricki/types';
+import { TabList, TabPanel } from '@/components/ui';
 import { AdminDownloadsPanel } from '@/components/settings/admin/AdminDownloadsPanel';
 import { AdminImportModelPanel } from '@/components/settings/admin/AdminImportModelPanel';
 import { AdminUsageMetricsPanel } from '@/components/settings/admin/AdminUsageMetricsPanel';
@@ -21,26 +22,25 @@ export const AdminSection: React.FC<AdminSectionProps> = ({ navigate }) => {
 
   return (
     <div>
-      <div className="t-h1" style={{ marginBottom: 6 }}>{t('settings.admin.title')}</div>
+      <h1 className="t-h1" style={{ marginBottom: 6 }}>{t('settings.admin.title')}</h1>
       <div className="t-cap" style={{ marginBottom: 18 }}>{t('settings.admin.subtitle')}</div>
-      <div className="row" role="tablist" style={{ gap: 4, marginBottom: 20 }}>
-        {PANELS.map((p) => (
-          <button
-            key={p}
-            role="tab"
-            aria-selected={panel === p}
-            className="btn sm"
-            style={panel === p ? { background: 'var(--card-hi)' } : undefined}
-            onClick={() => setPanel(p)}
-          >
-            {t(`settings.admin.panels.${p}`)}
-          </button>
-        ))}
-      </div>
+      <TabList
+        id="admin"
+        label={t('settings.admin.title')}
+        tabs={PANELS.map((p) => ({ key: p, label: t(`settings.admin.panels.${p}`) }))}
+        value={panel}
+        onChange={setPanel}
+        className="row"
+        style={{ gap: 4, marginBottom: 20 }}
+        tabClassName={() => 'btn sm'}
+        tabStyle={(on) => (on ? { background: 'var(--card-hi)' } : {})}
+      />
+      <TabPanel id="admin" value={panel}>
       {panel === 'downloads' && <AdminDownloadsPanel />}
       {panel === 'import' && <AdminImportModelPanel onImported={() => navigate('ai-builder')} />}
       {panel === 'users' && <AdminUsersPanel />}
       {panel === 'usage' && <AdminUsageMetricsPanel />}
+      </TabPanel>
     </div>
   );
 };

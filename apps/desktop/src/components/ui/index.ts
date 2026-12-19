@@ -7,3 +7,7 @@ export { default as Stat } from './Stat';
 export { default as Kbd } from './Kbd';
 export { ErrorBoundary } from './ErrorBoundary';
 export { LoadFailed } from './LoadFailed';
+export { Dialog, DialogFrame } from './Dialog';
+export { Switch } from './Switch';
+export { RadioCard, ColorChoice } from './RadioCard';
+export { TabList, TabPanel } from './Tabs';

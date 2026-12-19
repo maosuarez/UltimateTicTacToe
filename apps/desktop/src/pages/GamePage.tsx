@@ -1,13 +1,16 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import type { BotTier } from '@ultimate-tricki/ui/avatars';
-import { Icon, Avatar } from '../components/ui';
+import { Icon } from '../components/ui';
 import { UltimateBoard } from '../components/game';
 import { PlayerCard } from '../components/game/PlayerCard';
 import { MatchOverview } from '../components/game/MatchOverview';
+import { GameSidePanel } from '../components/game/GameSidePanel';
+import { MatchAnnouncer } from '../components/game/MatchAnnouncer';
 import { MatchStatusCard } from '../components/game/MatchStatusCard';
 import { GameIdle } from '../components/game/GameIdle';
 import { formatClock } from '@ultimate-tricki/game-core';
-import type { ScreenName, ModalName, MoveHistory } from '@ultimate-tricki/types';
+import type { ScreenName, ModalName } from '@ultimate-tricki/types';
 import { agentTierFromId } from '@/config/aiAgents';
 import { useGameStore } from '../stores/gameStore';
 import { useSettingsStore } from '../stores/settingsStore';
@@ -37,80 +40,6 @@ interface ViewGameProps {
   onResign?: () => void;
 }
 
-interface ChatEventData {
-  t?: string;
-  kind: 'sys' | 'event' | 'move' | 'msg';
-  txt: string;
-  who?: string;
-}
-
-interface ChatEventProps {
-  ev: ChatEventData;
-  blueColor?: string;
-  redColor?: string;
-}
-
-interface MovePair {
-  n: number;
-  X: MoveHistory | null;
-  O: MoveHistory | null;
-}
-
-function ChatEvent({ ev, blueColor: _blueColor, redColor: _redColor }: ChatEventProps): React.ReactElement {
-  if (ev.kind === 'sys') {
-    return (
-      <div className="t-cap" style={{ textAlign: 'center', padding: '4px 0', borderBottom: '1px dashed var(--border)' }}>
-        {ev.txt}
-      </div>
-    );
-  }
-  if (ev.kind === 'event') {
-    return <div style={{ fontSize: 12, color: 'var(--text-2)', padding: '4px 0' }}>{ev.txt}</div>;
-  }
-  if (ev.kind === 'move') {
-    return (
-      <div style={{ fontSize: 12, color: 'var(--text-3)', fontFamily: 'var(--font-mono)' }}>
-        <span style={{ color: 'var(--text-dim)' }}>{ev.t}</span> · {ev.txt}
-      </div>
-    );
-  }
-  return (
-    <div style={{ display: 'flex', gap: 8 }}>
-      <Avatar name={ev.who ?? '?'} size={24} />
-      <div style={{ flex: 1 }}>
-        <div style={{ fontSize: 11, color: 'var(--text-3)' }}>
-          <b style={{ color: 'var(--text-2)' }}>{ev.who}</b> · {ev.t}
-        </div>
-        <div style={{ fontSize: 13 }}>{ev.txt}</div>
-      </div>
-    </div>
-  );
-}
-
-function pairMoves(history: MoveHistory[]): MovePair[] {
-  const pairs: MovePair[] = [];
-  let i = 0;
-  let n = Math.floor((history[0]?.n ?? 1) / 2);
-  while (i < history.length) {
-    const x = history[i].by === 'X' ? history[i] : null;
-    let o: MoveHistory | null = null;
-    if (x) {
-      i++;
-      if (history[i] && history[i].by === 'O') { o = history[i]; i++; }
-    } else {
-      o = history[i]; i++;
-    }
-    n++;
-    pairs.push({ n, X: x, O: o });
-  }
-  return pairs.slice(-12);
-}
-
-function moveStr(m: MoveHistory): string {
-  const sbLabels = ['A','B','C','D','E','F','G','H','I'];
-  return `${sbLabels[m.sb]}${m.cell + 1}`;
-}
-
 export function ViewGame({
   blueColor,
   redColor,
@@ -120,7 +49,8 @@ export function ViewGame({
   onResign,
   visible = true,
 }: ViewGameProps): React.ReactElement {
-  const { game, makeMove, playerX, playerO, chatMessages, gameWinner, isActive, timeX, timeO, timeControl, tickTimer, aiAgentId, customModelIr, botSide, mode } = useGameStore();
+  const { t } = useTranslation();
+  const { game, makeMove, playerX, playerO, gameWinner, isActive, timeX, timeO, timeControl, tickTimer, aiAgentId, customModelIr, botSide, mode } = useGameStore();
   // Custom Python agents have no fixed difficulty id, so they always map to the
   // 'custom' (Neural Master) avatar; built-in agents resolve their tier from `aiAgentId`.
   const botTier: BotTier | undefined = mode === 'custom_agent' ? 'custom' : mode === 'ai' ? agentTierFromId(aiAgentId) : undefined;
@@ -137,9 +67,6 @@ export function ViewGame({
   const { rating } = useMatchRating();
   const agentSessionId = useMatchStore((s) => s.agentSessionId);
   const clearAgentSession = useMatchStore((s) => s.clearAgentSession);
-
-  const chatRef = React.useRef<HTMLDivElement>(null);
-  const [activeTab, setActiveTab] = React.useState<'Events' | 'Moves'>('Moves');
 
   // Built-in AI agent
   const { requestMove, startError: aiStartError } = useAIAgent(
@@ -216,25 +143,13 @@ export function ViewGame({
     console.log('[Game] Result:', { winner: gameWinner, mode, playerX, playerO, moves: game.history.length });
   }, [gameWinner, openModal, mode, playerX, playerO, game.history.length, mySide, botSide, visible]);
 
-  // Auto-scroll chat to bottom when new messages arrive
-  React.useEffect(() => {
-    if (chatRef.current) {
-      chatRef.current.scrollTop = chatRef.current.scrollHeight;
-    }
-  }, [chatMessages]);
-
   if (!isActive) return <GameIdle navigate={navigate} />;
 
   const placeLabel = mode === 'online' ? 'Online' : mode === 'local' ? 'Local' : 'This device';
-  const chatEvents: ChatEventData[] = chatMessages.map((m) => ({
-    kind: 'msg',
-    who: m.who,
-    txt: m.text,
-    t: m.timestamp,
-  }));
-
   return (
     <div className="fade-in game-grid" style={{ gap: 14, padding: 14, height: '100%', overflow: 'hidden' }}>
+      <h1 className="sr-only">{t('a11y.screens.game')}</h1>
+      <MatchAnnouncer />
       {/* LEFT PANEL */}
       <div className="game-panel-left" style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0 }}>
         {/* Game info */}
@@ -256,7 +171,7 @@ export function ViewGame({
 
         <PlayerCard
           place={placeLabel}
-          name={playerO} country="—" color={redColor}
+          name={playerO} country="—" color={redColor} textColor="var(--red-text)"
           timeLabel={formatClock(timeO, timeControl)} active={game.turn === 'O'}
           captures={game.sb.filter((s) => s.winner === 'O').length}
           isYou={youSide === 'O'}
@@ -265,7 +180,7 @@ export function ViewGame({
         />
         <PlayerCard
           place={placeLabel}
-          name={playerX} country="—" color={blueColor}
+          name={playerX} country="—" color={blueColor} textColor="var(--blue-text)"
           timeLabel={formatClock(timeX, timeControl)} active={game.turn === 'X'}
           captures={game.sb.filter((s) => s.winner === 'X').length}
           isYou={youSide === 'X'}
@@ -310,7 +225,7 @@ export function ViewGame({
             </div>
           </div>
           <div className="spacer" />
-          <button className="btn ghost sm" onClick={() => openModal?.('settings')}><Icon name="settings" size={14}/></button>
+          <button className="btn ghost sm" aria-label={t('a11y.quickSettings')} onClick={() => openModal?.('settings')}><Icon name="settings" size={14}/></button>
           {customModelIr !== null && (
             <button className="btn ghost sm" onClick={() => { resetGame(); navigate('ai-builder'); }}>
               <Icon name="arrow-l" size={13}/> Back to Builder
@@ -344,73 +259,7 @@ export function ViewGame({
       </div>
 
       {/* RIGHT PANEL */}
-      <div className="game-panel-right" style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0 }}>
-        {/* Tabs */}
-        <div className="card" style={{ padding: 4, display: 'flex', gap: 2 }}>
-          {(['Events', 'Moves'] as const).map((t) => (
-            <div key={t} onClick={() => setActiveTab(t)} style={{
-              flex: 1, padding: '7px 0', textAlign: 'center',
-              fontSize: 12, fontWeight: 600,
-              borderRadius: 6,
-              background: activeTab === t ? 'var(--card-hi)' : 'transparent',
-              color: activeTab === t ? 'var(--text)' : 'var(--text-3)',
-              cursor: 'pointer',
-            }}>{t}</div>
-          ))}
-        </div>
-
-        {/* Tab content */}
-        <div className="card" style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, overflow: 'hidden' }}>
-          {activeTab === 'Moves' && (
-            <>
-              <div className="row" style={{ padding: '10px 14px 8px', borderBottom: '1px solid var(--border)' }}>
-                <div className="t-tag">Moves · {game.history.length}</div>
-                <div className="spacer" />
-                <span className="chip">turn {game.history.length}</span>
-              </div>
-              <div style={{
-                flex: 1, overflow: 'auto', padding: '10px 14px',
-                display: 'grid', gridTemplateColumns: 'auto 1fr 1fr',
-                rowGap: 3, fontSize: 12, fontFamily: 'var(--font-mono)',
-                alignContent: 'start',
-              }}>
-                {pairMoves(game.history).map((pair, i) => (
-                  <React.Fragment key={i}>
-                    <div style={{ color: 'var(--text-3)', padding: '2px 8px 2px 0' }}>{pair.n}.</div>
-                    <div style={{ color: blueColor, padding: '2px 8px' }}>
-                      {pair.X ? moveStr(pair.X) : '—'}
-                    </div>
-                    <div style={{ color: redColor, padding: '2px 8px' }}>
-                      {pair.O ? moveStr(pair.O) : '—'}
-                    </div>
-                  </React.Fragment>
-                ))}
-              </div>
-            </>
-          )}
-
-          {activeTab === 'Events' && (
-            <div ref={chatRef} style={{
-              flex: 1, overflow: 'auto', padding: 14,
-              display: 'flex', flexDirection: 'column', gap: 8,
-              minHeight: 0,
-            }}>
-              {chatEvents.filter((e) => e.kind === 'sys' || e.kind === 'event').length === 0 ? (
-                <div className="t-cap" style={{ textAlign: 'center', padding: '4px 0' }}>
-                  {mode === 'online' ? 'Game started · Online' : mode === 'local' ? 'Game started · Local' : 'Game started · Against the AI'}
-                </div>
-              ) : (
-                chatEvents
-                  .filter((e) => e.kind === 'sys' || e.kind === 'event')
-                  .map((e, i) => (
-                    <ChatEvent key={i} ev={e} blueColor={blueColor} redColor={redColor} />
-                  ))
-              )}
-            </div>
-          )}
-
-        </div>
-      </div>
+      <GameSidePanel history={game.history} mode={mode} />
     </div>
   );
 }

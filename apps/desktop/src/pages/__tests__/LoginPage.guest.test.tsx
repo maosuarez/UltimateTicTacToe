@@ -21,7 +21,7 @@ describe('ViewLogin opened by a guest', () => {
     const onCancel = vi.fn();
     render(<ViewLogin {...props()} onCancel={onCancel} />);
 
-    expect(screen.queryByRole('button', { name: 'Guest' })).toBeNull();
+    expect(screen.queryByRole('tab', { name: 'Guest' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     fireEvent.keyDown(window, { key: 'Escape' });
 
@@ -43,7 +43,7 @@ describe('ViewLogin opened by a guest', () => {
   it('keeps the Guest tab and no Cancel when nobody is signed in', () => {
     render(<ViewLogin {...props()} />);
 
-    expect(screen.getByRole('button', { name: 'Guest' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Guest' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
   });
 });

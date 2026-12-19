@@ -1,5 +1,6 @@
 import { type FC, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { TabList, TabPanel } from '@/components/ui';
 import { useCommunityModelDetail } from '@/hooks/useCommunityModelDetail';
 import { useCommunityModels } from '@/hooks/useCommunityModels';
 import { useLocalModels } from '@/hooks/useLocalModels';
@@ -72,27 +73,17 @@ export const AgentExplorer: FC<AgentExplorerProps> = ({ currentUserId, onSelect,
 
   return (
     <div className="agent-explorer">
-      <div className="row agent-explorer-tabs" role="tablist">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'mine'}
-          className={`btn sm${tab === 'mine' ? ' active' : ''}`}
-          onClick={() => selectTab('mine')}
-        >
-          My Agents
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'community'}
-          className={`btn sm${tab === 'community' ? ' active' : ''}`}
-          onClick={() => selectTab('community')}
-        >
-          Community Agents
-        </button>
-      </div>
+      <TabList
+        id="agents"
+        label={t('a11y.agentSources')}
+        tabs={[{ key: 'mine', label: 'My Agents' }, { key: 'community', label: 'Community Agents' }]}
+        value={tab}
+        onChange={selectTab}
+        className="row agent-explorer-tabs"
+        tabClassName={(on) => `btn sm${on ? ' active' : ''}`}
+      />
 
+      <TabPanel id="agents" value={tab} style={{ display: 'contents' }}>
       {tab === 'mine' && (
         <AgentExplorerList
           items={myItems}
@@ -120,6 +111,8 @@ export const AgentExplorer: FC<AgentExplorerProps> = ({ currentUserId, onSelect,
           )}
         </>
       )}
+
+      </TabPanel>
 
       {inspectedMine !== null && (
         <AgentDetailCard

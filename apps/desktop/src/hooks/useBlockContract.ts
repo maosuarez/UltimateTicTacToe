@@ -19,12 +19,14 @@ export interface InputContract {
   /** e.g. "Required · 1 Question". */
   arityText: string;
   color: string;
+  textColor: string;
 }
 
 export interface OutputContract {
   type: IrPortType;
   label: string;
   color: string;
+  textColor: string;
   /** Translated names of the blocks this output can be plugged into. */
   targets: string[];
 }
@@ -64,6 +66,7 @@ export function useBlockContract(kind: IrNodeType): BlockContract {
       arity,
       arityText,
       color: PORT_INFO[port.type].color,
+      textColor: PORT_INFO[port.type].textColor,
     };
   });
 
@@ -73,6 +76,7 @@ export function useBlockContract(kind: IrNodeType): BlockContract {
       type: spec.output,
       label: typeLabel(spec.output),
       color: PORT_INFO[spec.output].color,
+      textColor: PORT_INFO[spec.output].textColor,
       targets: acceptingBlocks(spec.output).map(blockName),
     },
   };
