@@ -1,12 +1,18 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+import { Inter, JetBrains_Mono } from 'next/font/google';
 import { AuthGuard } from '@/components/layout/AuthGuard';
 import { SettingsSync } from '@/components/layout/SettingsSync';
+import { PageTitle } from '@/components/layout/PageTitle';
 import { I18nProvider } from '@/components/layout/I18nProvider';
 import './globals.css';
 
+const inter = Inter({ subsets: ['latin'], weight: ['400', '500', '600', '700', '800'], variable: '--font-inter', display: 'swap' });
+const jetbrains = JetBrains_Mono({ subsets: ['latin'], weight: ['400', '500', '600'], variable: '--font-jetbrains', display: 'swap' });
+
+// No static title: PageTitle sets it per route and language, and a metadata title
+// would be re-applied over it when the page hydrates.
 export const metadata: Metadata = {
-  title: 'Ultimate Tic Tac Toe',
   description: 'Play Ultimate Tic Tac Toe in your browser — local hot-seat and online multiplayer.',
 };
 
@@ -17,13 +23,14 @@ const themeInitScript = `(function(){try{var raw=localStorage.getItem('tricki-we
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className={`${inter.variable} ${jetbrains.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body>
         <I18nProvider>
           <SettingsSync />
+          <PageTitle />
           <AuthGuard>{children}</AuthGuard>
         </I18nProvider>
       </body>

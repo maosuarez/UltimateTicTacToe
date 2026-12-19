@@ -74,7 +74,7 @@ export default function AchievementsPage(): React.ReactElement {
       <main className="page">
         <h1 className="t-h1">{t('achievements.title')}</h1>
         <p className="t-body" style={{ color: 'var(--text-2)' }}>{t('achievements.signInToTrack')}</p>
-        <Link href="/account" className="btn primary" style={{ textDecoration: 'none' }}>{t('auth.signIn')}</Link>
+        <Link href="/account" className="btn primary">{t('auth.signIn')}</Link>
       </main>
     );
   }

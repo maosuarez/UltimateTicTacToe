@@ -12,7 +12,7 @@ import { fakeBroker, handleSupabase, MATCH_ID, FRIEND_ID } from './layout-fixtur
 const { chromium } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE_URL ?? 'http://localhost:3000';
 
-const LOGIN_ROUTES = ['/login', '/login?signup', '/login?guest', '/reset-password', '/confirmed', '/auth/callback'];
+const LOGIN_ROUTES = ['/login', '/login?signup', '/login?guest', '/reset-password', '/confirmed', '/auth/callback', '/page-that-does-not-exist'];
 const SETTINGS_TABS = ['Appearance', 'Audio', 'Gameplay', 'Accessibility', 'Account', 'Application', 'Developer'];
 const APP_ROUTES = [
   '/', '/create', '/join', '/lobby', '/friends', '/history', '/ranking', '/replays', `/replays/${MATCH_ID}`,

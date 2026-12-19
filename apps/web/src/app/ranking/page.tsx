@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { Icon, Avatar } from '@/components/ui';
 import { useRanking } from '@/hooks/useRanking';
+import { usePersonStatus } from '@/hooks/usePersonStatus';
+import type { FriendOnlineStatus } from '@/types/friends.types';
 import type { RankingEntry } from '@/types/api.types';
 
 const PODIUM_STYLE: Record<number, { bg: string; border: string; iconColor: string; iconName: string }> = {
@@ -17,7 +19,7 @@ function winRate(entry: RankingEntry): number {
   return totalMatches > 0 ? Math.round((wins / totalMatches) * 100) : 0;
 }
 
-function PodiumCard({ entry, isMe }: { entry: RankingEntry; isMe: boolean }): React.ReactElement {
+function PodiumCard({ entry, isMe, status }: { entry: RankingEntry; isMe: boolean; status?: FriendOnlineStatus }): React.ReactElement {
   const { t } = useTranslation();
   const s = PODIUM_STYLE[entry.rank];
   const wr = winRate(entry);
@@ -33,7 +35,7 @@ function PodiumCard({ entry, isMe }: { entry: RankingEntry; isMe: boolean }): Re
       <Icon name={s.iconName} size={18} style={{ color: s.iconColor, position: 'absolute', top: 12, right: 12 }} />
       {isMe && <span className="chip blue" style={{ position: 'absolute', top: 10, left: 10, fontSize: 10 }}>{t('lobby.you')}</span>}
       <div className="t-mono" style={{ fontSize: 11, color: s.iconColor, fontWeight: 700 }}>#{entry.rank}</div>
-      <Avatar name={entry.profile.username} size={52} status="online" />
+      <Avatar name={entry.profile.username} size={52} status={status} />
       <div style={{ textAlign: 'center', maxWidth: '100%' }}>
         <div className="ellipsis" style={{ fontWeight: 700, fontSize: 14 }}>{entry.profile.username}</div>
         <div className="t-mono" style={{ fontSize: 13, color: 'var(--text-2)', marginTop: 2 }}>{entry.profile.rating}</div>
@@ -46,6 +48,7 @@ function PodiumCard({ entry, isMe }: { entry: RankingEntry; isMe: boolean }): Re
 export default function RankingPage(): React.ReactElement {
   const { t } = useTranslation();
   const { entries, myEntry, loading, error } = useRanking();
+  const statusOf = usePersonStatus();
 
   const podium = entries.slice(0, 3);
   const rest = entries.slice(3);
@@ -76,7 +79,7 @@ export default function RankingPage(): React.ReactElement {
         <>
           {podium.length > 0 && (
             <div className="podium">
-              {podium.map((e) => <PodiumCard key={e.rank} entry={e} isMe={e.profile.id === myEntry?.profile.id} />)}
+              {podium.map((e) => <PodiumCard key={e.rank} entry={e} isMe={e.profile.id === myEntry?.profile.id} status={statusOf(e.profile.id)} />)}
             </div>
           )}
 
@@ -93,7 +96,7 @@ export default function RankingPage(): React.ReactElement {
                     <div className="t-mono" style={{ fontWeight: 700, color: 'var(--text-2)', textAlign: 'right' }}>
                       {e.rank}
                     </div>
-                    <Avatar name={name} size={28} />
+                    <Avatar name={name} size={28} status={statusOf(e.profile.id)} />
                     <div className="ellipsis" style={{ fontWeight: 600 }}>{name}</div>
                     <div className="t-mono" style={{ fontSize: 12 }}>{e.profile.rating}</div>
                     <div className="t-cap row-sub">{t('ranking.matches', { count: e.stats.totalMatches })}</div>
@@ -114,7 +117,7 @@ export default function RankingPage(): React.ReactElement {
               borderRadius: 10, fontSize: 13,
             }}>
               <div className="t-mono" style={{ fontWeight: 700, color: 'var(--text-2)', textAlign: 'right' }}>{myEntry.rank}</div>
-              <Avatar name={myEntry.profile.username} size={28} status="online" />
+              <Avatar name={myEntry.profile.username} size={28} status={statusOf(myEntry.profile.id)} />
               <div className="row" style={{ gap: 8, minWidth: 0 }}>
                 <span className="ellipsis" style={{ fontWeight: 600 }}>{myEntry.profile.username}</span>
                 <span className="chip" style={{ fontSize: 10 }}>{t('lobby.you')}</span>

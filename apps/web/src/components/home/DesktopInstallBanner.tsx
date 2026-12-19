@@ -87,16 +87,16 @@ export function DesktopInstallBanner(): React.ReactElement | null {
             <Icon name="spinner" size={14} /> Checking latest version…
           </button>
         ) : download !== null && release !== null ? (
-          <a className="btn primary" href={download.url} style={{ textDecoration: 'none' }} onClick={() => recordDownload(download)}>
+          <a className="btn primary" href={download.url} onClick={() => recordDownload(download)}>
             <Icon name="download" size={14} /> Download for {PLATFORM_LABELS[download.platform] ?? download.platform}
             <span className="t-mono" style={{ opacity: 0.8, marginLeft: 6 }}>v{release.version}</span>
           </a>
         ) : (
-          <Link className="btn primary" href={ALL_DOWNLOADS_HREF} style={{ textDecoration: 'none' }}>
+          <Link className="btn primary" href={ALL_DOWNLOADS_HREF}>
             <Icon name="download" size={14} /> Download Desktop App
           </Link>
         )}
-        <Link className="btn ghost sm" href={ALL_DOWNLOADS_HREF} style={{ textDecoration: 'none' }}>
+        <Link className="btn ghost sm" href={ALL_DOWNLOADS_HREF}>
           All platforms <Icon name="chev-r" size={12} />
         </Link>
       </div>

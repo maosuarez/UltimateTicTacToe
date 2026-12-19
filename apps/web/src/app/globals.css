@@ -1,5 +1,10 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
 @import '@ultimate-tricki/ui/tokens.css';
+
+/* Faces come from next/font (self-hosted), set as variables on <html> in layout.tsx. */
+:root {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+}
 
 * { box-sizing: border-box; }
 :focus-visible { outline: 2px solid var(--blue-text); outline-offset: 2px; }
@@ -114,7 +119,6 @@ a { color: inherit; }
 
 @media (max-width: 1279px) {
   .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  a.btn { display: inline-block; }
 }
 @media (max-width: 1100px) {
   .split, .home-columns { grid-template-columns: minmax(0, 1fr); }
@@ -189,7 +193,13 @@ a { color: inherit; }
   border: 1px solid var(--border);
   border-radius: var(--r-md);
   padding: calc(var(--density-btn-py) + 1px) 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 13.33px;
   font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
   transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
 }
@@ -311,7 +321,6 @@ a { color: inherit; }
 
 /* Phone navigation: the sidebar gives way to a top bar and a drawer. */
 .nav-topbar { display: none; align-items: center; gap: 10px; height: 52px; padding: 0 10px; background: var(--surface); border-bottom: 1px solid var(--border); flex-shrink: 0; }
-.nav-topbar .btn.icon, .nav-drawer .btn.icon { display: grid; place-items: center; }
 .nav-topbar .btn.icon { width: 44px; height: 44px; }
 .nav-drawer-backdrop { position: fixed; inset: 0; z-index: 45; background: var(--overlay); animation: fade-in var(--t-fast) var(--ease); }
 .nav-drawer { width: min(300px, calc(100vw - 48px)); height: 100%; overflow-y: auto; display: flex; flex-direction: column; background: var(--surface); border-right: 1px solid var(--border); }

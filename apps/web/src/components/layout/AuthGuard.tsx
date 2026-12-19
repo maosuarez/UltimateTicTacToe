@@ -11,10 +11,8 @@ import { useAuthSession } from '@/hooks/useAuthSession';
 import { useGameStore } from '@/stores/gameStore';
 import { useResumeActiveMatch } from '@/hooks/useActiveMatchGuard';
 import { ViewLogin } from '@/components/auth/ViewLogin';
+import { PUBLIC_AUTH_ROUTES, pageTitleKey } from '@/utils/routes';
 import { Sidebar } from './Sidebar';
-
-/** Routes opened from an auth redirect or email: they must render before, or without, a session. */
-const PUBLIC_AUTH_ROUTES = ['/auth/callback', '/reset-password', '/confirmed'];
 
 export function AuthGuard({ children }: { children: ReactNode }): React.ReactElement {
   // First effect of the shell: the pages render once the session is checked, so
@@ -24,7 +22,8 @@ export function AuthGuard({ children }: { children: ReactNode }): React.ReactEle
   const { resuming } = useResumeActiveMatch();
   const pathname = usePathname();
 
-  if (PUBLIC_AUTH_ROUTES.includes(pathname)) {
+  // An address the app does not have shows the 404 page, signed in or not.
+  if (PUBLIC_AUTH_ROUTES.includes(pathname) || pageTitleKey(pathname) === null) {
     return <div className="app is-fullscreen">{children}</div>;
   }
 

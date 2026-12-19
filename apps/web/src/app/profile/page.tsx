@@ -28,7 +28,7 @@ export default function ProfilePage() {
       <main className="page">
         <h1 className="t-h1">{t('nav.profile')}</h1>
         <p className="t-body" style={{ color: 'var(--text-2)' }}>{t('profile.signInToSee')}</p>
-        <Link href="/account" className="btn primary" style={{ textDecoration: 'none' }}>{t('auth.signIn')}</Link>
+        <Link href="/account" className="btn primary">{t('auth.signIn')}</Link>
       </main>
     );
   }
@@ -45,7 +45,7 @@ export default function ProfilePage() {
     return (
       <main className="page">
         <div className="t-cap" style={{ color: 'var(--red-text)' }}>{error ?? t('profile.couldNotLoad')}</div>
-        <Link href="/" className="btn ghost sm" style={{ textDecoration: 'none' }}>&larr; {t('nav.home')}</Link>
+        <Link href="/" className="btn ghost sm">&larr; {t('nav.home')}</Link>
       </main>
     );
   }

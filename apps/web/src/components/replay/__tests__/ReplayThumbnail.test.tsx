@@ -33,13 +33,14 @@ describe('ReplayThumbnail', () => {
   it.each([
     ['an empty move log', () => getMatchMoves.mockResolvedValue([])],
     ['a failed fetch', () => getMatchMoves.mockRejectedValue(new Error('offline'))],
-  ])('falls back to the neutral board for %s without changing size', async (_label, arrange) => {
+  ])('falls back to an icon, not a board, for %s without changing size', async (_label, arrange) => {
     arrange();
     const id = `m-${_label}`;
     render(<ReplayThumbnail matchId={id} blueColor="#00f" redColor="#f00" />);
 
     await waitFor(() => expect(screen.getByRole('img')).toHaveAttribute('data-state', 'unavailable'));
     expect(screen.getByRole('img')).toHaveStyle({ width: '64px', height: '64px' });
+    expect(screen.getByRole('img').firstElementChild?.tagName.toLowerCase()).toBe('svg');
   });
 
   it('fetches each match once and reuses it across mounts', async () => {

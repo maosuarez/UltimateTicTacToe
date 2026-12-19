@@ -126,7 +126,7 @@ export default function HistoryPage(): React.ReactElement {
       <main className="page">
         <h1 className="t-h1">History</h1>
         <p className="t-body" style={{ color: 'var(--text-2)' }}>Sign in to see your match history.</p>
-        <Link href="/account" className="btn primary" style={{ textDecoration: 'none' }}>Sign in</Link>
+        <Link href="/account" className="btn primary">Sign in</Link>
       </main>
     );
   }

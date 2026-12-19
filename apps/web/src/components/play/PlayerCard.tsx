@@ -19,7 +19,7 @@ export function PlayerCard({ name, color, textColor, side, timeLabel, active, ca
       position: 'relative',
     }}>
       <div className="row" style={{ gap: 10 }}>
-        <Avatar name={name} size={40} square status="online"
+        <Avatar name={name} size={40} square
           gradient={side === 'X'
             ? 'linear-gradient(140deg,var(--blue),color-mix(in srgb, var(--blue) 75%, black))'
             : 'linear-gradient(140deg,var(--red),color-mix(in srgb, var(--red) 75%, black))'} />

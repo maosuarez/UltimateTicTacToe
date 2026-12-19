@@ -3,10 +3,12 @@
 // Ported from apps/desktop/src/components/replay/ReplayThumbnail.tsx.
 // ReplayThumbnail.tsx — Miniature final macroboard for a saved-replay card.
 // While the move log loads, or when it is missing, an empty board is shown
-// dimmed in the same footprint so the card layout never shifts.
+// dimmed in the same footprint so the card layout never shifts. A match whose
+// moves are missing shows an icon, not a board that never happened.
 
 import React from 'react';
 import { initGame } from '@ultimate-tricki/game-core';
+import { Icon } from '@/components/ui';
 import { MetaBoard } from '@/components/game/MetaBoard';
 import { useReplayThumbnail } from '@/hooks/useReplayThumbnail';
 
@@ -39,7 +41,9 @@ export const ReplayThumbnail = React.memo(function ReplayThumbnail({
         transition: 'opacity var(--t-fast) var(--ease)',
       }}
     >
-      <MetaBoard game={ready ? board : EMPTY_BOARD} size={size - 6} blueColor={blueColor} redColor={redColor} />
+      {board === 'unavailable'
+        ? <Icon name="history" size={Math.round(size / 3)} style={{ color: 'var(--text-3)' }} />
+        : <MetaBoard game={ready ? board : EMPTY_BOARD} size={size - 6} blueColor={blueColor} redColor={redColor} />}
     </div>
   );
 });

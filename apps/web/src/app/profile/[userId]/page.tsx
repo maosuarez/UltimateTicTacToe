@@ -34,7 +34,7 @@ export default function PublicProfilePage() {
     return (
       <main className="page">
         <div className="t-cap" style={{ color: 'var(--red-text)' }}>{error ?? 'Could not load profile'}</div>
-        <Link href="/" className="btn ghost sm" style={{ textDecoration: 'none' }}>&larr; Home</Link>
+        <Link href="/" className="btn ghost sm">&larr; Home</Link>
       </main>
     );
   }

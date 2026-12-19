@@ -26,6 +26,14 @@ describe('AuthGuard without a session', () => {
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
   });
 
+  it('renders an unknown address (the 404 page) without login form or sidebar', () => {
+    pathname = '/does-not-exist';
+    render(<AuthGuard>page</AuthGuard>);
+    expect(screen.getByText('page')).toBeInTheDocument();
+    expect(screen.queryByText('login form')).not.toBeInTheDocument();
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
+  });
+
   it.each(['/', '/friends'])('shows the login form on %s', (route) => {
     pathname = route;
     render(<AuthGuard>page</AuthGuard>);

@@ -95,10 +95,10 @@ export default function HomePage(): React.ReactElement {
             <button className="btn primary lg" onClick={playNow}>
               <Icon name="play" size={16} /> {t('home.playNow')}
             </button>
-            <Link href="/create" className="btn lg" style={{ textDecoration: 'none' }}>
+            <Link href="/create" className="btn lg">
               <Icon name="plus" size={16} /> {t('nav.createGame')}
             </Link>
-            <Link href="/join" className="btn lg ghost" style={{ textDecoration: 'none' }}>
+            <Link href="/join" className="btn lg ghost">
               <Icon name="users" size={16} /> {t('home.joinRoom')}
             </Link>
           </div>
@@ -134,7 +134,7 @@ export default function HomePage(): React.ReactElement {
           <div className="row" style={{ marginBottom: 14 }}>
             <div className="t-h2">{t('home.recentMatches')}</div>
             <div className="spacer" />
-            <Link href="/history" className="btn sm ghost" style={{ textDecoration: 'none' }}>
+            <Link href="/history" className="btn sm ghost">
               {t('home.viewAll')} <Icon name="chev-r" size={14} />
             </Link>
           </div>

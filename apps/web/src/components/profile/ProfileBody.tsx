@@ -8,6 +8,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { Icon, AvatarPickerModal, Stat } from '@/components/ui';
+import { usePersonStatus } from '@/hooks/usePersonStatus';
 import { useUserStore } from '@/stores/userStore';
 import { ProfileAvatarButton } from './ProfileAvatarButton';
 import type { UserProfile, UserStats } from '@/types/user.types';
@@ -21,6 +22,7 @@ interface ProfileBodyProps {
 
 export function ProfileBody({ profile, stats, isSelf, friendRequestButton }: ProfileBodyProps): React.ReactElement {
   const { t } = useTranslation();
+  const statusOf = usePersonStatus();
   const updateAvatarUrl = useUserStore((s) => s.updateAvatarUrl);
   const [pickerOpen, setPickerOpen] = useState(false);
   const displayName = profile.username;
@@ -49,6 +51,7 @@ export function ProfileBody({ profile, stats, isSelf, friendRequestButton }: Pro
           <ProfileAvatarButton
             displayName={displayName}
             avatarUrl={profile.avatarUrl}
+            status={statusOf(profile.id)}
             editable={isSelf}
             editLabel={t('profile.changeAvatar')}
             onEdit={() => setPickerOpen(true)}
@@ -116,7 +119,7 @@ export function ProfileBody({ profile, stats, isSelf, friendRequestButton }: Pro
             </div>
           </div>
           <div style={{ textAlign: 'center' as const }}>
-            <Link href="/" className="btn ghost sm" style={{ marginTop: 4, textDecoration: 'none' }}>
+            <Link href="/" className="btn ghost sm" style={{ marginTop: 4 }}>
               <Icon name="arrow-l" size={13} /> Back
             </Link>
           </div>

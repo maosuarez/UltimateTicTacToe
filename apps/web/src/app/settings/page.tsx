@@ -408,7 +408,7 @@ function SettingsApplication(): React.ReactElement {
                 label={`Download for ${PLATFORM_LABELS[primary.platform] ?? primary.platform}`}
                 desc={`${primary.name} · ${formatSize(primary.size)}`}
                 control={
-                  <a className="btn sm primary" href={primary.url} style={{ textDecoration: 'none' }} onClick={() => recordDownload(primary)}>
+                  <a className="btn sm primary" href={primary.url} onClick={() => recordDownload(primary)}>
                     <Icon name="download" size={13} /> Download
                   </a>
                 }
@@ -421,7 +421,7 @@ function SettingsApplication(): React.ReactElement {
                 desc={`${d.name} · ${formatSize(d.size)}`}
                 last={i === others.length - 1}
                 control={
-                  <a className="btn sm ghost" href={d.url} style={{ textDecoration: 'none' }} onClick={() => recordDownload(d)}>
+                  <a className="btn sm ghost" href={d.url} onClick={() => recordDownload(d)}>
                     <Icon name="download" size={13} /> Download
                   </a>
                 }

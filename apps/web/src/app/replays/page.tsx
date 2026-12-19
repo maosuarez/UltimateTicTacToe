@@ -70,7 +70,6 @@ function ReplayCard({ match, userId, onView }: ReplayCardProps): React.ReactElem
             <span className={RESULT_CHIP[localResult]} style={{ fontSize: 11 }}>
               {resultLabel(t, localResult)}
             </span>
-            <span className="chip" style={{ fontSize: 11 }}>{t('replays.vs', { name: opponentName })}</span>
           </div>
         </div>
       </div>
@@ -101,7 +100,7 @@ export default function ReplaysPage(): React.ReactElement {
       <main className="page">
         <h1 className="t-h1">{t('replays.title')}</h1>
         <p className="t-body" style={{ color: 'var(--text-2)' }}>{t('replays.signInToSee')}</p>
-        <Link href="/account" className="btn primary" style={{ textDecoration: 'none' }}>{t('auth.signIn')}</Link>
+        <Link href="/account" className="btn primary">{t('auth.signIn')}</Link>
       </main>
     );
   }
