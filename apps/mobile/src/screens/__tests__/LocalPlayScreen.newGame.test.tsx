@@ -79,8 +79,11 @@ describe('LocalPlayScreen New game', () => {
     await press('New game');
     await act(async () => { useGameStore.getState().applyServerTermination('X', 'resignation'); });
     expect(screen.queryByText('Start a new game?')).toBeNull();
-    await press('New game');
+    // The summary offers Rematch instead, with no question.
+    expect(screen.queryByText('New game')).toBeNull();
+    await press('Rematch');
     expect(screen.queryByText('Start a new game?')).toBeNull();
-    expect(useGameStore.getState().isActive).toBe(false);
+    expect(useGameStore.getState().isActive).toBe(true);
+    expect(useGameStore.getState().gameWinner).toBeNull();
   });
 });

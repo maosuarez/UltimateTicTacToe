@@ -1,64 +1,100 @@
-import { useState } from 'react';
+// The single Save of a finished local game. A signed-in account saves to the cloud
+// (like web and desktop: mode 'local', no rating or stats change); guests, anonymous
+// sessions and unconfigured builds save on the phone. The match keeps one id for
+// the whole game, so a second tap or a retry after a lost answer never stores it twice.
+import { useRef, useState } from 'react';
+import type { MoveHistory } from '@ultimate-tricki/types';
 import { useGameStore } from '../stores/gameStore';
-import { supabaseService, newId } from '../services/supabase.service';
+import { useUserStore } from '../stores/userStore';
+import { supabaseService, isSupabaseConfigured } from '../services/supabase.service';
 import { storageService } from '../services/storage.service';
+import { errorMessageOf } from '../utils/errorMessage';
+import { matchSeconds } from '../utils/matchSummary';
 
-export type SaveState = 'idle' | 'saving' | 'saved' | 'error';
+export type SaveStatus = 'idle' | 'saving' | 'saved' | 'failed';
+export type SaveTarget = 'account' | 'device';
 
-// Saves the finished local game: always on-device, and to the account when signed in.
-export function useLocalMatchSave(userId: string | null) {
-  const [localSaveState, setLocalSaveState] = useState<SaveState>('idle');
-  const [cloudSaveState, setCloudSaveState] = useState<SaveState>('idle');
+export interface LocalSave {
+  /** Where Save goes. */
+  target: SaveTarget;
+  status: SaveStatus;
+  /** Where the match ended up once saved. */
+  savedTo: SaveTarget | null;
+  /** Readable reason of the last failure. */
+  error: string | null;
+  save: () => Promise<void>;
+  /** After a cloud failure: keep the match on the phone instead. */
+  saveOnDevice: () => Promise<void>;
+}
 
-  const saveLocal = async (): Promise<void> => {
-    const { gameWinner, playerX, playerO, game } = useGameStore.getState();
-    if (gameWinner === null) return;
-    setLocalSaveState('saving');
-    try {
-      await storageService.appendMatchHistory({
-        id: newId(),
-        playerXName: playerX,
-        playerOName: playerO,
-        result: gameWinner === 'draw' ? 'draw' : gameWinner === 'X' ? 'x' : 'o',
-        totalMoves: game.history.length,
-        playedAt: new Date().toISOString(),
-      });
-      setLocalSaveState('saved');
-    } catch {
-      setLocalSaveState('error');
-    }
-  };
+// Postgres unique violation: this very id is already stored, so an earlier answer was lost.
+const isAlreadyStored = (err: unknown): boolean => typeof err === 'object' && err !== null && (err as { code?: unknown }).code === '23505';
 
-  const saveCloud = async (): Promise<void> => {
+/** Runs an insert that may have succeeded before: rows already there count as stored. */
+async function storeOnce(insert: () => Promise<unknown>): Promise<void> {
+  try { await insert(); } catch (err) { if (!isAlreadyStored(err)) throw err; }
+}
+
+/** Move log for replays on web and desktop. Moves have no own time, so they are spread evenly. */
+function moveRows(history: MoveHistory[], seconds: number): Parameters<typeof supabaseService.matches.saveMatchMoves>[1] {
+  return history.map((m, i) => ({
+    moveNumber: i + 1, player: m.by === 'X' ? 'x' : 'o',
+    macroRow: Math.floor(m.sb / 3), macroCol: m.sb % 3, microRow: Math.floor(m.cell / 3), microCol: m.cell % 3,
+    timestampMs: Math.round((seconds * 1000 * (i + 1)) / history.length),
+  }));
+}
+
+interface Outcome { key: string | null; status: SaveStatus; savedTo: SaveTarget | null; error: string | null }
+const IDLE: Outcome = { key: null, status: 'idle', savedTo: null, error: null };
+
+/** `matchId` is the game's id (null before it ends); `endedAtMs` is when it ended. */
+export function useLocalMatchSave(matchId: string | null, endedAtMs: number | null): LocalSave {
+  const session = useUserStore((s) => s.session);
+  const [outcome, setOutcome] = useState<Outcome>(IDLE);
+  const busy = useRef(false);
+  const toCloud = !!session && !session.isAnonymous && isSupabaseConfigured();
+  // A result of a previous game never carries over to this one.
+  const current = outcome.key === matchId ? outcome : IDLE;
+
+  const run = async (cloud: boolean): Promise<void> => {
     const { gameWinner, playerX, playerO, game, startedAt } = useGameStore.getState();
-    if (!userId || gameWinner === null) return;
-    setCloudSaveState('saving');
+    if (busy.current || matchId === null || endedAtMs === null || gameWinner === null) return;
+    busy.current = true;
+    setOutcome({ key: matchId, status: 'saving', savedTo: null, error: null });
+    const endedAt = new Date(endedAtMs).toISOString();
     try {
-      await supabaseService.matches.saveMatch({
-        id: newId(),
-        mode: 'local',
-        playerXId: userId,
-        playerOId: null,
-        playerXName: playerX,
-        playerOName: playerO,
-        result: gameWinner === 'draw' ? 'draw' : gameWinner === 'X' ? 'x_wins' : 'o_wins',
-        totalMoves: game.history.length,
-        durationSeconds: 0,
-        startedAt: startedAt ?? new Date().toISOString(),
-        endedAt: new Date().toISOString(),
-        createdAt: new Date().toISOString(),
-      });
-      setCloudSaveState('saved');
+      if (cloud && session) {
+        const durationSeconds = matchSeconds(startedAt, endedAtMs);
+        await storeOnce(() => supabaseService.matches.saveMatch({
+          id: matchId, mode: 'local', playerXId: session.userId, playerOId: null, playerXName: playerX, playerOName: playerO,
+          result: gameWinner === 'draw' ? 'draw' : gameWinner === 'X' ? 'x_wins' : 'o_wins',
+          totalMoves: game.history.length, durationSeconds,
+          startedAt: startedAt ?? endedAt, endedAt, createdAt: endedAt,
+        }));
+        await storeOnce(() => supabaseService.matches.saveMatchMoves(matchId, moveRows(game.history, durationSeconds)));
+      } else {
+        await storageService.appendMatchHistory({
+          id: matchId, playerXName: playerX, playerOName: playerO, result: gameWinner === 'draw' ? 'draw' : gameWinner === 'X' ? 'x' : 'o',
+          totalMoves: game.history.length, playedAt: endedAt, mode: 'local', ownerId: session?.userId ?? null,
+          // The cloud may have stored it before the answer was lost; History then lists it once.
+          ...(toCloud ? { cloudId: matchId } : {}),
+        });
+      }
+      setOutcome({ key: matchId, status: 'saved', savedTo: cloud ? 'account' : 'device', error: null });
     } catch (err) {
-      console.error('[matches] saveMatch failed:', err);
-      setCloudSaveState('error');
+      console.error('[matches] save failed:', err);
+      setOutcome({ key: matchId, status: 'failed', savedTo: null, error: errorMessageOf(err) });
+    } finally {
+      busy.current = false;
     }
   };
 
-  const resetSaves = (): void => {
-    setLocalSaveState('idle');
-    setCloudSaveState('idle');
+  return {
+    target: toCloud ? 'account' : 'device',
+    status: current.status,
+    savedTo: current.savedTo,
+    error: current.error,
+    save: () => run(toCloud),
+    saveOnDevice: () => run(false),
   };
-
-  return { localSaveState, cloudSaveState, saveLocal, saveCloud, resetSaves };
 }

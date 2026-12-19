@@ -4,6 +4,8 @@ import { colors } from '@ultimate-tricki/ui';
 import { formatRatingChange, type RatingResult } from '@ultimate-tricki/game-core';
 import type { Player, TerminationReason } from '@ultimate-tricki/types';
 import { Mark } from '../game/Mark';
+import { MatchStats, type MatchStatsData } from '../result/MatchStats';
+import { useAnnounce } from '../../hooks/useAnnounce';
 import { RatedBadge } from './RatedBadge';
 import { onlineStyles as s } from './styles';
 
@@ -16,6 +18,8 @@ interface Props {
   saveLabel: string;
   /** What the server stored for the viewer's rating; null until known. */
   rating: RatingResult | null;
+  /** Boards and duration; null when not known. */
+  stats?: MatchStatsData | null;
   onBack: () => void;
 }
 
@@ -40,17 +44,19 @@ const RatingLine: FC<{ rating: RatingResult | null }> = ({ rating }) => {
   );
 };
 
-export const OnlineResultView: FC<Props> = ({ winner, mySide, reason, winnerName, moves, saveLabel, rating, onBack }) => {
+export const OnlineResultView: FC<Props> = ({ winner, mySide, reason, winnerName, moves, saveLabel, rating, stats = null, onBack }) => {
   const draw = winner === 'draw';
   const won = !draw && winner === mySide;
   const title = draw ? 'Draw' : won ? 'Victory' : 'Defeat';
   const color = draw ? colors.text : won ? colors.green : colors.redHi;
+  useAnnounce(winnerName && !draw ? `${title}. ${winnerName} wins` : title);
   return (
     <View style={[s.page, s.center]}>
       {!draw && <Mark player={winner} size={56} />}
-      <Text style={{ color, fontSize: 34, fontWeight: '800' }}>{title}</Text>
+      <Text style={{ color, fontSize: 34, fontWeight: '800' }} accessibilityRole="header" accessibilityLiveRegion="polite">{title}</Text>
       {winnerName && !draw && <Text style={s.body}>{winnerName} wins</Text>}
       <Text style={s.caption}>{reason ? REASON_TEXT[reason] : ''} · {moves} moves</Text>
+      {stats && <MatchStats {...stats} />}
       <RatedBadge />
       <RatingLine rating={rating} />
       <Text style={s.caption}>{saveLabel}</Text>

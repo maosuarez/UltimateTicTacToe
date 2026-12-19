@@ -15,6 +15,14 @@ export function useOnlineResultSave(): ResultSaveState {
   const mode = useGameStore((s) => s.mode);
   const [state, setState] = useState<ResultSaveState>('idle');
   const savedRef = useRef(false);
+  // The server's match id: cleared before the result shows, so it is remembered here.
+  const matchIdRef = useRef<string | null>(null);
+  const activeMatchId = useNetworkStore((s) => s.activeMatchId);
+
+  useEffect(() => {
+    if (activeMatchId) matchIdRef.current = activeMatchId;
+    else if (useGameStore.getState().gameWinner === null) matchIdRef.current = null;
+  }, [activeMatchId]);
 
   useEffect(() => {
     if (gameWinner === null) {
@@ -30,19 +38,26 @@ export function useOnlineResultSave(): ResultSaveState {
     const { wasAuthoritative, mySide } = useNetworkStore.getState();
     const { session } = useUserStore.getState();
 
+    // An authoritative match is stored by the server under its own id; otherwise this client's save is.
+    const toCloud = session !== null && !wasAuthoritative && isSupabaseConfigured();
+    const cloudId = toCloud ? newId() : wasAuthoritative ? matchIdRef.current : null;
     void (async () => {
       try {
         await storageService.appendMatchHistory({
-          id: newId(),
+          id: cloudId ?? newId(),
           playerXName: playerX,
           playerOName: playerO,
           result: gameWinner === 'draw' ? 'draw' : gameWinner === 'X' ? 'x' : 'o',
           totalMoves: game.history.length,
           playedAt: new Date().toISOString(),
+          mode: 'online',
+          ownerId: session?.userId ?? null,
+          ...(mySide ? { mySide } : {}),
+          ...(cloudId ? { cloudId } : {}),
         });
-        if (session && !wasAuthoritative && isSupabaseConfigured()) {
+        if (toCloud && cloudId && session) {
           await supabaseService.matches.saveMatch({
-            id: newId(),
+            id: cloudId,
             mode: 'online',
             playerXId: mySide === 'X' ? session.userId : null,
             playerOId: mySide === 'O' ? session.userId : null,

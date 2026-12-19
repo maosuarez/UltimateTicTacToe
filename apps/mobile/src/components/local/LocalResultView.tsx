@@ -1,0 +1,54 @@
+import type { FC } from 'react';
+import { View, Text, Pressable } from 'react-native';
+import { colors } from '@ultimate-tricki/ui';
+import type { Player } from '@ultimate-tricki/types';
+import type { LocalSave } from '../../hooks/useLocalMatchSave';
+import { useAnnounce } from '../../hooks/useAnnounce';
+import { winnerText } from '../../utils/matchSummary';
+import { Mark } from '../game/Mark';
+import { MatchStats, type MatchStatsData } from '../result/MatchStats';
+import { SaveActions } from './SaveActions';
+import { onlineStyles as s } from '../online/styles';
+
+interface Props {
+  winner: Player | 'draw';
+  playerX: string;
+  playerO: string;
+  stats: MatchStatsData;
+  save: LocalSave;
+  onRematch: () => void;
+  onHome: () => void;
+  onViewBoard: () => void;
+  onSignIn: (() => void) | null;
+}
+
+/** Summary of a finished local game: winner, figures, Save, Rematch and Home. */
+export const LocalResultView: FC<Props> = ({ winner, playerX, playerO, stats, save, onRematch, onHome, onViewBoard, onSignIn }) => {
+  const title = winnerText(winner, playerX, playerO);
+  useAnnounce(`Game over. ${title}`);
+  return (
+    <View style={[s.page, s.center]} testID="local-result">
+      {winner !== 'draw' && <Mark player={winner} size={56} />}
+      <Text
+        style={{ color: winner === 'draw' ? colors.text : winner === 'X' ? colors.blueHi : colors.redHi, fontSize: 28, fontWeight: '800', textAlign: 'center' }}
+        accessibilityRole="header"
+        accessibilityLiveRegion="polite"
+      >
+        {title}
+      </Text>
+      <MatchStats {...stats} />
+      <SaveActions save={save} onSignIn={onSignIn} />
+      <Pressable style={[s.btn, { alignSelf: 'stretch' }]} onPress={onRematch} accessibilityRole="button">
+        <Text style={s.btnText}>Rematch</Text>
+      </Pressable>
+      <View style={s.row}>
+        <Pressable style={s.link} onPress={onViewBoard} accessibilityRole="button">
+          <Text style={s.linkText}>View final board</Text>
+        </Pressable>
+        <Pressable style={s.link} onPress={onHome} accessibilityRole="button">
+          <Text style={s.linkText}>Home</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+};

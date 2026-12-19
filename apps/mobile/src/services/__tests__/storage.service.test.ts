@@ -63,4 +63,28 @@ describe('storageService', () => {
     await storageService.clearMatchHistory();
     expect(await storageService.getMatchHistory()).toEqual([]);
   });
+
+  describe('match history records', () => {
+    const KEY = '@ultimate-tricki/match-history';
+    const old = { id: 'old', playerXName: 'A', playerOName: 'B', result: 'x' as const, totalMoves: 10, playedAt: '2026-01-01T00:00:00.000Z' };
+
+    it('reads records saved before the cloud id existed', async () => {
+      await AsyncStorage.setItem(KEY, JSON.stringify([old]));
+      expect(await storageService.getMatchHistory()).toEqual([old]);
+    });
+
+    it('skips unreadable entries when reading but keeps them when adding', async () => {
+      await AsyncStorage.setItem(KEY, JSON.stringify([old, { id: 5 }, 'junk']));
+      expect(await storageService.getMatchHistory()).toEqual([old]);
+      await storageService.appendMatchHistory({ ...old, id: 'new' });
+      expect(JSON.parse((await AsyncStorage.getItem(KEY)) ?? '[]')).toHaveLength(4);
+    });
+
+    it('keeps the cloud id and owner, and stores a record with the same id once', async () => {
+      const rec = { ...old, id: 'm1', cloudId: 'c1', mode: 'online' as const, mySide: 'O' as const, ownerId: null };
+      await storageService.appendMatchHistory(rec);
+      await storageService.appendMatchHistory(rec);
+      expect(await storageService.getMatchHistory()).toEqual([rec]);
+    });
+  });
 });

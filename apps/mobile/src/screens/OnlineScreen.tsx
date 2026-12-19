@@ -8,6 +8,7 @@ import { useUserStore } from '../stores/userStore';
 import { useOnlineGame } from '../hooks/useOnlineGame';
 import { useOnlineResultSave, type ResultSaveState } from '../hooks/useOnlineResultSave';
 import { useOnlineRatingResult } from '../hooks/useOnlineRatingResult';
+import { useResultStats } from '../hooks/useResultStats';
 import { readMyRating } from '../hooks/readMyRating';
 import { useMyUsername } from '../hooks/useMyUsername';
 import { ProfileGate } from '../components/online/ProfileGate';
@@ -21,9 +22,7 @@ import { useLeaveConfirm } from '../hooks/useLeaveConfirm';
 import { useBackInterceptor } from '../hooks/useBackInterceptor';
 import type { Screen } from '../types/navigation.types';
 
-interface OnlineScreenProps {
-  onNavigate: (screen: Screen) => void;
-}
+interface OnlineScreenProps { onNavigate: (screen: Screen) => void }
 
 const SAVE_LABEL: Record<ResultSaveState, string> = {
   idle: '',
@@ -40,6 +39,7 @@ export const OnlineScreen: FC<OnlineScreenProps> = ({ onNavigate }) => {
   const online = useOnlineGame(() => setStarted(true));
   const saveState = useOnlineResultSave();
   const rating = useOnlineRatingResult();
+  const stats = useResultStats();
   const me = useMyUsername();
 
   const leaveRoom = (): void => {
@@ -82,6 +82,7 @@ export const OnlineScreen: FC<OnlineScreenProps> = ({ onNavigate }) => {
         moves={game.history.length}
         saveLabel={SAVE_LABEL[saveState]}
         rating={rating}
+        stats={stats}
         onBack={leave}
       />
     );

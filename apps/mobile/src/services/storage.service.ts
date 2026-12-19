@@ -28,9 +28,47 @@ export interface LocalMatchRecord {
   result: 'x' | 'o' | 'draw';
   totalMoves: number;
   playedAt: string;
+  // Added later: records saved before them lack all of these.
+  /** Id of the same match in the cloud, so History lists it once. */
+  cloudId?: string;
+  mode?: 'local' | 'online';
+  /** Online only: the side this phone's player had. */
+  mySide?: 'X' | 'O';
+  /** Account that played it (null: a guest); lets History keep other accounts' matches neutral. */
+  ownerId?: string | null;
 }
 
 const MAX_LOCAL_HISTORY = 50;
+
+const isResult = (v: unknown): v is LocalMatchRecord['result'] => v === 'x' || v === 'o' || v === 'draw';
+
+/** Reads one stored entry; null when the required fields are missing, optional ones are dropped when malformed. */
+export function parseLocalMatch(raw: unknown): LocalMatchRecord | null {
+  if (raw === null || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  if (typeof r.id !== 'string' || typeof r.playerXName !== 'string' || typeof r.playerOName !== 'string') return null;
+  if (!isResult(r.result) || typeof r.totalMoves !== 'number' || typeof r.playedAt !== 'string') return null;
+  const record: LocalMatchRecord = {
+    id: r.id, playerXName: r.playerXName, playerOName: r.playerOName, result: r.result, totalMoves: r.totalMoves, playedAt: r.playedAt,
+  };
+  if (typeof r.cloudId === 'string') record.cloudId = r.cloudId;
+  if (r.mode === 'local' || r.mode === 'online') record.mode = r.mode;
+  if (r.mySide === 'X' || r.mySide === 'O') record.mySide = r.mySide;
+  if (typeof r.ownerId === 'string' || r.ownerId === null) record.ownerId = r.ownerId;
+  return record;
+}
+
+/** Stored entries as they are, so a write never drops one this version cannot read. */
+async function readRaw(): Promise<unknown[]> {
+  const raw = await AsyncStorage.getItem(KEYS.matchHistory);
+  if (!raw) return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
 
 export const storageService = {
   async getThemePreference(): Promise<ThemePreference | null> {
@@ -52,21 +90,15 @@ export const storageService = {
   },
 
   async getMatchHistory(): Promise<LocalMatchRecord[]> {
-    const raw = await AsyncStorage.getItem(KEYS.matchHistory);
-    if (!raw) return [];
-    try {
-      const parsed: unknown = JSON.parse(raw);
-      return Array.isArray(parsed) ? (parsed as LocalMatchRecord[]) : [];
-    } catch {
-      return [];
-    }
+    return (await readRaw()).flatMap((e) => parseLocalMatch(e) ?? []);
   },
 
+  /** Adds a record; one with the same id is already there, so saving twice stores it once. */
   async appendMatchHistory(record: LocalMatchRecord): Promise<LocalMatchRecord[]> {
-    const existing = await storageService.getMatchHistory();
-    const next = [record, ...existing].slice(0, MAX_LOCAL_HISTORY);
-    await AsyncStorage.setItem(KEYS.matchHistory, JSON.stringify(next));
-    return next;
+    const existing = await readRaw();
+    const stored = existing.some((e) => parseLocalMatch(e)?.id === record.id);
+    if (!stored) await AsyncStorage.setItem(KEYS.matchHistory, JSON.stringify([record, ...existing].slice(0, MAX_LOCAL_HISTORY)));
+    return storageService.getMatchHistory();
   },
 
   async clearMatchHistory(): Promise<void> {

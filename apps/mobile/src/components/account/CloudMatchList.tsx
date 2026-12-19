@@ -4,6 +4,7 @@ import { colors, radii } from '@ultimate-tricki/ui';
 import { supabaseService } from '../../services/supabase.service';
 import { useAsyncData } from '../../hooks/useAsyncData';
 import { LoadFailed } from '../ui/LoadFailed';
+import { matchResultText, sideOf } from '../../utils/matchResultText';
 
 export const CloudMatchList: FC<{ userId: string }> = ({ userId }) => {
   const { data, loading, error, retry } = useAsyncData(() => supabaseService.matches.getUserMatches(userId, { limit: 20 }), true, [userId]);
@@ -17,7 +18,7 @@ export const CloudMatchList: FC<{ userId: string }> = ({ userId }) => {
       {(data ?? []).map((m) => (
         <View key={m.id} style={styles.row}>
           <Text style={styles.body}>
-            {m.playerXName} vs {m.playerOName} — {m.result.toUpperCase()} ({m.mode}, {m.totalMoves} moves)
+            {m.playerXName} vs {m.playerOName} — {matchResultText({ result: m.result, mode: m.mode, side: sideOf(userId, m.playerXId, m.playerOId), nameX: m.playerXName, nameO: m.playerOName }).label} ({m.mode}, {m.totalMoves} moves)
           </Text>
         </View>
       ))}
