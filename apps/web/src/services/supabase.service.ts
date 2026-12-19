@@ -666,6 +666,17 @@ export const supabaseService = {
       }
     },
 
+    /** The stored row of a finished match, or null while the server has not archived it yet. */
+    async findMatch(matchId: string): Promise<RemoteMatch | null> {
+      try {
+        const { data, error } = await getClient().from('matches').select('*').eq('id', matchId).maybeSingle();
+        if (error) throwAs(error);
+        return data ? rowToRemoteMatch(data as Record<string, unknown>) : null;
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
     async getMatch(matchId: string): Promise<RemoteMatch> {
       try {
         const { data, error } = await getClient().from('matches').select('*').eq('id', matchId).single();

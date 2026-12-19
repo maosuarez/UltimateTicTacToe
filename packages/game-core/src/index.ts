@@ -6,3 +6,4 @@ export * from './timeControl';
 export * from './brokerCredential';
 export * from './brokerTransport';
 export * from './messageDedupe';
+export * from './storedMatch';

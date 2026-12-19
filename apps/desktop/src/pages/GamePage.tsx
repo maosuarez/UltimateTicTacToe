@@ -15,6 +15,7 @@ import { useAIAgent } from '../hooks/useAIAgent';
 import { useAgentGame } from '../hooks/useAgentGame';
 import { useAgentTurn } from '../hooks/useAgentTurn';
 import { useSaveCompletedMatch } from '../hooks/useSaveCompletedMatch';
+import { useStoredMatchRefresh } from '../hooks/useStoredMatchRefresh';
 import { pythonAgentService } from '@/services/native/python-agent.service';
 import { supabaseService } from '@/services/supabase.service';
 
@@ -207,6 +208,7 @@ export function ViewGame({
 
   // Persist match to Supabase when the game ends.
   useSaveCompletedMatch(gameWinner);
+  useStoredMatchRefresh();
 
   // Play sounds on each move — detects new sub-board captures vs plain moves
   const historyLength = game.history.length;
@@ -251,9 +253,8 @@ export function ViewGame({
     if (onlineSavedRef.current) return;
     if (isGuest || !session) return;
     if (wasAuthoritative) {
-      // Already archived server-side; its insert trigger updated stats/rating.
+      // Archived server-side; useStoredMatchRefresh refreshes once it is stored.
       onlineSavedRef.current = true;
-      void refreshAfterMatch(session.userId);
       return;
     }
     if (!isHost) return;

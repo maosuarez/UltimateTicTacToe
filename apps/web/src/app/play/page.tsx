@@ -15,6 +15,7 @@ import { MatchResult } from '@/components/play/MatchResult';
 import { ResignDialog } from '@/components/play/ResignDialog';
 import { useMatchClock } from '@/hooks/useMatchClock';
 import { useOnlineGame } from '@/hooks/useOnlineGame';
+import { useStoredMatchRefresh } from '@/hooks/useStoredMatchRefresh';
 import { useGameStore } from '@/stores/gameStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 
@@ -27,6 +28,7 @@ export default function PlayPage(): React.ReactElement {
   const [resultDismissed, setResultDismissed] = useState(false);
 
   useMatchClock();
+  useStoredMatchRefresh();
 
   useEffect(() => setResultDismissed(false), [startedAt]);
 
