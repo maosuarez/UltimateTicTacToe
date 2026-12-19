@@ -469,6 +469,22 @@
     "winRate": "{{percent}}% VP",
     "matches": "{{count}} partidas"
   },
+  "friends": {
+    "onlineNow": "En línea ahora",
+    "viewProfile": "Ver perfil",
+    "viewProfileOf": "Ver perfil de {{name}}",
+    "remove": "Eliminar amigo",
+    "removeName": "Eliminar a {{name}} de tus amigos",
+    "removeTitle": "¿Eliminar a {{name}}?",
+    "removeBody": "Dejarán de ver el estado del otro. Puedes enviar otra solicitud más adelante.",
+    "summary": "{{online}} en línea · {{away}} ausentes · {{offline}} desconectados — {{total}} amigos en total",
+    "status": {
+      "online": "En línea",
+      "away": "Ausente",
+      "offline": "Desconectado",
+      "unknown": "Estado no disponible"
+    }
+  },
   "board": {
     "label": "Tablero de Ultimate Tic Tac Toe",
     "name": "Tablero {{board}}",

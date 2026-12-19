@@ -469,6 +469,22 @@
     "winRate": "{{percent}}% WR",
     "matches": "{{count}} matches"
   },
+  "friends": {
+    "onlineNow": "Online Now",
+    "viewProfile": "View profile",
+    "viewProfileOf": "View profile of {{name}}",
+    "remove": "Remove friend",
+    "removeName": "Remove {{name}} from friends",
+    "removeTitle": "Remove {{name}}?",
+    "removeBody": "You will no longer see each other’s status. You can send a new request later.",
+    "summary": "{{online}} online · {{away}} away · {{offline}} offline — {{total}} friends total",
+    "status": {
+      "online": "Online",
+      "away": "Away",
+      "offline": "Offline",
+      "unknown": "Status unavailable"
+    }
+  },
   "board": {
     "label": "Ultimate Tic Tac Toe board",
     "name": "Board {{board}}",

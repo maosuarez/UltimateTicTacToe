@@ -4,14 +4,19 @@
 
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
-import type { FriendEntry, FriendRequest } from '@/types/friends.types';
+import type { FriendEntry, FriendOnlineStatus, FriendRequest } from '@/types/friends.types';
 import type { UserProfile } from '@/types/user.types';
 import { supabaseService } from '@/services/supabase.service';
+import { stopPresence, syncPresence } from './friend-presence';
 
 interface FriendsStore {
   friends: FriendEntry[];
   requests: FriendRequest[];
   suggested: UserProfile[];
+  /** Known status of friends, by user id. */
+  presence: Record<string, FriendOnlineStatus>;
+  /** Friends shown on screen, whose status goes first when there are too many. */
+  visibleFriendIds: string[];
   loading: boolean;
   error: string | null;
   /** Consumers currently sharing the friendships Realtime channel. */
@@ -24,8 +29,11 @@ interface FriendsStore {
   sendRequestById: (requesterId: string, addresseeId: string) => Promise<void>;
   acceptRequest: (friendshipId: string, userId: string) => Promise<void>;
   rejectRequest: (friendshipId: string, userId: string) => Promise<void>;
+  removeFriend: (friendshipId: string, userId: string) => Promise<void>;
+  setVisibleFriends: (friendIds: string[]) => void;
   /**
-   * Live-refreshes friends and requests on friendship changes; returns an unsubscribe.
+   * Live-refreshes friends and requests on friendship changes, shares the user's
+   * presence and follows that of their friends; returns an unsubscribe.
    * Reference-counted: concurrent callers share one channel, torn down by the last release.
    */
   subscribe: (userId: string) => () => void;
@@ -35,6 +43,7 @@ interface FriendsStore {
 // because a teardown function is not serializable.
 let releaseChannel: (() => void) | null = null;
 let channelUserId: string | null = null;
+let lastUserId: string | null = null;
 
 function extractMessage(err: unknown): string {
   if (err !== null && typeof err === 'object' && 'message' in err) {
@@ -49,6 +58,8 @@ export const useFriendsStore = create<FriendsStore>()(
       friends: [],
       requests: [],
       suggested: [],
+      presence: {},
+      visibleFriendIds: [],
       loading: false,
       error: null,
       subscribersCount: 0,
@@ -126,8 +137,23 @@ export const useFriendsStore = create<FriendsStore>()(
         }
       },
 
+      removeFriend: async (friendshipId, userId) => {
+        try {
+          await supabaseService.friends.removeFriend(friendshipId);
+          await get().fetchFriends(userId);
+        } catch (err) {
+          set({ error: extractMessage(err) });
+        }
+      },
+
+      setVisibleFriends: (visibleFriendIds) => set({ visibleFriendIds }),
+
       subscribe: (userId) => {
         if (channelUserId !== userId) {
+          // The lists of another user are not this one's to watch.
+          if (lastUserId !== null && lastUserId !== userId) set({ friends: [], requests: [], suggested: [] });
+          lastUserId = userId;
+          stopPresence(setPresence);
           // First consumer, or the user changed: (re)open the channel for this user.
           releaseChannel?.();
           releaseChannel = supabaseService.friends.subscribeToChanges(userId, (friendshipId, event) => {
@@ -143,6 +169,7 @@ export const useFriendsStore = create<FriendsStore>()(
           });
           channelUserId = userId;
           set({ subscribersCount: 0 });
+          followFriends(get());
         }
         set((s) => ({ subscribersCount: s.subscribersCount + 1 }));
 
@@ -157,6 +184,7 @@ export const useFriendsStore = create<FriendsStore>()(
             releaseChannel?.();
             releaseChannel = null;
             channelUserId = null;
+            stopPresence(setPresence);
           }
         };
       },
@@ -164,3 +192,17 @@ export const useFriendsStore = create<FriendsStore>()(
     { name: 'FriendsStore' }
   )
 );
+
+function setPresence(friendId: string, status: FriendOnlineStatus | null): void {
+  const { [friendId]: current, ...others } = useFriendsStore.getState().presence;
+  if ((current ?? null) !== status) useFriendsStore.setState({ presence: status ? { ...others, [friendId]: status } : others });
+}
+
+function followFriends({ friends, visibleFriendIds }: Pick<FriendsStore, 'friends' | 'visibleFriendIds'>): void {
+  if (channelUserId === null) return;
+  syncPresence(channelUserId, friends.map((f) => f.profile.id), visibleFriendIds, setPresence);
+}
+
+useFriendsStore.subscribe((state, before) => {
+  if (state.friends !== before.friends || state.visibleFriendIds !== before.visibleFriendIds) followFriends(state);
+});

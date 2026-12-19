@@ -15,8 +15,11 @@ export interface Friendship {
 export interface FriendEntry {
   friendship: Friendship;
   profile: UserProfile;
-  onlineStatus: FriendOnlineStatus;
-  statusText: string;
+}
+
+export interface FriendWithStatus extends FriendEntry {
+  /** Null while it is not known. */
+  onlineStatus: FriendOnlineStatus | null;
 }
 
 export interface FriendRequest {

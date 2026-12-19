@@ -11,7 +11,8 @@ import type { RemoteMatch, RemoteMatchMove, MatchFilter } from '@/types/match.ty
 import type { UserProfile, UserStats, OAuthProvider, OAuthOutcome } from '@/types/user.types';
 import type { RankingEntry } from '@/types/api.types';
 import type { Achievement, AchievementWithStatus, UserAchievement } from '@/types/achievement.types';
-import type { Friendship, FriendEntry, FriendRequest } from '@/types/friends.types';
+import type { Friendship, FriendEntry, FriendOnlineStatus, FriendRequest } from '@/types/friends.types';
+import { publishPresence, watchPresence, type PresencePublisher } from './friend-presence';
 import { parseOAuthCallback } from '@/utils/oauthCallback';
 
 export interface AuthSession {
@@ -964,8 +965,6 @@ export const supabaseService = {
           return {
             friendship,
             profile,
-            onlineStatus: 'offline',
-            statusText: 'Sin conexión',
           };
         });
       } catch (err) {
@@ -1054,6 +1053,13 @@ export const supabaseService = {
         void getClient().removeChannel(channel);
       };
     },
+
+    /** Shares this session's status with the user's friends. */
+    publishPresence: (userId: string): PresencePublisher => publishPresence(getClient(), userId),
+
+    /** Follows a friend's status; returns a function that stops it. */
+    watchPresence: (friendId: string, onStatus: (status: FriendOnlineStatus | null) => void): (() => void) =>
+      watchPresence(getClient(), friendId, onStatus),
 
     async sendRequestById(requesterId: string, addresseeId: string): Promise<void> {
       try {

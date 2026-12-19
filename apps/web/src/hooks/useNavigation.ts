@@ -11,7 +11,7 @@ import { usePlayerName } from '@/hooks/usePlayerName';
 import { useReplays } from '@/hooks/useReplays';
 import { useGameStore } from '@/stores/gameStore';
 import { useNetworkStore } from '@/stores/network.store';
-import type { FriendEntry } from '@/types/friends.types';
+import type { FriendWithStatus } from '@/types/friends.types';
 import { visibleGameNavHrefs } from '@/utils/gameNav';
 
 // Same taxonomy as desktop. Labels are nav.* translation keys.
@@ -43,7 +43,7 @@ export interface NavItem {
 export interface Navigation {
   gameItems: NavItem[];
   accountItems: NavItem[];
-  friends: FriendEntry[];
+  friends: FriendWithStatus[];
   friendsLoading: boolean;
   displayName: string;
   eloLine: string;

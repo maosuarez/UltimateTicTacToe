@@ -11,6 +11,8 @@ vi.mock('@/services/supabase.service', () => ({
       getFriends: () => getFriends(),
       getRequests: () => getRequests(),
       subscribeToChanges: (userId: string, cb: typeof emit) => subscribeToChanges(userId, cb),
+      publishPresence: () => ({ setStatus: () => {}, stop: () => {} }),
+      watchPresence: () => () => {},
     },
   },
 }));

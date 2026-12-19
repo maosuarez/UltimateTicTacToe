@@ -3,14 +3,14 @@
 // Adapted from apps/desktop/src/hooks/useFriends.ts: uses useAuthSession()
 // instead of userStore for session identity (web has no userStore).
 
-import { useEffect, useCallback } from 'react';
+import { useEffect, useCallback, useMemo } from 'react';
 import { useAuthSession } from '@/hooks/useAuthSession';
 import { useFriendsStore } from '@/stores/friends.store';
-import type { FriendEntry, FriendRequest } from '@/types/friends.types';
+import type { FriendRequest, FriendWithStatus } from '@/types/friends.types';
 import type { UserProfile } from '@/types/user.types';
 
 interface UseFriendsResult {
-  friends: FriendEntry[];
+  friends: FriendWithStatus[];
   requests: FriendRequest[];
   suggested: UserProfile[];
   onlineCount: number;
@@ -21,12 +21,14 @@ interface UseFriendsResult {
   sendRequest: (username: string) => Promise<void>;
   acceptRequest: (friendshipId: string) => Promise<void>;
   rejectRequest: (friendshipId: string) => Promise<void>;
+  removeFriend: (friendshipId: string) => Promise<void>;
 }
 
 export function useFriends(): UseFriendsResult {
   const { session } = useAuthSession();
   const {
-    friends,
+    friends: entries,
+    presence,
     requests,
     suggested,
     loading,
@@ -37,6 +39,7 @@ export function useFriends(): UseFriendsResult {
     sendRequest: storeSendRequest,
     acceptRequest: storeAcceptRequest,
     rejectRequest: storeRejectRequest,
+    removeFriend: storeRemoveFriend,
     subscribe,
   } = useFriendsStore();
 
@@ -79,6 +82,18 @@ export function useFriends(): UseFriendsResult {
     [session?.userId, storeRejectRequest]
   );
 
+  const removeFriend = useCallback(
+    async (friendshipId: string): Promise<void> => {
+      if (!session?.userId) return;
+      await storeRemoveFriend(friendshipId, session.userId);
+    },
+    [session?.userId, storeRemoveFriend]
+  );
+
+  const friends = useMemo(
+    () => entries.map((f) => ({ ...f, onlineStatus: presence[f.profile.id] ?? null })),
+    [entries, presence]
+  );
   const onlineCount = friends.filter((f) => f.onlineStatus === 'online').length;
   const awayCount = friends.filter((f) => f.onlineStatus === 'away').length;
   const offlineCount = friends.filter((f) => f.onlineStatus === 'offline').length;
@@ -95,5 +110,6 @@ export function useFriends(): UseFriendsResult {
     sendRequest,
     acceptRequest,
     rejectRequest,
+    removeFriend,
   };
 }

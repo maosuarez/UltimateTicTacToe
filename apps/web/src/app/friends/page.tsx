@@ -1,39 +1,14 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import Link from 'next/link';
 import { Icon, Avatar } from '@/components/ui';
 import { useFriends } from '@/hooks/useFriends';
 import { useAuthSession } from '@/hooks/useAuthSession';
-import type { FriendEntry } from '@/types/friends.types';
-
-function FriendRow({ friend }: { friend: FriendEntry }): React.ReactElement {
-  return (
-    <div className="row" style={{
-      padding: '10px 12px', borderRadius: 8,
-      background: 'var(--surface-2)', border: '1px solid var(--border)', gap: 10,
-    }}>
-      <Avatar name={friend.profile.username} size={34} status={friend.onlineStatus} />
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div className="ellipsis" style={{ fontWeight: 600, fontSize: 13 }}>
-          {friend.profile.username}
-        </div>
-        <div className="t-cap" style={{ color: 'var(--text-3)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-          {friend.statusText}
-        </div>
-      </div>
-      {friend.onlineStatus === 'online' && (
-        <button className="btn sm" disabled title="Invite (coming soon)" style={{ opacity: 0.5, cursor: 'not-allowed' }}>
-          <Icon name="play" size={13} /> Invite
-        </button>
-      )}
-      <Link href={`/profile/${friend.profile.id}`} className="btn icon ghost" title="View profile" aria-label={`View profile of ${friend.profile.username}`}>
-        <Icon name="user" size={14} />
-      </Link>
-      <button className="btn icon ghost" title="More options"><Icon name="more" size={14} /></button>
-    </div>
-  );
-}
+import { FriendRow } from '@/components/friends/FriendRow';
+import { useFriendsStore } from '@/stores/friends.store';
+import { searchFriends } from '@/utils/presence';
 
 function Section({ title, count, children }: { title: string; count: number; children: React.ReactNode }): React.ReactElement {
   return (
@@ -48,6 +23,7 @@ function Section({ title, count, children }: { title: string; count: number; chi
 }
 
 export default function FriendsPage(): React.ReactElement {
+  const { t } = useTranslation();
   const { session, configured } = useAuthSession();
   const [showAdd, setShowAdd] = useState(false);
   const [addInput, setAddInput] = useState('');
@@ -66,7 +42,14 @@ export default function FriendsPage(): React.ReactElement {
     sendRequest,
     acceptRequest,
     rejectRequest,
+    removeFriend,
   } = useFriends();
+
+  const filtered = useMemo(() => searchFriends(friends, search), [friends, search]);
+  const setVisibleFriends = useFriendsStore((s) => s.setVisibleFriends);
+  const visibleIds = filtered.map((f) => f.profile.id).join();
+  useEffect(() => setVisibleFriends(visibleIds ? visibleIds.split(',') : []), [visibleIds, setVisibleFriends]);
+  useEffect(() => () => setVisibleFriends([]), [setVisibleFriends]);
 
   if (configured && !session) {
     return (
@@ -78,13 +61,12 @@ export default function FriendsPage(): React.ReactElement {
     );
   }
 
-  const filtered = friends.filter((f) =>
-    search.trim() === '' ||
-    f.profile.username.toLowerCase().includes(search.toLowerCase())
-  );
-  const filtOnline = filtered.filter((f) => f.onlineStatus === 'online');
-  const filtAway = filtered.filter((f) => f.onlineStatus === 'away');
-  const filtOffline = filtered.filter((f) => f.onlineStatus === 'offline');
+  const sections = [
+    { title: t('friends.onlineNow'), status: 'online' },
+    { title: t('friends.status.away'), status: 'away' },
+    { title: t('friends.status.offline'), status: 'offline' },
+    { title: t('friends.status.unknown'), status: null },
+  ].map((s) => ({ ...s, entries: filtered.filter((f) => f.onlineStatus === s.status) }));
 
   const handleSendRequest = async (): Promise<void> => {
     const username = addInput.trim();
@@ -167,21 +149,11 @@ export default function FriendsPage(): React.ReactElement {
 
         {!loading && (
           <>
-            {filtOnline.length > 0 && (
-              <Section title="Online Now" count={filtOnline.length}>
-                {filtOnline.map((f) => <FriendRow key={f.friendship.id} friend={f} />)}
+            {sections.filter((s) => s.entries.length > 0).map((s) => (
+              <Section key={s.title} title={s.title} count={s.entries.length}>
+                {s.entries.map((f) => <FriendRow key={f.friendship.id} friend={f} onRemove={() => void removeFriend(f.friendship.id)} />)}
               </Section>
-            )}
-            {filtAway.length > 0 && (
-              <Section title="Away" count={filtAway.length}>
-                {filtAway.map((f) => <FriendRow key={f.friendship.id} friend={f} />)}
-              </Section>
-            )}
-            {filtOffline.length > 0 && (
-              <Section title="Offline" count={filtOffline.length}>
-                {filtOffline.map((f) => <FriendRow key={f.friendship.id} friend={f} />)}
-              </Section>
-            )}
+            ))}
             {filtered.length === 0 && search.trim() !== '' && (
               <div style={{ textAlign: 'center', color: 'var(--text-3)', padding: '32px 0', fontSize: 13 }}>
                 No results for &quot;{search}&quot;
@@ -196,7 +168,7 @@ export default function FriendsPage(): React.ReactElement {
         )}
 
         <div className="t-cap" style={{ color: 'var(--text-3)', marginTop: 16 }}>
-          {onlineCount} online · {awayCount} away · {offlineCount} offline — {friends.length} friends total
+          {t('friends.summary', { online: onlineCount, away: awayCount, offline: offlineCount, total: friends.length })}
         </div>
       </div>
 

@@ -9,7 +9,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.106.0",
+    "@supabase/supabase-js": "^2.117.3",
     "@ultimate-tricki/game-core": "workspace:*",
     "@ultimate-tricki/types": "workspace:*",
     "@ultimate-tricki/ui": "workspace:*",
