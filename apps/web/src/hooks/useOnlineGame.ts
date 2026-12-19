@@ -9,7 +9,8 @@ import { useEffect, useRef } from 'react';
 import { playMatchFound } from '@/services/audio.service';
 import { wsService, WsConnectError } from '@/services/transport/ws.service';
 import { supabaseService, isSupabaseConfigured } from '@/services/supabase.service';
-import { MoveInbox, SeenIds, TIME_PRESETS, timeControlFromWire, timeControlToWire, withoutIncrement } from '@ultimate-tricki/game-core';
+import { MoveInbox, SeenIds, guestFromWire, ratedFromWire, TIME_PRESETS, timeControlFromWire, timeControlToWire, withoutIncrement } from '@ultimate-tricki/game-core';
+import { learnHostAccount, noteRatedClaim, playersWithAccounts, verifyStoredRated } from '@/hooks/ratedCheck';
 import type { TimeControl } from '@ultimate-tricki/types';
 import { useNetworkStore } from '@/stores/network.store';
 import { useGameStore } from '@/stores/gameStore';
@@ -34,7 +35,7 @@ function agreedTimeControl(): TimeControl {
 }
 
 export function useOnlineGame(onGameStart: () => void): {
-  createRoom: (playerName: string, isPublic?: boolean, hostElo?: number, timeControl?: TimeControl) => string;
+  createRoom: (playerName: string, isPublic?: boolean, hostElo?: number, timeControl?: TimeControl, rated?: boolean) => string;
   joinRoom: (code: string, playerName: string) => void;
   /** Reconnects to the same room with the same player id. Only acts on a failed connection. */
   retryConnection: () => void;
@@ -98,6 +99,7 @@ export function useOnlineGame(onGameStart: () => void): {
           myName: nameX,
           opponentName: nameO,
           timeControl,
+          isRated: useNetworkStore.getState().rated,
         })
         .then(() => {
           useNetworkStore.getState().setActiveMatch(matchId, timeControl);
@@ -106,7 +108,7 @@ export function useOnlineGame(onGameStart: () => void): {
           // by the stable match id — so a client that reloads later can
           // rejoin live delivery purely from get_active_match's id (see
           // useActiveMatchGuard's resume flow).
-          wsService.send({ type: 'match_started', matchId, ...timeControlToWire(timeControl) });
+          wsService.send({ type: 'match_started', matchId, ...timeControlToWire(timeControl), rated: useNetworkStore.getState().rated });
           wsService.joinGroup(matchId);
         })
         .catch((err: unknown) => {
@@ -128,6 +130,7 @@ export function useOnlineGame(onGameStart: () => void): {
           addPlayer({ playerId: msg.playerId, name: msg.name, side: msg.side, isHost: true, ready: false, elo: 0, ping: 0 });
           addChatItem('system', `${msg.name} created the room`, nowTime(), 'sys');
           if (msg.userId) useNetworkStore.getState().setOpponentUserId(msg.userId);
+          useNetworkStore.getState().setOpponentIsGuest(guestFromWire(msg.guest));
           break;
 
         case 'player_joined': {
@@ -135,10 +138,11 @@ export function useOnlineGame(onGameStart: () => void): {
           addPlayer(joiner);
           addChatItem('system', `${msg.name} joined`, nowTime(), 'sys');
           if (msg.userId) useNetworkStore.getState().setOpponentUserId(msg.userId);
+          useNetworkStore.getState().setOpponentIsGuest(guestFromWire(msg.guest));
           if (isHost) {
             useNetworkStore.getState().setOpponentAppliesIncrement(msg.appliesIncrement === true);
-            const updatedPlayers = useNetworkStore.getState().players;
-            wsService.send({ type: 'room_state', players: updatedPlayers });
+            const updatedPlayers = playersWithAccounts();
+            wsService.send({ type: 'room_state', players: updatedPlayers, rated: useNetworkStore.getState().rated });
             const { isPublic, roomCode } = useNetworkStore.getState();
             if (isPublic && updatedPlayers.length >= 2 && roomCode) {
               void supabaseService.rooms.updateStatus(roomCode, 'playing').catch((err: unknown) => {
@@ -153,6 +157,10 @@ export function useOnlineGame(onGameStart: () => void): {
         case 'room_state':
           useNetworkStore.getState().setFailure(null);
           setPlayers(msg.players);
+          if (!isHost) {
+            useNetworkStore.getState().setRated(ratedFromWire(msg.rated));
+            learnHostAccount(msg.players);
+          }
           addChatItem('system', 'Room synced', nowTime(), 'sys');
           break;
 
@@ -161,14 +169,17 @@ export function useOnlineGame(onGameStart: () => void): {
           break;
 
         case 'game_started':
+          noteRatedClaim(typeof msg.rated === 'boolean' ? msg.rated : undefined);
           useNetworkStore.getState().setFailure(null);
           useNetworkStore.getState().setTimeControl(timeControlFromWire(msg));
           applyGameStarted(timeControlFromWire(msg));
           break;
 
         case 'match_started':
+          noteRatedClaim(typeof msg.rated === 'boolean' ? msg.rated : undefined);
           useNetworkStore.getState().setActiveMatch(msg.matchId, timeControlFromWire(msg));
           wsService.joinGroup(msg.matchId);
+          void verifyStoredRated(msg.matchId);
           break;
 
         case 'move':
@@ -320,7 +331,7 @@ export function useOnlineGame(onGameStart: () => void): {
 
   /** Connects to the store's current room and announces this player. Shared by create, join and retry. */
   const openConnection = (): void => {
-    const { roomCode, isHost, myName, myPlayerId, myUserId } = useNetworkStore.getState();
+    const { roomCode, isHost, myName, myPlayerId, myUserId, myIsGuest } = useNetworkStore.getState();
     if (!roomCode) return;
     const isCurrent = (): boolean => useNetworkStore.getState().myPlayerId === myPlayerId;
     void (async () => {
@@ -336,7 +347,7 @@ export function useOnlineGame(onGameStart: () => void): {
       if (!isCurrent()) return;
       // The 'connected' event can fire between two pages, with no hook mounted to hear it.
       setStatus('connected');
-      const me = { name: myName, playerId: myPlayerId, userId: myUserId ?? undefined };
+      const me = { name: myName, playerId: myPlayerId, userId: myUserId ?? undefined, guest: myIsGuest || undefined };
       wsService.send(isHost ? { type: 'host_joined', side: 'X', ...me } : { type: 'player_joined', ...me, appliesIncrement: true });
       if (isHost) await publishRoom();
     })();
@@ -349,15 +360,18 @@ export function useOnlineGame(onGameStart: () => void): {
     openConnection();
   };
 
-  const createRoom = (playerName: string, isPublic = false, hostElo = 0, timeControl: TimeControl = TIME_PRESETS.blitz): string => {
+  const createRoom = (playerName: string, isPublic = false, hostElo = 0, timeControl: TimeControl = TIME_PRESETS.blitz, rated = true): string => {
     // A dedicated connection id, not the display name, so the self-echo
     // filter in ws.service doesn't drop a real opponent's messages when
     // both players share a name (e.g. the "Player" default). Reused below
     // as the application-level playerId for room identity.
     const playerId = crypto.randomUUID();
-    const code = useNetworkStore.getState().createRoom(playerName, playerId, isPublic, hostElo, timeControl);
+    const code = useNetworkStore.getState().createRoom(playerName, playerId, isPublic, hostElo, timeControl, rated);
     const { session } = useUserStore.getState();
-    if (session) useNetworkStore.getState().setMyUserId(session.userId);
+    if (session) {
+      useNetworkStore.getState().setMyUserId(session.userId);
+      useNetworkStore.getState().setMyIsGuest(session.isAnonymous);
+    }
     openConnection();
     return code;
   };
@@ -366,7 +380,10 @@ export function useOnlineGame(onGameStart: () => void): {
     const playerId = crypto.randomUUID();
     useNetworkStore.getState().joinRoom(code, playerName, playerId);
     const { session } = useUserStore.getState();
-    if (session) useNetworkStore.getState().setMyUserId(session.userId);
+    if (session) {
+      useNetworkStore.getState().setMyUserId(session.userId);
+      useNetworkStore.getState().setMyIsGuest(session.isAnonymous);
+    }
     openConnection();
   };
 
@@ -445,7 +462,7 @@ export function useOnlineGame(onGameStart: () => void): {
 
   const sendStartGame = (): void => {
     const timeControl = agreedTimeControl();
-    wsService.send({ type: 'game_started', ...timeControlToWire(timeControl) });
+    wsService.send({ type: 'game_started', ...timeControlToWire(timeControl), rated: useNetworkStore.getState().rated });
     applyGameStarted(timeControl);
   };
 

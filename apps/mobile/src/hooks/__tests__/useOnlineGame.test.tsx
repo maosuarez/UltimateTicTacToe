@@ -55,7 +55,7 @@ describe('useOnlineGame', () => {
         result.current.createRoom('Ana', true, 0, timed(600, 5));
         handler?.({ type: 'player_joined', name: 'Bea', playerId: 'b', appliesIncrement });
       });
-      expect(sent).toContainEqual({ type: 'game_started', timeControlSeconds: 600, incrementSeconds, unlimited: false });
+      expect(sent).toContainEqual({ type: 'game_started', timeControlSeconds: 600, incrementSeconds, unlimited: false, rated: true });
     }
   });
 

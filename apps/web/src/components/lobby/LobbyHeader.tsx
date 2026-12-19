@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon, Kbd } from '@/components/ui';
 import { useNetworkStore } from '@/stores/network.store';
+import { RatedChip } from '@/components/game/RatedChip';
+import { LobbyRated } from './LobbyRated';
 
 interface LobbyHeaderProps {
   online: boolean;
@@ -67,8 +69,10 @@ export function LobbyHeader({ online, onReady, onStart, onLeave }: LobbyHeaderPr
           <div className="row wrap" style={{ gap: 8 }}>
             <ConnectionChip />
             <span className="chip"><Icon name={isPublic ? 'globe' : 'lock'} size={11} /> {isPublic ? t('lobby.public') : t('lobby.private')}</span>
+            <RatedChip />
             {mySide && <span className="chip"><Icon name="user" size={11} /> {t('lobby.playingAs', { side: mySide })}</span>}
           </div>
+          <LobbyRated />
         </div>
         <div className="spacer" />
         {!isPublic && !isHost && (

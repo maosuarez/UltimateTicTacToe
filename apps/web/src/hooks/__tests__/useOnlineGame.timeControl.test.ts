@@ -54,7 +54,7 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 describe('useOnlineGame time control', () => {
   it('announces the increment in a relayed match when the joiner knows it', async () => {
     await host(timed(420, 4), { appliesIncrement: true });
-    expect(sent('game_started')).toEqual({ type: 'game_started', timeControlSeconds: 420, incrementSeconds: 4, unlimited: false });
+    expect(sent('game_started')).toEqual({ type: 'game_started', timeControlSeconds: 420, incrementSeconds: 4, unlimited: false, rated: true });
     expect(playing()).toEqual(timed(420, 4));
     expect(startOnlineMatch).not.toHaveBeenCalled();
   });

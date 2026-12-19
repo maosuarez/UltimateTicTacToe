@@ -5,6 +5,7 @@ import type { GameState, Player } from '@ultimate-tricki/types';
 import type { ConnectionStatus } from '../../types/network.types';
 import { Board } from '../game/Board';
 import { Mark } from '../game/Mark';
+import { RatedBadge, RatedMismatch } from './RatedBadge';
 import { onlineStyles as s, formatClock } from './styles';
 
 interface Props {
@@ -55,6 +56,11 @@ export const OnlineGameView: FC<Props> = ({ game, mySide, playerX, playerO, time
         <PlayerClock side="X" name={playerX} time={timeX} active={game.turn === 'X'} unlimited={unlimited} />
         <PlayerClock side="O" name={playerO} time={timeO} active={game.turn === 'O'} unlimited={unlimited} />
       </View>
+      <View style={[s.row, { justifyContent: 'center' }]}>
+        <Text style={s.caption}>Online ·</Text>
+        <RatedBadge />
+      </View>
+      <RatedMismatch />
       <Text style={[s.h2, { textAlign: 'center', color: myTurn ? colors.blueHi : colors.text2 }]}>
         {myTurn ? 'Your turn' : "Opponent's turn"}
       </Text>

@@ -1,8 +1,12 @@
+import { RatedChip } from '@/components/game/RatedChip';
+import { RatedMismatch } from '@/components/game/RatedMismatch';
 import { useMatchPlayers } from '@/hooks/useMatchPlayers';
+import { useGameStore } from '@/stores/gameStore';
 
 /** Both players in one line, for the widths where the left panel is hidden. */
 export function PlayerBar(): React.ReactElement {
   const players = useMatchPlayers();
+  const online = useGameStore((s) => s.mode === 'online');
   return (
     <div className="player-bar" data-testid="player-bar">
       {players.map((p) => (
@@ -19,6 +23,12 @@ export function PlayerBar(): React.ReactElement {
           </div>
         </div>
       ))}
+      {online && (
+        <div className="row wrap" style={{ gridColumn: '1 / -1', gap: 8 }}>
+          <RatedChip />
+          <RatedMismatch />
+        </div>
+      )}
     </div>
   );
 }

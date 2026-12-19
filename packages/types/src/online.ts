@@ -36,8 +36,15 @@ export interface ActiveMatchSnapshot {
   /** Seconds already spent in the current turn, by the server clock. timeRemainingX/O don't discount them. */
   turnElapsedSeconds: number;
   timeControl: TimeControl;
+  /** Stored when the match started; false means a casual match that leaves ratings unchanged. */
+  isRated: boolean;
   moveCount: number;
   moves: ActiveMatchMove[];
+}
+
+/** Whether a match is rated, as sent between clients. Missing in older versions, which only know rated matches. */
+export interface RatedWire {
+  rated?: boolean;
 }
 
 /** Result of a successful or safely-ignored submit_online_move call. */

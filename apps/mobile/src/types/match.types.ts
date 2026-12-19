@@ -18,10 +18,12 @@ export interface RemoteMatch {
   startedAt: string;
   endedAt: string;
   createdAt: string;
+  /** Stored with the match; a casual match changes no rating. Missing in older rows: rated. */
+  isRated?: boolean;
 }
 
 /** A match as a client saves it: the server decides the rating changes. */
-export type NewRemoteMatch = Omit<RemoteMatch, 'ratingChangeX' | 'ratingChangeO'>;
+export type NewRemoteMatch = Omit<RemoteMatch, 'ratingChangeX' | 'ratingChangeO' | 'isRated'>;
 
 export interface RemoteMatchMove {
   id: number;

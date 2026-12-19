@@ -3,6 +3,8 @@ import { Icon } from '@/components/ui';
 import { useMatchPlayers } from '@/hooks/useMatchPlayers';
 import { useGameStore } from '@/stores/gameStore';
 import { useNetworkStore } from '@/stores/network.store';
+import { RatedChip } from '@/components/game/RatedChip';
+import { RatedMismatch } from '@/components/game/RatedMismatch';
 import { BoardsOverview } from './BoardsOverview';
 import { PlayerCard } from './PlayerCard';
 
@@ -21,12 +23,14 @@ export function MatchInfoPanel(): React.ReactElement {
           <Icon name={online ? 'globe' : 'bolt'} size={11} />
           {t(online ? 'game.modeOnline' : 'game.modeLocal')}
         </span>
+        {online && <RatedChip />}
         {online && (
           <span className={`chip ${netStatus === 'connected' ? 'green' : 'amber'}`}>
             <Icon name="wifi" size={11} />
             {t(netStatus === 'connected' ? 'game.connected' : 'lobby.connecting')}
           </span>
         )}
+        <RatedMismatch />
       </div>
 
       <PlayerCard {...o} />

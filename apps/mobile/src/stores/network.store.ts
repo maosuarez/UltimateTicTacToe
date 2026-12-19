@@ -35,6 +35,10 @@ interface NetworkStore {
   timeControl: TimeControl;
   /** Whether the joiner's version adds the increment to its own clock. Host only. */
   opponentAppliesIncrement: boolean;
+  /** The host's choice for this match, fixed once an opponent joins. Public rooms and missing values are rated. */
+  rated: boolean;
+  /** True when the value stored for the match differs from the one the lobby showed. */
+  ratedMismatch: boolean;
   players: RoomPlayer[];
   phase: GamePhase;
   chatItems: ChatItem[];
@@ -45,6 +49,9 @@ interface NetworkStore {
   // before this feature.
   myUserId: string | null;
   opponentUserId: string | null;
+  /** Anonymous sessions have a userId but no account, so they are never rated. */
+  myIsGuest: boolean;
+  opponentIsGuest: boolean;
   activeMatchId: string | null;
   clockSync: ClockSync | null;
   /** True once this room ever became an authoritative match — unlike activeMatchId, not cleared when the match ends, only by reset(). */
@@ -58,15 +65,19 @@ interface NetworkStore {
   addChatItem: (from: string, text: string, t: string, kind?: 'msg' | 'sys') => void;
   setTimeControl: (timeControl: TimeControl) => void;
   setOpponentAppliesIncrement: (applies: boolean) => void;
+  setRated: (rated: boolean) => void;
+  setRatedMismatch: (mismatch: boolean) => void;
   setMyUserId: (userId: string | null) => void;
   setOpponentUserId: (userId: string | null) => void;
+  setMyIsGuest: (guest: boolean) => void;
+  setOpponentIsGuest: (guest: boolean) => void;
   setActiveMatch: (matchId: string, timeControl: TimeControl) => void;
   /** Like setActiveMatch, but without resetting the clock to full time — pair with applyClockSync for a resumed match. */
   attachActiveMatch: (matchId: string) => void;
   applyClockSync: (sync: { moveCount: number; nextTurn: Player; timeRemainingX: number; timeRemainingO: number }) => void;
   clearActiveMatch: () => void;
 
-  createRoom: (playerName: string, playerId: string, isPublic?: boolean, hostElo?: number, timeControl?: TimeControl) => string;
+  createRoom: (playerName: string, playerId: string, isPublic?: boolean, hostElo?: number, timeControl?: TimeControl, rated?: boolean) => string;
   joinRoom: (code: string, playerName: string, playerId: string) => void;
   sendChat: (text: string) => void;
   reset: () => void;
@@ -82,11 +93,15 @@ const INITIAL = {
   isPublic: false,
   timeControl: TIME_PRESETS.blitz as TimeControl,
   opponentAppliesIncrement: false,
+  rated: true,
+  ratedMismatch: false,
   players: [] as RoomPlayer[],
   phase: 'lobby' as GamePhase,
   chatItems: [] as ChatItem[],
   myUserId: null as string | null,
   opponentUserId: null as string | null,
+  myIsGuest: false,
+  opponentIsGuest: false,
   activeMatchId: null as string | null,
   clockSync: null as ClockSync | null,
   wasAuthoritative: false,
@@ -107,8 +122,12 @@ export const useNetworkStore = create<NetworkStore>()(
         set((s) => ({ chatItems: [...s.chatItems, { from, text, t, kind }] })),
       setTimeControl: (timeControl) => set({ timeControl }),
       setOpponentAppliesIncrement: (opponentAppliesIncrement) => set({ opponentAppliesIncrement }),
+      setRated: (rated) => set({ rated }),
+      setRatedMismatch: (ratedMismatch) => set({ ratedMismatch }),
       setMyUserId: (userId) => set({ myUserId: userId }),
       setOpponentUserId: (userId) => set({ opponentUserId: userId }),
+      setMyIsGuest: (myIsGuest) => set({ myIsGuest }),
+      setOpponentIsGuest: (opponentIsGuest) => set({ opponentIsGuest }),
 
       setActiveMatch: (matchId, timeControl) => set({
         activeMatchId: matchId,
@@ -136,10 +155,10 @@ export const useNetworkStore = create<NetworkStore>()(
 
       clearActiveMatch: () => set({ activeMatchId: null, clockSync: null }),
 
-      createRoom: (playerName, playerId, isPublic = false, hostElo = 0, timeControl = TIME_PRESETS.blitz) => {
+      createRoom: (playerName, playerId, isPublic = false, hostElo = 0, timeControl = TIME_PRESETS.blitz, rated = true) => {
         const code = generateCode();
         const hostPlayer: RoomPlayer = { playerId, name: playerName, side: 'X', isHost: true, ready: false, elo: hostElo, ping: 0 };
-        set({ ...INITIAL, myName: playerName, myPlayerId: playerId, mySide: 'X', isHost: true, isPublic, timeControl, status: 'connecting', roomCode: code, players: [hostPlayer] });
+        set({ ...INITIAL, myName: playerName, myPlayerId: playerId, mySide: 'X', isHost: true, isPublic, timeControl, rated: isPublic || rated, status: 'connecting', roomCode: code, players: [hostPlayer] });
         return code;
       },
 

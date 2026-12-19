@@ -15,7 +15,7 @@ const BASE = process.env.BASE_URL ?? 'http://localhost:3000';
 const LOGIN_ROUTES = ['/login', '/login?signup', '/login?guest', '/reset-password', '/confirmed', '/auth/callback', '/page-that-does-not-exist'];
 const SETTINGS_TABS = ['Appearance', 'Audio', 'Gameplay', 'Accessibility', 'Account', 'Application', 'Developer'];
 const APP_ROUTES = [
-  '/', '/create', '/join', '/lobby', '/friends', '/history', '/ranking', '/replays', `/replays/${MATCH_ID}`,
+  '/', '/create', '/create#private', '/join', '/lobby', '/friends', '/history', '/ranking', '/replays', `/replays/${MATCH_ID}`,
   '/profile', `/profile/${FRIEND_ID}`, '/achievements', '/account',
   ...SETTINGS_TABS.map((tab) => `/settings#${tab}`),
   '/play', '/lobby#room', '/play#match',
@@ -49,6 +49,10 @@ async function visit(page, route) {
     await page.locator('button.btn.primary.lg').click();
     await page.waitForURL('**/play');
     for (let i = 0; i < 4; i++) await page.evaluate(() => [...document.querySelectorAll('[data-testid^="cell-"]')].find((c) => c.style.cursor === 'pointer')?.click());
+  } else if (state === 'private') {
+    await page.goto(`${BASE}/create`);
+    await page.locator('.main').getByText('Private Room', { exact: true }).first().click();
+    await page.getByRole('radio', { name: /^Casual,/ }).waitFor();
   } else if (state === 'room') {
     await page.goto(`${BASE}/create`);
     await page.locator('.main').getByText('Private Room', { exact: true }).first().click();

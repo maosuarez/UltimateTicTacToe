@@ -18,9 +18,17 @@ describe('ratingResultFor', () => {
     ['AI', { mode: 'ai' }],
     ['guest opponent', { playerOId: null }],
     ['same account', { playerOId: 'a' }],
+    ['casual match', { isRated: false }],
   ])('is unrated for %s', (_name, patch) => {
     expect(isRatedMatch({ ...online, ...patch })).toBe(false);
     expect(ratingResultFor({ ...online, ...patch }, 'X', 1000)).toEqual({ status: 'unrated' });
+  });
+});
+
+describe('isRatedMatch', () => {
+  it('treats a row without the stored value as rated', () => {
+    expect(isRatedMatch(online)).toBe(true);
+    expect(isRatedMatch({ ...online, isRated: true })).toBe(true);
   });
 });
 

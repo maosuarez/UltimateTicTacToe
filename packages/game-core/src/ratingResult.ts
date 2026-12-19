@@ -11,11 +11,14 @@ export interface StoredRatingFields {
   playerOId: string | null;
   ratingChangeX: number;
   ratingChangeO: number;
+  /** Missing in rows read from an older server: rated. */
+  isRated?: boolean;
 }
 
-/** Same rule as public._match_is_rated: online between two distinct registered accounts. */
-export function isRatedMatch(match: Pick<StoredRatingFields, 'mode' | 'playerXId' | 'playerOId'>): boolean {
-  return match.mode === 'online'
+/** Same rule as the database: stored as rated, online, between two distinct registered accounts. */
+export function isRatedMatch(match: Pick<StoredRatingFields, 'mode' | 'playerXId' | 'playerOId' | 'isRated'>): boolean {
+  return match.isRated !== false
+    && match.mode === 'online'
     && match.playerXId !== null
     && match.playerOId !== null
     && match.playerXId !== match.playerOId;

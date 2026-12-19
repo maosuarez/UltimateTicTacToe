@@ -22,6 +22,8 @@ export interface ResultModalProps {
   mode: 'local' | 'ai' | 'online' | 'custom_agent';
   /** What the server stored for the viewer's rating; null until known. */
   rating?: RatingResult | null;
+  /** Translated Rated or Casual, shown next to the mode. */
+  ratedLabel?: string;
   onClose: () => void;
   onRematch?: () => void;
   /** Only for test-play games against an AI Builder model. */
@@ -53,20 +55,20 @@ const fmt = (s: number): string =>
   `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 
 /** Pure presentation of the header copy for a finished match. */
-export function resultHeader(kind: ResultKind, winner: Player | 'draw', mode: ResultModalProps['mode'], terminationReason: TerminationReason | null): { title: string; subtitle: string } {
+export function resultHeader(kind: ResultKind, winner: Player | 'draw', mode: ResultModalProps['mode'], terminationReason: TerminationReason | null, ratedLabel?: string): { title: string; subtitle: string } {
   const modeLabel = mode === 'online' ? 'Online' : mode === 'local' ? 'Local Match' : 'vs Agent';
   // Local hotseat has no single viewer: announce the winning side instead.
   const title = mode === 'local' && winner !== 'draw' ? `Player ${winner} Won` : TITLE[kind];
-  const subtitle = `${terminationReason ? TERMINATION_LABEL[terminationReason] : 'Match Finished'} · ${modeLabel}`;
+  const subtitle = `${terminationReason ? TERMINATION_LABEL[terminationReason] : 'Match Finished'} · ${modeLabel}${ratedLabel ? ` · ${ratedLabel}` : ''}`;
   return { title, subtitle };
 }
 
 export const ResultModal: FC<ResultModalProps> = ({
   kind, winner, terminationReason, playerX, playerO, xCaptures, oCaptures, movesCount,
-  durationSeconds, mode, rating = null, onClose, onRematch, onBackToBuilder, blueColor, redColor,
+  durationSeconds, mode, rating = null, ratedLabel, onClose, onRematch, onBackToBuilder, blueColor, redColor,
   onNavigateHome, onNavigateReplay, extraActions,
 }) => {
-  const { title, subtitle } = resultHeader(kind, winner, mode, terminationReason);
+  const { title, subtitle } = resultHeader(kind, winner, mode, terminationReason, ratedLabel);
   const stats = [
     { label: 'Moves', value: String(movesCount) },
     { label: 'Boards X', value: String(xCaptures) },

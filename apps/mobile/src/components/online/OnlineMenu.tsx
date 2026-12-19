@@ -7,7 +7,7 @@ import { onlineStyles as s } from './styles';
 
 interface Props {
   defaultName: string;
-  onCreate: (name: string, isPublic: boolean, tc: TimeControlOption) => void;
+  onCreate: (name: string, isPublic: boolean, tc: TimeControlOption, rated: boolean) => void;
   onJoin: (code: string, name: string) => void;
   onBack: () => void;
 }
@@ -16,6 +16,8 @@ export const OnlineMenu: FC<Props> = ({ defaultName, onCreate, onJoin, onBack })
   const [name, setName] = useState(defaultName);
   const [code, setCode] = useState('');
   const [isPublic, setIsPublic] = useState(false);
+  // Private rooms only; public ones are always rated.
+  const [rated, setRated] = useState(false);
   const [tc, setTc] = useState<TimeControlOption>(TIME_CONTROLS[0]);
   const finalName = name.trim() || 'Player';
 
@@ -28,9 +30,20 @@ export const OnlineMenu: FC<Props> = ({ defaultName, onCreate, onJoin, onBack })
         <TimeControlPicker value={tc.key} onChange={setTc} />
         <View style={[s.row, { justifyContent: 'space-between' }]}>
           <Text style={s.body}>Public room</Text>
-          <Switch value={isPublic} onValueChange={setIsPublic} trackColor={{ true: colors.blue, false: colors.border }} />
+          <Switch value={isPublic} onValueChange={setIsPublic} accessibilityLabel="Public room" trackColor={{ true: colors.blue, false: colors.border }} />
         </View>
-        <Pressable style={s.btn} onPress={() => onCreate(finalName, isPublic, tc)}>
+        {isPublic ? (
+          <Text style={s.caption}>Public rooms are always rated.</Text>
+        ) : (
+          <View style={[s.row, { justifyContent: 'space-between' }]}>
+            <View style={{ flex: 1 }}>
+              <Text style={s.body}>Rated match</Text>
+              <Text style={s.caption}>{rated ? 'Changes both ratings.' : 'Casual: ratings stay the same.'}</Text>
+            </View>
+            <Switch value={rated} onValueChange={setRated} trackColor={{ true: colors.blue, false: colors.border }} accessibilityLabel="Rated match" />
+          </View>
+        )}
+        <Pressable style={s.btn} onPress={() => onCreate(finalName, isPublic, tc, rated)}>
           <Text style={s.btnText}>Create room</Text>
         </Pressable>
       </View>

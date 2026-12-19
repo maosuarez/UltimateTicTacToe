@@ -35,11 +35,12 @@ export const ResultPlayerCard: FC<ResultPlayerCardProps> = ({ name, captures, si
         flexDirection: 'column',
         alignItems: 'center',
         gap: 6,
+        minWidth: 0,
         boxShadow: win ? '0 0 0 2px var(--green)' : undefined,
       }}
     >
       <Avatar name={name} size={36} gradient={gradient} status="online" botTier={botTier} />
-      <div style={{ fontSize: 12.5, fontWeight: 700, textAlign: 'center' }}>{name}</div>
+      <div title={name} style={{ fontSize: 12.5, fontWeight: 700, textAlign: 'center', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</div>
       {win && (
         <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--green-text)', letterSpacing: '0.05em' }}>
           WINNER

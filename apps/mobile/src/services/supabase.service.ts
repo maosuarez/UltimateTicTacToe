@@ -16,7 +16,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { makeRedirectUri } from 'expo-auth-session';
 import type { OAuthProvider, OAuthOutcome } from '../types/user.types';
 import { parseOAuthCallback } from '../utils/oauthCallback';
-import { listedTimeLabel, timeControlFromWire, timeControlKey, timeControlToWire } from '@ultimate-tricki/game-core';
+import { listedTimeLabel, ratedFromWire, timeControlFromWire, timeControlKey, timeControlToWire } from '@ultimate-tricki/game-core';
 import type { Player, ActiveMatchSnapshot, OnlineMoveResult, MatchTerminationResult, TimeControl } from '@ultimate-tricki/types';
 import type { RemoteMatch, NewRemoteMatch, RemoteMatchMove, MatchFilter } from '../types/match.types';
 import type { UserProfile, UserStats } from '../types/user.types';
@@ -181,6 +181,7 @@ function rowToRemoteMatch(row: Record<string, unknown>): RemoteMatch {
     startedAt: row.started_at as string,
     endedAt: row.ended_at as string,
     createdAt: row.created_at as string,
+    isRated: ratedFromWire(row.is_rated),
   };
 }
 
@@ -279,6 +280,7 @@ function jsonToActiveMatchSnapshot(json: Record<string, unknown>): ActiveMatchSn
       incrementSeconds: (json.incrementSeconds as number | undefined) ?? 0,
       unlimited: (json.isUnlimited as boolean | undefined) ?? false,
     }),
+    isRated: ratedFromWire(json.isRated),
     moveCount: json.moveCount as number,
     moves: moves.map((m) => ({
       moveNumber: m.moveNumber as number,
@@ -580,6 +582,8 @@ export const supabaseService = {
       myName: string;
       opponentName: string;
       timeControl: TimeControl;
+      /** Stored with the match; absent means rated. */
+      isRated?: boolean;
     }): Promise<void> {
       try {
         const { timeControlSeconds, incrementSeconds, unlimited } = timeControlToWire(params.timeControl);
@@ -592,6 +596,7 @@ export const supabaseService = {
           p_time_control_seconds: timeControlSeconds,
           p_increment_seconds: incrementSeconds,
           p_unlimited: unlimited,
+          p_is_rated: params.isRated ?? true,
         });
         if (error) throwAs(error);
       } catch (err) {

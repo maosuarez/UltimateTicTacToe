@@ -93,6 +93,16 @@ describe('rating result of an online match', () => {
     expect(result()).toEqual({ status: 'unrated' });
   });
 
+  it('says unrated for a casual match between two accounts', async () => {
+    findMatch.mockResolvedValue(stored(0, 0, { isRated: false }));
+    renderHook(() => useStoredMatchRefresh());
+    startMatch('m1', 'X');
+    await settle(0);
+    endMatch('X');
+    await settle(0);
+    expect(result()).toEqual({ status: 'unrated' });
+  });
+
   it('shows no number while waiting and gives up as unavailable', async () => {
     findMatch.mockResolvedValue(null);
     renderHook(() => useStoredMatchRefresh());

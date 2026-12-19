@@ -82,6 +82,16 @@ describe('useOnlineRatingResult', () => {
     expect(mockGetProfile).not.toHaveBeenCalled();
   });
 
+  it('is unrated for a casual match between two accounts', async () => {
+    mockFindMatch.mockResolvedValue(stored(0, 0, { isRated: false }));
+    const { result } = await renderHook(() => useOnlineRatingResult());
+    await act(async () => startMatch('m1', 'X'));
+    await act(async () => useGameStore.getState().applyServerTermination('X', 'resignation'));
+    await settle();
+    expect(result.current).toEqual({ status: 'unrated' });
+    expect(mockGetProfile).not.toHaveBeenCalled();
+  });
+
   it('gives up as unavailable and shows no number while waiting', async () => {
     mockFindMatch.mockResolvedValue(null);
     const { result } = await renderHook(() => useOnlineRatingResult());

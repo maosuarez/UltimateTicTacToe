@@ -286,7 +286,13 @@
     "ratingLabel": "Rating",
     "ratingNow": "New rating {{rating}}",
     "ratingWaiting": "Updating your rating…",
-    "ratingUnrated": "Not rated: this match does not change your rating."
+    "ratingUnrated": "Not rated: this match does not change your rating.",
+    "matchRated": "Rated",
+    "matchCasual": "Casual",
+    "ratedHint": "Both ratings change.",
+    "casualHint": "Ratings stay the same. The match still counts in your history.",
+    "ratedNoAccount": "This match will not be rated: a player has no account.",
+    "ratedMismatch": "The lobby showed a different rating than the one the server stored for this match. The stored one applies."
   },
   "auth": {
     "signIn": "Sign In",
@@ -423,6 +429,10 @@
     "summaryRatingImpact": "Rating Impact",
     "summarySpectators": "Spectators",
     "yesRatingImpact": "Yes, depends on both ratings",
+    "noRatingImpact": "No, ratings stay the same",
+    "ratedChoice": "Rated or casual",
+    "ratedDesc": "Changes both ratings",
+    "casualDesc": "Ratings stay the same",
     "no": "No",
     "allowed": "Allowed",
     "createPublicRoom": "Create Public Room",

@@ -4,6 +4,7 @@ import { colors } from '@ultimate-tricki/ui';
 import type { ChatItem } from '../../stores/network.store';
 import type { ConnectionStatus, RoomPlayer } from '../../types/network.types';
 import { ChatPanel } from './ChatPanel';
+import { RatedBadge, RatedNotice } from './RatedBadge';
 import { onlineStyles as s } from './styles';
 
 interface Props {
@@ -53,7 +54,9 @@ export const RoomLobby: FC<Props> = ({ roomCode, status, players, myPlayerId, is
         <View style={s.row}>
           <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: dot }} />
           <Text style={s.caption}>{STATUS_LABEL[status]}</Text>
+          <RatedBadge />
         </View>
+        <RatedNotice />
       </View>
 
       <View style={s.card}>

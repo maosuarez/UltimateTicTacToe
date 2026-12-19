@@ -16,6 +16,8 @@ import { useAgentGame } from '../hooks/useAgentGame';
 import { useAgentTurn } from '../hooks/useAgentTurn';
 import { useSaveCompletedMatch } from '../hooks/useSaveCompletedMatch';
 import { useStoredMatchRefresh } from '../hooks/useStoredMatchRefresh';
+import { useMatchRating } from '../hooks/useMatchRating';
+import { RatedMismatch } from '../components/game/RatedMismatch';
 import { pythonAgentService } from '@/services/native/python-agent.service';
 import { supabaseService } from '@/services/supabase.service';
 
@@ -187,6 +189,7 @@ export function ViewGame({
   const resetGame = useGameStore((s) => s.resetGame);
   const { showCoordinates, highlightLastMove } = useSettingsStore();
   const { mySide, isHost, wasAuthoritative } = useNetworkStore();
+  const { rating } = useMatchRating();
   const agentSessionId = useMatchStore((s) => s.agentSessionId);
   const clearAgentSession = useMatchStore((s) => s.clearAgentSession);
   const { session, isGuest, refreshAfterMatch } = useUserStore();
@@ -515,8 +518,9 @@ export function ViewGame({
           </div>
           <div className="t-tag" style={{ marginBottom: 4 }}>Mode</div>
           <div style={{ fontSize: 14, fontWeight: 600 }}>
-            {mode === 'ai' ? playerX + ' vs ' + playerO : mode === 'custom_agent' ? playerX + ' vs ' + playerO : mode === 'online' ? 'Online · Ranked' : playerX + ' vs ' + playerO}
+            {mode === 'ai' ? playerX + ' vs ' + playerO : mode === 'custom_agent' ? playerX + ' vs ' + playerO : mode === 'online' ? `Online · ${rating === 'rated' ? 'Rated' : 'Casual'}` : playerX + ' vs ' + playerO}
           </div>
+          {mode === 'online' && <RatedMismatch />}
         </div>
 
         <PlayerCard

@@ -25,6 +25,8 @@ export interface ResultModalProps {
   timeControl: TimeControl;
   mode: 'local' | 'ai' | 'online' | 'custom_agent';
   rating?: RatingResult | null;
+  /** Rated or Casual, shown next to the mode. */
+  ratedLabel?: string;
   /** Which side, if any, is the AI opponent — drives the bot avatar on the matching `ResultPlayerCard`. */
   botSide?: 'X' | 'O' | null;
   botTier?: BotTier;
@@ -56,17 +58,17 @@ const TERMINATION_LABEL: Record<TerminationReason, string> = {
 const fmt = (s: number): string => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 
 /** Pure presentation of the header copy for a finished match. */
-export function resultHeader(kind: ResultKind, winner: Player | 'draw', mode: ResultModalProps['mode'], terminationReason: TerminationReason | null): { title: string; subtitle: string } {
+export function resultHeader(kind: ResultKind, winner: Player | 'draw', mode: ResultModalProps['mode'], terminationReason: TerminationReason | null, ratedLabel?: string): { title: string; subtitle: string } {
   const modeLabel = mode === 'online' ? 'Online' : mode === 'local' ? 'Local Match' : 'vs Agent';
   // Local hotseat has no single viewer: announce the winning side instead.
   const title = mode === 'local' && winner !== 'draw' ? `Player ${winner} Won` : TITLE[kind];
-  const subtitle = `${terminationReason ? TERMINATION_LABEL[terminationReason] : 'Match Finished'} · ${modeLabel}`;
+  const subtitle = `${terminationReason ? TERMINATION_LABEL[terminationReason] : 'Match Finished'} · ${modeLabel}${ratedLabel ? ` · ${ratedLabel}` : ''}`;
   return { title, subtitle };
 }
 
 export const ResultModal: FC<ResultModalProps> = ({
   kind, winner, terminationReason, agentFailure, playerX, playerO, xCaptures, oCaptures, movesCount,
-  timeX, timeO, timeControl, mode, rating = null, botSide, botTier, onClose, onRematch, onBackToBuilder, blueColor, redColor,
+  timeX, timeO, timeControl, mode, rating = null, ratedLabel, botSide, botTier, onClose, onRematch, onBackToBuilder, blueColor, redColor,
   onNavigateHome, onNavigateReplay,
 }) => {
   useEffect(() => {
@@ -75,7 +77,7 @@ export const ResultModal: FC<ResultModalProps> = ({
     return () => window.removeEventListener('keydown', handler);
   }, [onClose]);
 
-  const { title, subtitle } = resultHeader(kind, winner, mode, terminationReason);
+  const { title, subtitle } = resultHeader(kind, winner, mode, terminationReason, ratedLabel);
   const totalDuration = usedSeconds(timeControl, { timeX, timeO }, movesCount);
   const stats = [
     { label: 'Moves', value: String(movesCount) },

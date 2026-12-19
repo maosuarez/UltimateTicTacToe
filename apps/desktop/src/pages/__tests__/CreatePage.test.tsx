@@ -41,16 +41,41 @@ afterEach(() => {
 
 describe('ViewCreate', () => {
   it.each([
-    ['Online', true],
-    ['Private Room', false],
-  ])('sends the host rating when creating a %s room', async (card, isPublic) => {
+    ['Online', true, []],
+    ['Private Room', false, [false]],
+  ])('sends the host rating when creating a %s room', async (card, isPublic, extra) => {
     useUserStore.setState({ profile: { rating: 1234 } as never });
     const onCreateRoom = vi.fn(() => 'ABC-123');
     render(<ViewCreate navigate={navigate} blueColor="#00f" playerName="Ana" onCreateRoom={onCreateRoom} />);
     fireEvent.click(screen.getByText(card));
     fireEvent.keyDown(document, { key: 'Enter', ctrlKey: true });
 
-    await waitFor(() => expect(onCreateRoom).toHaveBeenCalledWith('Ana', isPublic, 1234, TIME_PRESETS.blitz));
+    await waitFor(() => expect(onCreateRoom).toHaveBeenCalledWith('Ana', isPublic, 1234, TIME_PRESETS.blitz, ...extra));
+  });
+
+  describe('rated choice', () => {
+    it('offers it only for private rooms, casual by default', () => {
+      render(<ViewCreate navigate={navigate} blueColor="#00f" playerName="Ana" onCreateRoom={vi.fn(() => 'ABC-123')} />);
+      expect(screen.queryByRole('radio', { name: /Casual/ })).not.toBeInTheDocument();
+      fireEvent.click(screen.getByText('Online'));
+      expect(screen.queryByRole('radio', { name: /Casual/ })).not.toBeInTheDocument();
+      expect(screen.getByText('Online · Rated')).toBeInTheDocument();
+      fireEvent.click(screen.getByText('Private Room'));
+      expect(screen.getByRole('radio', { name: /Casual/ })).toHaveAttribute('aria-checked', 'true');
+      expect(screen.getByRole('radio', { name: /Rated/ })).toHaveAttribute('aria-checked', 'false');
+      expect(screen.getByText('No, ratings stay the same')).toBeInTheDocument();
+    });
+
+    it('creates a rated private room when chosen', async () => {
+      useUserStore.setState({ profile: { rating: 1000 } as never });
+      const onCreateRoom = vi.fn(() => 'ABC-123');
+      render(<ViewCreate navigate={navigate} blueColor="#00f" playerName="Ana" onCreateRoom={onCreateRoom} />);
+      fireEvent.click(screen.getByText('Private Room'));
+      fireEvent.click(screen.getByRole('radio', { name: /Rated/ }));
+      expect(screen.getByText('Private · Rated')).toBeInTheDocument();
+      fireEvent.keyDown(document, { key: 'Enter', ctrlKey: true });
+      await waitFor(() => expect(onCreateRoom).toHaveBeenCalledWith('Ana', false, 1000, TIME_PRESETS.blitz, true));
+    });
   });
 
   it('sends no rating for a guest and promises no number of points', async () => {

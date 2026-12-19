@@ -104,15 +104,15 @@ describe('CreatePage (web)', () => {
   });
 
   it.each([
-    ['Online', true],
-    ['Private Room', false],
-  ])('sends the host rating when creating a %s room', async (radio, isPublic) => {
+    ['Online', true, []],
+    ['Private Room', false, [false]],
+  ])('sends the host rating when creating a %s room', async (radio, isPublic, extra) => {
     useUserStore.setState({ loadRating: async () => 1234 });
     render(<CreatePage />);
     fireEvent.click(screen.getByRole('radio', { name: new RegExp(`^${radio}`) }));
     fireEvent.keyDown(document, { key: 'Enter', ctrlKey: true });
 
-    await waitFor(() => expect(createRoom).toHaveBeenCalledWith('mao', isPublic, 1234, TIME_PRESETS.blitz));
+    await waitFor(() => expect(createRoom).toHaveBeenCalledWith('mao', isPublic, 1234, TIME_PRESETS.blitz, ...extra));
     expect(push).toHaveBeenCalledWith('/lobby');
   });
 
@@ -122,7 +122,30 @@ describe('CreatePage (web)', () => {
     fireEvent.click(screen.getByRole('radio', { name: /^Private Room/ }));
     fireEvent.keyDown(document, { key: 'Enter', ctrlKey: true });
 
-    await waitFor(() => expect(createRoom).toHaveBeenCalledWith('mao', false, 0, TIME_PRESETS.blitz));
+    await waitFor(() => expect(createRoom).toHaveBeenCalledWith('mao', false, 0, TIME_PRESETS.blitz, false));
+  });
+
+  describe('rated choice', () => {
+    it('offers it only for private rooms, casual by default', () => {
+      render(<CreatePage />);
+      expect(screen.queryByRole('radio', { name: /^Casual/ })).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('radio', { name: /^Online/ }));
+      expect(screen.queryByRole('radio', { name: /^Casual/ })).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('radio', { name: /^Private Room/ }));
+      expect(screen.getByRole('radio', { name: /^Casual/ })).toBeChecked();
+      expect(screen.getByRole('radio', { name: /^Rated/ })).not.toBeChecked();
+      expect(screen.getByText('No, ratings stay the same')).toBeInTheDocument();
+    });
+
+    it('creates a rated private room when chosen', async () => {
+      useUserStore.setState({ loadRating: async () => 1000 });
+      render(<CreatePage />);
+      fireEvent.click(screen.getByRole('radio', { name: /^Private Room/ }));
+      fireEvent.click(screen.getByRole('radio', { name: /^Rated/ }));
+      expect(screen.getByText('Yes, depends on both ratings')).toBeInTheDocument();
+      fireEvent.keyDown(document, { key: 'Enter', ctrlKey: true });
+      await waitFor(() => expect(createRoom).toHaveBeenCalledWith('mao', false, 1000, TIME_PRESETS.blitz, true));
+    });
   });
 
   it('never promises a number of rating points', () => {

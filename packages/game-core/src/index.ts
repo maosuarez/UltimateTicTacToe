@@ -8,3 +8,4 @@ export * from './brokerTransport';
 export * from './messageDedupe';
 export * from './storedMatch';
 export * from './ratingResult';
+export * from './ratedChoice';

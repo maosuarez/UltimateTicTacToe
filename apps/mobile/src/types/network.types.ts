@@ -1,7 +1,7 @@
 // Web-local mirror of apps/desktop/src/types/network.types.ts.
 // Kept as a per-app type (not moved into packages/types) because it describes
 // the WebSocket/Web PubSub wire protocol, not core game domain state.
-import type { Player, TimeControlWire } from '@ultimate-tricki/types';
+import type { Player, RatedWire, TimeControlWire } from '@ultimate-tricki/types';
 
 export type ConnectionStatus = 'idle' | 'connecting' | 'connected' | 'error' | 'disconnected';
 export type GamePhase = 'lobby' | 'playing' | 'ended';
@@ -14,6 +14,10 @@ export interface RoomPlayer {
   elo: number;
   ping: number;
   isHost: boolean;
+  /** Supabase account id, sent in room_state so each side knows whether the other has an account. */
+  userId?: string;
+  /** True for an anonymous session: it has a userId but no account. Missing: an account. */
+  guest?: boolean;
 }
 
 // Messages sent between clients via the Web PubSub group. Must stay in sync
@@ -25,16 +29,16 @@ export interface RoomPlayer {
 // useOnlineGame to activate at all — a guest opponent means the match stays
 // pure peer-relay, same as before this change.
 export type GameMsg =
-  | { type: 'host_joined'; name: string; playerId: string; side: Player; userId?: string }
+  | { type: 'host_joined'; name: string; playerId: string; side: Player; userId?: string; guest?: boolean }
   // `appliesIncrement` is missing in versions that know no increment (see
   // agreedTimeControl in useOnlineGame).
-  | { type: 'player_joined'; name: string; playerId: string; userId?: string; appliesIncrement?: boolean }
-  | { type: 'room_state'; players: RoomPlayer[] }
+  | { type: 'player_joined'; name: string; playerId: string; userId?: string; guest?: boolean; appliesIncrement?: boolean }
+  | ({ type: 'room_state'; players: RoomPlayer[] } & RatedWire)
   | { type: 'ready'; name: string; playerId: string; ready: boolean }
-  | ({ type: 'game_started' } & TimeControlWire)
+  | ({ type: 'game_started' } & TimeControlWire & RatedWire)
   // Sent by the host right after start_online_match succeeds. Absent
   // entirely when the match isn't authoritative (a guest is playing).
-  | ({ type: 'match_started'; matchId: string } & TimeControlWire)
+  | ({ type: 'match_started'; matchId: string } & TimeControlWire & RatedWire)
   // `n` is the move number (1-based); absent in messages from older clients.
   | { type: 'move'; sb: number; cell: number; n?: number }
   // Authoritative reconciliation broadcast — sent by whichever client just

@@ -7,13 +7,14 @@ import { useUserStore } from '../stores/userStore';
 import { useActiveMatchGuard, resumeIfActiveMatchExists } from '@/hooks/useActiveMatchGuard';
 import { ActiveMatchBlockedModal } from '@/components/ui/ActiveMatchBlockedModal';
 import { CreateShortcutsCard } from '@/components/create/CreateShortcutsCard';
+import { RatedChoice } from '@/components/create/RatedChoice';
 import { AI_AGENTS } from '@/config/aiAgents';
 
 interface ViewCreateProps {
   navigate: (screen: ScreenName) => void;
   blueColor: string;
   playerName?: string;
-  onCreateRoom?: (playerName: string, isPublic: boolean, hostElo: number, timeControl: TimeControl) => string;
+  onCreateRoom?: (playerName: string, isPublic: boolean, hostElo: number, timeControl: TimeControl, rated?: boolean) => string;
 }
 
 type GameMode = 'local' | 'ai' | 'online' | 'private';
@@ -109,6 +110,8 @@ export function ViewCreate({ navigate, blueColor: _blueColor, playerName = 'Play
   const [customMinutes, setCustomMinutes] = React.useState(7);
   const [customIncrement, setCustomIncrement] = React.useState(4);
   const [_privacy, setPrivacy] = React.useState<Privacy>('public');
+  // Private rooms only; casual unless the host says otherwise.
+  const [rated, setRated] = React.useState(false);
   const startLocalGame = useGameStore((s) => s.startLocalGame);
   const startAiGame = useGameStore((s) => s.startAiGame);
   // Guests have no profile and are never rated; 0 hides the rating in the room list.
@@ -150,12 +153,12 @@ export function ViewCreate({ navigate, blueColor: _blueColor, playerName = 'Play
         navigate('game');
         return;
       }
-      onCreateRoom(playerName, false, hostRating, timeControl);
+      onCreateRoom(playerName, false, hostRating, timeControl, rated);
       navigate('lobby');
     }
   };
 
-  const modeLabel = mode === 'online' ? 'Online · Ranked' : mode === 'ai' ? 'vs AI' : mode === 'local' ? 'Local' : 'Private';
+  const modeLabel = mode === 'online' ? 'Online · Rated' : mode === 'ai' ? 'vs AI' : mode === 'local' ? 'Local' : rated ? 'Private · Rated' : 'Private · Casual';
   const diffLabel = diff === 'easy' ? 'Easy' : diff === 'med' ? 'Medium' : diff === 'hard' ? 'Hard' : 'Expert';
   const timeLabel = timeControl.unlimited ? 'No limit' : formatTimeControl(timeControl);
 
@@ -246,6 +249,8 @@ export function ViewCreate({ navigate, blueColor: _blueColor, playerName = 'Play
               </div>
             )}
           </Section>
+
+          {mode === 'private' && <RatedChoice rated={rated} onChange={setRated} />}
         </div>
 
         {/* Sidebar Panel */}
@@ -257,7 +262,7 @@ export function ViewCreate({ navigate, blueColor: _blueColor, playerName = 'Play
               <SummaryRow k="Mode" v={modeLabel} />
               {mode === 'ai' && <SummaryRow k="Difficulty" v={diffLabel} />}
               <SummaryRow k="Time" v={timeLabel} />
-              <SummaryRow k="Rating Impact" v={mode === 'online' ? 'Yes, depends on both ratings' : 'No'} />
+              <SummaryRow k="Rating Impact" v={mode === 'online' || (mode === 'private' && rated) ? 'Yes, depends on both ratings' : mode === 'private' ? 'No, ratings stay the same' : 'No'} />
               <SummaryRow k="Spectators" v="Allowed" />
             </div>
             <button

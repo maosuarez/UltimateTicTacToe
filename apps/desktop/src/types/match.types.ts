@@ -19,6 +19,8 @@ export interface RemoteMatch {
   startedAt: string;
   endedAt: string;
   createdAt: string;
+  /** Stored with the match; a casual match changes no rating. Missing in older rows: rated. */
+  isRated?: boolean;
 }
 
 export interface RemoteMatchMove {

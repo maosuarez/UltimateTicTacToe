@@ -3,6 +3,8 @@ import { Icon, Avatar, Kbd } from '../components/ui';
 import { Mark } from '../components/ui/Mark';
 import type { Player, ScreenName } from '@ultimate-tricki/types';
 import { useNetworkStore } from '../stores/network.store';
+import { RatedChip } from '@/components/game/RatedChip';
+import { LobbyRated } from '@/components/lobby/LobbyRated';
 import { useMatchStore } from '@/stores/matchStore';
 
 interface ViewLobbyProps {
@@ -270,10 +272,12 @@ export function ViewLobby({ navigate, blueColor, redColor, onReady, onStartGame,
                   <span className="chip green"><span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--green)', display: 'inline-block' }}/> Online</span>
                 )}
                 <span className="chip"><Icon name={isPublic ? 'globe' : 'lock'} size={11}/> {isPublic ? 'Public' : 'Private'}</span>
+                <RatedChip />
                 {mySide && (
                   <span className="chip"><Icon name="user" size={11}/> Playing as {mySide}</span>
                 )}
               </div>
+              <LobbyRated />
             </div>
             <div className="spacer" />
             {!isPublic && !isHost && (

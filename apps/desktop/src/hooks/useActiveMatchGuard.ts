@@ -68,11 +68,13 @@ async function rehydrateFromSnapshot(snapshot: ActiveMatchSnapshot, myUserId: st
   networkStore.reset();
   networkStore.setMyUserId(myUserId);
   networkStore.setOpponentUserId(opponentUserId);
+  networkStore.setMyIsGuest(useUserStore.getState().session?.isAnonymous ?? false);
   useNetworkStore.setState({
     mySide,
     myName: mySide === 'X' ? snapshot.playerXName : snapshot.playerOName,
     myPlayerId: crypto.randomUUID(),
     phase: 'playing',
+    rated: snapshot.isRated,
   });
   networkStore.attachActiveMatch(snapshot.id);
   networkStore.applyClockSync({

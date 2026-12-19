@@ -99,7 +99,7 @@ export const OnlineScreen: FC<OnlineScreenProps> = ({ onNavigate }) => {
   return (
     <OnlineMenu
       defaultName={guestName ?? session?.email.split('@')[0] ?? 'Player'}
-      onCreate={(name, isPublic, tc) => void readMyRating().then((elo) => online.createRoom(name, isPublic, elo ?? 0, tc.timeControl))}
+      onCreate={(name, isPublic, tc, rated) => void readMyRating().then((elo) => online.createRoom(name, isPublic, elo ?? 0, tc.timeControl, rated))}
       onJoin={(code, name) => online.joinRoom(code, name)}
       onBack={() => onNavigate('home')}
     />

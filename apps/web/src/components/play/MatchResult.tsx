@@ -1,5 +1,7 @@
+import { useTranslation } from 'react-i18next';
 import { usedSeconds } from '@ultimate-tricki/game-core';
 import { ResultModal, type ResultKind } from '@/components/game/ResultModal';
+import { useMatchRating } from '@/hooks/useMatchRating';
 import { useSaveMatch } from '@/hooks/useSaveMatch';
 import { isSupabaseConfigured } from '@/services/supabase.service';
 import { useGameStore } from '@/stores/gameStore';
@@ -18,6 +20,8 @@ export function MatchResult({ onClose, onNavigateHome }: MatchResultProps): Reac
   const { mySide, wasAuthoritative } = useNetworkStore();
   const session = useUserStore((s) => s.session);
   const rating = useRatingResultStore((s) => s.result);
+  const { t } = useTranslation();
+  const { rating: matchKind } = useMatchRating();
   // An online match can be resumed on another device, so its clocks are the
   // only full record; without them, what was played here is the best one.
   const durationSeconds = mode === 'online' && !timeControl.unlimited
@@ -45,6 +49,7 @@ export function MatchResult({ onClose, onNavigateHome }: MatchResultProps): Reac
       durationSeconds={durationSeconds}
       mode={mode}
       rating={rating}
+      ratedLabel={mode === 'online' ? t(matchKind === 'rated' ? 'game.matchRated' : 'game.matchCasual') : undefined}
       onClose={onClose}
       onRematch={mode === 'local' ? rematchLocalGame : undefined}
       onNavigateHome={onNavigateHome}

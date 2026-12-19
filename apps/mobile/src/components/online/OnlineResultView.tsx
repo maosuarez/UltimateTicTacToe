@@ -4,6 +4,7 @@ import { colors } from '@ultimate-tricki/ui';
 import { formatRatingChange, type RatingResult } from '@ultimate-tricki/game-core';
 import type { Player, TerminationReason } from '@ultimate-tricki/types';
 import { Mark } from '../game/Mark';
+import { RatedBadge } from './RatedBadge';
 import { onlineStyles as s } from './styles';
 
 interface Props {
@@ -50,6 +51,7 @@ export const OnlineResultView: FC<Props> = ({ winner, mySide, reason, winnerName
       <Text style={{ color, fontSize: 34, fontWeight: '800' }}>{title}</Text>
       {winnerName && !draw && <Text style={s.body}>{winnerName} wins</Text>}
       <Text style={s.caption}>{reason ? REASON_TEXT[reason] : ''} · {moves} moves</Text>
+      <RatedBadge />
       <RatingLine rating={rating} />
       <Text style={s.caption}>{saveLabel}</Text>
       <Pressable style={[s.btn, { alignSelf: 'stretch' }]} onPress={onBack}>

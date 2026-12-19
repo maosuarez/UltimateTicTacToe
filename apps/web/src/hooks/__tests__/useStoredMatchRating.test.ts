@@ -56,6 +56,18 @@ describe('rating result of an online match', () => {
     expect(result()).toEqual({ status: 'rated', change: side === 'X' ? x : o, newRating: expected });
   });
 
+  it('publishes a casual match as unrated even between two accounts', async () => {
+    findMatch.mockResolvedValue(stored(0, 0, { isRated: false }));
+    renderHook(() => useStoredMatchRefresh());
+    await settle(0);
+    startMatch('m1', 'X');
+    await settle(0);
+    endMatch('X');
+    await settle(0);
+    expect(result()).toEqual({ status: 'unrated' });
+    expect(getProfile).not.toHaveBeenCalled();
+  });
+
   it('publishes a zero change as rated', async () => {
     findMatch.mockResolvedValue(stored(0, 0));
     getProfile.mockResolvedValue({ rating: 1000 });

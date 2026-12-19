@@ -6,6 +6,7 @@ import { useSettingsStore } from './stores/settingsStore';
 import { Icon, Avatar, Kbd, ProgressBar, ErrorBoundary } from './components/ui';
 import { useGameStore } from './stores/gameStore';
 import { useNetworkStore } from './stores/network.store';
+import { useMatchRating } from './hooks/useMatchRating';
 import { useRatingResultStore } from './stores/ratingResult.store';
 import { useUserStore } from './stores/userStore';
 import { useTournamentStore } from './stores/tournamentStore';
@@ -436,6 +437,7 @@ function App() {
   const customModelIr = useGameStore((s) => s.customModelIr);
   const resetGame = useGameStore((s) => s.resetGame);
   const ratingResult = useRatingResultStore((s) => s.result);
+  const { rating: matchKind } = useMatchRating();
   const roomCode = useNetworkStore((s) => s.roomCode);
   const networkPhase = useNetworkStore((s) => s.phase);
   const visibleNavKeys = visibleGameNavKeys(isGameActive, gameWinner, roomCode, networkPhase, screen);
@@ -937,6 +939,7 @@ function App() {
               timeControl={timeControl}
               mode={mode}
               rating={ratingResult}
+              ratedLabel={mode === 'online' ? (matchKind === 'rated' ? 'Rated' : 'Casual') : undefined}
               botSide={botSide}
               botTier={resultBotTier}
               onClose={() => setModal(null)}

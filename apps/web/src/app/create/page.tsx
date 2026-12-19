@@ -14,6 +14,7 @@ import { TIME_PRESETS, customTimeControl, formatTimeControl } from '@ultimate-tr
 import type { TimeControlKey } from '@ultimate-tricki/types';
 import { Icon, RadioCard } from '@/components/ui';
 import { CreateShortcutsCard } from '@/components/create/CreateShortcutsCard';
+import { RatedChoice } from '@/components/create/RatedChoice';
 import { useGameStore } from '@/stores/gameStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { useUserStore } from '@/stores/userStore';
@@ -104,6 +105,8 @@ export default function CreatePage(): React.ReactElement {
   const [time, setTime] = useState<TimeControlKey>('blitz');
   const [customMinutes, setCustomMinutes] = useState(7);
   const [customIncrement, setCustomIncrement] = useState(4);
+  // Private rooms only; casual unless the host says otherwise.
+  const [rated, setRated] = useState(false);
 
   useEffect(() => {
     try {
@@ -133,7 +136,7 @@ export default function CreatePage(): React.ReactElement {
         router.push('/play');
         return;
       }
-      createRoom(myName, false, (await loadRating()) ?? 0, timeControl);
+      createRoom(myName, false, (await loadRating()) ?? 0, timeControl, rated);
       router.push('/lobby');
     }
   };
@@ -213,6 +216,7 @@ export default function CreatePage(): React.ReactElement {
               )}
             </Section>
 
+            {mode === 'private' && <RatedChoice rated={rated} onChange={setRated} />}
           </div>
 
           <div style={{ position: 'sticky', top: 0 }}>
@@ -221,7 +225,7 @@ export default function CreatePage(): React.ReactElement {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 16 }}>
                 <SummaryRow k={t('create.summaryMode')} v={modeLabel} />
                 <SummaryRow k={t('create.summaryTime')} v={timeLabel} />
-                <SummaryRow k={t('create.summaryRatingImpact')} v={mode === 'online' ? t('create.yesRatingImpact') : t('create.no')} />
+                <SummaryRow k={t('create.summaryRatingImpact')} v={mode === 'online' || (mode === 'private' && rated) ? t('create.yesRatingImpact') : mode === 'private' ? t('create.noRatingImpact') : t('create.no')} />
                 <SummaryRow k={t('create.summarySpectators')} v={t('create.allowed')} />
               </div>
               <button className="btn primary lg" style={{ width: '100%' }} onClick={handleCreate} disabled={isDisabled}>

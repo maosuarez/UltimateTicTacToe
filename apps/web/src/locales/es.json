@@ -286,7 +286,13 @@
     "ratingLabel": "Clasificación",
     "ratingNow": "Nueva clasificación {{rating}}",
     "ratingWaiting": "Actualizando tu clasificación…",
-    "ratingUnrated": "Sin clasificación: esta partida no cambia tu ELO."
+    "ratingUnrated": "Sin clasificación: esta partida no cambia tu ELO.",
+    "matchRated": "Clasificada",
+    "matchCasual": "Casual",
+    "ratedHint": "Cambia la clasificación de ambos.",
+    "casualHint": "Las clasificaciones no cambian. La partida cuenta igual en tu historial.",
+    "ratedNoAccount": "Esta partida no será clasificada: un jugador no tiene cuenta.",
+    "ratedMismatch": "La sala mostró una clasificación distinta de la que el servidor guardó para esta partida. Vale la guardada."
   },
   "auth": {
     "signIn": "Iniciar Sesión",
@@ -423,6 +429,10 @@
     "summaryRatingImpact": "Impacto en Clasificación",
     "summarySpectators": "Espectadores",
     "yesRatingImpact": "Sí, según la clasificación de ambos",
+    "noRatingImpact": "No, las clasificaciones no cambian",
+    "ratedChoice": "Clasificada o casual",
+    "ratedDesc": "Cambia la clasificación de ambos",
+    "casualDesc": "Las clasificaciones no cambian",
     "no": "No",
     "allowed": "Permitidos",
     "createPublicRoom": "Crear Sala Pública",
