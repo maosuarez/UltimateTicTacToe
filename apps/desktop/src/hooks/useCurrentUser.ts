@@ -5,6 +5,7 @@
 import { useEffect } from 'react';
 import { supabaseService } from '@/services/supabase.service';
 import { useUserStore } from '@/stores/userStore';
+import type { ErrorKey } from '@/utils/errorMessage';
 import type { UserProfile, UserStats, AuthSession } from '@/types/user.types';
 import type { RankingEntry } from '@/types/api.types';
 import type { RemoteMatch } from '@/types/match.types';
@@ -20,6 +21,17 @@ interface CurrentUserResult {
   guestName: string | null;
   isLoading: boolean;
   error: string | null;
+  profileError: ErrorKey | null;
+  statsError: ErrorKey | null;
+  rankingStatus: 'idle' | 'loading' | 'ready' | 'error';
+  rankingError: ErrorKey | null;
+  recentStatus: 'idle' | 'loading' | 'ready' | 'error';
+  recentError: ErrorKey | null;
+  retryRecent: () => void;
+  /** Refetches the profile (and its stats) after a failed load. */
+  retryProfile: () => void;
+  retryStats: () => void;
+  retryRanking: () => void;
 }
 
 export function useCurrentUser(): CurrentUserResult {
@@ -34,6 +46,13 @@ export function useCurrentUser(): CurrentUserResult {
     guestName,
     isLoading,
     error,
+    profileError,
+    statsError,
+    rankingStatus,
+    rankingError,
+    recentStatus,
+    recentError,
+    fetchStats,
     setSession,
     setAuthChecked,
     fetchProfile,
@@ -87,5 +106,13 @@ export function useCurrentUser(): CurrentUserResult {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return { profile, stats, globalRanking, recentMatches, session, authChecked, isGuest, guestName, isLoading, error };
+  const retryProfile = (): void => { if (session) void fetchProfile(session.userId); };
+  const retryStats = (): void => { if (session) void fetchStats(session.userId); };
+  const retryRecent = (): void => { if (session) void fetchRecentMatches(session.userId); };
+  const retryRanking = (): void => { void fetchGlobalRanking(); };
+
+  return {
+    profile, stats, globalRanking, recentMatches, session, authChecked, isGuest, guestName, isLoading, error,
+    profileError, statsError, rankingStatus, rankingError, recentStatus, recentError, retryRecent, retryProfile, retryStats, retryRanking,
+  };
 }

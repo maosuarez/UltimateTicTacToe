@@ -3,12 +3,13 @@
 import { useEffect, useCallback, useState } from 'react';
 import { useUserStore } from '@/stores/userStore';
 import { supabaseService } from '@/services/supabase.service';
+import { errorKeyOf, type ErrorKey } from '@/utils/errorMessage';
 import type { RemoteMatch } from '@/types/match.types';
 
 interface UseReplaysResult {
   replays: RemoteMatch[];
   loading: boolean;
-  error: string | null;
+  error: ErrorKey | null;
   refresh: () => void;
 }
 
@@ -16,7 +17,7 @@ export function useReplays(): UseReplaysResult {
   const session = useUserStore((s) => s.session);
   const [replays, setReplays] = useState<RemoteMatch[]>([]);
   const [loading, setLoading] = useState(false);
-  const [error, setError]     = useState<string | null>(null);
+  const [error, setError]     = useState<ErrorKey | null>(null);
   const [tick, setTick]       = useState(0);
 
   const refresh = useCallback(() => setTick((t) => t + 1), []);
@@ -35,10 +36,8 @@ export function useReplays(): UseReplaysResult {
       }
     }).catch((err: unknown) => {
       if (!cancelled) {
-        const msg = err !== null && typeof err === 'object' && 'message' in err
-          ? (err as { message: string }).message
-          : String(err);
-        setError(msg);
+        console.error('[useReplays] load failed:', err);
+        setError(errorKeyOf(err));
         setLoading(false);
       }
     });

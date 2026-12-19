@@ -1,6 +1,7 @@
 // useReplay.ts — loads replay data from Supabase and drives auto-play.
 
-import { useEffect, useRef } from 'react';
+import { errorKeyOf, type ErrorKey } from '@/utils/errorMessage';
+import { useEffect, useRef, useState } from 'react';
 import { useReplayStore } from '@/stores/replayStore';
 import { supabaseService } from '@/services/supabase.service';
 import type { RemoteMatch } from '@/types/match.types';
@@ -31,7 +32,9 @@ interface UseReplayResult {
   currentMoveIndex: number;
   isPlaying: boolean;
   isLoading: boolean;
-  error: string | null;
+  error: ErrorKey | null;
+  /** Fetches the moves again after a failed load. */
+  retry: () => void;
   currentBoardState: ReturnType<typeof useReplayStore.getState>['currentBoardState'];
   playbackSpeed: number;
   goToMove: (index: number) => void;
@@ -61,7 +64,9 @@ export function useReplay(matchId: string | null, matchMeta: RemoteMatch | null,
     playbackSpeed,
   } = store;
 
-  // Load replay data whenever matchId changes
+  const [attempt, setAttempt] = useState(0);
+
+  // Load replay data whenever matchId changes (or Retry is pressed)
   useEffect(() => {
     if (!matchId || !matchMeta) {
       reset();
@@ -84,18 +89,15 @@ export function useReplay(matchId: string | null, matchMeta: RemoteMatch | null,
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        const msg =
-          err !== null && typeof err === 'object' && 'message' in err
-            ? (err as { message: string }).message
-            : String(err);
-        setError(msg);
+        console.error('[useReplay] moves failed:', err);
+        setError(errorKeyOf(err));
       });
 
     return () => { cancelled = true; };
   // matchId and matchMeta.id are the stable identifiers — exhaustive-deps would
   // cause re-fetches on every render since matchMeta is a new object each time.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [matchId]);
+  }, [matchId, attempt]);
 
   // Auto-play: advance one move every `playbackSpeed` ms while isPlaying is true
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -136,6 +138,7 @@ export function useReplay(matchId: string | null, matchMeta: RemoteMatch | null,
     isPlaying:        store.isPlaying,
     isLoading:        store.isLoading,
     error:            store.error,
+    retry:            () => setAttempt((n) => n + 1),
     currentBoardState: store.currentBoardState,
     playbackSpeed:    store.playbackSpeed,
     goToMove:         store.goToMove,

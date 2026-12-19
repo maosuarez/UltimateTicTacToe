@@ -102,7 +102,7 @@ describe('replay entry points', () => {
     }
     render(<Stored />);
     fireEvent.click(screen.getByText('go'));
-    expect(await screen.findByRole('alert')).toHaveTextContent('boom');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong. Try again.');
     fireEvent.click(screen.getByText('Back'));
     expect(screen.getByText('go')).toBeInTheDocument();
   });

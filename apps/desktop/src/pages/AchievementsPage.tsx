@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Icon, ProgressBar } from '../components/ui';
+import { Icon, ProgressBar, LoadFailed } from '../components/ui';
 import type { ScreenName } from '@ultimate-tricki/types';
 import { useAchievements } from '@/hooks/useAchievements';
 import type { AchievementWithStatus } from '@/types/achievement.types';
@@ -64,7 +64,7 @@ function AchievementCard({ achievement: a }: AchievementCardProps): React.ReactE
 
 export function ViewAchievements({ navigate, blueColor: _blueColor, redColor: _redColor }: ViewAchievementsProps): React.ReactElement {
   const { t } = useTranslation();
-  const { achievements, unlocked, total, progress, loading, error } = useAchievements();
+  const { achievements, unlocked, total, progress, loading, error, retry } = useAchievements();
 
   return (
     <div className="fade-in" style={{ padding: 28, overflow: 'auto', height: '100%' }}>
@@ -97,11 +97,7 @@ export function ViewAchievements({ navigate, blueColor: _blueColor, redColor: _r
       {loading && (
         <div className="t-cap" style={{ textAlign: 'center', padding: 32 }}>{t('achievements.loading')}</div>
       )}
-      {error && !loading && (
-        <div className="t-cap" style={{ textAlign: 'center', padding: 32, color: 'var(--danger-text)' }}>
-          {t('achievements.errorLoading', { error })}
-        </div>
-      )}
+      {error && !loading && <LoadFailed error={error} onRetry={retry} />}
 
       {/* Grid */}
       {!loading && !error && (

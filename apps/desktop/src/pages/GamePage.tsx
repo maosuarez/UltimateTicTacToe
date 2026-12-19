@@ -12,6 +12,7 @@ import { agentTierFromId } from '@/config/aiAgents';
 import { useGameStore } from '../stores/gameStore';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useNetworkStore } from '../stores/network.store';
+import { linkState, localPlayerSide, opponentPresence } from '@/utils/matchStatus';
 import { useMatchStore } from '../stores/matchStore';
 import { playMove, playSubBoardCapture } from '@/services/audio.service';
 import { useAIAgent } from '../hooks/useAIAgent';
@@ -126,6 +127,13 @@ export function ViewGame({
   const resetGame = useGameStore((s) => s.resetGame);
   const { showCoordinates, highlightLastMove } = useSettingsStore();
   const mySide = useNetworkStore((s) => s.mySide);
+  const youSide = localPlayerSide(mode, mySide, botSide);
+  const opponentSide = youSide === 'X' ? 'O' : 'X';
+  const opponentName = youSide === 'X' ? playerO : playerX;
+  const netStatus = useNetworkStore((s) => s.status);
+  const netFailure = useNetworkStore((s) => s.failure);
+  const opponentAway = useNetworkStore((s) => s.opponentAway);
+  const opponentStatus = mode === 'online' ? opponentPresence(linkState({ status: netStatus, failure: netFailure, opponentAway })) : undefined;
   const { rating } = useMatchRating();
   const agentSessionId = useMatchStore((s) => s.agentSessionId);
   const clearAgentSession = useMatchStore((s) => s.clearAgentSession);
@@ -234,7 +242,7 @@ export function ViewGame({
           <div className="row" style={{ marginBottom: 10 }}>
             <span className="chip blue">
               <Icon name={mode === 'ai' || mode === 'custom_agent' ? 'cpu' : mode === 'online' ? 'globe' : 'bolt'} size={11}/>
-              {mode === 'ai' ? 'vs AI · ' + playerO : mode === 'custom_agent' ? 'vs ' + playerO : mode === 'online' ? 'Online' : 'Local'}
+              {mode === 'ai' ? 'vs AI · ' + opponentName : mode === 'custom_agent' ? 'vs ' + opponentName : mode === 'online' ? 'Online' : 'Local'}
             </span>
             <div className="spacer" />
             <span className="t-cap t-mono">{mode === 'online' ? 'ONLINE' : mode === 'ai' || mode === 'custom_agent' ? 'AI' : 'LOCAL'}</span>
@@ -249,22 +257,25 @@ export function ViewGame({
         <PlayerCard
           place={placeLabel}
           name={playerO} country="—" color={redColor}
-          side="O" timeLabel={formatClock(timeO, timeControl)} active={game.turn === 'O'}
+          timeLabel={formatClock(timeO, timeControl)} active={game.turn === 'O'}
           captures={game.sb.filter((s) => s.winner === 'O').length}
+          isYou={youSide === 'O'}
           botTier={botSide === 'O' ? botTier : undefined}
+          status={opponentSide === 'O' ? opponentStatus : undefined}
         />
         <PlayerCard
           place={placeLabel}
           name={playerX} country="—" color={blueColor}
-          side="X" timeLabel={formatClock(timeX, timeControl)} active={game.turn === 'X'}
+          timeLabel={formatClock(timeX, timeControl)} active={game.turn === 'X'}
           captures={game.sb.filter((s) => s.winner === 'X').length}
-          isYou
+          isYou={youSide === 'X'}
           botTier={botSide === 'X' ? botTier : undefined}
+          status={opponentSide === 'X' ? opponentStatus : undefined}
         />
 
-        <MatchStatusCard mode={mode} opponent={playerO} />
+        <MatchStatusCard mode={mode} opponent={opponentName} />
 
-        <MatchOverview game={game} blueColor={blueColor} redColor={redColor} />
+        <MatchOverview game={game} blueColor={blueColor} redColor={redColor} finished={gameWinner !== null} />
 
         <div className="spacer" />
       </div>
@@ -326,6 +337,7 @@ export function ViewGame({
               }}
               showCoordinates={showCoordinates}
               highlightLastMove={highlightLastMove}
+              finished={gameWinner !== null}
             />
           </div>
         </div>

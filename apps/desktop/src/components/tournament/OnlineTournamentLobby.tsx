@@ -22,7 +22,7 @@ export interface OnlineTournamentLobbyProps {
 
 /** Public lobby of online tournaments: filter, join, create, or open one you're already in. */
 export const OnlineTournamentLobby: FC<OnlineTournamentLobbyProps> = ({ currentUserId }) => {
-  const { lobby, status, error } = useOnlineLobby();
+  const { lobby, status, error, refresh } = useOnlineLobby();
   const open = useOnlineTournamentStore((s) => s.open);
   // Opening a room that fails leaves no tournament open, so the lobby must show why.
   const actionError = useOnlineTournamentStore((s) => s.actionError);
@@ -60,6 +60,7 @@ export const OnlineTournamentLobby: FC<OnlineTournamentLobbyProps> = ({ currentU
       {error !== null && (
         <div className="tournament-alert err" role="alert">
           <Icon name="x" size={14} /> {error}
+          <button type="button" className="btn ghost sm" onClick={refresh} style={{ marginLeft: 8 }}>Retry</button>
         </div>
       )}
 

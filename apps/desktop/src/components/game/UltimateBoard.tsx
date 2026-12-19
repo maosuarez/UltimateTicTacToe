@@ -10,6 +10,8 @@ interface UltimateBoardProps {
   onMove: (sb: number, cell: number) => void;
   showCoordinates: boolean;
   highlightLastMove: boolean;
+  /** The game is over: no sub-board is the one to play in any more. */
+  finished?: boolean;
 }
 
 export const UltimateBoard: FC<UltimateBoardProps> = ({
@@ -20,6 +22,7 @@ export const UltimateBoard: FC<UltimateBoardProps> = ({
   onMove,
   showCoordinates,
   highlightLastMove,
+  finished = false,
 }) => {
   const [hover, setHover] = useState<{ sb: number; cell: number } | null>(null);
 
@@ -54,8 +57,8 @@ export const UltimateBoard: FC<UltimateBoardProps> = ({
     <div style={containerStyle}>
       {game.sb.map((sb, i) => {
         const isActive =
-          game.activeSb === null ? !sb.winner : game.activeSb === i;
-        const isLocked = !isActive && !sb.winner;
+          !finished && (game.activeSb === null ? !sb.winner : game.activeSb === i);
+        const isLocked = !finished && !isActive && !sb.winner;
 
         return (
           <SubBoard

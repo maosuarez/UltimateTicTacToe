@@ -5,25 +5,19 @@ import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 import type { AchievementWithStatus, AchievementEvent } from '@/types/achievement.types';
 import type { UserStats } from '@/types/user.types';
+import { errorKeyOf, type ErrorKey } from '@/utils/errorMessage';
 import { achievementService } from '@/services/achievement.service';
 
 interface AchievementStore {
   achievements: AchievementWithStatus[];
   loading: boolean;
-  error: string | null;
+  error: ErrorKey | null;
   /** Achievement ID of the most recently unlocked achievement — used for toast notifications. */
   lastUnlocked: string | null;
 
   fetchAchievements: (userId: string) => Promise<void>;
   processGameEvent: (event: AchievementEvent, stats: UserStats) => Promise<void>;
   clearLastUnlocked: () => void;
-}
-
-function extractMessage(err: unknown): string {
-  if (err !== null && typeof err === 'object' && 'message' in err) {
-    return (err as { message: string }).message;
-  }
-  return String(err);
 }
 
 export const useAchievementStore = create<AchievementStore>()(
@@ -40,7 +34,8 @@ export const useAchievementStore = create<AchievementStore>()(
           const achievements = await achievementService.getAll(userId);
           set({ achievements, loading: false });
         } catch (err) {
-          set({ loading: false, error: extractMessage(err) });
+          console.error('[achievement.store] fetchAchievements failed:', err);
+          set({ loading: false, error: errorKeyOf(err) });
         }
       },
 

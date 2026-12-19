@@ -61,9 +61,8 @@ button { font-family: inherit; }
 .app.is-collapsed .nav-panel .live-dot { display: none; }
 .nav-footer { padding: 10px var(--density-pad); border-top: 1px solid var(--border); display: flex; align-items: center; gap: 10px; flex-shrink: 0; overflow: hidden; }
 .nav-avatar { width: 32px; height: 32px; border-radius: 8px; background: linear-gradient(140deg,#F59E0B,#EF4444); display: grid; place-items: center; font-weight: 700; color: #fff; font-size: 13px; position: relative; flex-shrink: 0; }
-.nav-avatar::after { content: ''; position: absolute; right: -1px; bottom: -1px; width: 10px; height: 10px; border-radius: 50%; background: var(--green); border: 2px solid var(--surface); }
-.nav-footer .nm { font-size: 13px; font-weight: 600; white-space: nowrap; }
-.nav-footer .el { font-size: 11px; color: var(--text-3); font-family: var(--font-mono); white-space: nowrap; }
+.nav-footer .nm { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nav-footer .el { font-size: 11px; color: var(--text-3); font-family: var(--font-mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .main { overflow: hidden; background: var(--bg); display: flex; flex-direction: column; min-width: 0; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: var(--density-btn-py) 14px; border-radius: var(--r-md); font-size: 13px; font-weight: 600; background: var(--card); color: var(--text); border: 1px solid var(--border); cursor: default; transition: all var(--t-fast) var(--ease); white-space: nowrap; }
 .btn:hover { background: var(--card-hi); border-color: var(--border-hi); }

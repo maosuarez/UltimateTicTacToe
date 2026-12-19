@@ -1,5 +1,5 @@
 import React from 'react';
-import { Icon } from '../components/ui';
+import { Icon, LoadFailed } from '../components/ui';
 import type { ScreenName } from '@ultimate-tricki/types';
 import { useReplays } from '@/hooks/useReplays';
 import type { RemoteMatch, MatchResult } from '@/types/match.types';
@@ -88,15 +88,13 @@ function ReplayCard({ match, userId, onView, blueColor, redColor }: ReplayCardPr
         <button className="btn primary sm" style={{ flex: 1 }} onClick={() => onView(match)}>
           <Icon name="play" size={13}/> View Replay
         </button>
-        <button className="btn ghost sm"><Icon name="copy" size={13}/> Rename</button>
-        <button className="btn ghost sm" style={{ color: 'var(--danger-text)' }}><Icon name="x" size={13}/></button>
       </div>
     </div>
   );
 }
 
 export function ViewReplays({ navigate, blueColor, redColor, onSelectReplay }: ViewReplaysProps): React.ReactElement {
-  const { replays, loading, error } = useReplays();
+  const { replays, loading, error, refresh } = useReplays();
   const session = useUserStore((s) => s.session);
   const userId = session?.userId ?? '';
 
@@ -113,21 +111,13 @@ export function ViewReplays({ navigate, blueColor, redColor, onSelectReplay }: V
             <span className="chip"><Icon name="history" size={11}/> {replays.length} saved</span>
           </div>
         </div>
-        <div className="spacer"/>
-        <button className="btn ghost" style={{ alignSelf: 'flex-end', marginBottom: 2 }}>
-          <Icon name="database" size={14}/> Import PGN
-        </button>
       </div>
 
       {/* Loading / error states */}
       {loading && (
         <div className="t-cap" style={{ textAlign: 'center', padding: 32 }}>Loading…</div>
       )}
-      {error && !loading && (
-        <div className="t-cap" style={{ textAlign: 'center', padding: 32, color: 'var(--danger-text)' }}>
-          Error loading replays: {error}
-        </div>
-      )}
+      {error && !loading && <LoadFailed error={error} onRetry={refresh} />}
 
       {/* Grid */}
       {!loading && !error && (

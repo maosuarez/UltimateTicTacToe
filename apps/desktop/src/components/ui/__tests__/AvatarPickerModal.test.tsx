@@ -74,3 +74,15 @@ describe('AvatarPickerModal', () => {
     expect(onSave).toHaveBeenCalledWith(null);
   });
 });
+
+describe('AvatarPickerModal failures', () => {
+  it('translates a failure key from the store instead of showing it raw', async () => {
+    const onSave = vi.fn().mockRejectedValue(new Error('errors.offline'));
+    render(<AvatarPickerModal isOpen avatarUrl={null} displayName="Jordan" onClose={vi.fn()} onSave={onSave} />);
+
+    fireEvent.click(screen.getByLabelText('cyber-1'));
+
+    // t is mocked to echo the key, so the text is the key of the translated message.
+    await vi.waitFor(() => expect(screen.getByText('errors.offline')).toBeInTheDocument());
+  });
+});

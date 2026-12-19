@@ -35,7 +35,7 @@ export const ResultPlayerCard: FC<ResultPlayerCardProps> = ({ name, captures, si
         boxShadow: win ? '0 0 0 2px var(--green)' : undefined,
       }}
     >
-      <Avatar name={name} size={36} gradient={gradient} status="online" botTier={botTier} />
+      <Avatar name={name} size={36} gradient={gradient} botTier={botTier} />
       <div style={{ fontSize: 12.5, fontWeight: 700, textAlign: 'center' }}>{name}</div>
       {win && (
         <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--green)', letterSpacing: '0.05em' }}>

@@ -3,13 +3,14 @@
 import { useEffect, useCallback, useState } from 'react';
 import { useUserStore } from '@/stores/userStore';
 import { supabaseService } from '@/services/supabase.service';
+import { errorKeyOf, type ErrorKey } from '@/utils/errorMessage';
 import type { RankingEntry } from '@/types/api.types';
 
 interface UseRankingResult {
   entries: RankingEntry[];
   myEntry: RankingEntry | null;
   loading: boolean;
-  error: string | null;
+  error: ErrorKey | null;
   refresh: () => void;
 }
 
@@ -17,7 +18,7 @@ export function useRanking(): UseRankingResult {
   const session = useUserStore((s) => s.session);
   const [entries, setEntries] = useState<RankingEntry[]>([]);
   const [loading, setLoading] = useState(false);
-  const [error, setError]     = useState<string | null>(null);
+  const [error, setError]     = useState<ErrorKey | null>(null);
   const [tick, setTick]       = useState(0);
 
   const refresh = useCallback(() => setTick((t) => t + 1), []);
@@ -34,10 +35,8 @@ export function useRanking(): UseRankingResult {
       }
     }).catch((err: unknown) => {
       if (!cancelled) {
-        const msg = err !== null && typeof err === 'object' && 'message' in err
-          ? (err as { message: string }).message
-          : String(err);
-        setError(msg);
+        console.error('[useRanking] load failed:', err);
+        setError(errorKeyOf(err));
         setLoading(false);
       }
     });

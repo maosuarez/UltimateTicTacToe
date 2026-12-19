@@ -15,6 +15,24 @@
     "retry": "Retry",
     "goHome": "Go to home"
   },
+  "errors": {
+    "timeout": "The request took too long. Try again.",
+    "offline": "No connection. Check your network and try again.",
+    "generic": "Something went wrong. Try again."
+  },
+  "history": {
+    "count_one": "{{count}} match",
+    "count_other": "{{count}} matches"
+  },
+  "home": {
+    "rankingEmpty": "No ranking yet"
+  },
+  "friends": {
+    "alreadyRequested": "You already have a request with this player."
+  },
+  "lobby": {
+    "noRoomTitle": "You are not in a room"
+  },
   "nav": {
     "home": "Home",
     "play": "Play",
@@ -304,7 +322,6 @@
     "unlockedChip": "Unlocked",
     "lockedChip": "Locked",
     "loading": "Loading…",
-    "errorLoading": "Error loading achievements: {{error}}",
     "time": {
       "today": "today",
       "yesterday": "yesterday",
@@ -805,7 +822,6 @@
     "back": "Back",
     "noMatch": "Select a match from the replays list to view it here.",
     "noMoves": "This match has no recorded moves, so there is nothing to replay.",
-    "loadError": "The moves of this match could not be loaded: {{error}}",
     "xWon": "{{name}} (X) won",
     "oWon": "{{name}} (O) won",
     "draw": "Draw",

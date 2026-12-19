@@ -3,13 +3,14 @@ import { useTranslation } from 'react-i18next';
 import { PLAYER_AVATAR_IDS, presetAvatarUrl, parsePresetAvatarId, isHttpUrl } from '@ultimate-tricki/ui/avatars';
 import { AvatarPresetButton } from './AvatarPresetButton';
 import Icon from './Icon';
+import { isErrorKey } from '@/utils/errorMessage';
 
 interface AvatarPickerModalProps {
   isOpen: boolean;
   avatarUrl: string | null;
   displayName: string;
   onClose: () => void;
-  /** Rejects with an Error whose message is shown inline. */
+  /** Rejects with an Error whose message (or an errors.* key) is shown inline. */
   onSave: (avatarUrl: string | null) => Promise<void>;
 }
 
@@ -37,7 +38,8 @@ export function AvatarPickerModal({ isOpen, avatarUrl, displayName, onClose, onS
       await onSave(nextUrl);
       onClose();
     } catch (err) {
-      setSaveError(err instanceof Error ? err.message : String(err));
+      const message = err instanceof Error ? err.message : '';
+      setSaveError(isErrorKey(message) ? t(message) : message || t('errors.generic'));
     } finally {
       setBusyKey(null);
     }

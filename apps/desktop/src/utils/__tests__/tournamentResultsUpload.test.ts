@@ -78,10 +78,10 @@ describe('error text', () => {
     expect(describeBuildError({ kind: 'unregistered_models', names: ['A'] })).toContain('not registered');
   });
 
-  it('maps server codes to friendly text and passes unknown messages through', () => {
+  it('maps server codes to friendly text and never shows unknown database text', () => {
     expect(describeSubmitError({ code: 'P0001', message: 'CREATOR_MISMATCH' })).toMatch(/different creator/);
     expect(describeSubmitError({ code: 'P0001', message: 'TOURNAMENT_ALREADY_SUBMITTED' })).toMatch(/already uploaded/);
-    expect(describeSubmitError({ code: 'UNKNOWN', message: 'Failed to fetch' })).toBe('Failed to fetch');
-    expect(describeSubmitError('boom')).toBe('boom');
+    expect(describeSubmitError({ code: 'UNKNOWN', message: 'Failed to fetch' })).toBe('No connection. Check your network and try again.');
+    expect(describeSubmitError({ code: '42501', message: 'new row violates row-level security policy' })).toBe('Something went wrong. Try again.');
   });
 });

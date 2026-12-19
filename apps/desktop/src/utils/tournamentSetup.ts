@@ -1,6 +1,7 @@
 // tournamentSetup.ts — pure helpers for choosing tournament participants and
 // wording tournament errors.
 
+import { readableError } from './readableError';
 import { ONLINE_TOURNAMENT_LIMITS, SERIES_LIMITS, TOURNAMENT_LIMITS } from '@ultimate-tricki/types';
 import type { OnlineTournamentErrorCode } from '@ultimate-tricki/types';
 import type { LocalModel } from '@/types/localModel.types';
@@ -98,7 +99,7 @@ export function describeOnlineTournamentError(err: unknown): string {
     : err !== null && typeof err === 'object' && 'message' in err && typeof err.message === 'string'
       ? err.message
       : String(err);
-  return isOnlineErrorCode(raw) ? ONLINE_ERROR_TEXT[raw] : raw;
+  return isOnlineErrorCode(raw) ? ONLINE_ERROR_TEXT[raw] : readableError(err);
 }
 
 /** The raw error code of an online tournament RPC failure, if it is one. */

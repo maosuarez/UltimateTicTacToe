@@ -81,6 +81,6 @@ describe('uploadTournamentSummary', () => {
 
     const outcome = await uploadTournamentSummary(summary, new Set([H1, H2]));
 
-    expect(outcome).toEqual({ ok: false, error: 'Failed to fetch' });
+    expect(outcome).toEqual({ ok: false, error: 'No connection. Check your network and try again.' });
   });
 });

@@ -665,7 +665,7 @@ function App() {
             ) : (
               <>
                 {friends.slice(0, 3).map((f) => (
-                  <div key={f.friendship.id} className="nav-item" style={{ padding: '6px 10px' }}>
+                  <div key={f.friendship.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 10px', color: 'var(--text-2)' }}>
                     <Avatar name={f.profile.username} size={22} status={f.onlineStatus} />
                     <div style={{ minWidth: 0, lineHeight: 1.2 }}>
                       <div style={{ fontSize: 12.5, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>

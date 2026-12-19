@@ -8,7 +8,9 @@ export interface AgentDetailCardProps {
   authorName: string;
   summary: ModelIrSummary | null;
   loading: boolean;
+  /** Already translated, safe to show. */
   error: string | null;
+  onRetry?: () => void;
   selectable: boolean;
   selected: boolean;
   /** Why "Select for Tournament" is unavailable; shown instead of the button. */
@@ -24,6 +26,7 @@ export const AgentDetailCard: FC<AgentDetailCardProps> = ({
   summary,
   loading,
   error,
+  onRetry,
   selectable,
   selected,
   disabledReason,
@@ -42,6 +45,7 @@ export const AgentDetailCard: FC<AgentDetailCardProps> = ({
     {error !== null && (
       <div className="tournament-alert err" role="alert">
         <Icon name="x" size={14} /> {error}
+        {onRetry && <button className="btn ghost sm" onClick={onRetry} style={{ marginLeft: 8 }}>Retry</button>}
       </div>
     )}
     {!loading && error === null && summary !== null && (

@@ -1,5 +1,6 @@
 import React from 'react';
-import { Icon, Avatar } from '../components/ui';
+import { useTranslation } from 'react-i18next';
+import { Icon, Avatar, LoadFailed } from '../components/ui';
 import type { ScreenName } from '@ultimate-tricki/types';
 import { useMatchHistory } from '@/hooks/useMatchHistory';
 import { useUserStore } from '@/stores/userStore';
@@ -129,7 +130,8 @@ function MatchRow({ match, userId, onReplay }: MatchRowProps): React.ReactElemen
 }
 
 export function ViewHistory({ navigate, blueColor: _blueColor, redColor: _redColor, onSelectReplay }: ViewHistoryProps): React.ReactElement {
-  const { matches, loading, error } = useMatchHistory();
+  const { t } = useTranslation();
+  const { matches, loading, error, refresh } = useMatchHistory();
   const session = useUserStore((s) => s.session);
   const userId  = session?.userId ?? '';
 
@@ -149,7 +151,7 @@ export function ViewHistory({ navigate, blueColor: _blueColor, redColor: _redCol
           <div className="muted" style={{ fontSize: 13 }}>
             {loading
               ? 'Loading matches…'
-              : `${matches.length} match${matches.length !== 1 ? 'es' : ''} · filter by mode, outcome or opponent`}
+              : t('history.count', { count: matches.length })}
           </div>
         </div>
         <div className="spacer" />
@@ -164,11 +166,7 @@ export function ViewHistory({ navigate, blueColor: _blueColor, redColor: _redCol
         </div>
       )}
 
-      {error && !loading && (
-        <div className="t-cap" style={{ textAlign: 'center', padding: 48, color: 'var(--danger-text)' }}>
-          Error loading history: {error}
-        </div>
-      )}
+      {error && !loading && <LoadFailed error={error} onRetry={refresh} />}
 
       {!loading && !error && matches.length === 0 && (
         <div style={{ textAlign: 'center', color: 'var(--text-3)', padding: '64px 0', fontSize: 13 }}>

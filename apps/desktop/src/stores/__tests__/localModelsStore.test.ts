@@ -101,7 +101,7 @@ describe('localModelsStore.saveModel', () => {
 
     const outcome = await store().saveModel(ir());
 
-    expect(outcome).toMatchObject({ status: 'local_only', reason: 'Failed to fetch' });
+    expect(outcome).toMatchObject({ status: 'local_only', reason: 'No connection. Check your network and try again.' });
     expect(store().models).toHaveLength(1);
     expect(store().models[0].registeredRemotely).toBe(false);
   });

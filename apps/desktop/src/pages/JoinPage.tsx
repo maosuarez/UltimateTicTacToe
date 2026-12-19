@@ -348,7 +348,7 @@ export function ViewJoin({ navigate, blueColor: _blueColor, redColor: _redColor,
           }}>
             <div className="t-mono" style={{ fontWeight: 600 }}>{r.code}</div>
             <div className="row" style={{ gap: 10 }}>
-              <Avatar name={r.hostName} size={26} status="online" />
+              <Avatar name={r.hostName} size={26} />
               <div>
                 <div style={{ fontWeight: 600 }}>{r.hostName}</div>
                 <div className="t-cap t-mono">{r.hostElo > 0 ? `ELO ${r.hostElo}` : '—'}</div>

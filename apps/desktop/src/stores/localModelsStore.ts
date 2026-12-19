@@ -8,6 +8,7 @@
 // and the outcome says why; `retryRegistration` tries again. A model is only
 // ever flagged registered after the server returned the identical hash.
 
+import { readableError } from '@/utils/readableError';
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 import type { IrModel, RegisterModelErrorCode } from '@ultimate-tricki/types';
@@ -41,7 +42,7 @@ function describeRegisterError(err: unknown): string {
   const message = err !== null && typeof err === 'object' && 'message' in err && typeof err.message === 'string'
     ? err.message
     : String(err);
-  return isRegisterErrorCode(message) ? REGISTER_ERROR_TEXT[message] : message;
+  return isRegisterErrorCode(message) ? REGISTER_ERROR_TEXT[message] : readableError(err);
 }
 
 interface LocalModelsState {

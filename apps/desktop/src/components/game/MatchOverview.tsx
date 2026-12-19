@@ -9,13 +9,18 @@ interface CaptureRowProps {
 }
 
 function CaptureRow({ label, count, color }: CaptureRowProps): React.ReactElement {
+  // Label and count share a line and the bar sits under them: the column is too
+  // narrow for all three side by side once "Open" has to fit.
   return (
-    <div className="row" style={{ gap: 8 }}>
-      <span style={{ fontSize: 12, fontWeight: 700, color, width: 16 }}>{label}</span>
-      <div style={{ flex: 1, height: 6, background: 'var(--surface-2)', borderRadius: 3, overflow: 'hidden' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <div className="row" style={{ gap: 8 }}>
+        <span style={{ fontSize: 12, fontWeight: 700, color }}>{label}</span>
+        <div className="spacer" />
+        <span className="t-mono" style={{ fontSize: 11, color: 'var(--text-2)' }}>{count}/9</span>
+      </div>
+      <div style={{ height: 6, background: 'var(--surface-2)', borderRadius: 3, overflow: 'hidden' }}>
         <div style={{ width: `${(count / 9) * 100}%`, height: '100%', background: color, borderRadius: 3 }}/>
       </div>
-      <span className="t-mono" style={{ fontSize: 11, color: 'var(--text-2)', width: 18, textAlign: 'right' }}>{count}/9</span>
     </div>
   );
 }
@@ -24,16 +29,17 @@ interface MatchOverviewProps {
   game: GameState;
   blueColor: string;
   redColor: string;
+  finished?: boolean;
 }
 
 /** Mini board with how many sub-boards each side has taken. */
-export function MatchOverview({ game, blueColor, redColor }: MatchOverviewProps): React.ReactElement {
+export function MatchOverview({ game, blueColor, redColor, finished }: MatchOverviewProps): React.ReactElement {
   return (
     <div className="card" style={{ padding: 14 }}>
       <div className="t-tag" style={{ marginBottom: 10 }}>Overview</div>
       <div className="row" style={{ alignItems: 'flex-start', gap: 12 }}>
-        <MetaBoard game={game} size={96} blueColor={blueColor} redColor={redColor} />
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: 1 }}>
+        <MetaBoard game={game} size={96} blueColor={blueColor} redColor={redColor} finished={finished} />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: 1, minWidth: 0 }}>
           <CaptureRow label="X" count={game.sb.filter((s) => s.winner === 'X').length} color={blueColor} />
           <CaptureRow label="O" count={game.sb.filter((s) => s.winner === 'O').length} color={redColor} />
           <CaptureRow label="Open" count={game.sb.filter((s) => !s.winner).length} color="var(--text-3)" />

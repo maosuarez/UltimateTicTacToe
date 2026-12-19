@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { useUserStore } from '@/stores/userStore';
 import { useAchievementStore } from '@/stores/achievement.store';
+import type { ErrorKey } from '@/utils/errorMessage';
 import type { AchievementWithStatus } from '@/types/achievement.types';
 
 interface UseAchievementsResult {
@@ -11,7 +12,8 @@ interface UseAchievementsResult {
   total: number;
   progress: number;
   loading: boolean;
-  error: string | null;
+  error: ErrorKey | null;
+  retry: () => void;
 }
 
 export function useAchievements(): UseAchievementsResult {
@@ -30,5 +32,7 @@ export function useAchievements(): UseAchievementsResult {
   const total = achievements.length;
   const progress = total > 0 ? Math.round((unlocked / total) * 100) : 0;
 
-  return { achievements, unlocked, total, progress, loading, error };
+  const retry = (): void => { if (session?.userId) void fetchAchievements(session.userId); };
+
+  return { achievements, unlocked, total, progress, loading, error, retry };
 }

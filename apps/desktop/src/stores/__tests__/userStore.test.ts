@@ -1,14 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { UserProfile } from '@/types/user.types';
+import type { UserProfile, UserStats } from '@/types/user.types';
+import type { RankingEntry } from '@/types/api.types';
 
 const checkUsernameAvailable = vi.fn(async (_username: string) => true);
+const getProfile = vi.fn(async (_id: string): Promise<UserProfile> => baseProfile);
+const getUserStats = vi.fn(async (_id: string): Promise<UserStats> => baseStats);
+const getGlobalRanking = vi.fn(async (_limit: number): Promise<RankingEntry[]> => []);
 const updateProfile = vi.fn(async (_id: string, updates: Partial<UserProfile>): Promise<UserProfile> => ({
   ...baseProfile,
   ...updates,
 }));
 vi.mock('@/services/supabase.service', () => ({
   supabaseService: {
+    stats: {
+      getUserStats: (id: string) => getUserStats(id),
+      getGlobalRanking: (limit: number) => getGlobalRanking(limit),
+    },
     profile: {
+      getProfile: (id: string) => getProfile(id),
       checkUsernameAvailable: (username: string) => checkUsernameAvailable(username),
       updateProfile: (id: string, updates: Partial<UserProfile>) => updateProfile(id, updates),
     },
@@ -29,9 +38,15 @@ const baseProfile: UserProfile = {
   updatedAt: '',
 };
 
+const baseStats: UserStats = {
+  userId: 'u1', totalMatches: 10, wins: 6, losses: 3, draws: 1, winStreak: 2, bestWinStreak: 4,
+  totalMoves: 100, averageMoveTimeMs: 1000, lastMatchAt: null, updatedAt: '',
+};
+
 beforeEach(() => {
   vi.clearAllMocks();
-  useUserStore.setState({ profile: baseProfile });
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  useUserStore.setState({ profile: baseProfile, stats: null, profileError: null, statsError: null, rankingStatus: 'idle', rankingError: null });
 });
 
 describe('useUserStore.updateUsername', () => {
@@ -87,6 +102,60 @@ describe('useUserStore.updateAvatarUrl', () => {
   it('rejects with a user-facing message on failure', async () => {
     updateProfile.mockRejectedValueOnce({ message: 'Network error' });
 
-    await expect(useUserStore.getState().updateAvatarUrl('preset:cyber-2')).rejects.toThrow('Network error');
+    await expect(useUserStore.getState().updateAvatarUrl('preset:cyber-2')).rejects.toThrow('errors.generic');
+  });
+
+  it('never leaks raw database text on a failed username save', async () => {
+    updateProfile.mockRejectedValueOnce({ code: '42501', message: 'new row violates row-level security policy' });
+
+    await expect(useUserStore.getState().updateUsername('other_handle')).rejects.toThrow('errors.generic');
+  });
+});
+
+describe('useUserStore.fetchProfile', () => {
+  it('keeps the profile when only the stats request fails, and flags the stats as failed', async () => {
+    useUserStore.setState({ profile: null });
+    getUserStats.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+
+    await useUserStore.getState().fetchProfile('u1');
+
+    const state = useUserStore.getState();
+    expect(state.profile).toEqual(baseProfile);
+    expect(state.stats).toBeNull();
+    expect(state.statsError).toBe('errors.offline');
+    expect(state.profileError).toBeNull();
+    expect(state.isLoading).toBe(false);
+  });
+
+  it('retries only the stats and clears the failure', async () => {
+    useUserStore.setState({ statsError: 'errors.offline' });
+
+    await useUserStore.getState().fetchStats('u1');
+
+    expect(getProfile).not.toHaveBeenCalled();
+    expect(useUserStore.getState().stats).toEqual(baseStats);
+    expect(useUserStore.getState().statsError).toBeNull();
+  });
+
+  it('reports a failed profile with a readable key', async () => {
+    useUserStore.setState({ profile: null });
+    getProfile.mockRejectedValueOnce({ code: '57014', message: 'canceling statement due to statement timeout' });
+
+    await useUserStore.getState().fetchProfile('u1');
+
+    expect(useUserStore.getState().profile).toBeNull();
+    expect(useUserStore.getState().profileError).toBe('errors.timeout');
+  });
+});
+
+describe('useUserStore.fetchGlobalRanking', () => {
+  it('moves from loading to ready, and to error with a key on failure', async () => {
+    await useUserStore.getState().fetchGlobalRanking();
+    expect(useUserStore.getState().rankingStatus).toBe('ready');
+
+    getGlobalRanking.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    await useUserStore.getState().fetchGlobalRanking();
+    expect(useUserStore.getState().rankingStatus).toBe('error');
+    expect(useUserStore.getState().rankingError).toBe('errors.offline');
   });
 });

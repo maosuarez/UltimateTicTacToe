@@ -1,8 +1,11 @@
 import React from 'react';
-import { Icon, Avatar } from '../components/ui';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+import { Icon, Avatar, LoadFailed } from '../components/ui';
+import { FriendRow, FriendSection as Section } from '../components/friends/FriendRow';
+import { errorKeyOf } from '@/utils/errorMessage';
 import type { ScreenName } from '@ultimate-tricki/types';
 import { useFriends } from '@/hooks/useFriends';
-import type { FriendEntry } from '@/types/friends.types';
 
 interface ViewFriendsProps {
   navigate: (screen: ScreenName) => void;
@@ -11,59 +14,13 @@ interface ViewFriendsProps {
   navigateToProfile?: (userId: string) => void;
 }
 
-interface FriendRowProps {
-  friend: FriendEntry;
-  onViewProfile?: (userId: string) => void;
-}
-
-function FriendRow({ friend, onViewProfile }: FriendRowProps): React.ReactElement {
-  return (
-    <div className="row" style={{
-      padding: '10px 12px', borderRadius: 8,
-      background: 'var(--surface-2)', border: '1px solid var(--border)', gap: 10,
-    }}>
-      <Avatar name={friend.profile.username} size={34} status={friend.onlineStatus} />
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontWeight: 600, fontSize: 13 }}>
-          {friend.profile.username}
-        </div>
-        <div className="t-cap" style={{ color: 'var(--text-3)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-          {friend.statusText}
-        </div>
-      </div>
-      {friend.onlineStatus === 'online' && (
-        <button className="btn sm" disabled title="Invite (coming soon)" style={{ opacity: 0.5, cursor: 'not-allowed' }}><Icon name="play" size={13}/> Invite</button>
-      )}
-      <button
-        className="btn icon ghost"
-        title="View profile"
-        onClick={() => onViewProfile?.(friend.profile.id)}
-      >
-        <Icon name="user" size={14}/>
-      </button>
-      <button className="btn icon ghost" title="More options"><Icon name="more" size={14}/></button>
-    </div>
-  );
-}
-
-interface SectionProps {
-  title: string;
-  count: number;
-  children: React.ReactNode;
-}
-
-function Section({ title, count, children }: SectionProps): React.ReactElement {
-  return (
-    <div style={{ marginBottom: 18 }}>
-      <div className="row" style={{ marginBottom: 8 }}>
-        <div className="t-h3">{title}</div>
-        <span className="chip" style={{ marginLeft: 8, fontSize: 11 }}>{count}</span>
-      </div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        {children}
-      </div>
-    </div>
-  );
+/** The not-found message is specific and safe; anything else becomes a readable key. */
+function friendRequestError(err: unknown, t: TFunction): string {
+  const code = typeof err === 'object' && err !== null && 'code' in err ? String(err.code) : '';
+  if (code === 'USER_NOT_FOUND' && err instanceof Object && 'message' in err) return String(err.message);
+  if (code === '23505') return t('friends.alreadyRequested');
+  console.error('[FriendsPage] friend request failed:', err);
+  return t(errorKeyOf(err));
 }
 
 export function ViewFriends({ navigate, blueColor: _blueColor, redColor: _redColor, navigateToProfile }: ViewFriendsProps): React.ReactElement {
@@ -71,6 +28,8 @@ export function ViewFriends({ navigate, blueColor: _blueColor, redColor: _redCol
   const [addInput, setAddInput] = React.useState('');
   const [search, setSearch]     = React.useState('');
   const [sendError, setSendError] = React.useState<string | null>(null);
+  const [suggestError, setSuggestError] = React.useState<string | null>(null);
+  const { t } = useTranslation();
 
   const {
     friends,
@@ -81,6 +40,7 @@ export function ViewFriends({ navigate, blueColor: _blueColor, redColor: _redCol
     offlineCount,
     loading,
     error,
+    refresh,
     sendRequest,
     acceptRequest,
     rejectRequest,
@@ -103,10 +63,16 @@ export function ViewFriends({ navigate, blueColor: _blueColor, redColor: _redCol
       setAddInput('');
       setShowAdd(false);
     } catch (err) {
-      const msg = err !== null && typeof err === 'object' && 'message' in err
-        ? (err as { message: string }).message
-        : String(err);
-      setSendError(msg);
+      setSendError(friendRequestError(err, t));
+    }
+  };
+
+  const handleAddSuggested = async (username: string): Promise<void> => {
+    setSuggestError(null);
+    try {
+      await sendRequest(username);
+    } catch (err) {
+      setSuggestError(friendRequestError(err, t));
     }
   };
 
@@ -177,11 +143,7 @@ export function ViewFriends({ navigate, blueColor: _blueColor, redColor: _redCol
         {loading && (
           <div className="t-cap" style={{ textAlign: 'center', padding: 32 }}>Loading…</div>
         )}
-        {error && !loading && (
-          <div className="t-cap" style={{ textAlign: 'center', padding: 32, color: 'var(--danger-text)' }}>
-            {error}
-          </div>
-        )}
+        {error && !loading && <LoadFailed error={error} onRetry={refresh} />}
 
         {/* Friend sections */}
         {!loading && (
@@ -207,7 +169,7 @@ export function ViewFriends({ navigate, blueColor: _blueColor, redColor: _redCol
                 No results for "{search}"
               </div>
             )}
-            {filtered.length === 0 && search.trim() === '' && !loading && (
+            {filtered.length === 0 && search.trim() === '' && !loading && !error && (
               <div style={{ textAlign: 'center', color: 'var(--text-3)', padding: '32px 0', fontSize: 13 }}>
                 You haven't added any friends yet
               </div>
@@ -282,12 +244,15 @@ export function ViewFriends({ navigate, blueColor: _blueColor, redColor: _redCol
                     <div style={{ fontWeight: 600, fontSize: 13 }}>{s.username}</div>
                     <div className="t-cap">ELO {s.rating}</div>
                   </div>
-                  <button className="btn sm" onClick={() => { void sendRequest(s.username); }}>
+                  <button className="btn sm" onClick={() => { void handleAddSuggested(s.username); }}>
                     <Icon name="plus" size={12}/> Add
                   </button>
                 </div>
               ))}
             </div>
+          )}
+          {suggestError && (
+            <div className="t-cap" style={{ marginTop: 8, color: 'var(--danger-text)' }}>{suggestError}</div>
           )}
         </div>
       </div>

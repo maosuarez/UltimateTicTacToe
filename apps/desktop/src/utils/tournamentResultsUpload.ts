@@ -6,6 +6,7 @@
 // and 20260924000001_tournament_series.sql: totals are checked against a
 // round-robin of series of `gamesPerPairing` games).
 
+import { readableError } from './readableError';
 import type { TournamentResultsUpload, TournamentStandingUpload, TournamentSummary } from '@ultimate-tricki/types';
 
 export type BuildResultsUploadError =
@@ -86,5 +87,5 @@ export function describeSubmitError(err: unknown): string {
   const message = err !== null && typeof err === 'object' && 'message' in err && typeof err.message === 'string'
     ? err.message
     : String(err);
-  return SUBMIT_ERROR_TEXT[message] ?? message;
+  return SUBMIT_ERROR_TEXT[message] ?? readableError(err);
 }

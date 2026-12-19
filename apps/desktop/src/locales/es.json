@@ -15,6 +15,24 @@
     "retry": "Reintentar",
     "goHome": "Ir al inicio"
   },
+  "errors": {
+    "timeout": "La solicitud tardó demasiado. Inténtalo de nuevo.",
+    "offline": "Sin conexión. Revisa tu red e inténtalo de nuevo.",
+    "generic": "Algo salió mal. Inténtalo de nuevo."
+  },
+  "history": {
+    "count_one": "{{count}} partida",
+    "count_other": "{{count}} partidas"
+  },
+  "home": {
+    "rankingEmpty": "Aún no hay ranking"
+  },
+  "friends": {
+    "alreadyRequested": "Ya tienes una solicitud con este jugador."
+  },
+  "lobby": {
+    "noRoomTitle": "No estás en ninguna sala"
+  },
   "nav": {
     "home": "Inicio",
     "play": "Jugar",
@@ -304,7 +322,6 @@
     "unlockedChip": "Desbloqueado",
     "lockedChip": "Bloqueado",
     "loading": "Cargando…",
-    "errorLoading": "Error al cargar los logros: {{error}}",
     "time": {
       "today": "hoy",
       "yesterday": "ayer",
@@ -805,7 +822,6 @@
     "back": "Volver",
     "noMatch": "Elige una partida de la lista de repeticiones para verla aquí.",
     "noMoves": "Esta partida no tiene jugadas registradas, así que no hay nada que repetir.",
-    "loadError": "No se pudieron cargar las jugadas de esta partida: {{error}}",
     "xWon": "Ganó {{name}} (X)",
     "oWon": "Ganó {{name}} (O)",
     "draw": "Empate",

@@ -11,6 +11,7 @@ import { supabaseService } from '@/services/supabase.service';
 import { isUniqueViolation, validateUsername } from '@/utils/username';
 import { toOAuthErrorCode } from '@/utils/oauthCallback';
 import { cancelOAuthCallbackWait } from '@/services/native/deepLink.service';
+import { errorKeyOf, type ErrorKey } from '@/utils/errorMessage';
 
 interface UserStoreState {
   // Auth state
@@ -28,7 +29,16 @@ interface UserStoreState {
   globalRanking: RankingEntry[];
   recentMatches: RemoteMatch[];
   isLoading: boolean;
+  /** Sign-in and sign-up failures (validated provider messages). */
   error: string | null;
+  /** The profile could not be loaded; stats failing alone does not set it. */
+  profileError: ErrorKey | null;
+  /** Stats failed on their own: the profile stays, the stats are shown as failed. */
+  statsError: ErrorKey | null;
+  rankingStatus: 'idle' | 'loading' | 'ready' | 'error';
+  rankingError: ErrorKey | null;
+  recentStatus: 'idle' | 'loading' | 'ready' | 'error';
+  recentError: ErrorKey | null;
 
   // Auth actions
   setSession: (session: AuthSession | null) => void;
@@ -57,6 +67,7 @@ interface UserStoreState {
 
   // Profile actions
   fetchProfile: (userId: string) => Promise<void>;
+  fetchStats: (userId: string) => Promise<void>;
   fetchGlobalRanking: () => Promise<void>;
   fetchRecentMatches: (userId: string) => Promise<void>;
   /** Re-fetches profile/stats, recent matches, and ranking after a match is persisted. */
@@ -90,6 +101,8 @@ const ACCOUNT_STATE: Partial<UserStoreState> = {
   profile: null,
   stats: null,
   recentMatches: [],
+  recentStatus: 'idle',
+  recentError: null,
 };
 
 export const useUserStore = create<UserStoreState>()(
@@ -110,6 +123,12 @@ export const useUserStore = create<UserStoreState>()(
       recentMatches: [],
       isLoading: false,
       error: null,
+      profileError: null,
+      statsError: null,
+      rankingStatus: 'idle',
+      rankingError: null,
+      recentStatus: 'idle',
+      recentError: null,
       oauthPending: null,
       oauthError: null,
 
@@ -227,34 +246,55 @@ export const useUserStore = create<UserStoreState>()(
       },
 
       fetchProfile: async (userId) => {
-        set({ isLoading: true, error: null });
+        set({ isLoading: true, profileError: null });
+        // Settled separately: a failing stats request must not discard the profile,
+        // which online play needs for the username.
+        const [profile, stats] = await Promise.allSettled([
+          supabaseService.profile.getProfile(userId),
+          supabaseService.stats.getUserStats(userId),
+        ]);
+        if (profile.status === 'rejected') {
+          console.error('[userStore] fetchProfile failed:', profile.reason);
+          set({ isLoading: false, profileError: errorKeyOf(profile.reason) });
+          return;
+        }
+        if (stats.status === 'rejected') {
+          console.error('[userStore] fetchStats failed:', stats.reason);
+          set({ profile: profile.value, isLoading: false, statsError: errorKeyOf(stats.reason) });
+          return;
+        }
+        set({ profile: profile.value, stats: stats.value, isLoading: false, statsError: null });
+      },
+
+      fetchStats: async (userId) => {
+        set({ statsError: null });
         try {
-          const [profile, stats] = await Promise.all([
-            supabaseService.profile.getProfile(userId),
-            supabaseService.stats.getUserStats(userId),
-          ]);
-          set({ profile, stats, isLoading: false });
+          set({ stats: await supabaseService.stats.getUserStats(userId) });
         } catch (err) {
-          set({ isLoading: false, error: extractErrorMessage(err) });
+          console.error('[userStore] fetchStats failed:', err);
+          set({ statsError: errorKeyOf(err) });
         }
       },
 
       fetchGlobalRanking: async () => {
-        set({ isLoading: true, error: null });
+        set({ rankingStatus: 'loading', rankingError: null });
         try {
           const globalRanking = await supabaseService.stats.getGlobalRanking(10);
-          set({ globalRanking, isLoading: false });
+          set({ globalRanking, rankingStatus: 'ready' });
         } catch (err) {
-          set({ isLoading: false, error: extractErrorMessage(err) });
+          console.error('[userStore] fetchGlobalRanking failed:', err);
+          set({ rankingStatus: 'error', rankingError: errorKeyOf(err) });
         }
       },
 
       fetchRecentMatches: async (userId) => {
+        set({ recentStatus: 'loading', recentError: null });
         try {
           const recentMatches = await supabaseService.matches.getUserMatches(userId, { limit: 5 });
-          set({ recentMatches });
-        } catch {
-          // silent — recentMatches stays empty on failure
+          set({ recentMatches, recentStatus: 'ready' });
+        } catch (err) {
+          console.error('[userStore] fetchRecentMatches failed:', err);
+          set({ recentStatus: 'error', recentError: errorKeyOf(err) });
         }
       },
 
@@ -278,7 +318,9 @@ export const useUserStore = create<UserStoreState>()(
           set({ profile: { ...updated, username, displayName: username } });
         } catch (err) {
           // The UNIQUE constraint still wins a race against the check above.
-          throw new Error(isUniqueViolation(err) ? 'Username is already taken' : extractErrorMessage(err));
+          if (isUniqueViolation(err)) throw new Error('Username is already taken');
+          console.error('[userStore] updateUsername failed:', err);
+          throw new Error(errorKeyOf(err));
         }
       },
 
@@ -290,12 +332,13 @@ export const useUserStore = create<UserStoreState>()(
           const updated = await supabaseService.profile.updateProfile(profile.id, { avatarUrl });
           set({ profile: { ...updated, avatarUrl } });
         } catch (err) {
-          throw new Error(extractErrorMessage(err));
+          console.error('[userStore] updateAvatarUrl failed:', err);
+          throw new Error(errorKeyOf(err));
         }
       },
 
       clearUser: () =>
-        set({ profile: null, stats: null, globalRanking: [], recentMatches: [], error: null }),
+        set({ profile: null, stats: null, globalRanking: [], recentMatches: [], error: null, profileError: null, statsError: null, rankingStatus: 'idle', rankingError: null, recentStatus: 'idle', recentError: null }),
     }),
     { name: 'UserStore' }
   )

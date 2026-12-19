@@ -29,8 +29,8 @@ type LoadState =
   | { kind: 'ready'; replay: TournamentMatchReplay; frames: ReplayFrame[] };
 
 function describeLoadError(err: unknown): string {
-  const raw = typeof err === 'string' ? err : err instanceof Error ? err.message : String(err);
-  return `This replay could not be loaded (${raw}). Replays are stored on this device, so they are not available on another computer or after the data was cleared.`;
+  console.error('[useMatchReplay] load failed:', err);
+  return 'This replay could not be loaded. Replays are stored on this device, so they are not available on another computer or after the data was cleared.';
 }
 
 export function useMatchReplay(matchId: string): {
@@ -47,11 +47,13 @@ export function useMatchReplay(matchId: string): {
   last: () => void;
   togglePlay: () => void;
   setSpeed: (ms: number) => void;
+  retry: () => void;
 } {
   const [load, setLoad] = useState<LoadState>({ kind: 'loading' });
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [speedMs, setSpeedMs] = useState(REPLAY_SPEEDS[1].ms);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -69,7 +71,7 @@ export function useMatchReplay(matchId: string): {
     return () => {
       cancelled = true;
     };
-  }, [matchId]);
+  }, [matchId, attempt]);
 
   const frames = load.kind === 'ready' ? load.frames : null;
   const lastIndex = frames === null ? 0 : frames.length - 1;
@@ -118,6 +120,7 @@ export function useMatchReplay(matchId: string): {
       last: () => goTo(lastIndex),
       togglePlay,
       setSpeed: setSpeedMs,
+      retry: () => setAttempt((n) => n + 1),
     }),
     [load, frames, index, lastIndex, playing, speedMs, goTo, togglePlay],
   );

@@ -1,5 +1,6 @@
 import React from 'react';
-import { Icon, Avatar, Stat } from '../components/ui';
+import { Icon, Avatar, Stat, LoadFailed } from '../components/ui';
+import { HomeRanking } from '../components/home/HomeRanking';
 import { MetaBoard } from '../components/game';
 import { buildSampleGame } from '@ultimate-tricki/game-core';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
@@ -43,7 +44,12 @@ function formatRelative(isoDate: string): string {
 }
 
 export function ViewDashboard({ navigate, blueColor, redColor, onSelectReplay }: ViewDashboardProps): React.ReactElement {
-  const { profile, stats, globalRanking, recentMatches, isLoading } = useCurrentUser();
+  const {
+    profile, stats, globalRanking, recentMatches, isLoading,
+    profileError, statsError, rankingStatus, rankingError, recentStatus, recentError, retryRecent, retryProfile, retryStats, retryRanking,
+  } = useCurrentUser();
+  // A failed profile hides everything derived from it; failed stats alone keep the profile's ELO.
+  const statsFailure = profileError ?? (stats === null ? statsError : null);
 
   const displayName = profile?.username ?? 'Player';
   const eloDisplay = profile ? profile.rating.toLocaleString() : '—';
@@ -121,6 +127,13 @@ export function ViewDashboard({ navigate, blueColor, redColor, onSelectReplay }:
             <Stat label="Streak"     value="…" sub="loading" accent={blueColor} />
             <Stat label="Total Time" value="…" sub="this season" />
           </>
+        ) : statsFailure !== null ? (
+          <>
+            <Stat label="ELO"        value={eloDisplay}        sub={profile ? eloSub : undefined} accent="var(--text)" />
+            <div style={{ gridColumn: 'span 3' }}>
+              <LoadFailed error={statsFailure} onRetry={profileError ? retryProfile : retryStats} compact />
+            </div>
+          </>
         ) : (
           <>
             <Stat label="ELO"        value={eloDisplay}        sub={eloSub}         accent="var(--text)" />
@@ -150,6 +163,8 @@ export function ViewDashboard({ navigate, blueColor, redColor, onSelectReplay }:
                   opacity: 0.5,
                 }} />
               ))
+            ) : recentStatus === 'error' ? (
+              <LoadFailed error={recentError ?? 'errors.generic'} onRetry={retryRecent} compact />
             ) : recentMatches.length === 0 ? (
               <div className="muted" style={{ fontSize: 13, padding: '12px 0', textAlign: 'center' }}>
                 No recent matches.
@@ -194,47 +209,13 @@ export function ViewDashboard({ navigate, blueColor, redColor, onSelectReplay }:
           </div>
         </div>
 
-        {/* Ranking */}
-        <div className="card" style={{ padding: 20 }}>
-          <div className="row" style={{ marginBottom: 14 }}>
-            <div className="t-h2">Global Ranking</div>
-            <div className="spacer" />
-            <span className="chip"><Icon name="globe" size={11}/> Global</span>
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            {isLoading || globalRanking.length === 0 ? (
-              Array.from({ length: 5 }).map((_, i) => (
-                <div key={i} style={{
-                  height: 36, borderRadius: 6,
-                  background: 'var(--surface-2)',
-                  border: '1px solid var(--border)',
-                  opacity: 0.5,
-                }} />
-              ))
-            ) : (
-              globalRanking.map((entry) => {
-                const isMe = profile?.id === entry.profile.id;
-                const winsSign = entry.stats.wins >= 0 ? '+' : '';
-                return (
-                  <div key={entry.profile.id} style={{
-                    display: 'grid', gridTemplateColumns: '24px 28px 1fr auto auto', gap: 12, alignItems: 'center',
-                    padding: '8px 10px', borderRadius: 6,
-                    background: isMe ? 'rgba(59,130,246,.10)' : 'transparent',
-                    border: isMe ? '1px solid rgba(59,130,246,.3)' : '1px solid transparent',
-                  }}>
-                    <div className="t-mono dim" style={{ fontSize: 12, textAlign: 'center' }}>#{entry.rank}</div>
-                    <Avatar name={entry.profile.username} size={24} status={isMe ? 'online' : undefined} />
-                    <div style={{ fontWeight: isMe ? 700 : 500, fontSize: 13 }}>{entry.profile.username}</div>
-                    <div className="t-mono" style={{ fontSize: 12, color: 'var(--text-2)' }}>{entry.profile.rating}</div>
-                    <div className="t-mono" style={{ fontSize: 11, color: 'var(--green)' }}>
-                      {winsSign}{entry.stats.wins}W
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
-        </div>
+        <HomeRanking
+          entries={globalRanking}
+          status={rankingStatus}
+          error={rankingError}
+          myId={profile?.id}
+          onRetry={retryRanking}
+        />
       </div>
     </div>
   );

@@ -4,6 +4,7 @@
 import { useEffect, useCallback } from 'react';
 import { useUserStore } from '@/stores/userStore';
 import { useFriendsStore } from '@/stores/friends.store';
+import type { ErrorKey } from '@/utils/errorMessage';
 import type { FriendEntry, FriendRequest } from '@/types/friends.types';
 import type { UserProfile } from '@/types/user.types';
 
@@ -15,7 +16,9 @@ interface UseFriendsResult {
   awayCount: number;
   offlineCount: number;
   loading: boolean;
-  error: string | null;
+  error: ErrorKey | null;
+  /** Refetches the three lists after a failed load. */
+  refresh: () => void;
   sendRequest: (username: string) => Promise<void>;
   acceptRequest: (friendshipId: string) => Promise<void>;
   rejectRequest: (friendshipId: string) => Promise<void>;
@@ -46,6 +49,13 @@ export function useFriends(): UseFriendsResult {
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session?.userId]);
+
+  const refresh = useCallback((): void => {
+    if (!session?.userId) return;
+    void fetchFriends(session.userId);
+    void fetchRequests(session.userId);
+    void fetchSuggested(session.userId);
+  }, [session?.userId, fetchFriends, fetchRequests, fetchSuggested]);
 
   // Incoming requests, acceptances and removals show up without a reload.
   useEffect(() => {
@@ -90,6 +100,7 @@ export function useFriends(): UseFriendsResult {
     offlineCount,
     loading,
     error,
+    refresh,
     sendRequest,
     acceptRequest,
     rejectRequest,

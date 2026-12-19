@@ -35,6 +35,7 @@ export const ReplayPlayer: FC<ReplayPlayerProps> = ({ matchId, modelXName, model
     return (
       <div className="tournament-alert err" role="alert" data-testid="replay-error">
         <Icon name="x" size={14} /> {r.load.kind === 'error' ? r.load.message : 'This replay has no data.'}
+        {r.load.kind === 'error' && <button className="btn ghost sm" onClick={r.retry} style={{ marginLeft: 8 }}>{t('common.retry')}</button>}
       </div>
     );
   }

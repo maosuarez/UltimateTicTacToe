@@ -104,7 +104,7 @@ describe('saveCurrentModel', () => {
 
     const status = await saveCurrentModel();
 
-    expect(status).toMatchObject({ kind: 'local_only', reason: 'Failed to fetch' });
+    expect(status).toMatchObject({ kind: 'local_only', reason: 'No connection. Check your network and try again.' });
     expect(useLocalModelsStore.getState().models[0].registeredRemotely).toBe(false);
 
     if (status.kind !== 'local_only') throw new Error('unreachable');

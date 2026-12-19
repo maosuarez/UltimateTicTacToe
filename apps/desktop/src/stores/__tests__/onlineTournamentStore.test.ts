@@ -192,7 +192,7 @@ describe('online tournament runner', () => {
       api.reportMatch.mockRejectedValueOnce({ code: 'UNKNOWN', message: 'Failed to fetch', details: null, hint: null });
       await store().open('t', 'me');
       await vi.advanceTimersByTimeAsync(0);
-      expect(store()).toMatchObject({ runnerStatus: 'error', runnerError: 'Failed to fetch' });
+      expect(store()).toMatchObject({ runnerStatus: 'error', runnerError: 'No connection. Check your network and try again.' });
 
       await vi.advanceTimersByTimeAsync(5_000);
       expect(store().runnerStatus).toBe('done');

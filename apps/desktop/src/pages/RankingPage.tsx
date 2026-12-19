@@ -1,5 +1,5 @@
 import React from 'react';
-import { Icon, Avatar } from '../components/ui';
+import { Icon, Avatar, LoadFailed } from '../components/ui';
 import type { ScreenName } from '@ultimate-tricki/types';
 import { useRanking } from '@/hooks/useRanking';
 import type { RankingEntry } from '@/types/api.types';
@@ -41,7 +41,7 @@ function PodiumCard({ entry, isMe }: PodiumCardProps): React.ReactElement {
       <Icon name={s.iconName} size={18} style={{ color: s.iconColor, position: 'absolute', top: 12, right: 12 }} />
       {isMe && <span className="chip blue" style={{ position: 'absolute', top: 10, left: 10, fontSize: 10 }}>YOU</span>}
       <div className="t-mono" style={{ fontSize: 11, color: s.iconColor, fontWeight: 700 }}>#{entry.rank}</div>
-      <Avatar name={entry.profile.username} size={52} status="online" />
+      <Avatar name={entry.profile.username} size={52} />
       <div style={{ textAlign: 'center' }}>
         <div style={{ fontWeight: 700, fontSize: 14 }}>{entry.profile.username}</div>
         <div className="t-mono" style={{ fontSize: 13, color: 'var(--text-2)', marginTop: 2 }}>{entry.profile.rating}</div>
@@ -52,7 +52,7 @@ function PodiumCard({ entry, isMe }: PodiumCardProps): React.ReactElement {
 }
 
 export function ViewRanking({ navigate, blueColor: _blueColor, redColor: _redColor }: ViewRankingProps): React.ReactElement {
-  const { entries, myEntry, loading, error } = useRanking();
+  const { entries, myEntry, loading, error, refresh } = useRanking();
 
   const podium = entries.slice(0, 3);
   const rest   = entries.slice(3);
@@ -77,11 +77,7 @@ export function ViewRanking({ navigate, blueColor: _blueColor, redColor: _redCol
       {loading && (
         <div className="t-cap" style={{ textAlign: 'center', padding: 32 }}>Loading…</div>
       )}
-      {error && !loading && (
-        <div className="t-cap" style={{ textAlign: 'center', padding: 32, color: 'var(--danger-text)' }}>
-          Error loading ranking: {error}
-        </div>
-      )}
+      {error && !loading && <LoadFailed error={error} onRetry={refresh} />}
 
       {!loading && !error && (
         <>
@@ -133,7 +129,7 @@ export function ViewRanking({ navigate, blueColor: _blueColor, redColor: _redCol
               borderRadius: 10, fontSize: 13,
             }}>
               <div className="t-mono" style={{ fontWeight: 700, color: 'var(--text-2)', textAlign: 'right' }}>{myEntry.rank}</div>
-              <Avatar name={myEntry.profile.username} size={28} status="online" />
+              <Avatar name={myEntry.profile.username} size={28} />
               <div>
                 <span style={{ fontWeight: 600 }}>{myEntry.profile.username}</span>
                 <span className="chip" style={{ marginLeft: 8, fontSize: 10 }}>YOU</span>

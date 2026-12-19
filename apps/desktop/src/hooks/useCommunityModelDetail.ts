@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from 'react';
 import type { CommunityModelDetail } from '@ultimate-tricki/types';
+import { errorKeyOf, type ErrorKey } from '@/utils/errorMessage';
 import { supabaseService } from '@/services/supabase.service';
 
 export type CommunityModelDetailStatus = 'idle' | 'loading' | 'ready' | 'error';
@@ -11,11 +12,13 @@ export type CommunityModelDetailStatus = 'idle' | 'loading' | 'ready' | 'error';
 export function useCommunityModelDetail(modelHash: string | null): {
   detail: CommunityModelDetail | null;
   status: CommunityModelDetailStatus;
-  error: string | null;
+  error: ErrorKey | null;
+  retry: () => void;
 } {
   const [detail, setDetail] = useState<CommunityModelDetail | null>(null);
   const [status, setStatus] = useState<CommunityModelDetailStatus>('idle');
-  const [error, setError] = useState<string | null>(null);
+  const [reloadToken, setReloadToken] = useState(0);
+  const [error, setError] = useState<ErrorKey | null>(null);
 
   useEffect(() => {
     if (modelHash === null) {
@@ -36,13 +39,14 @@ export function useCommunityModelDetail(modelHash: string | null): {
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        setError(err instanceof Error ? err.message : String(err));
+        console.error('[useCommunityModelDetail] load failed:', err);
+        setError(errorKeyOf(err));
         setStatus('error');
       });
     return () => {
       cancelled = true;
     };
-  }, [modelHash]);
+  }, [modelHash, reloadToken]);
 
-  return { detail, status, error };
+  return { detail, status, error, retry: () => setReloadToken((n) => n + 1) };
 }

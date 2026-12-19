@@ -49,3 +49,17 @@ export function matchStatus(input: MatchStatusInput): MatchStatus {
       return { title: 'Local match', detail: 'Two players on this device', link: null };
   }
 }
+
+/** Presence of the opponent's avatar dot: only what the connection really tells. */
+export function opponentPresence(link: LinkState | null): 'online' | 'offline' | undefined {
+  if (link === 'connected') return 'online';
+  if (link === 'opponent_away') return 'offline';
+  return undefined;
+}
+
+/** The side this device's player has. Online it is the assigned side; against a bot, the one the bot does not play; on a shared device it is X. */
+export function localPlayerSide(mode: GameMode, mySide: 'X' | 'O' | null, botSide: 'X' | 'O' | null): 'X' | 'O' {
+  if (mode === 'online') return mySide ?? 'X';
+  if (mode === 'ai' || mode === 'custom_agent') return (botSide ?? 'O') === 'X' ? 'O' : 'X';
+  return 'X';
+}

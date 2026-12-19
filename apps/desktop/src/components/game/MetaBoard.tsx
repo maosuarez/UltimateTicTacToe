@@ -7,6 +7,8 @@ interface MetaBoardProps {
   size?: number;
   blueColor: string;
   redColor: string;
+  /** The game is over: no sub-board is highlighted as the active one. */
+  finished?: boolean;
 }
 
 export const MetaBoard: FC<MetaBoardProps> = ({
@@ -14,6 +16,7 @@ export const MetaBoard: FC<MetaBoardProps> = ({
   size = 96,
   blueColor,
   redColor,
+  finished = false,
 }) => {
   const cellSz = (size - 4) / 3;
 
@@ -32,13 +35,13 @@ export const MetaBoard: FC<MetaBoardProps> = ({
     <div style={containerStyle}>
       {game.sb.map((sb, i) => {
         const isActive =
-          game.activeSb === null ? false : game.activeSb === i;
+          !finished && game.activeSb === i;
 
         let cellBg: string;
         if (sb.winner === 'X') {
-          cellBg = 'rgba(59,130,246,.18)';
+          cellBg = `color-mix(in srgb, ${blueColor} 18%, transparent)`;
         } else if (sb.winner === 'O') {
-          cellBg = 'rgba(239,68,68,.18)';
+          cellBg = `color-mix(in srgb, ${redColor} 18%, transparent)`;
         } else if (sb.winner === 'draw') {
           cellBg = 'var(--card-hi)';
         } else if (isActive) {

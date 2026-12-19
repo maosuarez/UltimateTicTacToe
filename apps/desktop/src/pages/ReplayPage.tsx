@@ -99,6 +99,7 @@ export function ViewReplay({
     play,
     pause,
     setPlaybackSpeed,
+    retry,
   } = useReplay(replay?.match.id ?? null, replay?.match ?? null, replay?.moves ?? null);
   const { t } = useTranslation();
   const matchMeta = replay?.match ?? null;
@@ -121,7 +122,7 @@ export function ViewReplay({
       </div>
     );
   }
-  if (error) return <ReplayStatus tone="error" message={t('replayPage.loadError', { error })} onBack={onBack} />;
+  if (error) return <ReplayStatus tone="error" message={t(error)} onBack={onBack} onRetry={retry} />;
   // The store still holds the previous match for one render after a change.
   if (!currentBoardState || storeMatchId !== matchMeta.id) return <></>;
   if (moves.length === 0) return <ReplayStatus message={t('replayPage.noMoves')} onBack={onBack} />;
@@ -211,6 +212,7 @@ export function ViewReplay({
               onMove={() => {}}
               showCoordinates={false}
               highlightLastMove={true}
+              finished={currentMoveIndex >= totalMoves - 1}
             />
           </div>
         </div>

@@ -3,6 +3,8 @@
 // which rejects with an Error whose message is shown inline.
 
 import React from 'react';
+import { useTranslation } from 'react-i18next';
+import { isErrorKey } from '@/utils/errorMessage';
 
 interface UsernameEditorProps {
   username: string;
@@ -10,6 +12,7 @@ interface UsernameEditorProps {
 }
 
 export function UsernameEditor({ username, onSave }: UsernameEditorProps): React.ReactElement {
+  const { t } = useTranslation();
   const [editing, setEditing] = React.useState(false);
   const [draft, setDraft] = React.useState(username);
   const [saving, setSaving] = React.useState(false);
@@ -29,7 +32,9 @@ export function UsernameEditor({ username, onSave }: UsernameEditorProps): React
       await onSave(draft);
       setEditing(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      const message = err instanceof Error ? err.message : '';
+      // Validated messages (taken, too short) are shown as they are; failures arrive as a key.
+      setError(isErrorKey(message) ? t(message) : message || t('errors.generic'));
     } finally {
       setSaving(false);
     }

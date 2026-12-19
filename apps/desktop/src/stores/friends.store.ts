@@ -6,13 +6,14 @@ import { devtools } from 'zustand/middleware';
 import type { FriendEntry, FriendRequest } from '@/types/friends.types';
 import type { UserProfile } from '@/types/user.types';
 import { supabaseService } from '@/services/supabase.service';
+import { errorKeyOf, type ErrorKey } from '@/utils/errorMessage';
 
 interface FriendsStore {
   friends: FriendEntry[];
   requests: FriendRequest[];
   suggested: UserProfile[];
   loading: boolean;
-  error: string | null;
+  error: ErrorKey | null;
   /** Consumers currently sharing the friendships Realtime channel. */
   subscribersCount: number;
 
@@ -35,11 +36,10 @@ interface FriendsStore {
 let releaseChannel: (() => void) | null = null;
 let channelUserId: string | null = null;
 
-function extractMessage(err: unknown): string {
-  if (err !== null && typeof err === 'object' && 'message' in err) {
-    return (err as { message: string }).message;
-  }
-  return String(err);
+/** Keeps the technical detail in the console and only the readable key in the state. */
+function failure(scope: string, err: unknown): ErrorKey {
+  console.error(`[friends.store] ${scope} failed:`, err);
+  return errorKeyOf(err);
 }
 
 export const useFriendsStore = create<FriendsStore>()(
@@ -58,7 +58,7 @@ export const useFriendsStore = create<FriendsStore>()(
           const friends = await supabaseService.friends.getFriends(userId);
           set({ friends, loading: false });
         } catch (err) {
-          set({ loading: false, error: extractMessage(err) });
+          set({ loading: false, error: failure('fetchFriends', err) });
         }
       },
 
@@ -67,7 +67,7 @@ export const useFriendsStore = create<FriendsStore>()(
           const requests = await supabaseService.friends.getRequests(userId);
           set({ requests });
         } catch (err) {
-          set({ error: extractMessage(err) });
+          set({ error: failure('fetchRequests', err) });
         }
       },
 
@@ -81,26 +81,15 @@ export const useFriendsStore = create<FriendsStore>()(
       },
 
       sendRequest: async (requesterId, username) => {
-        set({ error: null });
-        try {
-          await supabaseService.friends.sendRequest(requesterId, username);
-          // Re-fetch to keep state consistent
-          await get().fetchFriends(requesterId);
-        } catch (err) {
-          set({ error: extractMessage(err) });
-          throw err;
-        }
+        // Failures reach the caller, which shows them next to the control that asked.
+        await supabaseService.friends.sendRequest(requesterId, username);
+        // Re-fetch to keep state consistent
+        await get().fetchFriends(requesterId);
       },
 
       sendRequestById: async (requesterId, addresseeId) => {
-        set({ error: null });
-        try {
-          await supabaseService.friends.sendRequestById(requesterId, addresseeId);
-          await get().fetchFriends(requesterId);
-        } catch (err) {
-          set({ error: extractMessage(err) });
-          throw err;
-        }
+        await supabaseService.friends.sendRequestById(requesterId, addresseeId);
+        await get().fetchFriends(requesterId);
       },
 
       acceptRequest: async (friendshipId, userId) => {
@@ -112,7 +101,7 @@ export const useFriendsStore = create<FriendsStore>()(
             get().fetchRequests(userId),
           ]);
         } catch (err) {
-          set({ error: extractMessage(err) });
+          set({ error: failure('acceptRequest', err) });
         }
       },
 
@@ -121,7 +110,7 @@ export const useFriendsStore = create<FriendsStore>()(
           await supabaseService.friends.rejectRequest(friendshipId);
           await get().fetchRequests(userId);
         } catch (err) {
-          set({ error: extractMessage(err) });
+          set({ error: failure('rejectRequest', err) });
         }
       },
 

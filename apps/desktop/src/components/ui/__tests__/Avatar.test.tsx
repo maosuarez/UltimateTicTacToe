@@ -80,3 +80,17 @@ describe('Avatar — avatarUrl resolution', () => {
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
   });
 });
+
+describe('Avatar — online dot', () => {
+  const dots = (c: HTMLElement): number => c.querySelectorAll('span[style*="position: absolute"]').length;
+
+  it('is off by default: nothing claims the player is online', () => {
+    const { container } = render(<Avatar name="Zeta" />);
+    expect(dots(container)).toBe(0);
+  });
+
+  it('shows the dot only when a real status is passed', () => {
+    const { container } = render(<Avatar name="Zeta" status="online" />);
+    expect(dots(container)).toBe(1);
+  });
+});

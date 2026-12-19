@@ -1,0 +1,57 @@
+import React from 'react';
+import { Icon, Avatar } from '../ui';
+import type { FriendEntry } from '@/types/friends.types';
+
+interface FriendRowProps {
+  friend: FriendEntry;
+  onViewProfile?: (userId: string) => void;
+}
+
+export function FriendRow({ friend, onViewProfile }: FriendRowProps): React.ReactElement {
+  return (
+    <div className="row" style={{
+      padding: '10px 12px', borderRadius: 8,
+      background: 'var(--surface-2)', border: '1px solid var(--border)', gap: 10,
+    }}>
+      <Avatar name={friend.profile.username} size={34} status={friend.onlineStatus} />
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontWeight: 600, fontSize: 13 }}>
+          {friend.profile.username}
+        </div>
+        <div className="t-cap" style={{ color: 'var(--text-3)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          {friend.statusText}
+        </div>
+      </div>
+      {friend.onlineStatus === 'online' && (
+        <button className="btn sm" disabled title="Invite (coming soon)" style={{ opacity: 0.5, cursor: 'not-allowed' }}><Icon name="play" size={13}/> Invite</button>
+      )}
+      <button
+        className="btn icon ghost"
+        title="View profile"
+        onClick={() => onViewProfile?.(friend.profile.id)}
+      >
+        <Icon name="user" size={14}/>
+      </button>
+    </div>
+  );
+}
+
+interface SectionProps {
+  title: string;
+  count: number;
+  children: React.ReactNode;
+}
+
+export function FriendSection({ title, count, children }: SectionProps): React.ReactElement {
+  return (
+    <div style={{ marginBottom: 18 }}>
+      <div className="row" style={{ marginBottom: 8 }}>
+        <div className="t-h3">{title}</div>
+        <span className="chip" style={{ marginLeft: 8, fontSize: 11 }}>{count}</span>
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        {children}
+      </div>
+    </div>
+  );
+}

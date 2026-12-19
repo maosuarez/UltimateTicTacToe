@@ -3,6 +3,7 @@
 // actions the setup screen needs. Selection is per-mount; the run itself lives
 // in tournamentStore.
 
+import { readableError } from '@/utils/readableError';
 import { useCallback, useMemo, useState } from 'react';
 import { SERIES_LIMITS } from '@ultimate-tricki/types';
 import type { LocalModel } from '@/types/localModel.types';
@@ -86,7 +87,7 @@ export function useTournamentSetup(): TournamentSetupModel {
         const outcome = await retryRegistration(id);
         if (outcome.status === 'local_only') setRegisterError(`Could not register ${outcome.model.name}: ${outcome.reason}`);
       } catch (err) {
-        setRegisterError(err instanceof Error ? err.message : String(err));
+        setRegisterError(readableError(err));
       } finally {
         setRegisteringId(null);
       }

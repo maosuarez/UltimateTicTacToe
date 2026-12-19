@@ -25,7 +25,8 @@ export function OAuthButtons({ mode = 'signin' }: OAuthButtonsProps): React.Reac
 
   return (
     <div>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+      {/* Side by side only when each label fits; otherwise stacked, never wider than the card. */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 210px), 1fr))', gap: 8 }}>
         {PROVIDERS.map((p) => (
           <button
             key={p}

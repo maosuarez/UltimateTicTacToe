@@ -4,6 +4,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import type { CommunityModel } from '@ultimate-tricki/types';
+import { errorKeyOf, type ErrorKey } from '@/utils/errorMessage';
 import { supabaseService } from '@/services/supabase.service';
 
 export type CommunityModelsStatus = 'loading' | 'ready' | 'error';
@@ -11,12 +12,12 @@ export type CommunityModelsStatus = 'loading' | 'ready' | 'error';
 export function useCommunityModels(): {
   models: CommunityModel[];
   status: CommunityModelsStatus;
-  error: string | null;
+  error: ErrorKey | null;
   refresh: () => void;
 } {
   const [models, setModels] = useState<CommunityModel[]>([]);
   const [status, setStatus] = useState<CommunityModelsStatus>('loading');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ErrorKey | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
 
   useEffect(() => {
@@ -32,7 +33,8 @@ export function useCommunityModels(): {
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        setError(err instanceof Error ? err.message : String(err));
+        console.error('[useCommunityModels] load failed:', err);
+        setError(errorKeyOf(err));
         setStatus('error');
       });
     return () => {

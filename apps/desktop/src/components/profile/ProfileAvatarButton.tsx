@@ -12,7 +12,7 @@ interface ProfileAvatarButtonProps {
 }
 
 export function ProfileAvatarButton({ displayName, avatarUrl, editable, editLabel, onEdit }: ProfileAvatarButtonProps): React.ReactElement {
-  const avatar = <Avatar name={displayName} size={96} square avatarUrl={avatarUrl} gradient="linear-gradient(140deg, #F59E0B, #EF4444)" status="online" />;
+  const avatar = <Avatar name={displayName} size={96} square avatarUrl={avatarUrl} gradient="linear-gradient(140deg, #F59E0B, #EF4444)" />;
 
   if (!editable) return avatar;
 

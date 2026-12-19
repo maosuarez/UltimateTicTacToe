@@ -29,7 +29,7 @@ export const AgentExplorer: FC<AgentExplorerProps> = ({ currentUserId, onSelect,
   const [tab, setTab] = useState<AgentExplorerTab>('mine');
   const [inspected, setInspected] = useState<string | null>(null);
   const { models: localModels } = useLocalModels();
-  const { models: communityModels, status: communityStatus, error: communityError } = useCommunityModels();
+  const { models: communityModels, status: communityStatus, error: communityError, refresh: refreshCommunity } = useCommunityModels();
   const myModels = useMemo(
     () => buildMyAgents(localModels, communityModels, currentUserId),
     [localModels, communityModels, currentUserId],
@@ -106,7 +106,8 @@ export const AgentExplorer: FC<AgentExplorerProps> = ({ currentUserId, onSelect,
           {communityStatus === 'loading' && <div className="muted">Loading community agents...</div>}
           {communityStatus === 'error' && (
             <div className="tournament-alert err" role="alert">
-              {communityError}
+              {t(communityError ?? 'errors.generic')}
+              <button className="btn ghost sm" onClick={refreshCommunity} style={{ marginLeft: 8 }}>{t('common.retry')}</button>
             </div>
           )}
           {communityStatus === 'ready' && (
@@ -127,7 +128,8 @@ export const AgentExplorer: FC<AgentExplorerProps> = ({ currentUserId, onSelect,
           authorName="You"
           summary={summarizeModelIr(inspectedMine.irJson ?? communityDetail.detail?.irJson ?? '')}
           loading={inspectedMine.irJson === null && communityDetail.status === 'loading'}
-          error={inspectedMine.irJson === null && communityDetail.status === 'error' ? communityDetail.error : null}
+          error={inspectedMine.irJson === null && communityDetail.status === 'error' ? t(communityDetail.error ?? 'errors.generic') : null}
+          onRetry={communityDetail.retry}
           selectable={onSelect !== undefined && inspectedMine.registered}
           selected={selectedHash === inspectedMine.hash}
           disabledReason={
@@ -145,7 +147,8 @@ export const AgentExplorer: FC<AgentExplorerProps> = ({ currentUserId, onSelect,
           authorName={inspectedCommunity.creatorName ?? 'Unknown creator'}
           summary={communityDetail.detail !== null ? summarizeModelIr(communityDetail.detail.irJson) : null}
           loading={communityDetail.status === 'loading'}
-          error={communityDetail.status === 'error' ? communityDetail.error : null}
+          error={communityDetail.status === 'error' ? t(communityDetail.error ?? 'errors.generic') : null}
+          onRetry={communityDetail.retry}
           selectable={false}
           selected={false}
           disabledReason="Community agents are inspect-only. Switch to My Agents to enter one of your own registered models."
