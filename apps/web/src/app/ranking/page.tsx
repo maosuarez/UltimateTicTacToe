@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
-import { Icon, Avatar } from '@/components/ui';
+import { Icon, Avatar, EmptyState, LoadFailed } from '@/components/ui';
 import { useRanking } from '@/hooks/useRanking';
+import { usePlayNow } from '@/hooks/usePlayNow';
 import { usePersonStatus } from '@/hooks/usePersonStatus';
 import type { FriendOnlineStatus } from '@/types/friends.types';
 import type { RankingEntry } from '@/types/api.types';
@@ -47,7 +48,8 @@ function PodiumCard({ entry, isMe, status }: { entry: RankingEntry; isMe: boolea
 
 export default function RankingPage(): React.ReactElement {
   const { t } = useTranslation();
-  const { entries, myEntry, loading, error } = useRanking();
+  const { entries, myEntry, loading, error, refresh } = useRanking();
+  const playNow = usePlayNow();
   const statusOf = usePersonStatus();
 
   const podium = entries.slice(0, 3);
@@ -68,14 +70,14 @@ export default function RankingPage(): React.ReactElement {
         </span>
       </div>
 
-      {loading && <div className="t-cap" style={{ textAlign: 'center', padding: 32 }}>{t('ranking.loading')}</div>}
-      {error && !loading && (
-        <div className="t-cap" style={{ textAlign: 'center', padding: 32, color: 'var(--danger-text)' }}>
-          {t('ranking.errorLoading', { error })}
-        </div>
+      {error && <LoadFailed error={error} onRetry={refresh} compact={entries.length > 0} />}
+      {loading && entries.length === 0 && <div className="t-cap" role="status" style={{ textAlign: 'center', padding: 32 }}>{t('ranking.loading')}</div>}
+      {!loading && !error && entries.length === 0 && (
+        <EmptyState kind="friends" title={t('empty.ranking.title')} body={t('empty.ranking.body')} testId="empty-ranking"
+          actions={[{ label: t('empty.ranking.play'), onClick: playNow, primary: true }]} />
       )}
 
-      {!loading && !error && (
+      {entries.length > 0 && (
         <>
           {podium.length > 0 && (
             <div className="podium">

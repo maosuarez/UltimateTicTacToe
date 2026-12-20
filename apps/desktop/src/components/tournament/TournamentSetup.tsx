@@ -6,7 +6,7 @@ import { ModelPicker } from './ModelPicker';
 import { SeriesLengthField } from './SeriesLengthField';
 
 /** Pick 2-20 saved models and a series length, and start a local round-robin of series. */
-export const TournamentSetup: FC<{ setup: TournamentSetupModel }> = ({ setup }) => {
+export const TournamentSetup: FC<{ setup: TournamentSetupModel; onOpenBuilder?: () => void }> = ({ setup, onOpenBuilder }) => {
   const { models, selected, notUploadable, blockedReason, error, registeringId, registerError, toggle, start, register } = setup;
   const { minModels, maxModels } = TOURNAMENT_LIMITS;
 
@@ -35,6 +35,7 @@ export const TournamentSetup: FC<{ setup: TournamentSetupModel }> = ({ setup }) 
         registeringId={registeringId}
         onToggle={toggle}
         onRegister={(id) => void register(id)}
+        onOpenBuilder={onOpenBuilder}
       />
 
       {notUploadable.length > 0 && (

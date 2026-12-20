@@ -210,3 +210,58 @@ button { font-family: inherit; }
 .admin-table th { font-size: 11.5px; font-weight: 600; color: var(--text-2); }
 .admin-table tr:last-child td { border-bottom: none; }
 .admin-table .num { text-align: right; }
+
+/* Empty states (improve-empty-states). Keyframes live here once; instances only pick names. */
+.empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; text-align: center; padding: 24px 0; }
+.empty-state .es-art { width: 216px; max-width: 100%; height: auto; overflow: visible; flex: none; }
+.empty-state .es-text { max-width: 400px; }
+.empty-state .es-title { margin: 0 0 8px; font-size: 19px; font-weight: 600; letter-spacing: -.01em; }
+.empty-state .es-body { margin: 0 0 18px; font-size: 14px; line-height: 1.5; color: var(--text-2); text-wrap: balance; }
+.empty-state .es-acts { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.empty-state .es-acts .btn { min-height: 40px; }
+.empty-state .es-note { min-height: 0; margin-top: 8px; font-size: 12px; color: var(--text-2); }
+.empty-state .es-note:empty { display: none; }
+.empty-state.compact { flex-direction: row; text-align: left; gap: 16px; padding: 4px 0; }
+.empty-state.compact .es-art { width: 84px; }
+.empty-state.compact .es-title { font-size: 14px; margin-bottom: 4px; }
+.empty-state.compact .es-body { font-size: 12.5px; margin-bottom: 10px; text-wrap: pretty; }
+.empty-state.compact .es-acts { justify-content: flex-start; }
+.empty-state.compact .es-acts .btn { min-height: 32px; }
+.empty-state.compact .es-note { margin-top: 4px; }
+.empty-state.compact.stacked { flex-direction: column; text-align: center; gap: 10px; }
+.empty-state.compact.stacked .es-art { width: 96px; }
+.empty-state.compact.stacked .es-acts { justify-content: center; }
+.es-board { fill: var(--surface); stroke: var(--border-hi); }
+.es-cell { fill: var(--surface-2); stroke: var(--border); }
+[data-theme="light"] .es-cell { fill: var(--card-hi); }
+.es-x path, .es-o circle { fill: none; stroke-width: 4.5; stroke-linecap: round; }
+.es-x path { stroke: var(--blue); }
+.es-o circle { stroke: var(--red); }
+.es-mv { animation: 7s var(--ease) infinite; transform-box: fill-box; transform-origin: center; }
+.es-win { stroke: var(--blue); stroke-width: 5; stroke-linecap: round; opacity: .45; stroke-dasharray: 140; animation: es-win 7s var(--ease) infinite; }
+.es-track { fill: var(--border-hi); }
+.es-fill { fill: var(--blue); transform-box: fill-box; transform-origin: left; animation: es-fill 7s linear infinite; }
+.es-walkx { animation: es-wx 8s var(--ease) infinite; }
+.es-walko { animation: es-wo 8s var(--ease) infinite; }
+.es-meet { fill: var(--amber); opacity: .22; animation: es-meet 8s var(--ease) infinite; }
+.es-star { fill: var(--amber); transform-box: fill-box; transform-origin: center; animation: es-star 8s var(--ease) infinite; }
+.es-seat { fill: var(--surface); stroke: var(--blue); stroke-width: 2; }
+.es-seat.es-open { stroke: var(--red); stroke-dasharray: 5 5; }
+.es-ghost { opacity: .55; animation: es-ghost 2.8s ease-in-out infinite; }
+.es-ring { fill: none; stroke: var(--red); stroke-width: 2; opacity: 0; transform-box: fill-box; transform-origin: center; animation: es-ring 2.8s ease-out infinite; }
+@keyframes es-mv0 { 0%,6% { opacity: 0; transform: scale(.4); } 10%,92% { opacity: 1; transform: scale(1); } 97%,100% { opacity: 0; transform: scale(1); } }
+@keyframes es-mv1 { 0%,18% { opacity: 0; transform: scale(.4); } 22%,92% { opacity: 1; transform: scale(1); } 97%,100% { opacity: 0; transform: scale(1); } }
+@keyframes es-mv2 { 0%,30% { opacity: 0; transform: scale(.4); } 34%,92% { opacity: 1; transform: scale(1); } 97%,100% { opacity: 0; transform: scale(1); } }
+@keyframes es-mv3 { 0%,42% { opacity: 0; transform: scale(.4); } 46%,92% { opacity: 1; transform: scale(1); } 97%,100% { opacity: 0; transform: scale(1); } }
+@keyframes es-mv4 { 0%,54% { opacity: 0; transform: scale(.4); } 58%,92% { opacity: 1; transform: scale(1); } 97%,100% { opacity: 0; transform: scale(1); } }
+@keyframes es-win { 0%,62% { stroke-dashoffset: 140; } 70%,92% { stroke-dashoffset: 0; opacity: .45; } 97%,100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes es-fill { 0%,6% { transform: scaleX(0); } 70%,100% { transform: scaleX(1); } }
+@keyframes es-wx { 0%,6% { transform: translate(-38px,-38px); } 14%,22% { transform: translate(-38px,0); } 30%,36% { transform: translate(-38px,38px); } 44%,50% { transform: translate(0,38px); } 58%,92% { transform: translate(0,0); } 100% { transform: translate(-38px,-38px); } }
+@keyframes es-wo { 0%,8% { transform: translate(38px,38px); } 16%,24% { transform: translate(38px,0); } 32%,38% { transform: translate(38px,-38px); } 46%,50% { transform: translate(0,-38px); } 58%,92% { transform: translate(0,0); } 100% { transform: translate(38px,38px); } }
+@keyframes es-meet { 0%,58% { opacity: 0; } 64%,92% { opacity: .22; } 98%,100% { opacity: 0; } }
+@keyframes es-star { 0%,60% { opacity: 0; transform: scale(.3); } 66% { opacity: 1; transform: scale(1.15); } 70%,92% { opacity: 1; transform: scale(1); } 98%,100% { opacity: 0; transform: scale(.6); } }
+@keyframes es-ghost { 0%,100% { opacity: .2; } 50% { opacity: .75; } }
+@keyframes es-ring { 0% { opacity: .5; transform: scale(1); } 80%,100% { opacity: 0; transform: scale(1.5); } }
+/* Still picture when motion is reduced: the OS preference or the app's setting. */
+[data-reduce-motion="true"] .empty-state .es-art * { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .empty-state .es-art * { animation: none !important; } }

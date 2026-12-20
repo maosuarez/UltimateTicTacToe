@@ -7,7 +7,9 @@
 import React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Icon, Avatar } from '@/components/ui';
+import { useTranslation } from 'react-i18next';
+import { Icon, Avatar, EmptyState, LoadFailed } from '@/components/ui';
+import { usePlayNow } from '@/hooks/usePlayNow';
 import { useMatchHistory } from '@/hooks/useMatchHistory';
 import { useAuthSession } from '@/hooks/useAuthSession';
 import type { RemoteMatch } from '@/types/match.types';
@@ -112,7 +114,9 @@ function MatchRow({ match, userId, onReplay }: MatchRowProps): React.ReactElemen
 
 export default function HistoryPage(): React.ReactElement {
   const router = useRouter();
-  const { matches, loading, error } = useMatchHistory();
+  const { matches, loading, error, refresh } = useMatchHistory();
+  const playNow = usePlayNow();
+  const { t } = useTranslation();
   const { session, configured } = useAuthSession();
   const userId = session?.userId ?? '';
 
@@ -145,27 +149,20 @@ export default function HistoryPage(): React.ReactElement {
         <div className="spacer" />
       </div>
 
-      {loading && (
-        <div className="t-cap" style={{ textAlign: 'center', padding: 48 }}>
+      {error && <LoadFailed error={error} onRetry={refresh} compact={matches.length > 0} />}
+
+      {loading && matches.length === 0 && (
+        <div className="t-cap" role="status" style={{ textAlign: 'center', padding: 48 }}>
           Loading history…
         </div>
       )}
 
-      {error && !loading && (
-        <div className="t-cap" style={{ textAlign: 'center', padding: 48, color: 'var(--danger-text)' }}>
-          Error loading history: {error}
-        </div>
-      )}
-
       {!loading && !error && matches.length === 0 && (
-        <div style={{ textAlign: 'center', color: 'var(--text-3)', padding: '64px 0', fontSize: 13 }}>
-          <Icon name="history" size={32} style={{ marginBottom: 12, opacity: 0.3 }} />
-          <div style={{ fontWeight: 600, marginBottom: 4 }}>No saved matches</div>
-          <div>Play your first match to see it recorded here.</div>
-        </div>
+        <EmptyState kind="replays" title={t('empty.history.title')} body={t('empty.history.body')} testId="empty-history"
+          actions={[{ label: t('empty.history.play'), onClick: playNow, primary: true }]} />
       )}
 
-      {!loading && !error && matches.length > 0 && (
+      {matches.length > 0 && (
         <div className="card" style={{ overflow: 'hidden' }}>
           {grouped.map((item, i) => {
             const isNewGroup = i === 0 || grouped[i - 1].label !== item.label;

@@ -5,6 +5,7 @@ import '@/services/i18n';
 
 const room = (id: string, timeControl: string, exactTime: string | null) =>
   ({ id, code: id, hostName: id, hostElo: 0, timeControl, exactTime, status: 'waiting', createdAt: new Date().toISOString(), isPublic: true });
+vi.mock('@/hooks/usePlayNow', () => ({ usePlayNow: () => vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 const joinRoom = vi.hoisted(() => vi.fn());
 const retry = vi.hoisted(() => vi.fn());

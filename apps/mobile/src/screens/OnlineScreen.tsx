@@ -144,6 +144,7 @@ export const OnlineScreen: FC<OnlineScreenProps> = ({ onNavigate }) => {
       onCreate={(name, isPublic, tc, rated) => void readMyRating().then((elo) => online.createRoom(name, isPublic, elo ?? 0, tc.timeControl, rated))}
       onJoin={(code, name) => online.joinRoom(code, name)}
       onBack={() => onNavigate('home')}
+      onPlayLocal={() => onNavigate('local')}
     />
   );
 };

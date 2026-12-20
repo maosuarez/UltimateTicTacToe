@@ -11,7 +11,8 @@ const entry = (rank: number, id: string, name: string): RankingEntry => ({
 });
 const entries = [entry(1, 'me', 'Me'), entry(2, 'f1', 'Friend'), entry(3, 'x', 'Stranger'), entry(4, 'f2', 'Idle')];
 
-vi.mock('@/hooks/useRanking', () => ({ useRanking: () => ({ entries, myEntry: entries[0], loading: false, error: null }) }));
+vi.mock('@/hooks/usePlayNow', () => ({ usePlayNow: () => vi.fn() }));
+vi.mock('@/hooks/useRanking', () => ({ useRanking: () => ({ entries, myEntry: entries[0], loading: false, error: null, refresh: vi.fn() }) }));
 
 import { useFriendsStore } from '@/stores/friends.store';
 import { useUserStore } from '@/stores/userStore';

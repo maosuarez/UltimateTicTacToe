@@ -80,7 +80,7 @@ export const TournamentPage: FC<TournamentPageProps> = ({ navigate, blueColor, r
         (localFinishedOrRunning ? (
           <TournamentDashboard blueColor={blueColor} redColor={redColor} />
         ) : (
-          <TournamentSetup setup={setup} />
+          <TournamentSetup setup={setup} onOpenBuilder={() => navigate('ai-builder')} />
         ))}
       </TabPanel>
     </div>

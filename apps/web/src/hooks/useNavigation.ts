@@ -11,6 +11,7 @@ import { usePlayerName } from '@/hooks/usePlayerName';
 import { useReplays } from '@/hooks/useReplays';
 import { useGameStore } from '@/stores/gameStore';
 import { useNetworkStore } from '@/stores/network.store';
+import type { ErrorKey } from '@/utils/errorMessage';
 import type { FriendWithStatus } from '@/types/friends.types';
 import { visibleGameNavHrefs } from '@/utils/gameNav';
 
@@ -45,6 +46,8 @@ export interface Navigation {
   accountItems: NavItem[];
   friends: FriendWithStatus[];
   friendsLoading: boolean;
+  friendsError: ErrorKey | null;
+  refreshFriends: () => void;
   displayName: string;
   eloLine: string;
 }
@@ -54,7 +57,7 @@ export function useNavigation(): Navigation {
   const pathname = usePathname();
   const { session, isGuest } = useAuthSession();
   const { profile } = useCurrentUser();
-  const { friends, loading: friendsLoading } = useFriends();
+  const { friends, loading: friendsLoading, error: friendsError, refresh: refreshFriends } = useFriends();
   const { unlocked, total, loading: achievementsLoading } = useAchievements();
   const { replays, loading: replaysLoading } = useReplays();
   const isGameActive = useGameStore((s) => s.isActive);
@@ -89,6 +92,8 @@ export function useNavigation(): Navigation {
     accountItems: NAV_ACCOUNT.map(toItem),
     friends,
     friendsLoading,
+    friendsError,
+    refreshFriends,
     displayName,
     eloLine: isGuest ? t('settings.account.guestMode') : session ? signedInLine : t('nav.notSignedIn'),
   };

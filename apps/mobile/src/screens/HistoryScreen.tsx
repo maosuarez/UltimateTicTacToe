@@ -7,6 +7,7 @@ import { useUserStore } from '../stores/userStore';
 import { useAsyncData } from '../hooks/useAsyncData';
 import { buildHistoryRows } from '../utils/historyRows';
 import type { ResultTone } from '../utils/matchResultText';
+import type { Screen } from '../types/navigation.types';
 import { ScreenHeader } from '../components/ui/ScreenHeader';
 import { EmptyState } from '../components/ui/EmptyState';
 import { LoadFailed } from '../components/ui/LoadFailed';
@@ -14,7 +15,9 @@ import { LoadFailed } from '../components/ui/LoadFailed';
 const TONE_COLOR: Record<ResultTone, string> = { win: colors.green, loss: colors.redHi, draw: colors.text2, neutral: colors.text2 };
 const MODE_LABEL: Record<string, string> = { local: 'local', online: 'online', ai: 'vs AI' };
 
-export const HistoryScreen: FC = () => {
+interface Props { onNavigate: (screen: Screen) => void }
+
+export const HistoryScreen: FC<Props> = ({ onNavigate }) => {
   const session = useUserStore((s) => s.session);
   const [local, setLocal] = useState<LocalMatchRecord[] | null>(null);
   const remote = useAsyncData(() => supabaseService.matches.getUserMatches(session!.userId, { limit: 50 }), !!session, [session?.userId]);
@@ -41,7 +44,7 @@ export const HistoryScreen: FC = () => {
         ListHeaderComponent={remote.error ? <LoadFailed compact message={`Cloud matches could not be loaded. ${remote.error}`} onRetry={remote.retry} retrying={remote.loading} /> : undefined}
         ListEmptyComponent={
           local === null || (remote.loading && remote.data === null) ? <EmptyState title="Loading matches…" loading />
-            : remote.error ? undefined : <EmptyState title="No matches yet" body="Finished games show up here." />
+            : remote.error ? undefined : <EmptyState kind="replays" title="Your best games will live here" body="Finished games show up here, ready to review." actions={[{ label: 'Play a game', onPress: () => onNavigate('local'), primary: true }]} />
         }
         renderItem={({ item }) => (
           <View style={styles.row} accessible accessibilityLabel={`${item.x} versus ${item.o}, ${item.label}, ${item.moves} moves`}>

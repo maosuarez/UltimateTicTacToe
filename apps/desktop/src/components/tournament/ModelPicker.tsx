@@ -1,7 +1,7 @@
 import type { FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { LocalModel } from '@/types/localModel.types';
-import { Icon } from '@/components/ui';
+import { EmptyState, Icon } from '@/components/ui';
 import { retirementOf } from '@/utils/irMigration';
 import { retiredReasonText } from '@/utils/retiredText';
 import { uploadEligibility } from '@/utils/tournamentSetup';
@@ -13,6 +13,8 @@ export interface ModelPickerProps {
   registeringId: string | null;
   onToggle: (id: string) => void;
   onRegister: (id: string) => void;
+  /** Opens the AI Builder; offered when no model is saved yet. */
+  onOpenBuilder?: () => void;
 }
 
 const STATUS: Record<UploadEligibility, { chip: string; label: string; hint: string }> = {
@@ -22,13 +24,20 @@ const STATUS: Record<UploadEligibility, { chip: string; label: string; hint: str
 };
 
 /** Checklist of the models saved on this device, with their upload status. */
-export const ModelPicker: FC<ModelPickerProps> = ({ models, selected, registeringId, onToggle, onRegister }) => {
+export const ModelPicker: FC<ModelPickerProps> = ({ models, selected, registeringId, onToggle, onRegister, onOpenBuilder }) => {
   const { t } = useTranslation();
   if (models.length === 0) {
     return (
       <div className="card tournament-empty">
-        <div className="t-h3">No saved models on this device</div>
-        <div className="muted">Build and save a model in the AI Builder, then come back to enter it in a tournament.</div>
+        <EmptyState
+          compact
+          kind="replays"
+          headingLevel={2}
+          title={t('empty.models.title')}
+          body={t('empty.models.body')}
+          testId="empty-models"
+          actions={onOpenBuilder ? [{ label: t('empty.models.build'), onClick: onOpenBuilder, primary: true }] : []}
+        />
       </div>
     );
   }

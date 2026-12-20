@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Icon, Avatar, LoadFailed } from '../ui';
+import { Icon, Avatar, LoadFailed, EmptyState } from '../ui';
 import type { RankingEntry } from '@/types/api.types';
 import type { ErrorKey } from '@/utils/errorMessage';
 
@@ -38,7 +38,7 @@ export function HomeRanking({ entries, status, error, myId, onRetry }: HomeRanki
         {loading && entries.length === 0 && <Placeholders />}
         {status === 'error' && <LoadFailed error={error ?? 'errors.generic'} onRetry={onRetry} compact />}
         {status === 'ready' && entries.length === 0 && (
-          <div className="muted" style={{ fontSize: 13, padding: '12px 0', textAlign: 'center' }}>{t('home.rankingEmpty')}</div>
+          <EmptyState compact kind="friends" headingLevel={2} title={t('empty.ranking.title')} body={t('empty.ranking.body')} testId="empty-home-ranking" />
         )}
         {status !== 'error' && entries.map((entry) => {
           const isMe = myId === entry.profile.id;

@@ -1,5 +1,6 @@
 import React from 'react';
-import { Icon, LoadFailed } from '../components/ui';
+import { useTranslation } from 'react-i18next';
+import { Icon, LoadFailed, EmptyState } from '../components/ui';
 import type { ScreenName } from '@ultimate-tricki/types';
 import { useReplays } from '@/hooks/useReplays';
 import type { RemoteMatch, MatchResult } from '@/types/match.types';
@@ -94,6 +95,7 @@ function ReplayCard({ match, userId, onView, blueColor, redColor }: ReplayCardPr
 }
 
 export function ViewReplays({ navigate, blueColor, redColor, onSelectReplay }: ViewReplaysProps): React.ReactElement {
+  const { t } = useTranslation();
   const { replays, loading, error, refresh } = useReplays();
   const session = useUserStore((s) => s.session);
   const userId = session?.userId ?? '';
@@ -113,39 +115,39 @@ export function ViewReplays({ navigate, blueColor, redColor, onSelectReplay }: V
         </div>
       </div>
 
-      {/* Loading / error states */}
-      {loading && (
-        <div className="t-cap" style={{ textAlign: 'center', padding: 32 }}>Loading…</div>
+      {error && <LoadFailed error={error} onRetry={refresh} compact={replays.length > 0} />}
+      {loading && replays.length === 0 && (
+        <div className="t-cap" role="status" style={{ textAlign: 'center', padding: 32 }}>Loading…</div>
       )}
-      {error && !loading && <LoadFailed error={error} onRetry={refresh} />}
 
-      {/* Grid */}
-      {!loading && !error && (
+      {!loading && !error && replays.length === 0 && (
+        // Saved replays and History read the same remote matches: with none saved, History has nothing to open either.
+        <EmptyState
+          kind="replays"
+          title={t('empty.replays.title')}
+          body={t('empty.replays.body')}
+          testId="empty-replays"
+          actions={[{ label: t('empty.replays.play'), onClick: () => navigate('game'), primary: true }]}
+        />
+      )}
+
+      {replays.length > 0 && (
         <>
-          {replays.length === 0 ? (
-            <div style={{ textAlign: 'center', color: 'var(--text-3)', padding: '32px 0', fontSize: 13 }}>
-              No saved replays yet
-            </div>
-          ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 14 }}>
-              {replays.map(r => (
-                <ReplayCard
-                  key={r.id}
-                  match={r}
-                  userId={userId}
-                  blueColor={blueColor}
-                  redColor={redColor}
-                  onView={onSelectReplay}
-                />
-              ))}
-            </div>
-          )}
-
-          {replays.length > 0 && (
-            <div style={{ textAlign: 'center', color: 'var(--text-3)', padding: '24px 0', fontSize: 12 }}>
-              No more saved replays
-            </div>
-          )}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 14 }}>
+            {replays.map(r => (
+              <ReplayCard
+                key={r.id}
+                match={r}
+                userId={userId}
+                blueColor={blueColor}
+                redColor={redColor}
+                onView={onSelectReplay}
+              />
+            ))}
+          </div>
+          <div style={{ textAlign: 'center', color: 'var(--text-3)', padding: '24px 0', fontSize: 12 }}>
+            No more saved replays
+          </div>
         </>
       )}
     </div>

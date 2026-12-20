@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { getVersion } from '@tauri-apps/api/app';
 import { version as packageVersion } from '../package.json';
 import { useSettingsStore } from './stores/settingsStore';
-import { Icon, Avatar, Kbd, ErrorBoundary } from './components/ui';
+import { Icon, Kbd, ErrorBoundary } from './components/ui';
 import { useGameStore } from './stores/gameStore';
 import { useNetworkStore } from './stores/network.store';
 import { useMatchRating } from './hooks/useMatchRating';
@@ -35,6 +35,7 @@ import { ViewHistory } from './pages/HistoryPage';
 import { ViewReplay } from './pages/ReplayPage';
 import { ViewSettings } from './pages/SettingsPage';
 import { ViewLogin } from './pages/LoginPage';
+import { NavFriends } from './components/navigation/NavFriends';
 import { StatusBarConnection } from './components/navigation/StatusBarConnection';
 import { NavFooter } from './components/navigation/NavFooter';
 import { SignOutDialog } from './components/auth/SignOutDialog';
@@ -201,7 +202,7 @@ function App() {
 
   useAudioSync();
 
-  const { friends, loading: friendsLoading } = useFriends();
+  const { friends, loading: friendsLoading, error: friendsError, refresh: refreshFriends } = useFriends();
   const { unlocked: achievementsUnlocked, total: achievementsTotal, loading: achievementsLoading } = useAchievements();
   const { replays, loading: replaysLoading } = useReplays();
 
@@ -439,73 +440,7 @@ function App() {
           })}
         </div>
 
-        {/* Friends section — only when expanded */}
-        {sidebarOpen && (
-          <div className="nav-section">
-            <div className="nav-label">
-              <span>{t('nav.friendsSection')}</span>
-              <button
-                className="btn icon ghost"
-                style={{ width: 18, height: 18, padding: 0 }}
-                onClick={() => navigate('friends')}
-                aria-label={t('a11y.addFriend')}
-              >
-                <Icon name="plus" size={12} />
-              </button>
-            </div>
-            {friendsLoading ? (
-              <div style={{ padding: '8px 10px', color: 'var(--text-2)', fontSize: 11.5 }}>
-                Loading...
-              </div>
-            ) : friends.length === 0 ? (
-              <div
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  padding: '12px 8px',
-                  gap: 6,
-                  color: 'var(--text-2)',
-                }}
-              >
-                <span
-                  className="anim-mosquito"
-                  style={{ fontSize: 22 }}
-                  title={t('nav.noFriendsOnline')}
-                >
-                  🦟
-                </span>
-                <span style={{ fontSize: 10.5, textAlign: 'center', lineHeight: 1.3 }}>
-                  {t('nav.noFriendsOnline')}
-                </span>
-              </div>
-            ) : (
-              <>
-                {friends.slice(0, 3).map((f) => (
-                  <div key={f.friendship.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 10px', color: 'var(--text-2)' }}>
-                    <Avatar name={f.profile.username} size={22} status={f.onlineStatus} />
-                    <div style={{ minWidth: 0, lineHeight: 1.2 }}>
-                      <div style={{ fontSize: 12.5, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {f.profile.username}
-                      </div>
-                      <div className="t-cap" style={{ fontSize: 10.5 }}>{f.statusText}</div>
-                    </div>
-                  </div>
-                ))}
-                {friends.length > 3 && (
-                  <button
-                    className="nav-item"
-                    style={{ padding: '5px 10px', color: 'var(--text-2)', fontSize: 11.5 }}
-                    onClick={() => navigate('friends')}
-                  >
-                    <Icon name="users" size={12} />
-                    <span>View more ({friends.length - 3} more)</span>
-                  </button>
-                )}
-              </>
-            )}
-          </div>
-        )}
+        {sidebarOpen && <NavFriends friends={friends} loading={friendsLoading} error={friendsError} onRetry={refreshFriends} navigate={navigate} />}
 
         <div className="nav-spacer" />
 

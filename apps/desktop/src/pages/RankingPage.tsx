@@ -1,5 +1,6 @@
 import React from 'react';
-import { Icon, Avatar, LoadFailed } from '../components/ui';
+import { useTranslation } from 'react-i18next';
+import { Icon, Avatar, LoadFailed, EmptyState } from '../components/ui';
 import type { ScreenName } from '@ultimate-tricki/types';
 import { useRanking } from '@/hooks/useRanking';
 import type { RankingEntry } from '@/types/api.types';
@@ -52,6 +53,7 @@ function PodiumCard({ entry, isMe }: PodiumCardProps): React.ReactElement {
 }
 
 export function ViewRanking({ navigate, blueColor: _blueColor, redColor: _redColor }: ViewRankingProps): React.ReactElement {
+  const { t } = useTranslation();
   const { entries, myEntry, loading, error, refresh } = useRanking();
 
   const podium = entries.slice(0, 3);
@@ -73,13 +75,21 @@ export function ViewRanking({ navigate, blueColor: _blueColor, redColor: _redCol
         </span>
       </div>
 
-      {/* Loading / error states */}
-      {loading && (
-        <div className="t-cap" style={{ textAlign: 'center', padding: 32 }}>Loading…</div>
+      {error && <LoadFailed error={error} onRetry={refresh} compact={entries.length > 0} />}
+      {loading && entries.length === 0 && (
+        <div className="t-cap" role="status" style={{ textAlign: 'center', padding: 32 }}>Loading…</div>
       )}
-      {error && !loading && <LoadFailed error={error} onRetry={refresh} />}
+      {!loading && !error && entries.length === 0 && (
+        <EmptyState
+          kind="friends"
+          title={t('empty.ranking.title')}
+          body={t('empty.ranking.body')}
+          testId="empty-ranking"
+          actions={[{ label: t('empty.ranking.play'), onClick: () => navigate('game'), primary: true }]}
+        />
+      )}
 
-      {!loading && !error && (
+      {entries.length > 0 && (
         <>
           {/* Podium */}
           {podium.length > 0 && (

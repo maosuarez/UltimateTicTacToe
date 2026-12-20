@@ -2,16 +2,20 @@ import { useEffect, useState, type FC } from 'react';
 import { View, Text, Pressable } from 'react-native';
 import { supabaseService, isSupabaseConfigured, type RoomListing } from '../../services/supabase.service';
 import { LoadFailed } from '../ui/LoadFailed';
+import { EmptyState } from '../ui/EmptyState';
 import { errorMessageOf } from '../../utils/errorMessage';
 import { onlineStyles as s } from './styles';
 
 interface Props {
   onJoin: (code: string) => void;
+  /** Opens a public room with the time control already chosen above. */
+  onCreatePublic?: () => void;
+  onPlayLocal?: () => void;
 }
 
 const TIME_CLASS_LABEL: Record<string, string> = { none: 'No clock', blitz: 'Blitz 5+3', rapid: 'Rapid 10+5', custom: 'Custom' };
 
-export const PublicRooms: FC<Props> = ({ onJoin }) => {
+export const PublicRooms: FC<Props> = ({ onJoin, onCreatePublic, onPlayLocal }) => {
   const [rooms, setRooms] = useState<RoomListing[]>([]);
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [failure, setFailure] = useState('');
@@ -45,7 +49,13 @@ export const PublicRooms: FC<Props> = ({ onJoin }) => {
       {!configured && <Text style={s.caption}>Cloud not configured — join with a room code.</Text>}
       {status === 'loading' && configured && <Text style={s.caption} accessibilityRole="progressbar">Loading rooms…</Text>}
       {status === 'failed' && <LoadFailed compact message={failure} onRetry={() => setAttempt((n) => n + 1)} />}
-      {configured && status === 'ready' && rooms.length === 0 && <Text style={s.caption}>No open rooms right now. Create one!</Text>}
+      {configured && status === 'ready' && rooms.length === 0 && (
+        <EmptyState compact kind="rooms" title="There is a seat waiting" body="Nobody has an open game right now. Create one and it will show up here for everyone."
+          actions={[
+            ...(onCreatePublic ? [{ label: 'Create a public game', onPress: onCreatePublic, primary: true }] : []),
+            ...(onPlayLocal ? [{ label: 'Play locally', onPress: onPlayLocal }] : []),
+          ]} />
+      )}
       {rooms.map((r) => (
         <View key={r.id} style={s.row}>
           <View style={{ flex: 1 }}>

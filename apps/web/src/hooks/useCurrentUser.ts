@@ -23,6 +23,8 @@ interface CurrentUserResult {
   weeklyPlaySeconds: number;
   loading: boolean;
   error: string | null;
+  /** Global ranking load state, independent from the rest of the data. */
+  rankingStatus: 'loading' | 'ready' | 'error';
 }
 
 export function useCurrentUser(): CurrentUserResult {
@@ -36,6 +38,7 @@ export function useCurrentUser(): CurrentUserResult {
   const [weeklyPlaySeconds, setWeeklyPlaySeconds] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [rankingStatus, setRankingStatus] = useState<'loading' | 'ready' | 'error'>('loading');
 
   useEffect(() => {
     if (!session?.userId) {
@@ -84,18 +87,22 @@ export function useCurrentUser(): CurrentUserResult {
 
   useEffect(() => {
     let cancelled = false;
+    setRankingStatus('loading');
     supabaseService.stats
       .getGlobalRanking(10)
       .then((ranking) => {
-        if (!cancelled) setGlobalRanking(ranking);
+        if (cancelled) return;
+        setGlobalRanking(ranking);
+        setRankingStatus('ready');
       })
       .catch(() => {
-        // Global ranking is non-critical — silently fail
+        // Non-critical for the rest of Home; the ranking card shows a retry.
+        if (!cancelled) setRankingStatus('error');
       });
     return () => {
       cancelled = true;
     };
   }, [profileVersion]);
 
-  return { profile, stats, globalRanking, recentMatches, weeklyPlaySeconds, loading, error };
+  return { profile, stats, globalRanking, recentMatches, weeklyPlaySeconds, loading, error, rankingStatus };
 }

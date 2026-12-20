@@ -37,7 +37,7 @@ export function NavSections({ nav, collapsed = false, onNavigate }: NavSectionsP
       <Section title={collapsed ? undefined : t('nav.gameSection')} items={nav.gameItems} onNavigate={onNavigate} />
       <div className="nav-sep" />
       <Section title={collapsed ? undefined : t('nav.accountSection')} items={nav.accountItems} onNavigate={onNavigate} />
-      {!collapsed && <NavFriends friends={nav.friends} loading={nav.friendsLoading} onNavigate={onNavigate} />}
+      {!collapsed && <NavFriends friends={nav.friends} loading={nav.friendsLoading} error={nav.friendsError} onRetry={nav.refreshFriends} onNavigate={onNavigate} />}
     </>
   );
 }

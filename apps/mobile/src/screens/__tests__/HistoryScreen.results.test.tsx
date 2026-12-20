@@ -40,7 +40,7 @@ describe('HistoryScreen', () => {
   it('lists a match stored in both places once, as Victory', async () => {
     mockRemote.mockResolvedValue([remote()]);
     mockLocal.mockResolvedValue([{ id: 'l1', cloudId: 'c1', mode: 'online', mySide: 'X', ownerId: 'me', playerXName: 'Ana', playerOName: 'Ben', result: 'x', totalMoves: 20, playedAt: '2026-12-01T10:05:01Z' }]);
-    await render(<HistoryScreen />);
+    await render(<HistoryScreen onNavigate={jest.fn()} />);
     await act(async () => {});
     expect(screen.getAllByText('Victory')).toHaveLength(1);
     expect(screen.getByText('1 matches')).toBeTruthy();
@@ -49,7 +49,7 @@ describe('HistoryScreen', () => {
   it('shows Defeat from the loser\'s side and never a raw enum', async () => {
     mockRemote.mockResolvedValue([remote({ result: 'o_wins' })]);
     mockLocal.mockResolvedValue([]);
-    await render(<HistoryScreen />);
+    await render(<HistoryScreen onNavigate={jest.fn()} />);
     await act(async () => {});
     expect(screen.getByText('Defeat')).toBeTruthy();
     expect(screen.queryByText(/X_WINS|x_wins|X wins/)).toBeNull();
@@ -58,7 +58,7 @@ describe('HistoryScreen', () => {
   it('keeps the phone matches when the cloud fails, without duplicating them once it answers', async () => {
     mockRemote.mockRejectedValueOnce(new TypeError('Network request failed')).mockResolvedValueOnce([remote()]);
     mockLocal.mockResolvedValue([{ id: 'l1', cloudId: 'c1', playerXName: 'Ana', playerOName: 'Ben', result: 'x', totalMoves: 20, playedAt: '2026-12-01T10:05:01Z' }]);
-    await render(<HistoryScreen />);
+    await render(<HistoryScreen onNavigate={jest.fn()} />);
     await act(async () => {});
     expect(screen.getByText('X (Ana) won')).toBeTruthy();
     await act(async () => { fireEvent.press(screen.getByText('Retry')); });

@@ -16,7 +16,7 @@ interface UseMatchHistoryResult {
 export function useMatchHistory(filters?: MatchFilter): UseMatchHistoryResult {
   const session = useUserStore((s) => s.session);
   const [matches, setMatches] = useState<RemoteMatch[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(Boolean(session?.userId)); // avoids a flash of the empty state
   const [error, setError]     = useState<ErrorKey | null>(null);
   const [tick, setTick]       = useState(0);
 

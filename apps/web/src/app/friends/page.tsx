@@ -1,12 +1,15 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import Link from 'next/link';
-import { Icon, Avatar } from '@/components/ui';
+import { Icon, Avatar, LoadFailed, NoResults } from '@/components/ui';
 import { useFriends } from '@/hooks/useFriends';
 import { useAuthSession } from '@/hooks/useAuthSession';
+import { usePlayerName } from '@/hooks/usePlayerName';
 import { FriendRow } from '@/components/friends/FriendRow';
+import { FriendsEmpty } from '@/components/friends/FriendsEmpty';
+import { SuggestedList } from '@/components/friends/SuggestedList';
 import { useFriendsStore } from '@/stores/friends.store';
 import { searchFriends } from '@/utils/presence';
 
@@ -24,7 +27,9 @@ function Section({ title, count, children }: { title: string; count: number; chi
 
 export default function FriendsPage(): React.ReactElement {
   const { t } = useTranslation();
-  const { session, configured } = useAuthSession();
+  const { session, configured, isGuest } = useAuthSession();
+  const username = usePlayerName();
+  const addRef = useRef<HTMLInputElement>(null);
   const [showAdd, setShowAdd] = useState(false);
   const [addInput, setAddInput] = useState('');
   const [search, setSearch] = useState('');
@@ -39,11 +44,14 @@ export default function FriendsPage(): React.ReactElement {
     offlineCount,
     loading,
     error,
+    refresh,
     sendRequest,
     acceptRequest,
     rejectRequest,
     removeFriend,
   } = useFriends();
+
+  useEffect(() => { if (showAdd) addRef.current?.focus(); }, [showAdd]);
 
   const filtered = useMemo(() => searchFriends(friends, search), [friends, search]);
   const setVisibleFriends = useFriendsStore((s) => s.setVisibleFriends);
@@ -67,6 +75,8 @@ export default function FriendsPage(): React.ReactElement {
     { title: t('friends.status.offline'), status: 'offline' },
     { title: t('friends.status.unknown'), status: null },
   ].map((s) => ({ ...s, entries: filtered.filter((f) => f.onlineStatus === s.status) }));
+
+  const suggestedInMain = friends.length === 0 && suggested.length > 0 && !loading && !error;
 
   const handleSendRequest = async (): Promise<void> => {
     const username = addInput.trim();
@@ -109,6 +119,7 @@ export default function FriendsPage(): React.ReactElement {
             <div className="t-h3" style={{ marginBottom: 10 }}>Add Friend</div>
             <div className="row" style={{ gap: 8 }}>
               <input
+                ref={addRef}
                 className="input"
                 placeholder="Username..."
                 aria-label="Username"
@@ -142,34 +153,34 @@ export default function FriendsPage(): React.ReactElement {
           />
         </div>
 
-        {loading && <div className="t-cap" style={{ textAlign: 'center', padding: 32 }}>Loading…</div>}
-        {error && !loading && (
-          <div className="t-cap" style={{ textAlign: 'center', padding: 32, color: 'var(--danger-text)' }}>{error}</div>
-        )}
+        {error && <LoadFailed error={error} onRetry={refresh} compact={friends.length > 0} />}
+        {loading && friends.length === 0 && <div className="t-cap" role="status" style={{ textAlign: 'center', padding: 32 }}>Loading…</div>}
 
-        {!loading && (
+        {friends.length > 0 && (
           <>
             {sections.filter((s) => s.entries.length > 0).map((s) => (
               <Section key={s.title} title={s.title} count={s.entries.length}>
                 {s.entries.map((f) => <FriendRow key={f.friendship.id} friend={f} onRemove={() => void removeFriend(f.friendship.id)} />)}
               </Section>
             ))}
-            {filtered.length === 0 && search.trim() !== '' && (
-              <div style={{ textAlign: 'center', color: 'var(--text-3)', padding: '32px 0', fontSize: 13 }}>
-                No results for &quot;{search}&quot;
-              </div>
-            )}
-            {filtered.length === 0 && search.trim() === '' && !loading && (
-              <div style={{ textAlign: 'center', color: 'var(--text-3)', padding: '32px 0', fontSize: 13 }}>
-                You haven&apos;t added any friends yet
-              </div>
-            )}
+            {filtered.length === 0 && <NoResults onClear={() => setSearch('')} />}
           </>
         )}
+        {friends.length === 0 && !loading && !error && (
+          <FriendsEmpty
+            username={username}
+            isGuest={isGuest}
+            suggested={suggested}
+            onAddFriend={() => { setShowAdd(true); setSendError(null); addRef.current?.focus(); }}
+            onSendRequest={(name) => void sendRequest(name)}
+          />
+        )}
 
-        <div className="t-cap" style={{ color: 'var(--text-3)', marginTop: 16 }}>
-          {t('friends.summary', { online: onlineCount, away: awayCount, offline: offlineCount, total: friends.length })}
-        </div>
+        {friends.length > 0 && (
+          <div className="t-cap" style={{ color: 'var(--text-3)', marginTop: 16 }}>
+            {t('friends.summary', { online: onlineCount, away: awayCount, offline: offlineCount, total: friends.length })}
+          </div>
+        )}
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -208,27 +219,16 @@ export default function FriendsPage(): React.ReactElement {
           )}
         </div>
 
-        <div className="card" style={{ padding: 16 }}>
-          <div className="t-h3" style={{ marginBottom: 12 }}>Suggested</div>
-          {suggested.length === 0 ? (
-            <div className="t-cap" style={{ color: 'var(--text-3)', fontSize: 13 }}>No suggestions available</div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {suggested.map((s) => (
-                <div key={s.id} className="row" style={{ gap: 10 }}>
-                  <Avatar name={s.username} size={32} />
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div className="ellipsis" style={{ fontWeight: 600, fontSize: 13 }}>{s.username}</div>
-                    <div className="t-cap">ELO {s.rating}</div>
-                  </div>
-                  <button className="btn sm" onClick={() => { void sendRequest(s.username); }}>
-                    <Icon name="plus" size={12} /> Add
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        {!suggestedInMain && (
+          <div className="card" style={{ padding: 16 }}>
+            <div className="t-h3" style={{ marginBottom: 12 }}>Suggested</div>
+            {suggested.length === 0 ? (
+              <div className="t-cap" style={{ color: 'var(--text-3)', fontSize: 13 }}>No suggestions available</div>
+            ) : (
+              <SuggestedList suggested={suggested} onAdd={(name) => void sendRequest(name)} />
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

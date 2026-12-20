@@ -13,11 +13,12 @@ interface Props {
   onCreate: (name: string, isPublic: boolean, tc: TimeControlOption, rated: boolean) => void;
   onJoin: (code: string, name: string) => void;
   onBack: () => void;
+  onPlayLocal?: () => void;
 }
 
 const menuContent = { padding: 16, gap: 14, paddingBottom: 24 };
 
-export const OnlineMenu: FC<Props> = ({ defaultName, onCreate, onJoin, onBack }) => {
+export const OnlineMenu: FC<Props> = ({ defaultName, onCreate, onJoin, onBack, onPlayLocal }) => {
   const [name, setName] = useState(defaultName);
   const [code, setCode] = useState('');
   const [isPublic, setIsPublic] = useState(false);
@@ -67,7 +68,7 @@ export const OnlineMenu: FC<Props> = ({ defaultName, onCreate, onJoin, onBack })
         </View>
       </View>
 
-      <PublicRooms onJoin={(c) => onJoin(c, finalName)} />
+      <PublicRooms onJoin={(c) => onJoin(c, finalName)} onCreatePublic={() => onCreate(finalName, true, tc, false)} onPlayLocal={onPlayLocal} />
 
       <BackLink label="Home" onPress={onBack} />
     </FormScreen>

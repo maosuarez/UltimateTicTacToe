@@ -65,13 +65,13 @@ describe('Home ranking card', () => {
     getGlobalRanking.mockResolvedValueOnce([]);
     renderHome();
 
-    expect(await screen.findByText('No ranking yet')).toBeInTheDocument();
+    expect(await screen.findByText('The board is empty')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
   });
 });
 
 describe('Home recent matches', () => {
-  it('shows the failure with Retry instead of "No recent matches"', async () => {
+  it('shows the failure with Retry instead of the empty design', async () => {
     const getUserMatches = vi.fn().mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValueOnce([]);
     const { supabaseService } = await import('@/services/supabase.service');
     Object.assign(supabaseService, { matches: { getUserMatches } });
@@ -81,9 +81,9 @@ describe('Home recent matches', () => {
     await useUserStore.getState().fetchRecentMatches('u1');
 
     expect(await screen.findByText('No connection. Check your network and try again.')).toBeInTheDocument();
-    expect(screen.queryByText('No recent matches.')).toBeNull();
+    expect(screen.queryByText('Your first match is waiting')).toBeNull();
     fireEvent.click(screen.getAllByRole('button', { name: 'Retry' })[0]);
-    await waitFor(() => expect(screen.getByText('No recent matches.')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('Your first match is waiting')).toBeInTheDocument());
     expect(getUserMatches).toHaveBeenCalledTimes(2);
   });
 });

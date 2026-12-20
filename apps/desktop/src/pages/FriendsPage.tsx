@@ -1,7 +1,10 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { Icon, Avatar, LoadFailed } from '../components/ui';
+import { Icon, Avatar, LoadFailed, NoResults } from '../components/ui';
+import { useUserStore } from '@/stores/userStore';
+import { FriendsEmpty } from '../components/friends/FriendsEmpty';
+import { SuggestedList } from '../components/friends/SuggestedList';
 import { FriendRow, FriendSection as Section } from '../components/friends/FriendRow';
 import { errorKeyOf } from '@/utils/errorMessage';
 import type { ScreenName } from '@ultimate-tricki/types';
@@ -30,6 +33,9 @@ export function ViewFriends({ navigate, blueColor: _blueColor, redColor: _redCol
   const [sendError, setSendError] = React.useState<string | null>(null);
   const [suggestError, setSuggestError] = React.useState<string | null>(null);
   const { t } = useTranslation();
+  const addRef = React.useRef<HTMLInputElement>(null);
+  const { isGuest, guestName, profile } = useUserStore();
+  const username = profile?.username ?? guestName ?? '';
 
   const {
     friends,
@@ -53,6 +59,12 @@ export function ViewFriends({ navigate, blueColor: _blueColor, redColor: _redCol
   const filtOnline  = filtered.filter(f => f.onlineStatus === 'online');
   const filtAway    = filtered.filter(f => f.onlineStatus === 'away');
   const filtOffline = filtered.filter(f => f.onlineStatus === 'offline');
+
+  React.useEffect(() => { if (showAdd) addRef.current?.focus(); }, [showAdd]);
+
+  const showEmpty = friends.length === 0 && !loading && !error;
+  const suggestedInMain = showEmpty && suggested.length > 0;
+  const openAdd = (): void => { setShowAdd(true); setSendError(null); addRef.current?.focus(); };
 
   const handleSendRequest = async () => {
     const username = addInput.trim();
@@ -105,7 +117,9 @@ export function ViewFriends({ navigate, blueColor: _blueColor, redColor: _redCol
             <div className="t-h3" style={{ marginBottom: 10 }}>Add Friend</div>
             <div className="row" style={{ gap: 8 }}>
               <input
+                ref={addRef}
                 className="input"
+                aria-label="Username"
                 placeholder="Username..."
                 value={addInput}
                 onChange={e => setAddInput(e.target.value)}
@@ -134,19 +148,18 @@ export function ViewFriends({ navigate, blueColor: _blueColor, redColor: _redCol
           <input
             style={{ background: 'transparent', border: 'none', outline: 'none', color: 'var(--text)', fontSize: 13, width: '100%' }}
             placeholder="Search friends..."
+            aria-label="Search friends"
             value={search}
             onChange={e => setSearch(e.target.value)}
           />
         </div>
 
-        {/* Loading / error states */}
-        {loading && (
-          <div className="t-cap" style={{ textAlign: 'center', padding: 32 }}>Loading…</div>
+        {error && <LoadFailed error={error} onRetry={refresh} compact={friends.length > 0} />}
+        {loading && friends.length === 0 && (
+          <div className="t-cap" role="status" style={{ textAlign: 'center', padding: 32 }}>Loading…</div>
         )}
-        {error && !loading && <LoadFailed error={error} onRetry={refresh} />}
 
-        {/* Friend sections */}
-        {!loading && (
+        {friends.length > 0 && (
           <>
             {filtOnline.length > 0 && (
               <Section title="Online Now" count={filtOnline.length}>
@@ -163,23 +176,25 @@ export function ViewFriends({ navigate, blueColor: _blueColor, redColor: _redCol
                 {filtOffline.map(f => <FriendRow key={f.friendship.id} friend={f} onViewProfile={navigateToProfile} />)}
               </Section>
             )}
-            {filtered.length === 0 && search.trim() !== '' && (
-              <div style={{ textAlign: 'center', color: 'var(--text-3)', padding: '32px 0', fontSize: 13 }}>
-                <Icon name="search" size={20} style={{ display: 'block', margin: '0 auto 8px' }}/>
-                No results for "{search}"
-              </div>
-            )}
-            {filtered.length === 0 && search.trim() === '' && !loading && !error && (
-              <div style={{ textAlign: 'center', color: 'var(--text-3)', padding: '32px 0', fontSize: 13 }}>
-                You haven't added any friends yet
-              </div>
-            )}
+            {filtered.length === 0 && <NoResults onClear={() => setSearch('')} />}
           </>
         )}
+        {showEmpty && (
+          <FriendsEmpty
+            username={username}
+            isGuest={isGuest}
+            suggested={suggested}
+            suggestError={suggestError}
+            onAddFriend={openAdd}
+            onSendRequest={(name) => void handleAddSuggested(name)}
+          />
+        )}
 
-        <div className="t-cap" style={{ color: 'var(--text-3)', marginTop: 'auto', paddingTop: 8 }}>
-          {onlineCount} online · {awayCount} away · {offlineCount} offline — {friends.length} friends total
-        </div>
+        {friends.length > 0 && (
+          <div className="t-cap" style={{ color: 'var(--text-3)', marginTop: 'auto', paddingTop: 8 }}>
+            {onlineCount} online · {awayCount} away · {offlineCount} offline — {friends.length} friends total
+          </div>
+        )}
       </div>
 
       {/* Right column */}
@@ -231,30 +246,19 @@ export function ViewFriends({ navigate, blueColor: _blueColor, redColor: _redCol
         </div>
 
         {/* Suggested */}
-        <div className="card" style={{ padding: 16 }}>
-          <div className="t-h3" style={{ marginBottom: 12 }}>Suggested</div>
-          {suggested.length === 0 ? (
-            <div className="t-cap" style={{ color: 'var(--text-3)', fontSize: 13 }}>No suggestions available</div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {suggested.map(s => (
-                <div key={s.id} className="row" style={{ gap: 10 }}>
-                  <Avatar name={s.username} size={32} />
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontWeight: 600, fontSize: 13 }}>{s.username}</div>
-                    <div className="t-cap">ELO {s.rating}</div>
-                  </div>
-                  <button className="btn sm" onClick={() => { void handleAddSuggested(s.username); }}>
-                    <Icon name="plus" size={12}/> Add
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-          {suggestError && (
-            <div className="t-cap" style={{ marginTop: 8, color: 'var(--danger-text)' }}>{suggestError}</div>
-          )}
-        </div>
+        {!suggestedInMain && (
+          <div className="card" style={{ padding: 16 }}>
+            <div className="t-h3" style={{ marginBottom: 12 }}>Suggested</div>
+            {suggested.length === 0 ? (
+              <div className="t-cap" style={{ color: 'var(--text-3)', fontSize: 13 }}>No suggestions available</div>
+            ) : (
+              <SuggestedList suggested={suggested} onAdd={(name) => { void handleAddSuggested(name); }} />
+            )}
+            {suggestError && (
+              <div className="t-cap" style={{ marginTop: 8, color: 'var(--danger-text)' }}>{suggestError}</div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

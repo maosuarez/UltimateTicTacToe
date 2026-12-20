@@ -1,5 +1,5 @@
-import { useState, type FC } from 'react';
-import { View, Text, TextInput, Pressable, StyleSheet } from 'react-native';
+import { useRef, useState, type ComponentRef, type FC } from 'react';
+import { View, Text, TextInput, Pressable, Share, StyleSheet } from 'react-native';
 import { colors, radii } from '@ultimate-tricki/ui';
 import { supabaseService } from '../services/supabase.service';
 import { useUserStore } from '../stores/userStore';
@@ -12,6 +12,7 @@ import { LoadFailed } from '../components/ui/LoadFailed';
 import { FriendRow, RequestRow } from '../components/friends/FriendRows';
 import { errorMessageOf } from '../utils/errorMessage';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
+import { useMyUsername } from '../hooks/useMyUsername';
 
 export const FriendsScreen: FC = () => {
   const session = useUserStore((s) => s.session);
@@ -19,6 +20,10 @@ export const FriendsScreen: FC = () => {
   const [username, setUsername] = useState('');
   const [notice, setNotice] = useState<{ text: string; failed: boolean } | null>(null);
   const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null);
+  const [shareNote, setShareNote] = useState<string | undefined>();
+  const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const me = useMyUsername();
+  const myName = me.status === 'ready' ? me.username : '';
   const friends = useAsyncData(() => supabaseService.friends.getFriends(uid), !!session, [uid]);
   const requests = useAsyncData(() => supabaseService.friends.getRequests(uid), !!session, [uid]);
 
@@ -32,6 +37,16 @@ export const FriendsScreen: FC = () => {
 
   // One Retry covers both lists: when the server is down they fail together.
   const retryAll = (): void => { friends.retry(); if (requests.error) requests.retry(); };
+
+  // Guests and accounts without a loaded username have nothing to share.
+  const shareUsername = async (): Promise<void> => {
+    try { await Share.share({ message: `Add me as a friend on Ultimate Tic Tac Toe: ${myName}` }); setShareNote(undefined); }
+    catch { setShareNote(`Could not share. Your username is ${myName}.`); }
+  };
+  const emptyActions = [
+    { label: 'Add friend', onPress: () => inputRef.current?.focus(), primary: true },
+    ...(myName ? [{ label: 'Share my username', onPress: () => void shareUsername() }] : []),
+  ];
 
   // Throws on failure so the dialog stays open and shows why.
   const removeFriend = async (): Promise<void> => {
@@ -56,7 +71,7 @@ export const FriendsScreen: FC = () => {
       <ScreenHeader title="Friends" subtitle={friends.data ? `${friends.data.length} friends` : undefined} />
       <FormScreen contentStyle={{ paddingHorizontal: 16, paddingBottom: 16, gap: 8 }}>
         <View style={styles.addRow}>
-          <TextInput style={styles.input} placeholder="Add by username" placeholderTextColor={colors.text3} autoCapitalize="none" accessibilityLabel="Username to add" value={username} onChangeText={setUsername} />
+          <TextInput ref={inputRef} style={styles.input} placeholder="Add by username" placeholderTextColor={colors.text3} autoCapitalize="none" accessibilityLabel="Username to add" value={username} onChangeText={setUsername} />
           <Pressable style={[styles.btn, !username.trim() && { opacity: 0.5 }]} disabled={!username.trim()} accessibilityRole="button"
             onPress={() => void act(async () => { await supabaseService.friends.sendRequest(uid, username); setUsername(''); }, 'Request sent')}>
             <Text style={styles.btnText}>Add</Text>
@@ -77,7 +92,7 @@ export const FriendsScreen: FC = () => {
         {friends.data === null ? (
           friends.loading ? <EmptyState title="Loading…" loading /> : null
         ) : friends.data.length === 0 ? (
-          friends.error ? null : <EmptyState title="No friends yet" body="Add someone by username above." />
+          friends.error ? null : <EmptyState kind="friends" title="Every X needs an O" body="Add a friend to see when they are online and challenge them." actions={emptyActions} note={shareNote} />
         ) : friends.data.map((f) => (
           <FriendRow key={f.friendship.id} friend={f} onRemove={() => setRemoving({ id: f.friendship.id, name: f.profile.displayName || f.profile.username })} />
         ))}

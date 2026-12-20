@@ -17,7 +17,7 @@ interface UseRankingResult {
 export function useRanking(): UseRankingResult {
   const session = useUserStore((s) => s.session);
   const [entries, setEntries] = useState<RankingEntry[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError]     = useState<ErrorKey | null>(null);
   const [tick, setTick]       = useState(0);
 

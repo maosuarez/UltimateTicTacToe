@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { LocalModel } from '@/types/localModel.types';
-import { DialogFrame, Icon } from '@/components/ui';
+import { DialogFrame, EmptyState, Icon } from '@/components/ui';
 import { ModelLibraryRow } from './ModelLibraryRow';
 import type { LibraryAction } from './ModelLibraryRow';
 
@@ -58,7 +58,7 @@ export const ModelLibraryModal: FC<ModelLibraryModalProps> = ({ open, onClose, m
           })}
         </p>
         {models.length === 0 && (
-          <div className="lab-ast-empty t-cap">{t('builder.library.empty', { defaultValue: 'You have no saved models yet.' })}</div>
+          <EmptyState compact kind="replays" headingLevel={2} title={t('empty.models.title')} body={t('empty.models.body')} testId="empty-models-library" />
         )}
         <ul className="model-library">
           {models.map((m) => (

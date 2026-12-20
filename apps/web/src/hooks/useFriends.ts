@@ -6,6 +6,7 @@
 import { useEffect, useCallback, useMemo } from 'react';
 import { useAuthSession } from '@/hooks/useAuthSession';
 import { useFriendsStore } from '@/stores/friends.store';
+import { errorKeyOf, type ErrorKey } from '@/utils/errorMessage';
 import type { FriendRequest, FriendWithStatus } from '@/types/friends.types';
 import type { UserProfile } from '@/types/user.types';
 
@@ -17,7 +18,9 @@ interface UseFriendsResult {
   awayCount: number;
   offlineCount: number;
   loading: boolean;
-  error: string | null;
+  error: ErrorKey | null;
+  /** Refetches the three lists after a failed load. */
+  refresh: () => void;
   sendRequest: (username: string) => Promise<void>;
   acceptRequest: (friendshipId: string) => Promise<void>;
   rejectRequest: (friendshipId: string) => Promise<void>;
@@ -57,6 +60,13 @@ export function useFriends(): UseFriendsResult {
     if (!session?.userId) return;
     return subscribe(session.userId);
   }, [session?.userId, subscribe]);
+
+  const refresh = useCallback((): void => {
+    if (!session?.userId) return;
+    void fetchFriends(session.userId);
+    void fetchRequests(session.userId);
+    void fetchSuggested(session.userId);
+  }, [session?.userId, fetchFriends, fetchRequests, fetchSuggested]);
 
   const sendRequest = useCallback(
     async (username: string): Promise<void> => {
@@ -106,7 +116,8 @@ export function useFriends(): UseFriendsResult {
     awayCount,
     offlineCount,
     loading,
-    error,
+    error: error === null ? null : errorKeyOf(error),
+    refresh,
     sendRequest,
     acceptRequest,
     rejectRequest,

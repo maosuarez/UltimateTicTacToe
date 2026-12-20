@@ -78,7 +78,7 @@ describe('Friends', () => {
     await render(<FriendsScreen />);
     await flush();
     expect(screen.getByText(ERROR_TEXT.generic)).toBeTruthy();
-    expect(screen.queryByText('No friends yet')).toBeNull();
+    expect(screen.queryByText('Every X needs an O')).toBeNull();
     noRawText();
     await press('Retry');
     expect(mockApi.getFriends).toHaveBeenCalledTimes(2);
@@ -105,9 +105,9 @@ describe('Friends', () => {
     mockApi.getFriends.mockReturnValue(new Promise((r) => { answer = r; }));
     await render(<FriendsScreen />);
     expect(screen.getByText('Loading…')).toBeTruthy();
-    expect(screen.queryByText('No friends yet')).toBeNull();
+    expect(screen.queryByText('Every X needs an O')).toBeNull();
     await act(async () => { answer([]); });
-    expect(screen.getByText('No friends yet')).toBeTruthy();
+    expect(screen.getByText('Every X needs an O')).toBeTruthy();
   });
 
   it('requests that fail do not hide the friends', async () => {
@@ -138,11 +138,11 @@ describe('History', () => {
   it('shows local matches with a Retry notice when only the cloud fails, without duplicates after Retry', async () => {
     mockApi.getMatchHistory.mockResolvedValue([localRec]);
     mockApi.getUserMatches.mockRejectedValueOnce(OFFLINE).mockResolvedValue([remote('m1')]);
-    await render(<HistoryScreen />);
+    await render(<HistoryScreen onNavigate={jest.fn()} />);
     await flush();
     expect(screen.getByText('Cy')).toBeTruthy();
     expect(screen.getByText(new RegExp(`Cloud matches could not be loaded. ${ERROR_TEXT.offline}`))).toBeTruthy();
-    expect(screen.queryByText('No matches yet')).toBeNull();
+    expect(screen.queryByText('Your best games will live here')).toBeNull();
     await press('Retry');
     expect(screen.getAllByText('Cy')).toHaveLength(1);
     expect(screen.getAllByText('Ann')).toHaveLength(1);
@@ -150,21 +150,21 @@ describe('History', () => {
     expect(screen.getByText('2 matches')).toBeTruthy();
   });
 
-  it('only says "No matches yet" when both sources are empty', async () => {
+  it('only says the empty design when both sources are empty', async () => {
     let answer: (v: unknown[]) => void = () => {};
     mockApi.getUserMatches.mockReturnValue(new Promise((r) => { answer = r; }));
-    await render(<HistoryScreen />);
-    expect(screen.queryByText('No matches yet')).toBeNull();
+    await render(<HistoryScreen onNavigate={jest.fn()} />);
+    expect(screen.queryByText('Your best games will live here')).toBeNull();
     expect(screen.getByText('Loading matches…')).toBeTruthy();
     await act(async () => { answer([]); });
-    expect(screen.getByText('No matches yet')).toBeTruthy();
+    expect(screen.getByText('Your best games will live here')).toBeTruthy();
   });
 
   it('a failed cloud with nothing local is a failure, not an empty history', async () => {
     mockApi.getUserMatches.mockRejectedValue(RAW);
-    await render(<HistoryScreen />);
+    await render(<HistoryScreen onNavigate={jest.fn()} />);
     await flush();
-    expect(screen.queryByText('No matches yet')).toBeNull();
+    expect(screen.queryByText('Your best games will live here')).toBeNull();
     expect(screen.getByText(/could not be loaded/)).toBeTruthy();
   });
 });
@@ -209,7 +209,7 @@ describe('Profile', () => {
 describe('Ranking and Achievements', () => {
   it('ranking: readable failure, Retry, then data', async () => {
     mockApi.getGlobalRanking.mockRejectedValueOnce(RAW).mockResolvedValue([{ rank: 1, profile, stats }]);
-    await render(<RankingScreen />);
+    await render(<RankingScreen onNavigate={jest.fn()} />);
     await flush();
     expect(screen.getByText(ERROR_TEXT.generic)).toBeTruthy();
     noRawText();
@@ -219,9 +219,9 @@ describe('Ranking and Achievements', () => {
 
   it('ranking: an empty ladder is empty, not a failure', async () => {
     mockApi.getGlobalRanking.mockResolvedValue([]);
-    await render(<RankingScreen />);
+    await render(<RankingScreen onNavigate={jest.fn()} />);
     await flush();
-    expect(screen.getByText('No ranked players yet')).toBeTruthy();
+    expect(screen.getByText('The board is empty')).toBeTruthy();
   });
 
   it('achievements: failure, Retry, then data', async () => {

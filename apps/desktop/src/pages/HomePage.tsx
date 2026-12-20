@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Icon, Avatar, Stat, LoadFailed } from '../components/ui';
+import { Icon, Avatar, Stat, LoadFailed, EmptyState } from '../components/ui';
 import { HomeRanking } from '../components/home/HomeRanking';
 import { MetaBoard } from '../components/game';
 import { buildSampleGame } from '@ultimate-tricki/game-core';
@@ -77,7 +77,8 @@ export function ViewDashboard({ navigate, blueColor, redColor, onSelectReplay }:
   const lastRatingChange = lastMatch !== null
     ? (lastMatch.playerXId === profile?.id ? lastMatch.ratingChangeX : lastMatch.ratingChangeO)
     : null;
-  const eloSub = lastRatingChange !== null
+  // A match saved without a rating change must not read "undefined last match".
+  const eloSub = typeof lastRatingChange === 'number'
     ? `${lastRatingChange >= 0 ? '+' : ''}${lastRatingChange} last match`
     : 'current rating';
 
@@ -168,9 +169,15 @@ export function ViewDashboard({ navigate, blueColor, redColor, onSelectReplay }:
             ) : recentStatus === 'error' ? (
               <LoadFailed error={recentError ?? 'errors.generic'} onRetry={retryRecent} compact />
             ) : recentMatches.length === 0 ? (
-              <div className="muted" style={{ fontSize: 13, padding: '12px 0', textAlign: 'center' }}>
-                No recent matches.
-              </div>
+              <EmptyState
+                compact
+                kind="replays"
+                headingLevel={2}
+                title={t('empty.recent.title')}
+                body={t('empty.recent.body')}
+                testId="empty-recent"
+                actions={[{ label: t('empty.recent.play'), onClick: () => navigate('game'), primary: true }]}
+              />
             ) : (
               recentMatches.map((match) => {
                 const result = resolveResult(match, profile?.id);

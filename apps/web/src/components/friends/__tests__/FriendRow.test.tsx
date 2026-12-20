@@ -6,6 +6,8 @@ import type { FriendOnlineStatus, FriendWithStatus } from '@/types/friends.types
 import { NavFriends } from '@/components/layout/NavFriends';
 import { FriendRow } from '../FriendRow';
 
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+
 const friend = (name: string, onlineStatus: FriendOnlineStatus | null): FriendWithStatus =>
   ({ friendship: { id: name }, profile: { id: name, username: name }, onlineStatus }) as FriendWithStatus;
 

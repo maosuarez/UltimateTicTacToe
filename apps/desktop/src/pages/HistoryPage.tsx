@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Icon, Avatar, LoadFailed } from '../components/ui';
+import { Icon, Avatar, LoadFailed, EmptyState } from '../components/ui';
 import type { ScreenName } from '@ultimate-tricki/types';
 import { useMatchHistory } from '@/hooks/useMatchHistory';
 import { useUserStore } from '@/stores/userStore';
@@ -161,23 +161,25 @@ export function ViewHistory({ navigate, blueColor: _blueColor, redColor: _redCol
         </button>
       </div>
 
-      {loading && (
-        <div className="t-cap" style={{ textAlign: 'center', padding: 48 }}>
+      {error && <LoadFailed error={error} onRetry={refresh} compact={matches.length > 0} />}
+
+      {loading && matches.length === 0 && (
+        <div className="t-cap" role="status" style={{ textAlign: 'center', padding: 48 }}>
           Loading history…
         </div>
       )}
 
-      {error && !loading && <LoadFailed error={error} onRetry={refresh} />}
-
       {!loading && !error && matches.length === 0 && (
-        <div style={{ textAlign: 'center', color: 'var(--text-3)', padding: '64px 0', fontSize: 13 }}>
-          <Icon name="history" size={32} style={{ marginBottom: 12, opacity: 0.3 }} />
-          <div style={{ fontWeight: 600, marginBottom: 4 }}>No saved matches</div>
-          <div>Play your first match to see it recorded here.</div>
-        </div>
+        <EmptyState
+          kind="replays"
+          title={t('empty.history.title')}
+          body={t('empty.history.body')}
+          testId="empty-history"
+          actions={[{ label: t('empty.history.play'), onClick: () => navigate('game'), primary: true }]}
+        />
       )}
 
-      {!loading && !error && matches.length > 0 && (
+      {matches.length > 0 && (
         <div className="card" style={{ overflow: 'hidden' }}>
           {grouped.map((item, i) => {
             const isNewGroup = i === 0 || grouped[i - 1].label !== item.label;

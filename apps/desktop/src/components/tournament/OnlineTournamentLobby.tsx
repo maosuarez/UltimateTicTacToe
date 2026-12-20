@@ -1,7 +1,7 @@
 import { type FC, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { OnlineTournamentStatus } from '@ultimate-tricki/types';
-import { Icon, TabList, TabPanel } from '@/components/ui';
+import { EmptyState, Icon, NoResults, TabList, TabPanel } from '@/components/ui';
 import { useOnlineLobby } from '@/hooks/useOnlineLobby';
 import { useOnlineTournamentStore } from '@/stores/tournamentStore';
 import { CreateTournamentModal } from './CreateTournamentModal';
@@ -83,14 +83,18 @@ export const OnlineTournamentLobby: FC<OnlineTournamentLobbyProps> = ({ currentU
       </div>
 
       <TabPanel id="lobby-filter" value={filter} style={{ display: 'contents' }}>
-      {status === 'loading' && <div className="muted">Loading tournaments...</div>}
-      {status === 'ready' && visible.length === 0 && (
-        <div className="card tournament-empty">
-          <div className="t-h3">No tournaments here yet</div>
-          <div className="muted">Create one to get the first room started.</div>
-        </div>
+      {status === 'loading' && lobby.length === 0 && <div className="muted" role="status">Loading tournaments...</div>}
+      {status === 'ready' && lobby.length === 0 && (
+        <EmptyState
+          kind="rooms"
+          title={t('empty.tournaments.title')}
+          body={t('empty.tournaments.body')}
+          testId="empty-tournaments"
+          actions={canAct ? [{ label: t('empty.tournaments.create'), onClick: () => setShowCreate(true), primary: true }] : []}
+        />
       )}
-      {status === 'ready' && visible.length > 0 && (
+      {lobby.length > 0 && visible.length === 0 && <NoResults onClear={() => setFilter('all')} />}
+      {visible.length > 0 && (
         <ul className="lobby-room-list" aria-label="Online tournaments">
           {visible.map((t) => (
             <LobbyRoomRow key={t.id} tournament={t} canAct={canAct} entered={currentUserId !== null && t.entrantUserIds.includes(currentUserId)} hosting={t.hostId === currentUserId} onJoin={() => setJoiningId(t.id)} onOpen={() => openTournament(t.id)} />

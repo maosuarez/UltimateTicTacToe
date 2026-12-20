@@ -82,8 +82,8 @@ function AppContent() {
         {screen === 'local' && <LocalPlayScreen onNavigate={setScreen} />}
         {screen === 'online' && <OnlineScreen onNavigate={setScreen} />}
         {screen === 'account' && <AccountScreen onBack={goBack} />}
-        {screen === 'ranking' && <RankingScreen />}
-        {screen === 'history' && <HistoryScreen />}
+        {screen === 'ranking' && <RankingScreen onNavigate={setScreen} />}
+        {screen === 'history' && <HistoryScreen onNavigate={setScreen} />}
         {screen === 'friends' && <FriendsScreen />}
         {screen === 'achievements' && <AchievementsScreen onBack={goBack} />}
         {screen === 'profile' && <ProfileScreen onNavigate={setScreen} />}

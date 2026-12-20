@@ -1,19 +1,24 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
-import { Avatar, Icon } from '@/components/ui';
+import { Avatar, EmptyState, Icon, LoadFailed } from '@/components/ui';
 import { byStatus } from '@/utils/presence';
+import type { ErrorKey } from '@/utils/errorMessage';
 import type { FriendWithStatus } from '@/types/friends.types';
 
 interface NavFriendsProps {
   friends: FriendWithStatus[];
   loading: boolean;
+  error?: ErrorKey | null;
+  onRetry?: () => void;
   onNavigate?: () => void;
 }
 
-export function NavFriends({ friends, loading, onNavigate }: NavFriendsProps): React.ReactElement {
+export function NavFriends({ friends, loading, error = null, onRetry, onNavigate }: NavFriendsProps): React.ReactElement {
   const { t } = useTranslation();
+  const router = useRouter();
   return (
     <div className="nav-section">
       <div className="nav-label">
@@ -22,14 +27,13 @@ export function NavFriends({ friends, loading, onNavigate }: NavFriendsProps): R
           <Icon name="plus" size={12} />
         </Link>
       </div>
+      {error && onRetry && <LoadFailed error={error} onRetry={onRetry} compact />}
       {loading ? (
         <div style={{ padding: 'var(--density-item-py) 10px', color: 'var(--text-3)', fontSize: 11.5 }}>{t('common.loading')}</div>
-      ) : friends.length === 0 ? (
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: 'var(--density-pad) 8px', gap: 6, color: 'var(--text-3)' }}>
-          <span className="anim-mosquito" style={{ fontSize: 22 }} title={t('nav.noFriendsOnline')}>
-            🦟
-          </span>
-          <span style={{ fontSize: 10.5, textAlign: 'center', lineHeight: 1.3 }}>{t('nav.noFriendsOnline')}</span>
+      ) : friends.length === 0 && error ? null : friends.length === 0 ? (
+        <div style={{ padding: 'var(--density-pad) 8px' }}>
+          <EmptyState compact stacked kind="friends" headingLevel={0} testId="empty-nav-friends" title={t('empty.sidebarFriends.title')} body={t('empty.sidebarFriends.body')}
+            actions={[{ label: t('empty.sidebarFriends.add'), onClick: () => { onNavigate?.(); router.push('/friends'); }, primary: true }]} />
         </div>
       ) : (
         <>

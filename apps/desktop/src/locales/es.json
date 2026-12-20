@@ -94,6 +94,66 @@
   "lobby": {
     "noRoomTitle": "No estás en ninguna sala"
   },
+  "empty": {
+    "replays": {
+      "title": "Tus mejores partidas vivirán aquí",
+      "body": "Termina una partida y guárdala para volver a verla, jugada a jugada.",
+      "play": "Jugar una partida",
+      "history": "Ver historial"
+    },
+    "friends": {
+      "title": "Toda X necesita una O",
+      "body": "Agrega a un amigo para ver cuándo está en línea y retarlo.",
+      "add": "Agregar amigo",
+      "copy": "Copiar mi usuario",
+      "copied": "Usuario copiado.",
+      "copyFailed": "No se pudo copiar. Tu usuario es {{name}}.",
+      "suggested": "Jugadores sugeridos",
+      "addShort": "Agregar",
+      "addNamed": "Agregar a {{name}}"
+    },
+    "rooms": {
+      "title": "Hay un puesto esperando",
+      "body": "Nadie tiene una partida abierta ahora mismo. Crea una y aparecerá aquí para todos.",
+      "create": "Crear partida pública",
+      "local": "Jugar en local"
+    },
+    "filtered": {
+      "title": "Nada coincide",
+      "body": "No hay resultados para esta búsqueda o filtro.",
+      "clear": "Quitar filtros"
+    },
+    "history": {
+      "title": "Aún no hay partidas",
+      "body": "Juega una partida y aparecerá aquí.",
+      "play": "Jugar una partida"
+    },
+    "recent": {
+      "title": "Tu primera partida te espera",
+      "body": "Juega una partida y tus últimas partidas aparecerán aquí.",
+      "play": "Jugar una partida"
+    },
+    "ranking": {
+      "title": "El tablero está vacío",
+      "body": "Juega partidas clasificatorias para subir en el ranking.",
+      "play": "Jugar una partida"
+    },
+    "sidebarFriends": {
+      "title": "Aún no tienes amigos",
+      "body": "Agrega a un amigo para verlo aquí.",
+      "add": "Agregar amigo"
+    },
+    "models": {
+      "title": "Aún no hay modelos",
+      "body": "Crea o importa un modelo y aparecerá aquí.",
+      "build": "Abrir el constructor de IA"
+    },
+    "tournaments": {
+      "title": "No hay torneos abiertos",
+      "body": "Crea uno y aparecerá aquí para todos.",
+      "create": "Crear un torneo"
+    }
+  },
   "nav": {
     "home": "Inicio",
     "play": "Jugar",

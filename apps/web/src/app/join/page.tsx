@@ -4,12 +4,11 @@
 // split code input, category filters, host search, and live public-room
 // table backed by a real-time Supabase subscription (supabaseService.rooms).
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
-import type { TFunction } from 'i18next';
-import { Icon, Avatar } from '@/components/ui';
-import { supabaseService, type RoomListing } from '@/services/supabase.service';
+import { Icon } from '@/components/ui';
+import { PublicRooms } from '@/components/join/PublicRooms';
 import { useOnlineGame } from '@/hooks/useOnlineGame';
 import { usePlayerIdentity } from '@/hooks/usePlayerName';
 import { ProfileNameNotice } from '@/components/create/ProfileNameNotice';
@@ -134,35 +133,6 @@ function CodeInput({ value, onChange }: CodeInputProps): React.ReactElement {
   );
 }
 
-type FilterKey = 'all' | 'blitz' | 'rapid' | 'ranked';
-
-function useFilters(t: TFunction): [FilterKey, string][] {
-  return [
-    ['all', t('join.filters.all')],
-    ['blitz', t('join.filters.blitz')],
-    ['rapid', t('join.filters.rapid')],
-    ['ranked', t('join.filters.ranked')],
-  ];
-}
-
-function timeControlLabel(t: TFunction, key: string): string {
-  const labels: Record<string, string> = {
-    none: t('join.timeControls.none'),
-    blitz: t('join.timeControls.blitz'),
-    rapid: t('join.timeControls.rapid'),
-    custom: t('join.timeControls.custom'),
-  };
-  return labels[key] ?? key;
-}
-
-function relativeTime(t: TFunction, isoStr: string): string {
-  const diffMs = Date.now() - new Date(isoStr).getTime();
-  const mins = Math.floor(diffMs / 60_000);
-  if (mins < 1) return t('join.now');
-  if (mins === 1) return t('join.oneMinAgo');
-  return t('join.minAgo', { count: mins });
-}
-
 export default function JoinPage(): React.ReactElement {
   const { t } = useTranslation();
   const router = useRouter();
@@ -170,44 +140,7 @@ export default function JoinPage(): React.ReactElement {
   const { joinRoom } = useOnlineGame(() => {});
   const { name: playerName, status: nameStatus, retry: retryName } = usePlayerIdentity();
   const nameReady = nameStatus === 'ready';
-  const FILTERS = useFilters(t);
-  const [filter, setFilter] = useState<FilterKey>('all');
   const [joinCode, setJoinCode] = useState('');
-  const [search, setSearch] = useState('');
-  const [rooms, setRooms] = useState<RoomListing[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    void supabaseService.rooms.listWaiting().then((data) => {
-      // Keep rooms realtime delivered before the initial fetch resolved.
-      setRooms((prev) => [...prev.filter((r) => !data.some((d) => d.id === r.id)), ...data]);
-      setLoading(false);
-    }).catch(() => {
-      setLoading(false);
-    });
-
-    // Upsert by id: an insert can race the initial listWaiting, and an update
-    // can arrive for a room this client never listed.
-    const upsert = (r: RoomListing): void =>
-      setRooms((prev) => [r, ...prev.filter((x) => x.id !== r.id)]);
-    const unsub = supabaseService.rooms.subscribeToWaiting(
-      upsert,
-      (id) => setRooms((prev) => prev.filter((r) => r.id !== id)),
-      (r) => setRooms((prev) => (prev.some((x) => x.id === r.id) ? prev.map((x) => (x.id === r.id ? r : x)) : [r, ...prev])),
-    );
-
-    return unsub;
-  }, []);
-
-  const filtered = rooms.filter((r) => {
-    if (filter === 'blitz' && r.timeControl !== 'blitz') return false;
-    if (filter === 'rapid' && r.timeControl !== 'rapid') return false;
-    if (filter === 'ranked' && !r.isPublic) return false;
-    if (search) {
-      return r.hostName.toLowerCase().includes(search.toLowerCase());
-    }
-    return true;
-  });
 
   const handleJoinCode = async (): Promise<void> => {
     if (!nameReady) return;
@@ -255,77 +188,7 @@ export default function JoinPage(): React.ReactElement {
         <ProfileNameNotice status={nameStatus} onRetry={retryName} />
       </div>
 
-      <div className="card" style={{ padding: 14, marginBottom: 12 }}>
-        <div className="row wrap" style={{ gap: 10 }}>
-          <div className="row" style={{ padding: '6px 10px', background: 'var(--surface-2)', borderRadius: 8, border: '1px solid var(--border)', flex: '1 1 200px', gap: 8 }}>
-            <Icon name="search" size={14} style={{ color: 'var(--text-3)' }} />
-            <input
-              style={{ background: 'transparent', border: 'none', color: 'var(--text)', fontSize: 13, width: '100%' }}
-              placeholder={t('join.searchPlaceholder')}
-              aria-label={t('join.searchPlaceholder')}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
-          <div className="row wrap" style={{ gap: 4 }}>
-            {FILTERS.map(([k, l]) => (
-              <button
-                key={k}
-                onClick={() => setFilter(k)}
-                className="btn sm"
-                aria-pressed={filter === k}
-                style={{
-                  background: filter === k ? 'var(--card-hi)' : 'transparent',
-                  border: filter === k ? '1px solid var(--border-hi)' : '1px solid transparent',
-                  color: filter === k ? 'var(--text)' : 'var(--text-2)',
-                }}
-              >{l}</button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      <div className="card" style={{ overflow: 'hidden' }}>
-        <div className="room-row room-row-head" style={{
-          padding: '10px 16px',
-          borderBottom: '1px solid var(--border)', background: 'var(--surface-2)',
-          fontSize: 11, fontWeight: 600, letterSpacing: '.06em', textTransform: 'uppercase' as const, color: 'var(--text-3)',
-        }}>
-          <div>{t('join.table.room')}</div><div>{t('join.table.host')}</div><div>{t('join.table.mode')}</div><div>{t('join.table.created')}</div><div>{t('join.table.players')}</div><div></div>
-        </div>
-
-        {loading && (
-          <div style={{ padding: '32px 16px', textAlign: 'center', color: 'var(--text-3)', fontSize: 13 }}>
-            {t('join.loadingGames')}
-          </div>
-        )}
-
-        {!loading && filtered.length === 0 && (
-          <div style={{ padding: '32px 16px', textAlign: 'center' }}>
-            <div style={{ color: 'var(--text-2)', fontSize: 14, fontWeight: 600 }}>{t('join.noPublicGames')}</div>
-            <div className="t-cap" style={{ marginTop: 6 }}>{t('join.createOneToStart')}</div>
-          </div>
-        )}
-
-        {!loading && filtered.map((r) => (
-          <div key={r.id} className="room-row" style={{
-            padding: '12px 16px', borderBottom: '1px solid var(--border)', fontSize: 13,
-          }}>
-            <div className="t-mono" style={{ fontWeight: 600 }}>{r.code}</div>
-            <div className="row" style={{ gap: 10, minWidth: 0 }}>
-              <Avatar name={r.hostName} size={26} status="online" />
-              <div style={{ minWidth: 0 }}>
-                <div className="ellipsis" style={{ fontWeight: 600 }}>{r.hostName}</div>
-                <div className="t-cap t-mono">{r.hostElo > 0 ? `ELO ${r.hostElo}` : '—'}</div>
-              </div>
-            </div>
-            <div className="t-mono" style={{ fontSize: 12 }}>{r.exactTime ?? timeControlLabel(t, r.timeControl)}</div>
-            <div className="t-mono" style={{ fontSize: 12, color: 'var(--text-2)' }}>{relativeTime(t, r.createdAt)}</div>
-            <div className="t-mono" style={{ fontSize: 12, color: 'var(--text-2)' }}>1/2</div>
-            <button className="btn sm primary" aria-label={t('join.joinHost', { name: r.hostName })} disabled={!nameReady} onClick={() => handleJoinRoom(r.code)}>{t('join.join')}</button>
-          </div>
-        ))}
-      </div>
+      <PublicRooms nameReady={nameReady} onJoin={(code) => void handleJoinRoom(code)} />
     </div>
   );
 }

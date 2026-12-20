@@ -94,6 +94,66 @@
   "lobby": {
     "noRoomTitle": "You are not in a room"
   },
+  "empty": {
+    "replays": {
+      "title": "Your best games will live here",
+      "body": "Finish a match and save it to watch it again, move by move.",
+      "play": "Play a game",
+      "history": "See history"
+    },
+    "friends": {
+      "title": "Every X needs an O",
+      "body": "Add a friend to see when they are online and challenge them.",
+      "add": "Add friend",
+      "copy": "Copy my username",
+      "copied": "Username copied.",
+      "copyFailed": "Could not copy. Your username is {{name}}.",
+      "suggested": "Suggested players",
+      "addShort": "Add",
+      "addNamed": "Add {{name}}"
+    },
+    "rooms": {
+      "title": "There is a seat waiting",
+      "body": "Nobody has an open game right now. Create one and it will show up here for everyone.",
+      "create": "Create a public game",
+      "local": "Play locally"
+    },
+    "filtered": {
+      "title": "Nothing matches",
+      "body": "No result for this search or filter.",
+      "clear": "Clear filters"
+    },
+    "history": {
+      "title": "No matches yet",
+      "body": "Play a game and it will show up here.",
+      "play": "Play a game"
+    },
+    "recent": {
+      "title": "Your first match is waiting",
+      "body": "Play a game and your latest matches will appear here.",
+      "play": "Play a game"
+    },
+    "ranking": {
+      "title": "The board is empty",
+      "body": "Play rated games to climb the ranking.",
+      "play": "Play a game"
+    },
+    "sidebarFriends": {
+      "title": "No friends yet",
+      "body": "Add a friend to see them here.",
+      "add": "Add friend"
+    },
+    "models": {
+      "title": "No models yet",
+      "body": "Build or import a model and it will be listed here.",
+      "build": "Open AI Builder"
+    },
+    "tournaments": {
+      "title": "No open tournaments",
+      "body": "Create one and it will show up here for everyone.",
+      "create": "Create a tournament"
+    }
+  },
   "nav": {
     "home": "Home",
     "play": "Play",

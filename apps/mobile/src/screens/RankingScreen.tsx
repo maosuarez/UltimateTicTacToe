@@ -5,6 +5,7 @@ import { supabaseService, isSupabaseConfigured } from '../services/supabase.serv
 import { useUserStore } from '../stores/userStore';
 import { useAsyncData } from '../hooks/useAsyncData';
 import { Avatar } from '../components/ui/Avatar';
+import type { Screen } from '../types/navigation.types';
 import { ScreenHeader } from '../components/ui/ScreenHeader';
 import { EmptyState } from '../components/ui/EmptyState';
 import { LoadFailed } from '../components/ui/LoadFailed';
@@ -12,7 +13,9 @@ import type { RankingEntry } from '../types/api.types';
 
 const MEDAL = ['#F59E0B', '#A1A1AA', '#B45309'];
 
-export const RankingScreen: FC = () => {
+interface Props { onNavigate: (screen: Screen) => void }
+
+export const RankingScreen: FC<Props> = ({ onNavigate }) => {
   const myId = useUserStore((s) => s.session?.userId);
   const { data, loading, error, retry } = useAsyncData(() => supabaseService.stats.getGlobalRanking(50), isSupabaseConfigured());
 
@@ -47,7 +50,7 @@ export const RankingScreen: FC = () => {
           contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 16, gap: 8 }}
           // A failed refresh keeps the ladder on screen.
           ListHeaderComponent={error ? <LoadFailed compact message={error} onRetry={retry} retrying={loading} /> : undefined}
-          ListEmptyComponent={<EmptyState title="No ranked players yet" />}
+          ListEmptyComponent={<EmptyState kind="friends" title="The board is empty" body="Play rated games to climb the ranking." actions={[{ label: 'Play online', onPress: () => onNavigate('online'), primary: true }]} />}
         />
       )}
     </View>

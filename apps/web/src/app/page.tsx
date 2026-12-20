@@ -5,7 +5,9 @@
 import Link from 'next/link';
 import { Trans, useTranslation } from 'react-i18next';
 import { buildSampleGame } from '@ultimate-tricki/game-core';
-import { Icon, Avatar, Stat } from '@/components/ui';
+import { Icon, Avatar, Stat, EmptyState, LoadFailed } from '@/components/ui';
+import { useUserStore } from '@/stores/userStore';
+import { errorKeyOf } from '@/utils/errorMessage';
 import { MetaBoard } from '@/components/game/MetaBoard';
 import { DesktopInstallBanner } from '@/components/home/DesktopInstallBanner';
 import { useAuthSession } from '@/hooks/useAuthSession';
@@ -37,7 +39,8 @@ export default function HomePage(): React.ReactElement {
   const { t } = useTranslation();
   const { session, configured } = useAuthSession();
   const playNow = usePlayNow();
-  const { profile, stats, globalRanking, recentMatches, weeklyPlaySeconds, loading } = useCurrentUser();
+  const { profile, stats, globalRanking, recentMatches, weeklyPlaySeconds, loading, error, rankingStatus } = useCurrentUser();
+  const retryLoad = useUserStore((s) => s.invalidateProfile);
 
   function formatRelative(isoDate: string): string {
     const diff = Date.now() - new Date(isoDate).getTime();
@@ -147,8 +150,11 @@ export default function HomePage(): React.ReactElement {
               <div className="muted" style={{ fontSize: 13, padding: '12px 0', textAlign: 'center' }}>
                 {t('home.signInToSeeMatches')}
               </div>
+            ) : recentMatches.length === 0 && error ? (
+              <LoadFailed error={errorKeyOf(error)} onRetry={retryLoad} compact />
             ) : recentMatches.length === 0 ? (
-              <div className="muted" style={{ fontSize: 13, padding: '12px 0', textAlign: 'center' }}>{t('home.noRecentMatches')}</div>
+              <EmptyState compact kind="replays" headingLevel={2} testId="empty-recent" title={t('empty.recent.title')} body={t('empty.recent.body')}
+                actions={[{ label: t('empty.recent.play'), onClick: playNow, primary: true }]} />
             ) : (
               recentMatches.map((match) => {
                 const result = resolveResult(match, profile?.id);
@@ -205,7 +211,11 @@ export default function HomePage(): React.ReactElement {
             </Link>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            {globalRanking.length === 0 ? (
+            {globalRanking.length === 0 && rankingStatus === 'error' ? (
+              <LoadFailed error="errors.generic" onRetry={retryLoad} compact />
+            ) : globalRanking.length === 0 && rankingStatus === 'ready' ? (
+              <EmptyState compact kind="friends" headingLevel={2} testId="empty-home-ranking" title={t('empty.ranking.title')} body={t('empty.ranking.body')} />
+            ) : globalRanking.length === 0 ? (
               Array.from({ length: 5 }).map((_, i) => (
                 <div key={i} style={{ height: 36, borderRadius: 6, background: 'var(--surface-2)', border: '1px solid var(--border)', opacity: 0.5 }} />
               ))
