@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { MoveHistory } from '@ultimate-tricki/types';
 
 interface MovePair {
@@ -23,6 +24,7 @@ function moveStr(m: MoveHistory): string {
 
 /** Every move of the match, kept scrolled to the latest one. */
 export function MoveList({ history }: { history: MoveHistory[] }): React.ReactElement {
+  const { t } = useTranslation();
   const listRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -32,7 +34,7 @@ export function MoveList({ history }: { history: MoveHistory[] }): React.ReactEl
   return (
     <>
       <div className="row" style={{ padding: '10px 14px 8px', borderBottom: '1px solid var(--border)' }}>
-        <div className="t-tag">Moves · {history.length}</div>
+        <div className="t-tag">{t('play.movesTitle', { count: history.length })}</div>
       </div>
       <div ref={listRef} data-testid="move-list" style={{ flex: 1, overflow: 'auto', padding: '10px 14px', display: 'grid', gridTemplateColumns: 'auto 1fr 1fr', rowGap: 3, fontSize: 12, fontFamily: 'var(--font-mono)', alignContent: 'start' }}>
         {pairMoves(history).map((pair, i) => (

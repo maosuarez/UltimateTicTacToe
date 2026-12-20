@@ -12,6 +12,7 @@ import { MetaBoard } from '@/components/game/MetaBoard';
 import { DesktopInstallBanner } from '@/components/home/DesktopInstallBanner';
 import { useAuthSession } from '@/hooks/useAuthSession';
 import { usePlayNow } from '@/hooks/usePlayNow';
+import { useFormat } from '@/hooks/useFormat';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import type { RemoteMatch } from '@/types/match.types';
 
@@ -29,44 +30,25 @@ function resolveOpponent(match: RemoteMatch, myId: string | undefined): string {
   return iAmX ? match.playerOName : match.playerXName;
 }
 
-function formatDuration(seconds: number): string {
-  const m = Math.floor(seconds / 60);
-  const s = seconds % 60;
-  return `${m}m ${String(s).padStart(2, '0')}s`;
-}
-
 export default function HomePage(): React.ReactElement {
   const { t } = useTranslation();
+  const format = useFormat();
   const { session, configured } = useAuthSession();
   const playNow = usePlayNow();
   const { profile, stats, globalRanking, recentMatches, weeklyPlaySeconds, loading, error, rankingStatus } = useCurrentUser();
   const retryLoad = useUserStore((s) => s.invalidateProfile);
 
-  function formatRelative(isoDate: string): string {
-    const diff = Date.now() - new Date(isoDate).getTime();
-    const hours = Math.floor(diff / 3_600_000);
-    if (hours < 1) return t('home.time.lessThanHourAgo');
-    if (hours < 24) return t('home.time.hoursAgo', { count: hours });
-    const days = Math.floor(hours / 24);
-    if (days === 1) return t('home.time.yesterday');
-    return t('home.time.daysAgo', { count: days });
-  }
-
   const signedIn = configured && !!session;
-  const displayName = profile?.username ?? 'Player';
-  const eloDisplay = profile ? profile.rating.toLocaleString() : '—';
+  const displayName = profile?.username ?? t('auth.player');
+  const eloDisplay = profile ? format.number(profile.rating) : '—';
   const winsDisplay = stats ? String(stats.wins) : '—';
   const winrate = stats && stats.totalMatches > 0 ? Math.round((stats.wins / stats.totalMatches) * 100) : null;
-  const winrateSub = winrate !== null ? t('home.stats.winrate', { percent: winrate }) : t('home.stats.noMatches');
+  const winrateSub = winrate !== null ? t('home.stats.winrate', { percent: format.percent(winrate / 100) }) : t('home.stats.noMatches');
   const streakDisplay = stats ? String(stats.winStreak) : '—';
   const streakSub = stats ? t('home.stats.winStreak', { count: stats.winStreak }) : '';
-  const weeklyHours = Math.floor(weeklyPlaySeconds / 3600);
-  const weeklyMinutes = Math.floor((weeklyPlaySeconds % 3600) / 60);
-  const totalTimeDisplay = stats
-    ? (weeklyHours > 0 ? `${weeklyHours}h ${weeklyMinutes}m` : `${weeklyMinutes}m`)
-    : '—';
+  const totalTimeDisplay = stats ? format.duration(Math.floor(weeklyPlaySeconds / 60) * 60) : '—';
   const lastMatchText = stats?.lastMatchAt
-    ? t('home.lastMatch', { time: formatRelative(stats.lastMatchAt) })
+    ? t('home.lastMatch', { time: format.relative(stats.lastMatchAt) })
     : signedIn
       ? t('home.noMatchesYet')
       : t('home.signInToTrack');
@@ -181,15 +163,15 @@ export default function HomePage(): React.ReactElement {
                     <div className="row" style={{ gap: 10, minWidth: 0 }}>
                       <Avatar name={opponent} size={28} />
                       <div style={{ minWidth: 0 }}>
-                        <div className="ellipsis" style={{ fontWeight: 600, fontSize: 13 }}>vs {opponent}</div>
-                        <div className="t-cap">{formatRelative(match.createdAt)}</div>
+                        <div className="ellipsis" style={{ fontWeight: 600, fontSize: 13 }}>{t('replays.vs', { name: opponent })}</div>
+                        <div className="t-cap">{format.relative(match.createdAt)}</div>
                       </div>
                     </div>
                     <span className={`chip ${result === 'win' ? 'green' : result === 'loss' ? 'red' : ''}`}>
                       {result === 'win' ? t('game.victory') : result === 'loss' ? t('game.defeat') : t('game.draw')}
                     </span>
                     <div className="t-cap t-mono row-sub">{t('home.movesCount', { count: match.totalMoves })}</div>
-                    <div className="t-cap t-mono row-sub">{formatDuration(match.durationSeconds)}</div>
+                    <div className="t-cap t-mono row-sub">{format.duration(match.durationSeconds)}</div>
                     <div className="row" style={{ gap: 4 }}>
                       <Link href={`/replays/${match.id}`} className="btn sm ghost" title={t('replays.viewReplay')} aria-label={`${t('replays.viewReplay')} ${t('replays.vs', { name: opponent })}`}>
                         <Icon name="replay" size={14} />
@@ -239,8 +221,8 @@ export default function HomePage(): React.ReactElement {
                     <div className="t-mono dim" style={{ fontSize: 12, textAlign: 'center' }}>#{entry.rank}</div>
                     <Avatar name={entry.profile.username} size={24} status={isMe ? 'online' : undefined} />
                     <div className="ellipsis" style={{ fontWeight: isMe ? 700 : 500, fontSize: 13 }}>{entry.profile.username}</div>
-                    <div className="t-mono" style={{ fontSize: 12, color: 'var(--text-2)' }}>{entry.profile.rating}</div>
-                    <div className="t-mono" style={{ fontSize: 11, color: 'var(--green-text)' }}>+{entry.stats.wins}W</div>
+                    <div className="t-mono" style={{ fontSize: 12, color: 'var(--text-2)' }}>{format.number(entry.profile.rating)}</div>
+                    <div className="t-mono" style={{ fontSize: 11, color: 'var(--green-text)' }}>{t('home.rankWins', { count: entry.stats.wins })}</div>
                   </div>
                 );
               })

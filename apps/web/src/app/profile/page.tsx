@@ -18,7 +18,7 @@ export default function ProfilePage() {
         <p className="t-body" style={{ maxWidth: 420, textAlign: 'center' }}>
           {t('profile.notConfigured')}
         </p>
-        <Link href="/" className="t-body" style={{ color: 'var(--text-2)' }}>&larr; {t('nav.home')}</Link>
+        <Link href="/" className="t-body" style={{ color: 'var(--text-2)' }}>← {t('nav.home')}</Link>
       </main>
     );
   }
@@ -44,8 +44,8 @@ export default function ProfilePage() {
   if (error || !profile) {
     return (
       <main className="page">
-        <div className="t-cap" style={{ color: 'var(--danger-text)' }}>{error ?? t('profile.couldNotLoad')}</div>
-        <Link href="/" className="btn ghost sm">&larr; {t('nav.home')}</Link>
+        <div className="t-cap" style={{ color: 'var(--danger-text)' }}>{t(error ?? 'profile.couldNotLoad')}</div>
+        <Link href="/" className="btn ghost sm">← {t('nav.home')}</Link>
       </main>
     );
   }

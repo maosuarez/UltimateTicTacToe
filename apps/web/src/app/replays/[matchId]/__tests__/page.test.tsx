@@ -79,7 +79,7 @@ describe('replay page', () => {
   it.each([['match', getMatch], ['moves', getMatchMoves]])('reports a failed request for the %s', async (_name, request) => {
     request.mockRejectedValue({ code: 'UNKNOWN', message: 'network down' });
     render(<ReplayPage />);
-    expect(await screen.findByRole('alert')).toHaveTextContent('Error loading replay: network down');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Error loading replay: Something went wrong. Try again.');
     expectBack();
   });
 });

@@ -2,11 +2,13 @@
 
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
+import { useTranslation } from 'react-i18next';
 import { usePublicProfile } from '@/hooks/usePublicProfile';
 import { ProfileBody } from '@/components/profile/ProfileBody';
 import { Icon } from '@/components/ui';
 
 export default function PublicProfilePage() {
+  const { t } = useTranslation();
   const params = useParams<{ userId: string }>();
   const userId = params.userId;
 
@@ -25,7 +27,7 @@ export default function PublicProfilePage() {
   if (loading) {
     return (
       <main className="page">
-        <div className="t-cap" style={{ color: 'var(--text-3)' }}>Loading profile…</div>
+        <div className="t-cap" style={{ color: 'var(--text-3)' }}>{t('profile.loadingProfile')}</div>
       </main>
     );
   }
@@ -33,8 +35,8 @@ export default function PublicProfilePage() {
   if (error || !profile) {
     return (
       <main className="page">
-        <div className="t-cap" style={{ color: 'var(--danger-text)' }}>{error ?? 'Could not load profile'}</div>
-        <Link href="/" className="btn ghost sm">&larr; Home</Link>
+        <div className="t-cap" style={{ color: 'var(--danger-text)' }}>{t(error ?? 'profile.couldNotLoad')}</div>
+        <Link href="/" className="btn ghost sm">← {t('nav.home')}</Link>
       </main>
     );
   }
@@ -47,10 +49,10 @@ export default function PublicProfilePage() {
         disabled={requestSent || requestLoading}
       >
         <Icon name="plus" size={14} />
-        {requestSent ? 'Request Sent' : requestLoading ? 'Sending…' : 'Add Friend'}
+        {requestSent ? t('friends.requestSent') : requestLoading ? t('auth.links.sending') : t('friends.add')}
       </button>
       {requestError && (
-        <span className="t-cap" style={{ color: 'var(--danger-text)', fontSize: 11 }}>{requestError}</span>
+        <span className="t-cap" style={{ color: 'var(--danger-text)', fontSize: 11 }}>{t(requestError)}</span>
       )}
     </div>
   );

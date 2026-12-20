@@ -3,17 +3,26 @@
 // so the web /settings page (ViewSettings port) has full parity with desktop.
 
 import { create } from 'zustand';
-import { devtools, persist } from 'zustand/middleware';
+import { createJSONStorage, devtools, persist, type StateStorage } from 'zustand/middleware';
 import { TIME_PRESETS } from '@ultimate-tricki/game-core';
 import type { TimeControl } from '@ultimate-tricki/types';
 import { buildAccentVars, buildRedVars } from '@ultimate-tricki/ui';
 import { setAppLanguage } from '../services/i18n';
+
+// Blocked or full storage (private mode, policies) must not break the settings: they then last for the visit.
+const safeStorage: StateStorage = {
+  getItem: (name) => { try { return localStorage.getItem(name); } catch { return null; } },
+  setItem: (name, value) => { try { localStorage.setItem(name, value); } catch { /* keep in memory */ } },
+  removeItem: (name) => { try { localStorage.removeItem(name); } catch { /* nothing to remove */ } },
+};
 
 interface SettingsState {
   // Appearance
   theme: 'dark' | 'light' | 'system';
   density: 'compact' | 'comfortable' | 'spacious';
   language: 'en' | 'es';
+  /** True once the user picked a language; a detected one is not a choice and is re-detected next visit. */
+  languageChosen: boolean;
   colorX: string;
   colorO: string;
 
@@ -39,6 +48,8 @@ interface SettingsState {
   setTheme: (v: SettingsState['theme']) => void;
   setDensity: (v: SettingsState['density']) => void;
   setLanguage: (v: SettingsState['language']) => void;
+  /** Applies a language detected from the browser without recording it as a choice. */
+  setDetectedLanguage: (v: SettingsState['language']) => void;
   setColorX: (v: string) => void;
   setColorO: (v: string) => void;
   setVolumeMaster: (v: number) => void;
@@ -60,6 +71,7 @@ export const useSettingsStore = create<SettingsState>()(
         theme: 'dark',
         density: 'comfortable',
         language: 'en',
+        languageChosen: false,
         colorX: '#3B82F6',
         colorO: '#EF4444',
 
@@ -80,6 +92,10 @@ export const useSettingsStore = create<SettingsState>()(
         setTheme: (theme) => set({ theme }),
         setDensity: (density) => set({ density }),
         setLanguage: (language) => {
+          set({ language, languageChosen: true });
+          void setAppLanguage(language);
+        },
+        setDetectedLanguage: (language) => {
           set({ language });
           void setAppLanguage(language);
         },
@@ -98,10 +114,12 @@ export const useSettingsStore = create<SettingsState>()(
       }),
       {
         name: 'tricki-web-settings',
+        storage: createJSONStorage(() => safeStorage),
+        version: 1,
+        // Settings saved before the detection existed already hold a language the user lived with: keep it as the choice.
+        migrate: (persisted, version) => (version < 1 ? { ...(persisted as object), languageChosen: true } as SettingsState : persisted as SettingsState),
+        // The language itself is applied after hydration (see useInitialLanguage): the server HTML is English.
         onRehydrateStorage: () => (state) => {
-          if (state?.language) {
-            void setAppLanguage(state.language);
-          }
           // Applies the persisted accent colors directly to <html> so the
           // first paint after reload shows the user's custom Player X/O
           // colors instead of flashing the default blue/red (see

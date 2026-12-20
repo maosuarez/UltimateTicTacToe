@@ -14,6 +14,7 @@ import { supabaseService } from '@/services/supabase.service';
 import type { UserProfile, UserStats } from '@/types/user.types';
 import type { RankingEntry } from '@/types/api.types';
 import type { RemoteMatch } from '@/types/match.types';
+import { errorKeyOf, type ErrorKey } from '@/utils/errorMessage';
 
 interface CurrentUserResult {
   profile: UserProfile | null;
@@ -22,7 +23,7 @@ interface CurrentUserResult {
   recentMatches: RemoteMatch[];
   weeklyPlaySeconds: number;
   loading: boolean;
-  error: string | null;
+  error: ErrorKey | null;
   /** Global ranking load state, independent from the rest of the data. */
   rankingStatus: 'loading' | 'ready' | 'error';
 }
@@ -37,7 +38,7 @@ export function useCurrentUser(): CurrentUserResult {
   const [recentMatches, setRecentMatches] = useState<RemoteMatch[]>([]);
   const [weeklyPlaySeconds, setWeeklyPlaySeconds] = useState(0);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ErrorKey | null>(null);
   const [rankingStatus, setRankingStatus] = useState<'loading' | 'ready' | 'error'>('loading');
 
   useEffect(() => {
@@ -70,11 +71,7 @@ export function useCurrentUser(): CurrentUserResult {
         setWeeklyPlaySeconds(totalWeeklySecs);
       } catch (err) {
         if (cancelled) return;
-        const msg =
-          err !== null && typeof err === 'object' && 'message' in err
-            ? (err as { message: string }).message
-            : String(err);
-        setError(msg);
+        setError(errorKeyOf(err));
       } finally {
         if (!cancelled) setLoading(false);
       }

@@ -21,6 +21,15 @@ void i18n
     },
   });
 
+/** First supported language in the browser's preference order ("es-MX" counts as "es"), or null. */
+export function detectLanguage(preferred: readonly string[]): SupportedLanguage | null {
+  for (const tag of preferred) {
+    const base = tag.toLowerCase().split('-')[0];
+    if (base in resources) return base as SupportedLanguage;
+  }
+  return null;
+}
+
 export async function setAppLanguage(lang: SupportedLanguage): Promise<void> {
   await i18n.changeLanguage(lang);
 }

@@ -12,6 +12,7 @@ import { FriendsEmpty } from '@/components/friends/FriendsEmpty';
 import { SuggestedList } from '@/components/friends/SuggestedList';
 import { useFriendsStore } from '@/stores/friends.store';
 import { searchFriends } from '@/utils/presence';
+import { errorKeyOf, type ErrorKey } from '@/utils/errorMessage';
 
 function Section({ title, count, children }: { title: string; count: number; children: React.ReactNode }): React.ReactElement {
   return (
@@ -33,7 +34,7 @@ export default function FriendsPage(): React.ReactElement {
   const [showAdd, setShowAdd] = useState(false);
   const [addInput, setAddInput] = useState('');
   const [search, setSearch] = useState('');
-  const [sendError, setSendError] = useState<string | null>(null);
+  const [sendError, setSendError] = useState<ErrorKey | null>(null);
 
   const {
     friends,
@@ -62,9 +63,9 @@ export default function FriendsPage(): React.ReactElement {
   if (configured && !session) {
     return (
       <main className="page">
-        <h1 className="t-h1">Friends</h1>
-        <p className="t-body" style={{ color: 'var(--text-2)' }}>Sign in to see your friends.</p>
-        <Link href="/account" className="btn primary">Sign in</Link>
+        <h1 className="t-h1">{t('nav.friends')}</h1>
+        <p className="t-body" style={{ color: 'var(--text-2)' }}>{t('friends.signInToSee')}</p>
+        <Link href="/account" className="btn primary">{t('auth.signIn')}</Link>
       </main>
     );
   }
@@ -87,10 +88,7 @@ export default function FriendsPage(): React.ReactElement {
       setAddInput('');
       setShowAdd(false);
     } catch (err) {
-      const msg = err !== null && typeof err === 'object' && 'message' in err
-        ? (err as { message: string }).message
-        : String(err);
-      setSendError(msg);
+      setSendError(errorKeyOf(err, { friends: true }));
     }
   };
 
@@ -100,9 +98,9 @@ export default function FriendsPage(): React.ReactElement {
         <div className="row" style={{ marginBottom: 16, alignItems: 'flex-start' }}>
           <div>
             <Link href="/" className="btn ghost sm" style={{ marginBottom: 10 }}>
-              <Icon name="arrow-l" size={14} /> Home
+              <Icon name="arrow-l" size={14} /> {t('nav.home')}
             </Link>
-            <h1 className="t-h1">My Friends</h1>
+            <h1 className="t-h1">{t('friends.title')}</h1>
           </div>
           <div className="spacer" />
           <button
@@ -110,32 +108,32 @@ export default function FriendsPage(): React.ReactElement {
             style={{ alignSelf: 'flex-end', marginBottom: 2 }}
             onClick={() => { setShowAdd((v) => !v); setSendError(null); }}
           >
-            <Icon name="plus" size={14} /> Add Friend
+            <Icon name="plus" size={14} /> {t('friends.add')}
           </button>
         </div>
 
         {showAdd && (
           <div className="card" style={{ padding: 14, marginBottom: 14 }}>
-            <div className="t-h3" style={{ marginBottom: 10 }}>Add Friend</div>
+            <div className="t-h3" style={{ marginBottom: 10 }}>{t('friends.add')}</div>
             <div className="row" style={{ gap: 8 }}>
               <input
                 ref={addRef}
                 className="input"
-                placeholder="Username..."
-                aria-label="Username"
+                placeholder={t('friends.usernamePlaceholder')}
+                aria-label={t('auth.username')}
                 value={addInput}
                 onChange={(e) => setAddInput(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') void handleSendRequest(); }}
                 style={{ flex: 1, padding: '8px 12px', fontSize: 13 }}
               />
               <button className="btn primary sm" onClick={() => void handleSendRequest()}>
-                <Icon name="send" size={13} /> Send Request
+                <Icon name="send" size={13} /> {t('friends.sendRequest')}
               </button>
-              <button className="btn ghost sm" aria-label="Close" onClick={() => { setShowAdd(false); setSendError(null); }}>
+              <button className="btn ghost sm" aria-label={t('common.close')} onClick={() => { setShowAdd(false); setSendError(null); }}>
                 <Icon name="x" size={13} />
               </button>
             </div>
-            {sendError && <div className="t-cap" style={{ marginTop: 8, color: 'var(--danger-text)' }}>{sendError}</div>}
+            {sendError && <div className="t-cap" style={{ marginTop: 8, color: 'var(--danger-text)' }} role="alert">{t(sendError)}</div>}
           </div>
         )}
 
@@ -146,15 +144,15 @@ export default function FriendsPage(): React.ReactElement {
           <Icon name="search" size={14} style={{ color: 'var(--text-3)' }} />
           <input
             style={{ background: 'transparent', border: 'none', color: 'var(--text)', fontSize: 13, width: '100%' }}
-            placeholder="Search friends..."
-            aria-label="Search friends"
+            placeholder={t('friends.searchPlaceholder')}
+            aria-label={t('friends.searchLabel')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
 
         {error && <LoadFailed error={error} onRetry={refresh} compact={friends.length > 0} />}
-        {loading && friends.length === 0 && <div className="t-cap" role="status" style={{ textAlign: 'center', padding: 32 }}>Loading…</div>}
+        {loading && friends.length === 0 && <div className="t-cap" role="status" style={{ textAlign: 'center', padding: 32 }}>{t('common.loading')}</div>}
 
         {friends.length > 0 && (
           <>
@@ -186,11 +184,11 @@ export default function FriendsPage(): React.ReactElement {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div className="card" style={{ padding: 16 }}>
           <div className="row" style={{ marginBottom: 12 }}>
-            <div className="t-h3">Requests</div>
+            <div className="t-h3">{t('friends.requests')}</div>
             {requests.length > 0 && <span className="chip amber" style={{ marginLeft: 8 }}>{requests.length}</span>}
           </div>
           {requests.length === 0 ? (
-            <div className="t-cap" style={{ color: 'var(--text-3)', fontSize: 13 }}>No pending requests</div>
+            <div className="t-cap" style={{ color: 'var(--text-3)', fontSize: 13 }}>{t('friends.noRequests')}</div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {requests.map((r, i) => (
@@ -207,10 +205,10 @@ export default function FriendsPage(): React.ReactElement {
                   </div>
                   <div className="row" style={{ gap: 6 }}>
                     <button className="btn primary sm" style={{ flex: 1 }} onClick={() => void acceptRequest(r.friendship.id)}>
-                      <Icon name="check" size={12} /> Accept
+                      <Icon name="check" size={12} /> {t('friends.accept')}
                     </button>
                     <button className="btn ghost sm" style={{ flex: 1 }} onClick={() => void rejectRequest(r.friendship.id)}>
-                      <Icon name="x" size={12} /> Decline
+                      <Icon name="x" size={12} /> {t('friends.decline')}
                     </button>
                   </div>
                 </div>
@@ -221,9 +219,9 @@ export default function FriendsPage(): React.ReactElement {
 
         {!suggestedInMain && (
           <div className="card" style={{ padding: 16 }}>
-            <div className="t-h3" style={{ marginBottom: 12 }}>Suggested</div>
+            <div className="t-h3" style={{ marginBottom: 12 }}>{t('friends.suggested')}</div>
             {suggested.length === 0 ? (
-              <div className="t-cap" style={{ color: 'var(--text-3)', fontSize: 13 }}>No suggestions available</div>
+              <div className="t-cap" style={{ color: 'var(--text-3)', fontSize: 13 }}>{t('friends.noSuggestions')}</div>
             ) : (
               <SuggestedList suggested={suggested} onAdd={(name) => void sendRequest(name)} />
             )}

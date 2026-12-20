@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSettingsStore } from '../settingsStore';
 import i18n from '@/services/i18n';
 
@@ -6,7 +6,7 @@ const STORAGE_KEY = 'tricki-web-settings';
 
 beforeEach(() => {
   localStorage.clear();
-  useSettingsStore.setState({ language: 'en' });
+  useSettingsStore.setState({ language: 'en', languageChosen: false });
 });
 
 afterEach(async () => {
@@ -35,15 +35,35 @@ describe('settingsStore — language', () => {
     expect(JSON.parse(raw as string).state.language).toBe('es');
   });
 
-  it('syncs i18n with the persisted language on rehydration', async () => {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({ state: { language: 'es' }, version: 0 }),
-    );
+  it('keeps a language saved before detection existed as the user\'s choice', async () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ state: { language: 'es' }, version: 0 }));
 
     await useSettingsStore.persist.rehydrate();
 
+    expect(useSettingsStore.getState()).toMatchObject({ language: 'es', languageChosen: true });
+  });
+
+  it('does not touch i18n while hydrating: the language is applied after hydration', async () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ state: { language: 'es', languageChosen: true }, version: 1 }));
+
+    await useSettingsStore.persist.rehydrate();
+
+    expect(i18n.language).toBe('en');
+  });
+
+  it('records a pick as a choice but a detected language as not chosen', () => {
+    useSettingsStore.getState().setDetectedLanguage('es');
+    expect(useSettingsStore.getState()).toMatchObject({ language: 'es', languageChosen: false });
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY) as string).state.languageChosen).toBe(false);
+
+    useSettingsStore.getState().setLanguage('en');
+    expect(useSettingsStore.getState()).toMatchObject({ language: 'en', languageChosen: true });
+  });
+
+  it('keeps working when storage refuses writes (private mode)', () => {
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('denied'); });
+    expect(() => useSettingsStore.getState().setLanguage('es')).not.toThrow();
     expect(useSettingsStore.getState().language).toBe('es');
-    expect(i18n.language).toBe('es');
+    setItem.mockRestore();
   });
 });

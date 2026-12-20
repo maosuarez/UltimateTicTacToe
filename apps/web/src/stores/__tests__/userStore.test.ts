@@ -2,11 +2,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UserProfile } from '@/types/user.types';
 
 const getProfile = vi.fn();
+const signIn = vi.fn();
+const checkUsernameAvailable = vi.fn();
 const updateProfile = vi.fn(async (_id: string, _updates: Partial<UserProfile>) => ({} as UserProfile));
 vi.mock('@/services/supabase.service', () => ({
   supabaseService: {
+    auth: { signIn: (...a: unknown[]) => signIn(...a) },
     profile: {
       getProfile: (id: string) => getProfile(id),
+      checkUsernameAvailable: (name: string) => checkUsernameAvailable(name),
       updateProfile: (id: string, updates: Partial<UserProfile>) => updateProfile(id, updates),
     },
   },
@@ -96,5 +100,22 @@ describe('useUserStore.loadUsername', () => {
     getProfile.mockResolvedValueOnce({ ...baseProfile, id: 'u9', username: 'nova' });
     await useUserStore.getState().loadUsername();
     expect(useUserStore.getState()).toMatchObject({ username: 'nova', usernameFailed: false });
+  });
+});
+
+describe('useUserStore errors', () => {
+  it('keeps the key of a failed sign-in, not the provider text', async () => {
+    signIn.mockRejectedValue({ code: 'invalid_credentials', message: 'Invalid login credentials' });
+    await expect(useUserStore.getState().signIn('a@b.co', 'x')).rejects.toBeDefined();
+    expect(useUserStore.getState().error).toBe('errors.auth.invalidCredentials');
+  });
+
+  it('rejects an invalid or taken username with a code the classifier knows', async () => {
+    const { errorKeyOf } = await import('@/utils/errorMessage');
+    const rejection = (name: string): Promise<unknown> => useUserStore.getState().updateUsername(baseProfile, name).catch((e: unknown) => e);
+    expect(errorKeyOf(await rejection('ab'))).toBe('errors.username.length');
+    expect(errorKeyOf(await rejection('9lives'))).toBe('errors.username.chars');
+    checkUsernameAvailable.mockResolvedValue(false);
+    expect(errorKeyOf(await rejection('taken_name'))).toBe('errors.auth.usernameTaken');
   });
 });

@@ -8,6 +8,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { Icon, AvatarPickerModal, Stat } from '@/components/ui';
+import { useFormat } from '@/hooks/useFormat';
 import { usePersonStatus } from '@/hooks/usePersonStatus';
 import { useUserStore } from '@/stores/userStore';
 import { ProfileAvatarButton } from './ProfileAvatarButton';
@@ -22,6 +23,7 @@ interface ProfileBodyProps {
 
 export function ProfileBody({ profile, stats, isSelf, friendRequestButton }: ProfileBodyProps): React.ReactElement {
   const { t } = useTranslation();
+  const format = useFormat();
   const statusOf = usePersonStatus();
   const updateAvatarUrl = useUserStore((s) => s.updateAvatarUrl);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -32,8 +34,8 @@ export function ProfileBody({ profile, stats, isSelf, friendRequestButton }: Pro
     ? Math.round((stats.wins / stats.totalMatches) * 100)
     : 0;
   const winrateSub = stats
-    ? `${stats.wins} W · ${stats.losses} L · ${stats.draws} D`
-    : '— W · — L · — D';
+    ? t('profile.record', { wins: stats.wins, losses: stats.losses, draws: stats.draws })
+    : t('profile.record', { wins: '—', losses: '—', draws: '—' });
   const streakValue = stats ? String(stats.winStreak) : '—';
 
   const joinedYear = profile.createdAt
@@ -66,7 +68,7 @@ export function ProfileBody({ profile, stats, isSelf, friendRequestButton }: Pro
               {joinedYear && (
                 <>
                   {profile.countryCode && <span>·</span>}
-                  <span>Member since {joinedYear}</span>
+                  <span>{t('profile.memberSince', { year: joinedYear })}</span>
                 </>
               )}
             </div>
@@ -76,8 +78,8 @@ export function ProfileBody({ profile, stats, isSelf, friendRequestButton }: Pro
           </div>
           <div className="row profile-actions" style={{ paddingBottom: 6, gap: 8 }}>
             {isSelf ? (
-              <button className="btn" disabled title="Coming soon">
-                <Icon name="settings" size={14} /> Edit Profile
+              <button className="btn" disabled title={t('profile.comingSoon')}>
+                <Icon name="settings" size={14} /> {t('profile.editProfile')}
               </button>
             ) : (
               friendRequestButton
@@ -89,20 +91,20 @@ export function ProfileBody({ profile, stats, isSelf, friendRequestButton }: Pro
       <div className="split" style={{ gap: 18 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div className="grid-4" style={{ gap: 12 }}>
-            <Stat label="ELO" value={ratingValue} sub="current rating" accent="var(--blue-text)" />
-            <Stat label="Matches" value={totalMatches} sub="total" />
-            <Stat label="Winrate" value={`${winrate}%`} sub={winrateSub} accent="var(--green-text)" />
-            <Stat label="Streak" value={streakValue} sub="current" accent="var(--amber-text)" />
+            <Stat label="ELO" value={ratingValue} sub={t('home.stats.currentRating')} accent="var(--blue-text)" />
+            <Stat label={t('profile.matches')} value={totalMatches} sub={t('profile.total')} />
+            <Stat label={t('profile.winrate')} value={format.percent(winrate / 100)} sub={winrateSub} accent="var(--green-text)" />
+            <Stat label={t('profile.streak')} value={streakValue} sub={t('profile.current')} accent="var(--amber-text)" />
           </div>
 
           <div className="card" style={{ padding: 20 }}>
             <div className="row" style={{ marginBottom: 14 }}>
-              <div className="t-h3">Rating Progression</div>
+              <div className="t-h3">{t('profile.ratingProgression')}</div>
               <div className="spacer" />
-              <span className="chip amber" style={{ fontSize: 11 }}>Coming Soon</span>
+              <span className="chip amber" style={{ fontSize: 11 }}>{t('profile.comingSoon')}</span>
             </div>
             <div style={{ height: 120, display: 'grid', placeItems: 'center', color: 'var(--text-3)', fontSize: 13, borderRadius: 8, background: 'var(--surface-2)', border: '1px dashed var(--border)' }}>
-              Rating history graph will be available soon
+              {t('profile.ratingSoon')}
             </div>
           </div>
         </div>
@@ -110,17 +112,17 @@ export function ProfileBody({ profile, stats, isSelf, friendRequestButton }: Pro
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div className="card" style={{ padding: 18 }}>
             <div className="row" style={{ marginBottom: 14 }}>
-              <div className="t-h3">Playstyle Insights</div>
+              <div className="t-h3">{t('profile.playstyle')}</div>
               <div className="spacer" />
-              <span className="chip amber" style={{ fontSize: 11 }}>Coming Soon</span>
+              <span className="chip amber" style={{ fontSize: 11 }}>{t('profile.comingSoon')}</span>
             </div>
             <div style={{ fontSize: 12, color: 'var(--text-3)', textAlign: 'center', padding: '16px 0' }}>
-              Playstyle insights will be available soon
+              {t('profile.playstyleSoon')}
             </div>
           </div>
           <div style={{ textAlign: 'center' as const }}>
             <Link href="/" className="btn ghost sm" style={{ marginTop: 4 }}>
-              <Icon name="arrow-l" size={13} /> Back
+              <Icon name="arrow-l" size={13} /> {t('common.back')}
             </Link>
           </div>
         </div>

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Avatar } from '@/components/ui';
 
 interface PlayerCardProps {
@@ -12,6 +13,7 @@ interface PlayerCardProps {
 }
 
 export function PlayerCard({ name, color, textColor, side, timeLabel, active, captures, isYou }: PlayerCardProps): React.ReactElement {
+  const { t } = useTranslation();
   return (
     <div className="card" style={{
       padding: 12,
@@ -26,15 +28,15 @@ export function PlayerCard({ name, color, textColor, side, timeLabel, active, ca
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <span className="ellipsis" style={{ fontWeight: 700, fontSize: 13 }}>{name}</span>
-            {isYou && <span className="chip" style={{ padding: '1px 6px', fontSize: 9 }}>YOU</span>}
+            {isYou && <span className="chip" style={{ padding: '1px 6px', fontSize: 9 }}>{t('lobby.you')}</span>}
           </div>
-          <div className="t-cap t-mono">Side {side}</div>
+          <div className="t-cap t-mono">{t('play.side', { side })}</div>
         </div>
         <div style={{ textAlign: 'right' }}>
           <div className="t-mono" style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-.01em', color: active ? textColor : 'var(--text-2)' }}>
             {timeLabel}
           </div>
-          <div className="t-cap" style={{ textAlign: 'right' }}>{captures} boards</div>
+          <div className="t-cap" style={{ textAlign: 'right' }}>{t('play.boards', { count: captures })}</div>
         </div>
       </div>
       {active && (

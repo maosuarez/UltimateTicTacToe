@@ -2,7 +2,7 @@
 // Runs axe (WCAG 2 A and AA) on every route in the dark and light themes, and
 // requires one <h1> per page.
 //
-//   node apps/web/scripts/check-a11y.mjs [--only /friends,/settings] [--widths 390,1280]
+//   node apps/web/scripts/check-a11y.mjs [--only /friends,/settings] [--widths 390,1280] [--lang es]
 //
 // See browse.mjs for what it needs to run.
 import { readFileSync } from 'node:fs';

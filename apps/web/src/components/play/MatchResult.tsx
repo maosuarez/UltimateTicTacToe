@@ -62,13 +62,13 @@ export function MatchResult({ onClose, onNavigateHome }: MatchResultProps): Reac
           // client-triggered save needed. A non-authoritative (guest
           // opponent) online match still falls through to the manual
           // save button below.
-          <span className="t-cap">Saved automatically</span>
+          <span className="t-cap">{t('play.savedAuto')}</span>
         ) : session ? (
           <button className="btn sm" onClick={() => void saveMatch()} disabled={saveState === 'saving' || saveState === 'saved'}>
-            {saveState === 'saved' ? 'Saved' : saveState === 'saving' ? 'Saving…' : 'Save match'}
+            {saveState === 'saved' ? t('play.saved') : saveState === 'saving' ? t('common.saving') : t('play.saveMatch')}
           </button>
         ) : isSupabaseConfigured() ? (
-          <span className="t-cap">Sign in to save this match.</span>
+          <span className="t-cap">{t('play.signInToSave')}</span>
         ) : null
       }
     />

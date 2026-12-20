@@ -2,7 +2,7 @@
 // Loads every route at several widths against a faked Supabase and fails when a
 // page scrolls sideways or a control or text is covered by another one.
 //
-//   node apps/web/scripts/check-layout.mjs [--only /friends,/settings] [--widths 360,768] [--shots dir]
+//   node apps/web/scripts/check-layout.mjs [--only /friends,/settings] [--widths 360,768] [--shots dir] [--lang es]
 //
 // See browse.mjs for what it needs to run.
 import { arg, checkRoutes } from './browse.mjs';

@@ -2,17 +2,8 @@ import { describe, expect, it } from 'vitest';
 import en from '../en.json';
 import es from '../es.json';
 
-/** Every dotted key path of a nested locale object. */
-function keyPaths(value: unknown, prefix = ''): string[] {
-  if (typeof value !== 'object' || value === null) return [prefix];
-  return Object.entries(value).flatMap(([k, v]) => keyPaths(v, prefix === '' ? k : `${prefix}.${k}`));
-}
-
 describe('web locale parity', () => {
-  it('en and es define exactly the same keys', () => {
-    expect(keyPaths(es).sort()).toEqual(keyPaths(en).sort());
-  });
-
+  // Plural-aware key and variable comparison lives in the i18n guard (src/__tests__/i18nGuard.test.ts).
   const ACHIEVEMENT_IDS = [
     'first_blood', 'speedster', 'good_loser', 'on_fire', 'centurion',
     'early_bird', 'showtime', 'defender', 'undefeated', 'grandmaster',

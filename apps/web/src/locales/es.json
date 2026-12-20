@@ -2,25 +2,26 @@
   "common": {
     "save": "Guardar",
     "cancel": "Cancelar",
-    "confirm": "Confirmar",
     "close": "Cerrar",
     "back": "Atrás",
-    "loading": "Cargando...",
-    "open": "Abrir",
-    "check": "Comprobar",
+    "loading": "Cargando…",
     "error": "Error",
-    "success": "Éxito",
     "errorTitle": "Algo salió mal",
     "errorBody": "Esta vista encontró un error inesperado. El resto de la aplicación sigue funcionando.",
     "retry": "Reintentar",
-    "goHome": "Ir al inicio"
+    "goHome": "Ir al inicio",
+    "saving": "Guardando…",
+    "edit": "Editar",
+    "avatar": "Avatar",
+    "download": "Descargar",
+    "vs": "vs",
+    "version": "v{{version}}"
   },
   "empty": {
     "replays": {
       "title": "Tus mejores partidas vivirán aquí",
       "body": "Termina una partida y guárdala para volver a verla, jugada a jugada.",
-      "play": "Jugar una partida",
-      "history": "Ver historial"
+      "play": "Jugar una partida"
     },
     "friends": {
       "title": "Toda X necesita una O",
@@ -63,22 +64,36 @@
       "title": "Aún no tienes amigos",
       "body": "Agrega a un amigo para verlo aquí.",
       "add": "Agregar amigo"
-    },
-    "models": {
-      "title": "Aún no hay modelos",
-      "body": "Crea o importa un modelo y aparecerá aquí.",
-      "build": "Abrir el constructor de IA"
-    },
-    "tournaments": {
-      "title": "No hay torneos abiertos",
-      "body": "Crea uno y aparecerá aquí para todos.",
-      "create": "Crear un torneo"
     }
   },
   "errors": {
     "timeout": "La solicitud tardó demasiado. Inténtalo de nuevo.",
     "offline": "Sin conexión. Revisa tu red e inténtalo de nuevo.",
-    "generic": "Algo salió mal. Inténtalo de nuevo."
+    "generic": "Algo salió mal. Inténtalo de nuevo.",
+    "auth": {
+      "invalidCredentials": "Correo, usuario o contraseña incorrectos.",
+      "userExists": "Ya existe una cuenta con este correo.",
+      "weakPassword": "Esa contraseña es demasiado fácil de adivinar. Elige una más segura.",
+      "emailNotConfirmed": "Confirma tu correo antes de iniciar sesión. Revisa tu bandeja de entrada.",
+      "rateLimit": "Demasiados intentos. Espera unos minutos e inténtalo de nuevo.",
+      "signupDisabled": "Los registros nuevos están desactivados por ahora.",
+      "emailInvalid": "Correo electrónico no válido",
+      "samePassword": "La contraseña nueva debe ser distinta de la anterior.",
+      "sessionExpired": "Tu sesión caducó. Inicia sesión de nuevo.",
+      "usernameTaken": "Ese nombre de usuario ya está en uso",
+      "identifierInvalid": "Escribe un correo electrónico o un nombre de usuario válido",
+      "passwordShort6": "La contraseña debe tener al menos 6 caracteres",
+      "passwordShort8": "La contraseña debe tener al menos 8 caracteres",
+      "passwordMismatch": "Las contraseñas no coinciden"
+    },
+    "username": {
+      "length": "El nombre de usuario debe tener entre 3 y 20 caracteres",
+      "chars": "El nombre de usuario solo puede contener letras, números y guiones bajos, y debe empezar por una letra"
+    },
+    "friends": {
+      "userNotFound": "Ningún jugador tiene ese nombre de usuario.",
+      "duplicate": "Ya enviaste una solicitud a ese jugador o ya son amigos."
+    }
   },
   "nav": {
     "home": "Inicio",
@@ -92,21 +107,17 @@
     "ranking": "Ranking Global",
     "friends": "Amigos",
     "replays": "Repeticiones Guardadas",
-    "aiBuilder": "Creador de IA",
-    "tournament": "Torneo",
-    "developerAgents": "Agentes Desarrollador",
     "settings": "Ajustes",
     "signOut": "Cerrar Sesión",
     "gameSection": "Partida",
     "accountSection": "Cuenta",
     "friendsSection": "Amigos",
-    "noFriendsOnline": "No hay amigos conectados",
     "menu": "Menú",
     "openMenu": "Abrir menú",
     "closeMenu": "Cerrar menú",
     "collapseSidebar": "Contraer barra lateral",
     "expandSidebar": "Expandir barra lateral",
-    "addFriend": "Añadir amigo",
+    "addFriend": "Agregar amigo",
     "viewMore": "Ver más ({{count}} más)",
     "notSignedIn": "Sin sesión iniciada",
     "signOutConfirmTitle": "¿Cerrar sesión?",
@@ -135,13 +146,6 @@
     "signIn": "Iniciar sesión",
     "notFound": "Página no encontrada",
     "notFoundBody": "La página que buscas no existe o fue movida."
-  },
-  "shortcuts": {
-    "pill": "atajos",
-    "title": "Atajos de teclado",
-    "or": "o",
-    "toggleGuide": "Mostrar / ocultar esta guía",
-    "autoClose": "Se cierra en {{seconds}}s · Esc para cerrar"
   },
   "settings": {
     "title": "Ajustes",
@@ -182,7 +186,17 @@
       "colorX": "Color X",
       "colorXDesc": "Color de tu ficha",
       "colorO": "Color O",
-      "colorODesc": "Color de la ficha rival"
+      "colorODesc": "Color de la ficha rival",
+      "colors": {
+        "blue": "Azul",
+        "cyan": "Cian",
+        "violet": "Violeta",
+        "green": "Verde",
+        "red": "Rojo",
+        "amber": "Ámbar",
+        "pink": "Rosa",
+        "gray": "Gris"
+      }
     },
     "audio": {
       "title": "Audio",
@@ -193,9 +207,10 @@
       "muteAllDesc": "Desactivar todo el audio sin alterar niveles guardados",
       "masterVolume": "Volumen Principal",
       "sfxVolume": "Efectos de Sonido",
-      "sfxDesc": "Clic, captura, victoria, temporizador",
+      "sfxDesc": "Movimientos, capturas y resultados · {{value}}",
       "musicVolume": "Música Ambiental",
-      "musicDesc": "Salas y menús"
+      "musicDesc": "Mientras la pestaña está visible · {{value}}",
+      "masterDesc": "Principal · {{value}}"
     },
     "gameplay": {
       "title": "Juego",
@@ -232,31 +247,20 @@
     },
     "application": {
       "title": "Aplicación",
-      "version": "Versión",
-      "installedVersion": "Versión instalada",
-      "reading": "Leyendo…",
       "checking": "Comprobando…",
-      "upToDate": "Actualizado",
-      "updateAvailable": "v{{version}} disponible",
-      "downloading": "Descargando",
-      "restarting": "Reiniciando…",
-      "checkFailed": "Fallo al comprobar",
-      "updateTo": "Actualizar a v{{version}}",
-      "newVersionReady": "Hay una nueva versión lista para instalar.",
-      "installAndRestart": "Instalar y Reiniciar",
-      "checkForUpdates": "Buscar actualizaciones",
-      "runningLatest": "Estás utilizando la última versión.",
-      "checkAgain": "Comprobar de nuevo"
+      "desktopApp": "Aplicación de escritorio",
+      "latestVersion": "Última versión",
+      "releaseUnreachable": "No se pudo contactar con el servidor de versiones",
+      "available": "Disponible",
+      "releaseDesc": "v{{version}} · {{date}}",
+      "downloadFor": "Descargar para {{os}}"
     },
     "developer": {
       "title": "Desarrollador",
       "devModeGroup": "Modo Desarrollador",
       "enableDevMode": "Activar Modo Desarrollador",
-      "enableDevModeDesc": "Habilita herramientas avanzadas: agentes Python externos, registros de depuración y funciones experimentales.",
-      "warning": "Las herramientas de desarrollador pueden afectar el rendimiento.",
-      "pythonAgents": "Agentes Python",
-      "pythonAgentsEnabledDesc": "Cargar y probar contra agentes de IA externos en Python",
-      "pythonAgentsDisabledDesc": "Activa el modo desarrollador para acceder a esta herramienta"
+      "enableDevModeDesc": "Activa herramientas avanzadas y registros de depuración.",
+      "warning": "Las herramientas de desarrollador pueden afectar el rendimiento."
     },
     "admin": {
       "title": "Administración",
@@ -331,12 +335,9 @@
     }
   },
   "game": {
-    "macroboard": "Macrotablero",
-    "turn": "Turno",
     "xTurn": "Turno de X",
     "oTurn": "Turno de O",
     "draw": "Empate",
-    "winner": "Ganador: {{player}}",
     "resign": "Rendirse",
     "modeLocal": "Local",
     "modeOnline": "En línea",
@@ -344,8 +345,6 @@
     "resignTitle": "¿Rendirte?",
     "resignOnlineBody": "Pierdes la partida y tu rival gana por abandono.",
     "resignLocalBody": "La partida termina y gana el otro jugador. No afecta tu puntuación.",
-    "confirmResignDialog": "¿Seguro que deseas rendirte?",
-    "restart": "Reiniciar",
     "victory": "Victoria",
     "defeat": "Derrota",
     "ratingLabel": "Clasificación",
@@ -357,7 +356,10 @@
     "ratedHint": "Cambia la clasificación de ambos.",
     "casualHint": "Las clasificaciones no cambian. La partida cuenta igual en tu historial.",
     "ratedNoAccount": "Esta partida no será clasificada: un jugador no tiene cuenta.",
-    "ratedMismatch": "La sala mostró una clasificación distinta de la que el servidor guardó para esta partida. Vale la guardada."
+    "ratedMismatch": "La sala mostró una clasificación distinta de la que el servidor guardó para esta partida. Vale la guardada.",
+    "versus": "{{x}} vs {{o}}",
+    "opponent": "Rival",
+    "player2": "Jugador 2"
   },
   "auth": {
     "signIn": "Iniciar Sesión",
@@ -370,9 +372,6 @@
     "password": "Contraseña",
     "username": "Nombre de usuario",
     "rememberMe": "Recordarme",
-    "forgotPassword": "¿Olvidaste tu contraseña?",
-    "playAsGuest": "Jugar como Invitado",
-    "guestWarning": "Las cuentas de invitado son temporales y no clasificadas.",
     "links": {
       "resetExpired": "Este enlace para restablecer la contraseña no es válido o ha caducado.",
       "confirmExpired": "Este enlace de confirmación no es válido o ha caducado.",
@@ -393,13 +392,46 @@
       "linkHint": "Conserva tu progreso de invitado vinculando una cuenta de Google o GitHub.",
       "linkGoogle": "Vincular Google",
       "linkGithub": "Vincular GitHub",
-      "waitingBrowser": "Termina de iniciar sesión en tu navegador…",
       "errors": {
         "cancelled": "Se canceló el inicio de sesión.",
         "already_linked": "Esa cuenta ya está vinculada a otro usuario.",
         "invalid_callback": "El enlace de inicio de sesión no es válido o expiró. Inténtalo de nuevo.",
         "failed": "No se pudo iniciar sesión con ese proveedor. Inténtalo de nuevo."
       }
+    },
+    "access": "Acceso",
+    "guestMode": "Modo invitado",
+    "guestIntro": "Juega sin cuenta. Tu progreso no se guardará y no podrás jugar partidas clasificadas.",
+    "guestName": "Se generará un nombre de invitado automáticamente.",
+    "continueGuest": "Continuar como invitado",
+    "emailOrUsername": "Correo o nombre de usuario",
+    "emailAddress": "Correo electrónico",
+    "emailOrUsernamePlaceholder": "jugador@ejemplo.com o jugador",
+    "emailPlaceholder": "jugador@ejemplo.com",
+    "usernamePlaceholder": "@jugador",
+    "checking": "Comprobando…",
+    "usernameAvailable": "Nombre de usuario disponible",
+    "usernameTaken": "Nombre de usuario en uso",
+    "resetSent": "Si ese correo existe, te hemos enviado un enlace para restablecer tu contraseña.",
+    "resetHint": "Escribe tu correo arriba y te enviaremos un enlace para restablecer tu contraseña.",
+    "sendResetLink": "Enviar enlace",
+    "forgot": "¿La olvidaste?",
+    "accountCreated": "Cuenta creada. Revisa tu correo para confirmarla antes de iniciar sesión.",
+    "verifying": "Verificando…",
+    "verifyingSession": "Verificando la sesión…",
+    "continue": "Continuar",
+    "confirmed": {
+      "title": "Tu correo ha sido confirmado.",
+      "body": "Ya iniciaste sesión y puedes jugar."
+    },
+    "reset": {
+      "done": "Contraseña actualizada.",
+      "continue": "Ir a la aplicación",
+      "title": "Establece una contraseña nueva",
+      "newPassword": "Contraseña nueva",
+      "confirmPassword": "Confirmar contraseña",
+      "updating": "Actualizando…",
+      "update": "Actualizar contraseña"
     }
   },
   "profile": {
@@ -409,7 +441,6 @@
     "streak": "Racha",
     "ratingProgression": "Progresión de ELO",
     "comingSoon": "Próximamente",
-    "backToHome": "Volver al Inicio",
     "editProfile": "Editar Perfil",
     "notConfigured": "Supabase no está configurado en este entorno. Define NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_ANON_KEY (ver .env.example) para habilitar los perfiles.",
     "signInToSee": "Inicia sesión para ver tu perfil.",
@@ -424,7 +455,14 @@
       "customUrlInvalid": "Ingresa una URL http(s) válida",
       "apply": "Usar URL",
       "remove": "Quitar Avatar"
-    }
+    },
+    "memberSince": "Miembro desde {{year}}",
+    "total": "total",
+    "current": "actual",
+    "record": "{{wins}} V · {{losses}} D · {{draws}} E",
+    "ratingSoon": "El gráfico del historial de ELO estará disponible pronto",
+    "playstyle": "Análisis de estilo de juego",
+    "playstyleSoon": "El análisis de estilo de juego estará disponible pronto"
   },
   "home": {
     "welcomeBack": "Bienvenido de nuevo",
@@ -446,21 +484,19 @@
       "thisWeek": "esta semana",
       "loading": "cargando",
       "noMatches": "sin partidas",
-      "winrate": "{{percent}}% de victorias",
-      "winStreak": "{{count}} victorias seguidas"
+      "winrate": "{{percent}} de victorias",
+      "winStreak_one": "{{count}} victoria seguida",
+      "winStreak_many": "{{count}} de victorias seguidas",
+      "winStreak_other": "{{count}} victorias seguidas"
     },
     "recentMatches": "Partidas Recientes",
     "viewAll": "Ver todas",
     "signInToSeeMatches": "Inicia sesión para ver tus partidas recientes.",
-    "noRecentMatches": "No hay partidas recientes.",
-    "movesCount": "{{count}} movimientos",
-    "global": "Global",
-    "time": {
-      "lessThanHourAgo": "hace <1h",
-      "hoursAgo": "hace {{count}}h",
-      "yesterday": "ayer",
-      "daysAgo": "hace {{count}}d"
-    }
+    "movesCount_one": "{{count}} movimiento",
+    "movesCount_many": "{{count}} de movimientos",
+    "movesCount_other": "{{count}} movimientos",
+    "rankWins": "+{{count}}V",
+    "global": "Global"
   },
   "create": {
     "title": "Crear Partida",
@@ -510,6 +546,10 @@
       "local": "Local",
       "private": "Privada",
       "ai": "vs IA"
+    },
+    "shortcuts": {
+      "title": "Atajos de teclado",
+      "create": "Crear partida"
     }
   },
   "join": {
@@ -524,12 +564,7 @@
     "filters": { "all": "Todas", "blitz": "Blitz", "rapid": "Rápida", "ranked": "Clasificadas" },
     "table": { "room": "Sala", "host": "Anfitrión", "mode": "Modo", "created": "Creada", "players": "Jugadores" },
     "loadingGames": "Cargando partidas…",
-    "noPublicGames": "No hay partidas públicas disponibles",
-    "createOneToStart": "Crea una para empezar a jugar",
-    "timeControls": { "none": "Sin límite", "blitz": "Blitz 5+3", "rapid": "Rápida 10+5", "custom": "Personalizado" },
-    "now": "ahora",
-    "oneMinAgo": "hace 1 min",
-    "minAgo": "hace {{count}} min"
+    "timeControls": { "none": "Sin límite", "blitz": "Blitz 5+3", "rapid": "Rápida 10+5", "custom": "Personalizado" }
   },
   "lobby": {
     "sendMessage": "Enviar mensaje",
@@ -569,16 +604,21 @@
     "noHostTitle": "La sala no existe o el anfitrión no está",
     "noHostBody": "Nadie respondió en esta sala. Revisa el código o pide al anfitrión que vuelva a abrirla.",
     "backToJoin": "Volver a Unirse",
-    "notListed": "No se pudo añadir esta sala a la lista pública. Comparte el código para invitar a alguien."
+    "notListed": "No se pudo agregar esta sala a la lista pública. Comparte el código para invitar a alguien.",
+    "sys": {
+      "created": "{{name}} creó la sala",
+      "joined": "{{name}} se unió",
+      "synced": "Sala sincronizada"
+    }
   },
   "ranking": {
     "title": "Ranking Global",
     "currentSeason": "Temporada Actual",
     "loading": "Cargando…",
-    "errorLoading": "Error al cargar el ranking: {{error}}",
-    "you": "TÚ",
-    "winRate": "{{percent}}% VP",
-    "matches": "{{count}} partidas"
+    "winRate": "{{percent}} vict.",
+    "matches_one": "{{count}} partida",
+    "matches_many": "{{count}} de partidas",
+    "matches_other": "{{count}} partidas"
   },
   "friends": {
     "onlineNow": "En línea ahora",
@@ -594,7 +634,21 @@
       "away": "Ausente",
       "offline": "Desconectado",
       "unknown": "Estado no disponible"
-    }
+    },
+    "title": "Mis amigos",
+    "signInToSee": "Inicia sesión para ver a tus amigos.",
+    "add": "Agregar amigo",
+    "usernamePlaceholder": "Nombre de usuario…",
+    "sendRequest": "Enviar solicitud",
+    "searchPlaceholder": "Buscar amigos…",
+    "searchLabel": "Buscar amigos",
+    "requests": "Solicitudes",
+    "noRequests": "No hay solicitudes pendientes",
+    "accept": "Aceptar",
+    "decline": "Rechazar",
+    "suggested": "Sugeridos",
+    "noSuggestions": "No hay sugerencias disponibles",
+    "requestSent": "Solicitud enviada"
   },
   "board": {
     "label": "Tablero de Ultimate Tic Tac Toe",
@@ -619,15 +673,15 @@
     "position": "Movimiento mostrado",
     "title": "Repeticiones Guardadas",
     "signInToSee": "Inicia sesión para ver tus repeticiones guardadas.",
-    "saved": "{{count}} guardadas",
+    "saved_one": "{{count}} guardada",
+    "saved_many": "{{count}} de guardadas",
+    "saved_other": "{{count}} guardadas",
     "loading": "Cargando…",
-    "errorLoading": "Error al cargar las repeticiones: {{error}}",
     "loadingReplay": "Cargando repetición…",
-    "errorLoadingReplay": "Error al cargar la repetición: {{error}}",
+    "errorLoadingReplay": "Error al cargar la repetición: {{reason}}",
     "notFound": "Esta partida no existe o ya no está disponible.",
     "noMoves": "No se registraron movimientos en esta partida.",
     "back": "Volver",
-    "noSavedReplays": "Aún no hay repeticiones guardadas",
     "viewReplay": "Ver Repetición",
     "vs": "vs {{name}}"
   },
@@ -639,15 +693,8 @@
     "unlockedChip": "Desbloqueado",
     "lockedChip": "Bloqueado",
     "loading": "Cargando…",
-    "errorLoading": "Error al cargar los logros: {{error}}",
+    "errorLoading": "Error al cargar los logros: {{reason}}",
     "signInToTrack": "Inicia sesión para seguir tus logros.",
-    "time": {
-      "today": "hoy",
-      "yesterday": "ayer",
-      "daysAgo": "hace {{count}} días",
-      "weekAgo": "hace 1 semana",
-      "weeksAgo": "hace {{count}} semanas"
-    },
     "items": {
       "first_blood": { "name": "Primera sangre", "description": "Gana tu primera partida" },
       "speedster": { "name": "Velocista", "description": "Gana en menos de 30 movimientos" },
@@ -1021,6 +1068,7 @@
       "title": "Validación del modelo",
       "readyToSave": "Listo para guardar",
       "thingsToFix_one": "1 detalle por corregir",
+      "thingsToFix_many": "{{count}} de detalles por corregir",
       "thingsToFix_other": "{{count}} detalles por corregir"
     },
     "palette": {
@@ -1073,5 +1121,121 @@
     "restarting": "Instalando y reiniciando…",
     "failed": "La actualización falló: {{error}}",
     "retry": "Reintentar"
+  },
+  "account": {
+    "notConfigured": "Supabase no está configurado en este entorno. Define NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_ANON_KEY (consulta .env.example) para activar el inicio de sesión y el historial de partidas.",
+    "signedInAs": "Sesión iniciada como {{email}}",
+    "matchHistory": "Historial de partidas",
+    "noMatches": "Aún no hay partidas guardadas.",
+    "matchLine_one": "{{x}} vs {{o}} — {{result}} ({{mode}}, {{count}} movimiento)",
+    "matchLine_other": "{{x}} vs {{o}} — {{result}} ({{mode}}, {{count}} movimientos)",
+    "matchLine_many": "{{x}} vs {{o}} — {{result}} ({{mode}}, {{count}} de movimientos)",
+    "results": {
+      "x_wins": "Gana X",
+      "o_wins": "Gana O",
+      "draw": "Empate"
+    }
+  },
+  "play": {
+    "turn": "Turno de {{name}}",
+    "mustPlayIn": "La partida debe continuar en el subtablero {{board}}",
+    "anyBoard": "La partida puede continuar en cualquier subtablero abierto",
+    "overview": "Resumen",
+    "open": "Abiertos",
+    "tabs": {
+      "events": "Eventos",
+      "moves": "Movimientos"
+    },
+    "historyLabel": "Historial de la partida",
+    "gameStarted": "Partida iniciada · Modo local",
+    "idleTitle": "Ninguna partida activa",
+    "idleBody": "Crea una partida nueva o únete a una sala existente para empezar a jugar.",
+    "typeMessageLabel": "Escribe un mensaje",
+    "movesTitle": "Movimientos · {{count}}",
+    "boards_one": "{{count}} tablero",
+    "boards_other": "{{count}} tableros",
+    "boards_many": "{{count}} de tableros",
+    "side": "Lado {{side}}",
+    "savedAuto": "Guardada automáticamente",
+    "saved": "Guardada",
+    "saveMatch": "Guardar partida",
+    "signInToSave": "Inicia sesión para guardar esta partida."
+  },
+  "result": {
+    "playerWon": "Ganó el jugador {{side}}",
+    "modeLocal": "Partida local",
+    "modeAgent": "Contra agente",
+    "finished": "Partida terminada",
+    "termination": {
+      "grid_victory": "Victoria por tablero",
+      "resignation": "Abandono",
+      "timeout": "Tiempo agotado",
+      "abandonment": "Desconexión",
+      "agent_failure": "Fallo del agente"
+    },
+    "moves": "Movimientos",
+    "boardsX": "Tableros X",
+    "boardsO": "Tableros O",
+    "duration": "Duración",
+    "winner": "GANADOR",
+    "backToBuilder": "Volver al creador",
+    "rematch": "Revancha",
+    "subtitle": "{{status}} · {{mode}}",
+    "subtitleRated": "{{status}} · {{mode}} · {{rated}}"
+  },
+  "blocked": {
+    "title": "Partida en curso",
+    "body": "Debes terminar o abandonar la partida activa antes de empezar otra.",
+    "return": "Volver a la partida"
+  },
+  "banner": {
+    "label": "Aplicación de escritorio",
+    "title": "Consigue Ultimate Tic Tac Toe completo en tu computador",
+    "body": "Crea tu propia IA de forma visual, juega contra rivales nativos de Minimax y MCTS y organiza torneos sin conexión, todo en tu propio equipo.",
+    "featuresLabel": "Funciones de escritorio",
+    "features": {
+      "builder": "Creador visual de IA",
+      "opponents": "Rivales de IA locales",
+      "offline": "Juego sin conexión y sin latencia",
+      "tournaments": "Torneos sin conexión"
+    },
+    "detected": "{{os}} detectado",
+    "checking": "Buscando la última versión…",
+    "downloadFor": "Descargar para {{os}}",
+    "downloadApp": "Descargar la aplicación de escritorio",
+    "allPlatforms": "Todas las plataformas",
+    "dismiss": "Cerrar el aviso de la aplicación de escritorio"
+  },
+  "replay": {
+    "badge": "REPETICIÓN",
+    "currentMove": "Movimiento actual",
+    "turn": "Turno",
+    "player": "Jugador",
+    "position": "Posición",
+    "initial": "Estado inicial del tablero",
+    "start": "Inicio",
+    "previous": "Movimiento anterior",
+    "pause": "Pausa",
+    "play": "Reproducir",
+    "next": "Movimiento siguiente",
+    "end": "Final",
+    "moveOf": "Movimiento <b>{{current}}</b> / {{total}}",
+    "thumbLoading": "Cargando el tablero final",
+    "thumbReady": "Tablero final",
+    "thumbUnavailable": "Tablero final no disponible"
+  },
+  "history": {
+    "signInToSee": "Inicia sesión para ver tu historial de partidas.",
+    "loadingMatches": "Cargando partidas…",
+    "count_one": "{{count}} partida",
+    "count_other": "{{count}} partidas",
+    "count_many": "{{count}} de partidas",
+    "loading": "Cargando el historial…",
+    "groups": {
+      "today": "hoy",
+      "yesterday": "ayer",
+      "thisWeek": "esta semana"
+    },
+    "viewReplayVs": "Ver repetición contra {{name}}"
   }
 }

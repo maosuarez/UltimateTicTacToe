@@ -6,6 +6,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslation } from 'react-i18next';
 import { BoardPanel } from '@/components/play/BoardPanel';
 import { HistoryPanel } from '@/components/play/HistoryPanel';
 import { IdleCard } from '@/components/play/IdleCard';
@@ -21,6 +22,7 @@ import { useSettingsStore } from '@/stores/settingsStore';
 
 export default function PlayPage(): React.ReactElement {
   const router = useRouter();
+  const { t } = useTranslation();
   const confirmResign = useSettingsStore((s) => s.confirmResign);
   const { isActive, playerX, playerO, mode, startedAt, makeMove, resignLocalGame } = useGameStore();
   const { sendMove, sendResign, sendChat, cleanupRoom, reset: resetOnline } = useOnlineGame(() => {});
@@ -64,7 +66,7 @@ export default function PlayPage(): React.ReactElement {
 
   return (
     <div style={{ position: 'relative', height: '100%' }}>
-      <h1 className="sr-only">{playerX} vs {playerO}</h1>
+      <h1 className="sr-only">{t('game.versus', { x: playerX, o: playerO })}</h1>
       <MatchAnnouncer />
       {/* The dialogs stay out of the grid, whose panels can be hidden in narrow windows. */}
       {showResign && <ResignDialog online={mode === 'online'} onCancel={() => setShowResign(false)} onConfirm={resign} />}

@@ -6,6 +6,7 @@
 // dimmed in the same footprint so the card layout never shifts. A match whose
 // moves are missing shows an icon, not a board that never happened.
 
+import { useTranslation } from 'react-i18next';
 import React from 'react';
 import { initGame } from '@ultimate-tricki/game-core';
 import { Icon } from '@/components/ui';
@@ -24,9 +25,10 @@ const EMPTY_BOARD = initGame();
 export const ReplayThumbnail = React.memo(function ReplayThumbnail({
   matchId, size = 64, blueColor, redColor,
 }: ReplayThumbnailProps): React.ReactElement {
+  const { t } = useTranslation();
   const board = useReplayThumbnail(matchId);
   const ready = board !== null && board !== 'unavailable';
-  const label = board === null ? 'Loading final board' : ready ? 'Final board' : 'Final board unavailable';
+  const label = t(board === null ? 'replay.thumbLoading' : ready ? 'replay.thumbReady' : 'replay.thumbUnavailable');
 
   return (
     <div

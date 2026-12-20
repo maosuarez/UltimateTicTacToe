@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import i18n from '@/services/i18n';
 import { usePlayerName } from '@/hooks/usePlayerName';
 import { useGameStore } from '@/stores/gameStore';
 import { useSettingsStore } from '@/stores/settingsStore';
@@ -13,7 +14,7 @@ export function usePlayNow(): () => void {
   return () => {
     const { isActive, gameWinner, startLocalGame } = useGameStore.getState();
     if (!isActive || gameWinner !== null) {
-      startLocalGame(playerName, 'Player 2', useSettingsStore.getState().localTimeControl);
+      startLocalGame(playerName, i18n.t('game.player2'), useSettingsStore.getState().localTimeControl);
     }
     router.push('/play');
   };

@@ -3,31 +3,27 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon, Avatar } from '@/components/ui';
-import { useNetworkStore } from '@/stores/network.store';
+import { useNetworkStore, type ChatItem } from '@/stores/network.store';
+import { useFormat } from '@/hooks/useFormat';
 
-interface ChatEventData {
-  t?: string;
-  kind: 'sys' | 'msg';
-  txt: string;
-  who?: string;
-}
-
-function ChatEvent({ ev }: { ev: ChatEventData }): React.ReactElement {
-  if (ev.kind === 'sys') {
+function ChatEvent({ item }: { item: ChatItem }): React.ReactElement {
+  const { t } = useTranslation();
+  const format = useFormat();
+  if (item.kind === 'sys') {
     return (
       <div className="t-cap" style={{ textAlign: 'center', padding: '4px 0', borderBottom: '1px dashed var(--border)' }}>
-        {ev.txt}
+        {item.notice ? t(item.notice.key, { name: item.notice.name }) : item.text}
       </div>
     );
   }
   return (
     <div style={{ display: 'flex', gap: 8 }}>
-      <Avatar name={ev.who ?? '?'} size={24} />
+      <Avatar name={item.from} size={24} />
       <div style={{ flex: 1 }}>
         <div style={{ fontSize: 11, color: 'var(--text-3)' }}>
-          <b style={{ color: 'var(--text-2)' }}>{ev.who}</b> · {ev.t}
+          <b style={{ color: 'var(--text-2)' }}>{item.from}</b> · {format.time(item.at)}
         </div>
-        <div style={{ fontSize: 13 }}>{ev.txt}</div>
+        <div style={{ fontSize: 13 }}>{item.text}</div>
       </div>
     </div>
   );
@@ -55,13 +51,6 @@ export function LobbyChat({ online, onSend }: LobbyChatProps): React.ReactElemen
     setChatInput('');
   };
 
-  const chatEvents: ChatEventData[] = chatItems.map((item) => ({
-    kind: item.kind,
-    txt: item.text,
-    who: item.kind === 'msg' ? item.from : undefined,
-    t: item.t,
-  }));
-
   return (
     <div className="card lobby-chat" style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
       <div className="row" style={{ padding: '14px 14px 8px' }}>
@@ -70,10 +59,10 @@ export function LobbyChat({ online, onSend }: LobbyChatProps): React.ReactElemen
         <span className={`chip ${online ? 'green' : 'amber'}`}>{online ? t('lobby.onlineChat') : t('lobby.connectingChat')}</span>
       </div>
       <div ref={chatRef} style={{ flex: 1, padding: 14, overflow: 'auto', display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {chatEvents.length === 0 && (
+        {chatItems.length === 0 && (
           <div className="t-cap" style={{ textAlign: 'center', color: 'var(--text-3)' }}>{online ? t('lobby.noMessagesYet') : t('lobby.connecting')}</div>
         )}
-        {chatEvents.map((ev, i) => <ChatEvent key={i} ev={ev} />)}
+        {chatItems.map((item, i) => <ChatEvent key={i} item={item} />)}
       </div>
       <div style={{ borderTop: '1px solid var(--border)', padding: 10, display: 'flex', gap: 6 }}>
         <input

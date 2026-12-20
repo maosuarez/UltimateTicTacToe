@@ -1,4 +1,5 @@
 import { useRouter } from 'next/navigation';
+import { useTranslation } from 'react-i18next';
 
 const IDLE_KEYFRAMES = `
   @keyframes idle-float { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-6px); } }
@@ -14,6 +15,7 @@ const LINE_STAGGER = 0.18;
 /** Shown on /play without a match. */
 export function IdleCard(): React.ReactElement {
   const router = useRouter();
+  const { t } = useTranslation();
   return (
     <div className="fade-in game-grid match-view">
       <style dangerouslySetInnerHTML={{ __html: IDLE_KEYFRAMES }} />
@@ -49,13 +51,13 @@ export function IdleCard(): React.ReactElement {
               </g>
             </svg>
           </div>
-          <h1 className="t-h2" style={{ marginBottom: 8 }}>No Active Game</h1>
+          <h1 className="t-h2" style={{ marginBottom: 8 }}>{t('play.idleTitle')}</h1>
           <div className="t-cap" style={{ marginBottom: 24 }}>
-            Create a new game or join an existing room to start playing.
+            {t('play.idleBody')}
           </div>
           <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
-            <button className="btn primary" onClick={() => router.push('/create')}>Create Game</button>
-            <button className="btn ghost" onClick={() => router.push('/join')}>Join Game</button>
+            <button className="btn primary" onClick={() => router.push('/create')}>{t('nav.createGame')}</button>
+            <button className="btn ghost" onClick={() => router.push('/join')}>{t('nav.joinGame')}</button>
           </div>
         </div>
       </div>

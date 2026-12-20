@@ -123,7 +123,7 @@ export default function CreatePage(): React.ReactElement {
     const myName = playerName;
     if (mode === 'local') {
       setLocalTimeControl(timeControl);
-      startLocalGame(myName, 'Player 2', timeControl);
+      startLocalGame(myName, t('game.player2'), timeControl);
       router.push('/play');
     } else if (mode === 'online') {
       if (await resumeIfActiveMatchExists()) {

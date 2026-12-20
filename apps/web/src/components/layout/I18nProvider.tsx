@@ -3,15 +3,15 @@
 import { useEffect } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import i18n from '@/services/i18n';
+import { useInitialLanguage } from '@/hooks/useInitialLanguage';
 
 // Wraps the app in react-i18next's context and keeps <html lang> in sync with
 // the active language. i18n initializes eagerly on import with the 'en'
 // fallback, so the server render and first client render always agree;
-// settingsStore's onRehydrateStorage calls i18n.changeLanguage once the
-// persisted preference loads from localStorage, and the effect below mirrors
-// that onto the DOM after mount — same pattern as useSettingsDomSync — so it
-// never causes a hydration mismatch.
+// useInitialLanguage then applies the saved or detected language after
+// hydration, and the effect below mirrors it onto the DOM.
 export function I18nProvider({ children }: { children: React.ReactNode }): React.ReactElement {
+  useInitialLanguage();
   useEffect(() => {
     const syncHtmlLang = (lng: string): void => {
       document.documentElement.lang = lng;

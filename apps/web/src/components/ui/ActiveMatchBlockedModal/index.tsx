@@ -2,6 +2,7 @@
 
 import type { FC } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslation } from 'react-i18next';
 import { Dialog, Icon } from '@/components/ui';
 
 interface ActiveMatchBlockedModalProps {
@@ -18,6 +19,7 @@ export const ActiveMatchBlockedModal: FC<ActiveMatchBlockedModalProps> = ({
   onClose,
 }) => {
   const router = useRouter();
+  const { t } = useTranslation();
 
   if (!isOpen) return null;
 
@@ -27,7 +29,7 @@ export const ActiveMatchBlockedModal: FC<ActiveMatchBlockedModalProps> = ({
   }
 
   return (
-    <Dialog label="Match in Progress" over="match" onClose={onClose} width="380px" style={{ alignItems: 'center', textAlign: 'center' }}>
+    <Dialog label={t('blocked.title')} over="match" onClose={onClose} width="380px" style={{ alignItems: 'center', textAlign: 'center' }}>
       <div
         style={{
           width: 56,
@@ -44,12 +46,12 @@ export const ActiveMatchBlockedModal: FC<ActiveMatchBlockedModalProps> = ({
       </div>
 
       <div>
-        <div style={{ fontWeight: 700, fontSize: 16 }}>Match in Progress</div>
+        <div style={{ fontWeight: 700, fontSize: 16 }}>{t('blocked.title')}</div>
         <div
           className="t-cap"
           style={{ marginTop: 6, maxWidth: 280, lineHeight: 1.4 }}
         >
-          You must finish or leave the active match before starting another.
+          {t('blocked.body')}
         </div>
       </div>
 
@@ -59,14 +61,14 @@ export const ActiveMatchBlockedModal: FC<ActiveMatchBlockedModalProps> = ({
           style={{ flex: 1 }}
           onClick={onClose}
         >
-          Cancel
+          {t('common.cancel')}
         </button>
         <button
           className="btn primary"
           style={{ flex: 1 }}
           onClick={handleGoToActiveMatch}
         >
-          Return to Match
+          {t('blocked.return')}
         </button>
       </div>
     </Dialog>

@@ -8,12 +8,14 @@
 
 import React from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { Icon } from '@/components/ui';
 import { Board } from '@/components/game/Board';
 import { ReplayStatus } from '@/components/replay/ReplayStatus';
 import { useReplay } from '@/hooks/useReplay';
 import { supabaseService } from '@/services/supabase.service';
+import { useFormat } from '@/hooks/useFormat';
+import { errorKeyOf, type ErrorKey } from '@/utils/errorMessage';
 import type { RemoteMatch } from '@/types/match.types';
 import type { MoveHistory } from '@ultimate-tricki/types';
 
@@ -27,10 +29,6 @@ function formatDuration(seconds: number): string {
   const m = Math.floor(seconds / 60);
   const s = seconds % 60;
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-}
-
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 /** No such row, and an id that is not a UUID. */
@@ -75,12 +73,13 @@ function buildMovePairs(moves: MoveHistory[]): MovePair[] {
 
 export default function ReplayPage(): React.ReactElement {
   const { t } = useTranslation();
+  const format = useFormat();
   const router = useRouter();
   const params = useParams<{ matchId: string }>();
   const matchId = params.matchId;
 
   const [matchMeta, setMatchMeta] = React.useState<RemoteMatch | null>(null);
-  const [metaError, setMetaError] = React.useState<{ message: string; notFound: boolean } | null>(null);
+  const [metaError, setMetaError] = React.useState<{ key: ErrorKey; notFound: boolean } | null>(null);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -91,10 +90,8 @@ export default function ReplayPage(): React.ReactElement {
       .then((m) => { if (!cancelled) setMatchMeta(m); })
       .catch((err: unknown) => {
         if (cancelled) return;
-        const { message, code } = err !== null && typeof err === 'object' && 'message' in err
-          ? (err as { message: string; code?: string })
-          : { message: String(err), code: undefined };
-        setMetaError({ message, notFound: code !== undefined && NOT_FOUND_CODES.includes(code) });
+        const code = err !== null && typeof err === 'object' && 'code' in err ? String((err as { code: unknown }).code) : undefined;
+        setMetaError({ key: errorKeyOf(err), notFound: code !== undefined && NOT_FOUND_CODES.includes(code) });
       });
     return () => { cancelled = true; };
   }, [matchId]);
@@ -128,16 +125,16 @@ export default function ReplayPage(): React.ReactElement {
   const movePairs = buildMovePairs(moves);
 
   if (metaError) {
-    return <ReplayStatus isError message={metaError.notFound ? t('replays.notFound') : t('replays.errorLoadingReplay', { error: metaError.message })} />;
+    return <ReplayStatus isError message={metaError.notFound ? t('replays.notFound') : t('replays.errorLoadingReplay', { reason: t(metaError.key) })} />;
   }
-  if (error) return <ReplayStatus isError message={t('replays.errorLoadingReplay', { error })} />;
+  if (error) return <ReplayStatus isError message={t('replays.errorLoadingReplay', { reason: t(error) })} />;
   if (!matchMeta || isLoading || !currentBoardState) return <ReplayStatus message={t('replays.loadingReplay')} />;
   if (moves.length === 0) return <ReplayStatus message={t('replays.noMoves')} />;
 
   const totalMoves = moves.length;
   const sliderValue = currentMoveIndex + 1;
-  const title = `${matchMeta.playerXName} vs ${matchMeta.playerOName}`;
-  const dateLabel = formatDate(matchMeta.endedAt);
+  const title = t('game.versus', { x: matchMeta.playerXName, o: matchMeta.playerOName });
+  const dateLabel = format.date(matchMeta.endedAt);
   const durationLabel = formatDuration(matchMeta.durationSeconds);
 
   return (
@@ -149,32 +146,32 @@ export default function ReplayPage(): React.ReactElement {
             <button className="btn sm ghost" aria-label={t('replays.back')} onClick={() => router.push('/replays')}>
               <Icon name="arrow-l" size={13} />
             </button>
-            <span className="chip blue">REPLAY</span>
+            <span className="chip blue">{t('replay.badge')}</span>
           </div>
           <h1 className="t-h3">{title}</h1>
           <div className="t-cap" style={{ marginTop: 2 }}>
-            {matchMeta.mode.toUpperCase()} · {dateLabel} · {durationLabel}
+            {t(matchMeta.mode === 'online' ? 'game.modeOnline' : 'game.modeLocal').toLocaleUpperCase(format.lang)} · {dateLabel} · {durationLabel}
           </div>
         </div>
 
         <div className="card" style={{ padding: 14 }}>
-          <div className="t-tag" style={{ marginBottom: 10 }}>Current Move</div>
+          <div className="t-tag" style={{ marginBottom: 10 }}>{t('replay.currentMove')}</div>
           {currentMove ? (
             <>
               <div className="row" style={{ marginBottom: 8, gap: 8, fontSize: 12 }}>
-                <span className="muted">Turn</span>
+                <span className="muted">{t('replay.turn')}</span>
                 <div className="spacer" />
                 <b>{currentMove.n}</b>
               </div>
               <div className="row" style={{ marginBottom: 8, gap: 8, fontSize: 12 }}>
-                <span className="muted">Player</span>
+                <span className="muted">{t('replay.player')}</span>
                 <div className="spacer" />
                 <span className="chip" style={{ background: currentMove.by === 'X' ? 'var(--blue-fill)' : 'var(--red-fill)', color: '#fff' }}>
                   {currentMove.by === 'X' ? matchMeta.playerXName : matchMeta.playerOName}
                 </span>
               </div>
               <div className="row" style={{ gap: 8, fontSize: 12 }}>
-                <span className="muted">Position</span>
+                <span className="muted">{t('replay.position')}</span>
                 <div className="spacer" />
                 <code style={{ background: 'var(--surface)', borderRadius: 4, padding: '2px 6px', fontFamily: 'var(--font-mono)', fontSize: 11 }}>
                   {moveLabel(currentMove)}
@@ -182,7 +179,7 @@ export default function ReplayPage(): React.ReactElement {
               </div>
             </>
           ) : (
-            <div className="t-cap" style={{ color: 'var(--text-3)' }}>Initial board state</div>
+            <div className="t-cap" style={{ color: 'var(--text-3)' }}>{t('replay.initial')}</div>
           )}
         </div>
       </div>
@@ -197,36 +194,36 @@ export default function ReplayPage(): React.ReactElement {
 
         <div className="card" style={{ padding: 14, marginTop: 14 }}>
           <div className="row wrap" style={{ marginBottom: 10 }}>
-            <button className="btn icon" title="Start" onClick={goToStart} disabled={currentMoveIndex === -1}>
+            <button className="btn icon" title={t('replay.start')} onClick={goToStart} disabled={currentMoveIndex === -1}>
               <Icon name="skip-b" size={14} />
             </button>
 
-            <button className="btn icon" title="Previous move" onClick={() => { pause(); goToPrevious(); }} disabled={currentMoveIndex === -1}>
+            <button className="btn icon" title={t('replay.previous')} onClick={() => { pause(); goToPrevious(); }} disabled={currentMoveIndex === -1}>
               <Icon name="chev-r" size={14} style={{ transform: 'rotate(180deg)' }} />
             </button>
 
             {isPlaying ? (
-              <button className="btn icon primary" title="Pause" onClick={pause}>
+              <button className="btn icon primary" title={t('replay.pause')} onClick={pause}>
                 <Icon name="pause" size={14} />
               </button>
             ) : (
-              <button className="btn icon primary" title="Play" onClick={play} disabled={currentMoveIndex >= totalMoves - 1}>
+              <button className="btn icon primary" title={t('replay.play')} onClick={play} disabled={currentMoveIndex >= totalMoves - 1}>
                 <Icon name="play" size={14} />
               </button>
             )}
 
-            <button className="btn icon" title="Next move" onClick={() => { pause(); goToNext(); }} disabled={currentMoveIndex >= totalMoves - 1}>
+            <button className="btn icon" title={t('replay.next')} onClick={() => { pause(); goToNext(); }} disabled={currentMoveIndex >= totalMoves - 1}>
               <Icon name="chev-r" size={14} />
             </button>
 
-            <button className="btn icon" title="End" onClick={goToEnd} disabled={currentMoveIndex >= totalMoves - 1}>
+            <button className="btn icon" title={t('replay.end')} onClick={goToEnd} disabled={currentMoveIndex >= totalMoves - 1}>
               <Icon name="skip-f" size={14} />
             </button>
 
             <div className="spacer" />
 
             <span className="t-mono" style={{ fontSize: 12, color: 'var(--text-2)', userSelect: 'none' }}>
-              Move <b style={{ color: 'var(--text)' }}>{Math.max(0, sliderValue)}</b> / {totalMoves}
+              <Trans i18nKey="replay.moveOf" values={{ current: Math.max(0, sliderValue), total: totalMoves }} components={{ b: <b style={{ color: 'var(--text)' }} /> }} />
             </span>
 
             <div className="spacer" />
@@ -258,7 +255,7 @@ export default function ReplayPage(): React.ReactElement {
 
       {/* RIGHT — Move list */}
       <div className="card game-panel-right" style={{ padding: 14, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-        <div className="t-tag" style={{ marginBottom: 10 }}>Moves</div>
+        <div className="t-tag" style={{ marginBottom: 10 }}>{t('play.tabs.moves')}</div>
         <div
           ref={moveListRef}
           style={{ display: 'grid', gridTemplateColumns: 'auto 1fr 1fr', rowGap: 3, fontSize: 12, fontFamily: 'var(--font-mono)', overflow: 'auto', minHeight: 0 }}

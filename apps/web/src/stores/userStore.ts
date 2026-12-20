@@ -11,6 +11,7 @@ import type { UserProfile, OAuthProvider, OAuthErrorCode } from '@/types/user.ty
 import { supabaseService, isSupabaseConfigured, type AuthSession, type SupabaseError } from '@/services/supabase.service';
 import { useGameStore } from '@/stores/gameStore';
 import { isUniqueViolation, validateUsername } from '@/utils/username';
+import { appError, errorKeyOf, type ErrorKey } from '@/utils/errorMessage';
 import { toOAuthErrorCode } from '@/utils/oauthCallback';
 
 interface UserStoreState {
@@ -22,7 +23,8 @@ interface UserStoreState {
   username: string | null;
   /** True after the last profile read for `username` failed; cleared by the next attempt. */
   usernameFailed: boolean;
-  error: string | null;
+  /** Key of the last auth failure; translated where it is shown. */
+  error: ErrorKey | null;
 
   init: () => void;
   setSession: (session: AuthSession | null) => void;
@@ -56,18 +58,14 @@ interface UserStoreState {
    */
   profileVersion: number;
   invalidateProfile: () => void;
-  /** Rejects with a user-facing message when the name is invalid or taken. */
+  /** Rejects with an error `errorKeyOf` maps when the name is invalid or taken. */
   updateUsername: (profile: UserProfile, username: string) => Promise<void>;
-  /** Rejects with a user-facing message on failure. `null` resets to sanitized-initials fallback. */
+  /** Rejects on failure; map it with `errorKeyOf`. `null` resets to sanitized-initials fallback. */
   updateAvatarUrl: (profile: UserProfile, avatarUrl: string | null) => Promise<void>;
 }
 
 function extractErrorCode(err: unknown): string | undefined {
   return (err as SupabaseError | undefined)?.code;
-}
-
-function extractErrorMessage(err: unknown): string {
-  return (err as SupabaseError | undefined)?.message ?? 'Something went wrong.';
 }
 
 let initStarted = false;
@@ -108,7 +106,12 @@ export const useUserStore = create<UserStoreState>()(
         }
 
         void (async () => {
-          const noRemember = localStorage.getItem('tricki_no_remember');
+          let noRemember: string | null = null;
+          try {
+            noRemember = localStorage.getItem('tricki_no_remember');
+          } catch {
+            // Blocked storage: treated as "remember".
+          }
           if (noRemember === '1') {
             localStorage.removeItem('tricki_no_remember');
             try {
@@ -166,15 +169,15 @@ export const useUserStore = create<UserStoreState>()(
         const username = raw.trim();
         if (username === profile.username) return;
         const invalid = validateUsername(username);
-        if (invalid) throw new Error(invalid);
+        if (invalid) throw appError(invalid === 'errors.username.length' ? 'username_length' : 'username_chars');
         if (!(await supabaseService.profile.checkUsernameAvailable(username))) {
-          throw new Error('Username is already taken');
+          throw appError('username_taken');
         }
         try {
           await supabaseService.profile.updateProfile(profile.id, { username, displayName: username });
         } catch (err) {
           // The UNIQUE constraint still wins a race against the check above.
-          throw new Error(isUniqueViolation(err) ? 'Username is already taken' : extractErrorMessage(err));
+          throw isUniqueViolation(err) ? appError('username_taken') : err;
         }
         set((state) => ({ username, profileVersion: state.profileVersion + 1 }));
       },
@@ -184,7 +187,7 @@ export const useUserStore = create<UserStoreState>()(
         try {
           await supabaseService.profile.updateProfile(profile.id, { avatarUrl });
         } catch (err) {
-          throw new Error(extractErrorMessage(err));
+          throw err;
         }
         set((state) => ({ profileVersion: state.profileVersion + 1 }));
       },
@@ -195,7 +198,7 @@ export const useUserStore = create<UserStoreState>()(
           const session = await supabaseService.auth.signIn(email, password, rememberMe);
           set(withSession(session));
         } catch (err) {
-          set({ error: extractErrorMessage(err) });
+          set({ error: errorKeyOf(err) });
           throw err;
         }
       },
@@ -208,7 +211,7 @@ export const useUserStore = create<UserStoreState>()(
           set(withSession(session));
           return true;
         } catch (err) {
-          set({ error: extractErrorMessage(err) });
+          set({ error: errorKeyOf(err) });
           throw err;
         }
       },
@@ -232,7 +235,7 @@ export const useUserStore = create<UserStoreState>()(
           set(withSession(session));
           set({ username: profile.username, authChecked: true });
         } catch (err) {
-          set({ error: extractErrorMessage(err) });
+          set({ error: errorKeyOf(err) });
           throw err;
         }
       },
@@ -276,7 +279,7 @@ export const useUserStore = create<UserStoreState>()(
         try {
           await supabaseService.auth.resetPasswordForEmail(email);
         } catch (err) {
-          set({ error: extractErrorMessage(err) });
+          set({ error: errorKeyOf(err) });
           throw err;
         }
       },
@@ -288,7 +291,7 @@ export const useUserStore = create<UserStoreState>()(
         try {
           await supabaseService.auth.updatePassword(newPassword);
         } catch (err) {
-          set({ error: extractErrorMessage(err) });
+          set({ error: errorKeyOf(err) });
           throw err;
         }
       },

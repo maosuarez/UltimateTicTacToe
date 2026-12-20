@@ -79,7 +79,7 @@ describe('Rated and Casual labels', () => {
   });
 
   it('adds the label to the result header', () => {
-    expect(resultHeader('victory', 'X', 'online', 'resignation', 'Casual').subtitle).toBe('Resignation · Online · Casual');
-    expect(resultHeader('victory', 'X', 'online', 'resignation').subtitle).toBe('Resignation · Online');
+    expect(resultHeader(i18n.t, 'victory', 'X', 'online', 'resignation', 'Casual').subtitle).toBe('Resignation · Online · Casual');
+    expect(resultHeader(i18n.t, 'victory', 'X', 'online', 'resignation').subtitle).toBe('Resignation · Online');
   });
 });

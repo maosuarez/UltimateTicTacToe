@@ -2,25 +2,26 @@
   "common": {
     "save": "Save",
     "cancel": "Cancel",
-    "confirm": "Confirm",
     "close": "Close",
     "back": "Back",
-    "loading": "Loading...",
-    "open": "Open",
-    "check": "Check",
+    "loading": "Loading…",
     "error": "Error",
-    "success": "Success",
     "errorTitle": "Something went wrong",
     "errorBody": "This view hit an unexpected error. The rest of the app is still working.",
     "retry": "Retry",
-    "goHome": "Go to home"
+    "goHome": "Go to home",
+    "saving": "Saving…",
+    "edit": "Edit",
+    "avatar": "Avatar",
+    "download": "Download",
+    "vs": "vs",
+    "version": "v{{version}}"
   },
   "empty": {
     "replays": {
       "title": "Your best games will live here",
       "body": "Finish a match and save it to watch it again, move by move.",
-      "play": "Play a game",
-      "history": "See history"
+      "play": "Play a game"
     },
     "friends": {
       "title": "Every X needs an O",
@@ -63,22 +64,36 @@
       "title": "No friends yet",
       "body": "Add a friend to see them here.",
       "add": "Add friend"
-    },
-    "models": {
-      "title": "No models yet",
-      "body": "Build or import a model and it will be listed here.",
-      "build": "Open AI Builder"
-    },
-    "tournaments": {
-      "title": "No open tournaments",
-      "body": "Create one and it will show up here for everyone.",
-      "create": "Create a tournament"
     }
   },
   "errors": {
     "timeout": "The request took too long. Try again.",
     "offline": "No connection. Check your network and try again.",
-    "generic": "Something went wrong. Try again."
+    "generic": "Something went wrong. Try again.",
+    "auth": {
+      "invalidCredentials": "Incorrect email, username or password.",
+      "userExists": "An account with this email already exists.",
+      "weakPassword": "That password is too easy to guess. Choose a stronger one.",
+      "emailNotConfirmed": "Confirm your email before signing in. Check your inbox.",
+      "rateLimit": "Too many attempts. Wait a few minutes and try again.",
+      "signupDisabled": "New sign-ups are turned off right now.",
+      "emailInvalid": "Invalid email address",
+      "samePassword": "The new password must be different from the old one.",
+      "sessionExpired": "Your session expired. Sign in again.",
+      "usernameTaken": "Username is already taken",
+      "identifierInvalid": "Enter a valid email address or username",
+      "passwordShort6": "Password must be at least 6 characters",
+      "passwordShort8": "Password must be at least 8 characters",
+      "passwordMismatch": "Passwords do not match"
+    },
+    "username": {
+      "length": "Username must be between 3 and 20 characters",
+      "chars": "Username can only contain letters, numbers, and underscores, and must start with a letter"
+    },
+    "friends": {
+      "userNotFound": "No player has that username.",
+      "duplicate": "You already sent a request to that player or you are already friends."
+    }
   },
   "nav": {
     "home": "Home",
@@ -92,15 +107,11 @@
     "ranking": "Global Ranking",
     "friends": "Friends",
     "replays": "Saved Replays",
-    "aiBuilder": "AI Builder",
-    "tournament": "Tournament",
-    "developerAgents": "Developer Agents",
     "settings": "Settings",
     "signOut": "Sign Out",
     "gameSection": "Game",
     "accountSection": "Account",
     "friendsSection": "Friends",
-    "noFriendsOnline": "No friends online",
     "menu": "Menu",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
@@ -135,13 +146,6 @@
     "signIn": "Sign in",
     "notFound": "Page not found",
     "notFoundBody": "The page you are looking for does not exist or was moved."
-  },
-  "shortcuts": {
-    "pill": "shortcuts",
-    "title": "Keyboard shortcuts",
-    "or": "or",
-    "toggleGuide": "Show / hide this guide",
-    "autoClose": "Closes in {{seconds}}s · Esc to close"
   },
   "settings": {
     "title": "Settings",
@@ -182,7 +186,17 @@
       "colorX": "X Color",
       "colorXDesc": "Your piece color",
       "colorO": "O Color",
-      "colorODesc": "Opponent piece color"
+      "colorODesc": "Opponent piece color",
+      "colors": {
+        "blue": "Blue",
+        "cyan": "Cyan",
+        "violet": "Violet",
+        "green": "Green",
+        "red": "Red",
+        "amber": "Amber",
+        "pink": "Pink",
+        "gray": "Gray"
+      }
     },
     "audio": {
       "title": "Audio",
@@ -193,9 +207,10 @@
       "muteAllDesc": "Disable all audio without changing saved levels",
       "masterVolume": "Master Volume",
       "sfxVolume": "Game Sound Effects",
-      "sfxDesc": "Click, capture, victory, timer",
+      "sfxDesc": "Moves, captures, results · {{value}}",
       "musicVolume": "Ambient Music",
-      "musicDesc": "Lobby and menus"
+      "musicDesc": "While the tab is visible · {{value}}",
+      "masterDesc": "Master · {{value}}"
     },
     "gameplay": {
       "title": "Gameplay",
@@ -232,31 +247,20 @@
     },
     "application": {
       "title": "Application",
-      "version": "Version",
-      "installedVersion": "Installed version",
-      "reading": "Reading…",
       "checking": "Checking…",
-      "upToDate": "Up to date",
-      "updateAvailable": "v{{version}} available",
-      "downloading": "Downloading",
-      "restarting": "Restarting…",
-      "checkFailed": "Check failed",
-      "updateTo": "Update to v{{version}}",
-      "newVersionReady": "A new version is ready to install.",
-      "installAndRestart": "Install & Restart",
-      "checkForUpdates": "Check for updates",
-      "runningLatest": "You're running the latest version.",
-      "checkAgain": "Check again"
+      "desktopApp": "Desktop App",
+      "latestVersion": "Latest version",
+      "releaseUnreachable": "Could not reach the release server",
+      "available": "Available",
+      "releaseDesc": "v{{version}} · {{date}}",
+      "downloadFor": "Download for {{os}}"
     },
     "developer": {
       "title": "Developer",
       "devModeGroup": "Developer Mode",
       "enableDevMode": "Enable Developer Mode",
-      "enableDevModeDesc": "Enables advanced tools: custom Python agents, debug logs, and experimental engine features.",
-      "warning": "Developer tools may impact runtime performance.",
-      "pythonAgents": "Python Agents",
-      "pythonAgentsEnabledDesc": "Load and test against external Python AI agents",
-      "pythonAgentsDisabledDesc": "Enable developer mode to access this tool"
+      "enableDevModeDesc": "Enables advanced tools and debug logs.",
+      "warning": "Developer tools may impact runtime performance."
     },
     "admin": {
       "title": "Admin",
@@ -331,12 +335,9 @@
     }
   },
   "game": {
-    "macroboard": "Macroboard",
-    "turn": "Turn",
     "xTurn": "X's Turn",
     "oTurn": "O's Turn",
     "draw": "Draw",
-    "winner": "Winner: {{player}}",
     "resign": "Resign",
     "modeLocal": "Local",
     "modeOnline": "Online",
@@ -344,8 +345,6 @@
     "resignTitle": "Resign Match?",
     "resignOnlineBody": "You lose the match and your opponent wins by resignation.",
     "resignLocalBody": "The match ends and the other player wins. It does not affect your rating.",
-    "confirmResignDialog": "Are you sure you want to resign?",
-    "restart": "Restart",
     "victory": "Victory",
     "defeat": "Defeat",
     "ratingLabel": "Rating",
@@ -357,7 +356,10 @@
     "ratedHint": "Both ratings change.",
     "casualHint": "Ratings stay the same. The match still counts in your history.",
     "ratedNoAccount": "This match will not be rated: a player has no account.",
-    "ratedMismatch": "The lobby showed a different rating than the one the server stored for this match. The stored one applies."
+    "ratedMismatch": "The lobby showed a different rating than the one the server stored for this match. The stored one applies.",
+    "versus": "{{x}} vs {{o}}",
+    "opponent": "Opponent",
+    "player2": "Player 2"
   },
   "auth": {
     "signIn": "Sign In",
@@ -370,9 +372,6 @@
     "password": "Password",
     "username": "Username",
     "rememberMe": "Remember me",
-    "forgotPassword": "Forgot password?",
-    "playAsGuest": "Play as Guest",
-    "guestWarning": "Guest accounts are temporary and unranked.",
     "links": {
       "resetExpired": "This password reset link is invalid or expired.",
       "confirmExpired": "This confirmation link is invalid or expired.",
@@ -393,13 +392,46 @@
       "linkHint": "Keep your guest progress by linking a Google or GitHub account.",
       "linkGoogle": "Link Google",
       "linkGithub": "Link GitHub",
-      "waitingBrowser": "Finish signing in in your browser…",
       "errors": {
         "cancelled": "Sign-in was cancelled.",
         "already_linked": "That account is already linked to another user.",
         "invalid_callback": "The sign-in link is invalid or expired. Try again.",
         "failed": "Couldn't sign in with that provider. Try again."
       }
+    },
+    "access": "Access",
+    "guestMode": "Guest Mode",
+    "guestIntro": "Play without an account. Your progress will not be saved and you cannot play ranked matches.",
+    "guestName": "A guest name will be generated for you automatically.",
+    "continueGuest": "Continue as Guest",
+    "emailOrUsername": "Email or username",
+    "emailAddress": "Email address",
+    "emailOrUsernamePlaceholder": "player@example.com or player",
+    "emailPlaceholder": "player@example.com",
+    "usernamePlaceholder": "@player",
+    "checking": "Checking…",
+    "usernameAvailable": "Username available",
+    "usernameTaken": "Username taken",
+    "resetSent": "If that email exists, we've sent a reset link.",
+    "resetHint": "Enter your email above and we'll send you a link to reset your password.",
+    "sendResetLink": "Send reset link",
+    "forgot": "Forgot?",
+    "accountCreated": "Account created. Check your email to confirm it before signing in.",
+    "verifying": "Verifying...",
+    "verifyingSession": "Verifying session...",
+    "continue": "Continue",
+    "confirmed": {
+      "title": "Your email has been confirmed.",
+      "body": "You're signed in and ready to play."
+    },
+    "reset": {
+      "done": "Password updated.",
+      "continue": "Continue to app",
+      "title": "Set a new password",
+      "newPassword": "New password",
+      "confirmPassword": "Confirm password",
+      "updating": "Updating...",
+      "update": "Update password"
     }
   },
   "profile": {
@@ -409,7 +441,6 @@
     "streak": "Streak",
     "ratingProgression": "Rating Progression",
     "comingSoon": "Coming Soon",
-    "backToHome": "Back to Home",
     "editProfile": "Edit Profile",
     "notConfigured": "Supabase is not configured in this environment. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY (see .env.example) to enable profiles.",
     "signInToSee": "Sign in to see your profile.",
@@ -424,7 +455,14 @@
       "customUrlInvalid": "Enter a valid http(s) image URL",
       "apply": "Use URL",
       "remove": "Remove Avatar"
-    }
+    },
+    "memberSince": "Member since {{year}}",
+    "total": "total",
+    "current": "current",
+    "record": "{{wins}} W · {{losses}} L · {{draws}} D",
+    "ratingSoon": "Rating history graph will be available soon",
+    "playstyle": "Playstyle Insights",
+    "playstyleSoon": "Playstyle insights will be available soon"
   },
   "home": {
     "welcomeBack": "Welcome back",
@@ -446,21 +484,16 @@
       "thisWeek": "this week",
       "loading": "loading",
       "noMatches": "no matches",
-      "winrate": "{{percent}}% winrate",
+      "winrate": "{{percent}} winrate",
       "winStreak": "{{count}} win streak"
     },
     "recentMatches": "Recent Matches",
     "viewAll": "View all",
     "signInToSeeMatches": "Sign in to see your recent matches.",
-    "noRecentMatches": "No recent matches.",
-    "movesCount": "{{count}} moves",
-    "global": "Global",
-    "time": {
-      "lessThanHourAgo": "<1h ago",
-      "hoursAgo": "{{count}}h ago",
-      "yesterday": "yesterday",
-      "daysAgo": "{{count}}d ago"
-    }
+    "movesCount_one": "{{count}} move",
+    "movesCount_other": "{{count}} moves",
+    "rankWins": "+{{count}}W",
+    "global": "Global"
   },
   "create": {
     "title": "Create Game",
@@ -510,6 +543,10 @@
       "local": "Local",
       "private": "Private",
       "ai": "vs AI"
+    },
+    "shortcuts": {
+      "title": "Keyboard Shortcuts",
+      "create": "Create game"
     }
   },
   "join": {
@@ -524,12 +561,7 @@
     "filters": { "all": "All", "blitz": "Blitz", "rapid": "Rapid", "ranked": "Ranked" },
     "table": { "room": "Room", "host": "Host", "mode": "Mode", "created": "Created", "players": "Players" },
     "loadingGames": "Loading games…",
-    "noPublicGames": "No public games available",
-    "createOneToStart": "Create one to start playing",
-    "timeControls": { "none": "No limit", "blitz": "Blitz 5+3", "rapid": "Rapid 10+5", "custom": "Custom" },
-    "now": "now",
-    "oneMinAgo": "1 min ago",
-    "minAgo": "{{count}} min ago"
+    "timeControls": { "none": "No limit", "blitz": "Blitz 5+3", "rapid": "Rapid 10+5", "custom": "Custom" }
   },
   "lobby": {
     "sendMessage": "Send message",
@@ -569,16 +601,20 @@
     "noHostTitle": "Room not found or host is away",
     "noHostBody": "Nobody answered in this room. Check the code, or ask the host to open the room again.",
     "backToJoin": "Back to Join",
-    "notListed": "This room could not be added to the public list. Share the code to invite someone."
+    "notListed": "This room could not be added to the public list. Share the code to invite someone.",
+    "sys": {
+      "created": "{{name}} created the room",
+      "joined": "{{name}} joined",
+      "synced": "Room synced"
+    }
   },
   "ranking": {
     "title": "Global Ranking",
     "currentSeason": "Current Season",
     "loading": "Loading…",
-    "errorLoading": "Error loading ranking: {{error}}",
-    "you": "YOU",
-    "winRate": "{{percent}}% WR",
-    "matches": "{{count}} matches"
+    "winRate": "{{percent}} WR",
+    "matches_one": "{{count}} match",
+    "matches_other": "{{count}} matches"
   },
   "friends": {
     "onlineNow": "Online Now",
@@ -594,7 +630,21 @@
       "away": "Away",
       "offline": "Offline",
       "unknown": "Status unavailable"
-    }
+    },
+    "title": "My Friends",
+    "signInToSee": "Sign in to see your friends.",
+    "add": "Add Friend",
+    "usernamePlaceholder": "Username...",
+    "sendRequest": "Send Request",
+    "searchPlaceholder": "Search friends...",
+    "searchLabel": "Search friends",
+    "requests": "Requests",
+    "noRequests": "No pending requests",
+    "accept": "Accept",
+    "decline": "Decline",
+    "suggested": "Suggested",
+    "noSuggestions": "No suggestions available",
+    "requestSent": "Request Sent"
   },
   "board": {
     "label": "Ultimate Tic Tac Toe board",
@@ -621,13 +671,11 @@
     "signInToSee": "Sign in to see your saved replays.",
     "saved": "{{count}} saved",
     "loading": "Loading…",
-    "errorLoading": "Error loading replays: {{error}}",
     "loadingReplay": "Loading replay…",
-    "errorLoadingReplay": "Error loading replay: {{error}}",
+    "errorLoadingReplay": "Error loading replay: {{reason}}",
     "notFound": "This match does not exist or is no longer available.",
     "noMoves": "No moves were recorded for this match.",
     "back": "Back",
-    "noSavedReplays": "No saved replays yet",
     "viewReplay": "View Replay",
     "vs": "vs {{name}}"
   },
@@ -639,15 +687,8 @@
     "unlockedChip": "Unlocked",
     "lockedChip": "Locked",
     "loading": "Loading…",
-    "errorLoading": "Error loading achievements: {{error}}",
+    "errorLoading": "Error loading achievements: {{reason}}",
     "signInToTrack": "Sign in to track your achievements.",
-    "time": {
-      "today": "today",
-      "yesterday": "yesterday",
-      "daysAgo": "{{count}} days ago",
-      "weekAgo": "1 week ago",
-      "weeksAgo": "{{count}} weeks ago"
-    },
     "items": {
       "first_blood": { "name": "First Blood", "description": "Win your first match" },
       "speedster": { "name": "Speedster", "description": "Win in fewer than 30 moves" },
@@ -1073,5 +1114,118 @@
     "restarting": "Installing and restarting…",
     "failed": "The update failed: {{error}}",
     "retry": "Retry"
+  },
+  "account": {
+    "notConfigured": "Supabase is not configured in this environment. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY (see .env.example) to enable sign-in and match history.",
+    "signedInAs": "Signed in as {{email}}",
+    "matchHistory": "Match history",
+    "noMatches": "No saved matches yet.",
+    "matchLine_one": "{{x}} vs {{o}} — {{result}} ({{mode}}, {{count}} move)",
+    "matchLine_other": "{{x}} vs {{o}} — {{result}} ({{mode}}, {{count}} moves)",
+    "results": {
+      "x_wins": "X wins",
+      "o_wins": "O wins",
+      "draw": "Draw"
+    }
+  },
+  "play": {
+    "turn": "{{name}}'s Turn",
+    "mustPlayIn": "Play must continue in sub-board {{board}}",
+    "anyBoard": "Play may continue in any open sub-board",
+    "overview": "Overview",
+    "open": "Open",
+    "tabs": {
+      "events": "Events",
+      "moves": "Moves"
+    },
+    "historyLabel": "Match history",
+    "gameStarted": "Game started · Local mode",
+    "idleTitle": "No Active Game",
+    "idleBody": "Create a new game or join an existing room to start playing.",
+    "typeMessageLabel": "Type a message",
+    "movesTitle": "Moves · {{count}}",
+    "boards_one": "{{count}} board",
+    "boards_other": "{{count}} boards",
+    "side": "Side {{side}}",
+    "savedAuto": "Saved automatically",
+    "saved": "Saved",
+    "saveMatch": "Save match",
+    "signInToSave": "Sign in to save this match."
+  },
+  "result": {
+    "playerWon": "Player {{side}} Won",
+    "modeLocal": "Local Match",
+    "modeAgent": "vs Agent",
+    "finished": "Match Finished",
+    "termination": {
+      "grid_victory": "Grid Victory",
+      "resignation": "Resignation",
+      "timeout": "Timeout",
+      "abandonment": "Disconnected",
+      "agent_failure": "Agent Failure"
+    },
+    "moves": "Moves",
+    "boardsX": "Boards X",
+    "boardsO": "Boards O",
+    "duration": "Duration",
+    "winner": "WINNER",
+    "backToBuilder": "Back to Builder",
+    "rematch": "Rematch",
+    "subtitle": "{{status}} · {{mode}}",
+    "subtitleRated": "{{status}} · {{mode}} · {{rated}}"
+  },
+  "blocked": {
+    "title": "Match in Progress",
+    "body": "You must finish or leave the active match before starting another.",
+    "return": "Return to Match"
+  },
+  "banner": {
+    "label": "Desktop app",
+    "title": "Get the full Ultimate Tic Tac Toe on your computer",
+    "body": "Build your own AI visually, play native Minimax and MCTS opponents, and run tournaments offline, all on your own machine.",
+    "featuresLabel": "Desktop features",
+    "features": {
+      "builder": "Visual AI Builder",
+      "opponents": "Local AI Opponents",
+      "offline": "Zero-latency Offline Play",
+      "tournaments": "Offline Tournaments"
+    },
+    "detected": "{{os}} detected",
+    "checking": "Checking latest version…",
+    "downloadFor": "Download for {{os}}",
+    "downloadApp": "Download Desktop App",
+    "allPlatforms": "All platforms",
+    "dismiss": "Dismiss desktop app banner"
+  },
+  "replay": {
+    "badge": "REPLAY",
+    "currentMove": "Current Move",
+    "turn": "Turn",
+    "player": "Player",
+    "position": "Position",
+    "initial": "Initial board state",
+    "start": "Start",
+    "previous": "Previous move",
+    "pause": "Pause",
+    "play": "Play",
+    "next": "Next move",
+    "end": "End",
+    "moveOf": "Move <b>{{current}}</b> / {{total}}",
+    "thumbLoading": "Loading final board",
+    "thumbReady": "Final board",
+    "thumbUnavailable": "Final board unavailable"
+  },
+  "history": {
+    "signInToSee": "Sign in to see your match history.",
+    "loadingMatches": "Loading matches…",
+    "count_one": "{{count}} match",
+    "count_other": "{{count}} matches",
+    "loading": "Loading history…",
+    "groups": {
+      "today": "today",
+      "yesterday": "yesterday",
+      "thisWeek": "this week"
+    },
+    "viewReplayVs": "View replay vs {{name}}"
   }
 }

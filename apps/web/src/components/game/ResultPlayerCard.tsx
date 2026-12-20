@@ -1,6 +1,7 @@
 'use client';
 
 import type { FC } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { BotTier } from '@ultimate-tricki/ui/avatars';
 import type { Player } from '@ultimate-tricki/types';
 import { Avatar } from '@/components/ui';
@@ -19,6 +20,7 @@ interface ResultPlayerCardProps {
 }
 
 export const ResultPlayerCard: FC<ResultPlayerCardProps> = ({ name, captures, side, win, blueColor, redColor, botTier }) => {
+  const { t } = useTranslation();
   const gradient =
     side === 'X'
       ? `linear-gradient(140deg,${blueColor},color-mix(in srgb, ${blueColor} 75%, black))`
@@ -43,10 +45,10 @@ export const ResultPlayerCard: FC<ResultPlayerCardProps> = ({ name, captures, si
       <div title={name} style={{ fontSize: 12.5, fontWeight: 700, textAlign: 'center', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</div>
       {win && (
         <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--green-text)', letterSpacing: '0.05em' }}>
-          WINNER
+          {t('result.winner')}
         </div>
       )}
-      <div style={{ fontSize: 11.5, color: 'var(--text-3)' }}>{captures} boards</div>
+      <div style={{ fontSize: 11.5, color: 'var(--text-3)' }}>{t('play.boards', { count: captures })}</div>
     </div>
   );
 };

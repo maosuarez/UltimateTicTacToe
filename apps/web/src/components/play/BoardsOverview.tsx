@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { GameState } from '@ultimate-tricki/types';
 import { ProgressBar } from '@/components/ui';
 import { MetaBoard } from '@/components/game/MetaBoard';
@@ -9,10 +10,11 @@ interface BoardsOverviewProps {
 }
 
 export function BoardsOverview({ game, captureX, captureO }: BoardsOverviewProps): React.ReactElement {
+  const { t } = useTranslation();
   const captureOpen = game.sb.filter((s) => !s.winner).length;
   return (
     <div className="card" style={{ padding: 14 }}>
-      <div className="t-tag" style={{ marginBottom: 10 }}>Overview</div>
+      <div className="t-tag" style={{ marginBottom: 10 }}>{t('play.overview')}</div>
       <div className="row" style={{ alignItems: 'flex-start', gap: 12 }}>
         <MetaBoard game={game} size={96} blueColor="var(--blue)" redColor="var(--red)" />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, flex: 1 }}>
@@ -34,7 +36,7 @@ export function BoardsOverview({ game, captureX, captureO }: BoardsOverviewProps
           </div>
           <div>
             <div className="row" style={{ marginBottom: 3 }}>
-              <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-3)' }}>Open</span>
+              <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-3)' }}>{t('play.open')}</span>
               <div className="spacer" />
               <span className="t-mono" style={{ fontSize: 11, color: 'var(--text-2)' }}>{captureOpen}/9</span>
             </div>

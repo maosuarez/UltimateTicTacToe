@@ -2,6 +2,7 @@
 // Ported verbatim from apps/desktop/src/hooks/useReplay.ts (Tauri-free, no
 // session dependency).
 
+import { errorKeyOf, type ErrorKey } from '@/utils/errorMessage';
 import { useEffect, useRef } from 'react';
 import { useReplayStore } from '@/stores/replayStore';
 import { supabaseService } from '@/services/supabase.service';
@@ -33,7 +34,7 @@ interface UseReplayResult {
   currentMoveIndex: number;
   isPlaying: boolean;
   isLoading: boolean;
-  error: string | null;
+  error: ErrorKey | null;
   currentBoardState: ReturnType<typeof useReplayStore.getState>['currentBoardState'];
   playbackSpeed: number;
   goToMove: (index: number) => void;
@@ -76,11 +77,7 @@ export function useReplay(matchId: string | null, matchMeta: RemoteMatch | null)
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        const msg =
-          err !== null && typeof err === 'object' && 'message' in err
-            ? (err as { message: string }).message
-            : String(err);
-        setError(msg);
+        setError(errorKeyOf(err));
       });
 
     return () => { cancelled = true; };

@@ -19,6 +19,7 @@ import { usePlayerName } from '@/hooks/usePlayerName';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useLatestRelease, detectPlatform } from '@/hooks/useLatestRelease';
 import { useRecordDownload } from '@/hooks/useRecordDownload';
+import { useFormat } from '@/hooks/useFormat';
 import { PLATFORM_LABELS } from '@/utils/desktopRelease';
 
 type SectionKey = 'appearance' | 'audio' | 'gameplay' | 'a11y' | 'account' | 'application' | 'developer';
@@ -26,23 +27,17 @@ type SectionKey = 'appearance' | 'audio' | 'gameplay' | 'a11y' | 'account' | 'ap
 interface SectionDef {
   k: SectionKey;
   icon: string;
-  label: string;
 }
 
 const SECTIONS: SectionDef[] = [
-  { k: 'appearance', icon: 'palette', label: 'Appearance' },
-  { k: 'audio', icon: 'volume', label: 'Audio' },
-  { k: 'gameplay', icon: 'gamepad', label: 'Gameplay' },
-  { k: 'a11y', icon: 'accessibility', label: 'Accessibility' },
-  { k: 'account', icon: 'user', label: 'Account' },
-  { k: 'application', icon: 'download', label: 'Application' },
-  { k: 'developer', icon: 'cpu', label: 'Developer' },
+  { k: 'appearance', icon: 'palette' },
+  { k: 'audio', icon: 'volume' },
+  { k: 'gameplay', icon: 'gamepad' },
+  { k: 'a11y', icon: 'accessibility' },
+  { k: 'account', icon: 'user' },
+  { k: 'application', icon: 'download' },
+  { k: 'developer', icon: 'cpu' },
 ];
-
-const SECTION_TABS = SECTIONS.map((s) => ({
-  key: s.k,
-  label: <><Icon name={s.icon} size={15} className="nav-icon" /><span>{s.label}</span></>,
-}));
 
 function SettingsGroup({ title, children }: { title: string; children: React.ReactNode }): React.ReactElement {
   return (
@@ -75,8 +70,8 @@ function SettingsRow({ label, desc, control, last }: SettingsRowProps): React.Re
   );
 }
 
-const COLORS_X = { '#3B82F6': 'Blue', '#06B6D4': 'Cyan', '#8B5CF6': 'Violet', '#22C55E': 'Green' };
-const COLORS_O = { '#EF4444': 'Red', '#F59E0B': 'Amber', '#EC4899': 'Pink', '#71717A': 'Gray' };
+const COLORS_X = { '#3B82F6': 'blue', '#06B6D4': 'cyan', '#8B5CF6': 'violet', '#22C55E': 'green' };
+const COLORS_O = { '#EF4444': 'red', '#F59E0B': 'amber', '#EC4899': 'pink', '#71717A': 'gray' };
 
 type ThemeValue = 'dark' | 'light' | 'system';
 type DensityValue = 'compact' | 'comfortable' | 'spacious';
@@ -86,15 +81,17 @@ function SettingsAppearance(): React.ReactElement {
   const { theme, density, language, colorX, colorO, setTheme, setDensity, setLanguage, setColorX, setColorO } =
     useSettingsStore();
 
+  const colorNames = (colors: Record<string, string>): Record<string, string> =>
+    Object.fromEntries(Object.entries(colors).map(([hex, key]) => [hex, t(`settings.appearance.colors.${key}`)]));
   const themeOptions: { v: ThemeValue; label: string }[] = [
-    { v: 'dark', label: 'Dark' },
-    { v: 'light', label: 'Light' },
-    { v: 'system', label: 'System' },
+    { v: 'dark', label: t('settings.appearance.modes.dark') },
+    { v: 'light', label: t('settings.appearance.modes.light') },
+    { v: 'system', label: t('settings.appearance.modes.system') },
   ];
   const densityOptions: { v: DensityValue; label: string }[] = [
-    { v: 'compact', label: 'Compact' },
-    { v: 'comfortable', label: 'Comfortable' },
-    { v: 'spacious', label: 'Spacious' },
+    { v: 'compact', label: t('settings.appearance.densities.compact') },
+    { v: 'comfortable', label: t('settings.appearance.densities.comfortable') },
+    { v: 'spacious', label: t('settings.appearance.densities.spacious') },
   ];
   const languageOptions: { v: 'en' | 'es'; label: string }[] = [
     { v: 'en', label: t('settings.appearance.languages.en') },
@@ -103,8 +100,8 @@ function SettingsAppearance(): React.ReactElement {
 
   return (
     <div>
-      <h1 className="t-h1" style={{ marginBottom: 18 }}>Appearance</h1>
-      <SettingsGroup title="Theme">
+      <h1 className="t-h1" style={{ marginBottom: 18 }}>{t('settings.appearance.title')}</h1>
+      <SettingsGroup title={t('settings.appearance.themeGroup')}>
         <SettingsRow
           label={t('settings.appearance.language')}
           desc={t('settings.appearance.languageDesc')}
@@ -125,10 +122,10 @@ function SettingsAppearance(): React.ReactElement {
           }
         />
         <SettingsRow
-          label="Mode"
-          desc="Recommended: Dark"
+          label={t('settings.appearance.mode')}
+          desc={t('settings.appearance.modeDesc')}
           control={
-            <div className="segmented-group" role="group" aria-label="Mode">
+            <div className="segmented-group" role="group" aria-label={t('settings.appearance.mode')}>
               {themeOptions.map(({ v, label }) => (
                 <button
                   key={v}
@@ -144,11 +141,11 @@ function SettingsAppearance(): React.ReactElement {
           }
         />
         <SettingsRow
-          label="Density"
-          desc="Spacing between UI elements"
+          label={t('settings.appearance.density')}
+          desc={t('settings.appearance.densityDesc')}
           last
           control={
-            <div className="segmented-group" role="group" aria-label="Density">
+            <div className="segmented-group" role="group" aria-label={t('settings.appearance.density')}>
               {densityOptions.map(({ v, label }) => (
                 <button
                   key={v}
@@ -164,20 +161,20 @@ function SettingsAppearance(): React.ReactElement {
           }
         />
       </SettingsGroup>
-      <SettingsGroup title="Player Colors">
+      <SettingsGroup title={t('settings.appearance.playerColors')}>
         <SettingsRow
-          label="X Color"
-          desc="Your piece color"
+          label={t('settings.appearance.colorX')}
+          desc={t('settings.appearance.colorXDesc')}
           control={
-            <ColorChoice name="color-x" label="X Color" colors={COLORS_X} value={colorX} onChange={setColorX} />
+            <ColorChoice name="color-x" label={t('settings.appearance.colorX')} colors={colorNames(COLORS_X)} value={colorX} onChange={setColorX} />
           }
         />
         <SettingsRow
-          label="O Color"
-          desc="Opponent piece color"
+          label={t('settings.appearance.colorO')}
+          desc={t('settings.appearance.colorODesc')}
           last
           control={
-            <ColorChoice name="color-o" label="O Color" colors={COLORS_O} value={colorO} onChange={setColorO} />
+            <ColorChoice name="color-o" label={t('settings.appearance.colorO')} colors={colorNames(COLORS_O)} value={colorO} onChange={setColorO} />
           }
         />
       </SettingsGroup>
@@ -186,54 +183,53 @@ function SettingsAppearance(): React.ReactElement {
 }
 
 function SettingsAudio(): React.ReactElement {
+  const { t } = useTranslation();
+  const format = useFormat();
   const { colorX, volumeMaster, volumeSfx, volumeMusic, mutedAll, setVolumeMaster, setVolumeSfx, setVolumeMusic, setMutedAll } =
     useSettingsStore();
 
   return (
     <div>
-      <h1 className="t-h1" style={{ marginBottom: 10 }}>Audio</h1>
+      <h1 className="t-h1" style={{ marginBottom: 10 }}>{t('settings.audio.title')}</h1>
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 6, marginBottom: 18 }}>
-        <span className="chip amber">Procedural audio · In development</span>
-        <span className="t-cap">
-          Sounds are synthesized in real time as placeholders. Recorded music and effects are coming in a future update;
-          volume levels you set now will carry over.
-        </span>
+        <span className="chip amber">{t('settings.audio.statusChip')}</span>
+        <span className="t-cap">{t('settings.audio.statusNote')}</span>
       </div>
-      <SettingsGroup title="Mix">
+      <SettingsGroup title={t('settings.audio.mixGroup')}>
         <SettingsRow
-          label="Mute all"
-          desc="Disable all audio without changing saved levels"
-          control={<Switch label="Mute all" on={mutedAll} onChange={setMutedAll} />}
+          label={t('settings.audio.muteAll')}
+          desc={t('settings.audio.muteAllDesc')}
+          control={<Switch label={t('settings.audio.muteAll')} on={mutedAll} onChange={setMutedAll} />}
         />
         <SettingsRow
-          label="Master Volume"
-          desc={`Master · ${volumeMaster}%`}
+          label={t('settings.audio.masterVolume')}
+          desc={t('settings.audio.masterDesc', { value: format.percent(volumeMaster / 100) })}
           control={
             <input
-              type="range" aria-label="Master Volume" min={0} max={100} value={volumeMaster}
+              type="range" aria-label={t('settings.audio.masterVolume')} min={0} max={100} value={volumeMaster}
               onChange={(e) => setVolumeMaster(Number(e.target.value))}
               style={{ width: 180, accentColor: colorX }}
             />
           }
         />
         <SettingsRow
-          label="Game Sound Effects"
-          desc={`Moves, captures, results · ${volumeSfx}%`}
+          label={t('settings.audio.sfxVolume')}
+          desc={t('settings.audio.sfxDesc', { value: format.percent(volumeSfx / 100) })}
           control={
             <input
-              type="range" aria-label="Game Sound Effects" min={0} max={100} value={volumeSfx}
+              type="range" aria-label={t('settings.audio.sfxVolume')} min={0} max={100} value={volumeSfx}
               onChange={(e) => setVolumeSfx(Number(e.target.value))}
               style={{ width: 180, accentColor: colorX }}
             />
           }
         />
         <SettingsRow
-          label="Ambient Music"
-          desc={`While the tab is visible · ${volumeMusic}%`}
+          label={t('settings.audio.musicVolume')}
+          desc={t('settings.audio.musicDesc', { value: format.percent(volumeMusic / 100) })}
           last
           control={
             <input
-              type="range" aria-label="Ambient Music" min={0} max={100} value={volumeMusic}
+              type="range" aria-label={t('settings.audio.musicVolume')} min={0} max={100} value={volumeMusic}
               onChange={(e) => setVolumeMusic(Number(e.target.value))}
               style={{ width: 180, accentColor: colorX }}
             />
@@ -245,28 +241,29 @@ function SettingsAudio(): React.ReactElement {
 }
 
 function SettingsGameplay(): React.ReactElement {
+  const { t } = useTranslation();
   const { showCoordinates, highlightLastMove, confirmResign, setShowCoordinates, setHighlightLastMove, setConfirmResign } =
     useSettingsStore();
 
   return (
     <div>
-      <h1 className="t-h1" style={{ marginBottom: 18 }}>Gameplay</h1>
-      <SettingsGroup title="Behavior">
+      <h1 className="t-h1" style={{ marginBottom: 18 }}>{t('settings.gameplay.title')}</h1>
+      <SettingsGroup title={t('settings.gameplay.behaviorGroup')}>
         <SettingsRow
-          label="Show coordinates"
-          desc="Row and column indices on board"
-          control={<Switch label="Show coordinates" on={showCoordinates} onChange={setShowCoordinates} />}
+          label={t('settings.gameplay.showCoordinates')}
+          desc={t('settings.gameplay.showCoordinatesDesc')}
+          control={<Switch label={t('settings.gameplay.showCoordinates')} on={showCoordinates} onChange={setShowCoordinates} />}
         />
         <SettingsRow
-          label="Highlight last move"
-          desc="Visually mark the previous move"
-          control={<Switch label="Highlight last move" on={highlightLastMove} onChange={setHighlightLastMove} />}
+          label={t('settings.gameplay.highlightLastMove')}
+          desc={t('settings.gameplay.highlightLastMoveDesc')}
+          control={<Switch label={t('settings.gameplay.highlightLastMove')} on={highlightLastMove} onChange={setHighlightLastMove} />}
         />
         <SettingsRow
-          label="Confirm resignation"
-          desc="Show confirmation dialog before resigning"
+          label={t('settings.gameplay.confirmResign')}
+          desc={t('settings.gameplay.confirmResignDesc')}
           last
-          control={<Switch label="Confirm resignation" on={confirmResign} onChange={setConfirmResign} />}
+          control={<Switch label={t('settings.gameplay.confirmResign')} on={confirmResign} onChange={setConfirmResign} />}
         />
       </SettingsGroup>
     </div>
@@ -274,17 +271,18 @@ function SettingsGameplay(): React.ReactElement {
 }
 
 function SettingsA11y(): React.ReactElement {
+  const { t } = useTranslation();
   const { reduceMotion, setReduceMotion } = useSettingsStore();
 
   return (
     <div>
-      <h1 className="t-h1" style={{ marginBottom: 18 }}>Accessibility</h1>
-      <SettingsGroup title="Visual">
+      <h1 className="t-h1" style={{ marginBottom: 18 }}>{t('settings.a11y.title')}</h1>
+      <SettingsGroup title={t('settings.a11y.visualGroup')}>
         <SettingsRow
-          label="Reduce motion"
-          desc="Disable complex animations and transitions"
+          label={t('settings.a11y.reduceMotion')}
+          desc={t('settings.a11y.reduceMotionDesc')}
           last
-          control={<Switch label="Reduce motion" on={reduceMotion} onChange={setReduceMotion} />}
+          control={<Switch label={t('settings.a11y.reduceMotion')} on={reduceMotion} onChange={setReduceMotion} />}
         />
       </SettingsGroup>
     </div>
@@ -307,15 +305,15 @@ function SettingsAccount(): React.ReactElement {
   if (isGuest || !session) {
     return (
       <div>
-        <h1 className="t-h1" style={{ marginBottom: 18 }}>Account</h1>
-        <SettingsGroup title="Current Session">
+        <h1 className="t-h1" style={{ marginBottom: 18 }}>{t('settings.account.title')}</h1>
+        <SettingsGroup title={t('settings.account.currentSession')}>
           <SettingsRow
-            label="Guest Mode"
-            desc={`Playing as ${playerName}`}
+            label={t('settings.account.guestMode')}
+            desc={t('settings.account.guestPlayingAs', { name: playerName })}
             last
             control={
               <button className="btn sm primary" onClick={handleSignOut}>
-                Sign In
+                {t('settings.account.signIn')}
               </button>
             }
           />
@@ -337,30 +335,30 @@ function SettingsAccount(): React.ReactElement {
 
   return (
     <div>
-      <h1 className="t-h1" style={{ marginBottom: 18 }}>Account</h1>
-      <SettingsGroup title="Profile">
+      <h1 className="t-h1" style={{ marginBottom: 18 }}>{t('settings.account.title')}</h1>
+      <SettingsGroup title={t('settings.account.profile')}>
         <SettingsRow
-          label="Email"
+          label={t('settings.account.email')}
           desc={t(session.emailConfirmed ? 'settings.account.emailVerified' : 'settings.account.emailUnverified', { email })}
           control={<span className="t-mono" style={{ color: 'var(--text-2)', overflowWrap: 'anywhere' }}>{email}</span>}
         />
         {profile && (
           <SettingsRow
-            label="Username"
-            desc="Your unique handle and visible name. You can also sign in with it."
+            label={t('settings.account.username')}
+            desc={t('settings.account.usernameDesc')}
             control={<UsernameEditor username={profile.username} onSave={(name) => updateUsername(profile, name)} />}
           />
         )}
-        <SettingsRow label="ELO Rating" last control={<span className="t-mono">{rating}</span>} />
+        <SettingsRow label={t('settings.account.eloRating')} last control={<span className="t-mono">{rating}</span>} />
       </SettingsGroup>
-      <SettingsGroup title="Session">
+      <SettingsGroup title={t('settings.account.session')}>
         <SettingsRow
-          label="Sign Out"
-          desc="Sign out of your account on this device"
+          label={t('settings.account.signOut')}
+          desc={t('settings.account.signOutDesc')}
           last
           control={
             <button className="btn sm" onClick={handleSignOut}>
-              Sign Out
+              {t('settings.account.signOut')}
             </button>
           }
         />
@@ -369,11 +367,9 @@ function SettingsAccount(): React.ReactElement {
   );
 }
 
-function formatSize(bytes: number): string {
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
 function SettingsApplication(): React.ReactElement {
+  const { t } = useTranslation();
+  const format = useFormat();
   const { release, loading, error } = useLatestRelease();
   const recordDownload = useRecordDownload(release?.tagName ?? null);
   const platform = detectPlatform();
@@ -383,33 +379,33 @@ function SettingsApplication(): React.ReactElement {
 
   return (
     <div>
-      <h1 className="t-h1" style={{ marginBottom: 18 }}>Application</h1>
-      <SettingsGroup title="Desktop App">
+      <h1 className="t-h1" style={{ marginBottom: 18 }}>{t('settings.application.title')}</h1>
+      <SettingsGroup title={t('settings.application.desktopApp')}>
         {loading && (
-          <SettingsRow label="Latest version" desc="Checking…" last control={<span className="chip">…</span>} />
+          <SettingsRow label={t('settings.application.latestVersion')} desc={t('settings.application.checking')} last control={<span className="chip">…</span>} />
         )}
         {error && !loading && (
           <SettingsRow
-            label="Latest version"
-            desc="Could not reach the release server"
+            label={t('settings.application.latestVersion')}
+            desc={t('settings.application.releaseUnreachable')}
             last
-            control={<span className="chip red">Error</span>}
+            control={<span className="chip red">{t('common.error')}</span>}
           />
         )}
         {release && !loading && !error && (
           <>
             <SettingsRow
-              label="Latest version"
-              desc={`v${release.version} · ${new Date(release.publishedAt).toLocaleDateString()}`}
-              control={<span className="chip green">Available</span>}
+              label={t('settings.application.latestVersion')}
+              desc={t('settings.application.releaseDesc', { version: release.version, date: format.date(release.publishedAt) })}
+              control={<span className="chip green">{t('settings.application.available')}</span>}
             />
             {primary && (
               <SettingsRow
-                label={`Download for ${PLATFORM_LABELS[primary.platform] ?? primary.platform}`}
-                desc={`${primary.name} · ${formatSize(primary.size)}`}
+                label={t('settings.application.downloadFor', { os: PLATFORM_LABELS[primary.platform] ?? primary.platform })}
+                desc={`${primary.name} · ${format.megabytes(primary.size)}`}
                 control={
                   <a className="btn sm primary" href={primary.url} onClick={() => recordDownload(primary)}>
-                    <Icon name="download" size={13} /> Download
+                    <Icon name="download" size={13} /> {t('common.download')}
                   </a>
                 }
               />
@@ -418,11 +414,11 @@ function SettingsApplication(): React.ReactElement {
               <SettingsRow
                 key={d.name}
                 label={`${PLATFORM_LABELS[d.platform] ?? d.platform}`}
-                desc={`${d.name} · ${formatSize(d.size)}`}
+                desc={`${d.name} · ${format.megabytes(d.size)}`}
                 last={i === others.length - 1}
                 control={
                   <a className="btn sm ghost" href={d.url} onClick={() => recordDownload(d)}>
-                    <Icon name="download" size={13} /> Download
+                    <Icon name="download" size={13} /> {t('common.download')}
                   </a>
                 }
               />
@@ -435,22 +431,23 @@ function SettingsApplication(): React.ReactElement {
 }
 
 function SettingsDeveloper(): React.ReactElement {
+  const { t } = useTranslation();
   const { developerMode, setDeveloperMode } = useSettingsStore();
 
   return (
     <div>
-      <h1 className="t-h1" style={{ marginBottom: 18 }}>Developer</h1>
-      <SettingsGroup title="Developer Mode">
+      <h1 className="t-h1" style={{ marginBottom: 18 }}>{t('settings.developer.title')}</h1>
+      <SettingsGroup title={t('settings.developer.devModeGroup')}>
         <SettingsRow
-          label="Enable Developer Mode"
-          desc="Enables advanced tools and debug logs."
+          label={t('settings.developer.enableDevMode')}
+          desc={t('settings.developer.enableDevModeDesc')}
           last
-          control={<Switch label="Enable Developer Mode" on={developerMode} onChange={setDeveloperMode} />}
+          control={<Switch label={t('settings.developer.enableDevMode')} on={developerMode} onChange={setDeveloperMode} />}
         />
         {developerMode && (
           <div style={{ padding: '8px 18px 10px', borderTop: '1px solid var(--border)' }}>
             <span className="chip amber" style={{ fontSize: 11 }}>
-              Developer tools may impact runtime performance.
+              {t('settings.developer.warning')}
             </span>
           </div>
         )}
@@ -460,7 +457,12 @@ function SettingsDeveloper(): React.ReactElement {
 }
 
 export default function SettingsPage(): React.ReactElement {
+  const { t } = useTranslation();
   const [section, setSection] = useState<SectionKey>('appearance');
+  const sectionTabs = SECTIONS.map((s) => ({
+    key: s.k,
+    label: <><Icon name={s.icon} size={15} className="nav-icon" /><span>{t(`settings.sections.${s.k}`)}</span></>,
+  }));
 
   // Deep link, e.g. /settings?section=application from the Home desktop banner.
   useEffect(() => {
@@ -474,12 +476,12 @@ export default function SettingsPage(): React.ReactElement {
       className="fade-in settings-layout"
     >
       <div className="settings-nav">
-        <div className="t-tag" style={{ padding: '4px 10px', marginBottom: 8 }}>Settings</div>
+        <div className="t-tag" style={{ padding: '4px 10px', marginBottom: 8 }}>{t('settings.title')}</div>
         <TabList
           id="settings"
-          label="Settings"
+          label={t('settings.title')}
           className="settings-tabs"
-          tabs={SECTION_TABS}
+          tabs={sectionTabs}
           value={section}
           onChange={setSection}
           tabClassName={(selected) => `nav-item${selected ? ' active' : ''}`}

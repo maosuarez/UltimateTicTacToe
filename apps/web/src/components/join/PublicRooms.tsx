@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
+import { useFormat } from '@/hooks/useFormat';
 import type { TFunction } from 'i18next';
 import { Icon, Avatar, EmptyState, LoadFailed, NoResults } from '@/components/ui';
 import { usePublicRooms } from '@/hooks/usePublicRooms';
@@ -22,13 +23,6 @@ function timeControlLabel(t: TFunction, key: string): string {
   return labels[key] ?? key;
 }
 
-function relativeTime(t: TFunction, isoStr: string): string {
-  const mins = Math.floor((Date.now() - new Date(isoStr).getTime()) / 60_000);
-  if (mins < 1) return t('join.now');
-  if (mins === 1) return t('join.oneMinAgo');
-  return t('join.minAgo', { count: mins });
-}
-
 function matches(r: RoomListing, filter: FilterKey, search: string): boolean {
   if (filter === 'blitz' && r.timeControl !== 'blitz') return false;
   if (filter === 'rapid' && r.timeControl !== 'rapid') return false;
@@ -38,6 +32,7 @@ function matches(r: RoomListing, filter: FilterKey, search: string): boolean {
 
 export function PublicRooms({ nameReady, onJoin }: { nameReady: boolean; onJoin: (code: string) => void }): React.ReactElement {
   const { t } = useTranslation();
+  const format = useFormat();
   const router = useRouter();
   const playNow = usePlayNow();
   const { rooms, loading, error, retry } = usePublicRooms();
@@ -115,7 +110,7 @@ export function PublicRooms({ nameReady, onJoin }: { nameReady: boolean; onJoin:
                 </div>
               </div>
               <div className="t-mono" style={{ fontSize: 12 }}>{r.exactTime ?? timeControlLabel(t, r.timeControl)}</div>
-              <div className="t-mono" style={{ fontSize: 12, color: 'var(--text-2)' }}>{relativeTime(t, r.createdAt)}</div>
+              <div className="t-mono" style={{ fontSize: 12, color: 'var(--text-2)' }}>{format.relative(r.createdAt)}</div>
               <div className="t-mono" style={{ fontSize: 12, color: 'var(--text-2)' }}>1/2</div>
               <button className="btn sm primary" aria-label={t('join.joinHost', { name: r.hostName })} disabled={!nameReady} onClick={() => onJoin(r.code)}>{t('join.join')}</button>
             </div>

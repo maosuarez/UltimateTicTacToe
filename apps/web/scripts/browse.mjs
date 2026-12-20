@@ -2,7 +2,7 @@
 // app, signed in and signed out, against a faked Supabase.
 //
 // Run the web app with any NEXT_PUBLIC_SUPABASE_* values first. Environment:
-// BASE_URL (default http://localhost:3000) and CHROMIUM_PATH. Playwright is not
+// BASE_URL (default http://localhost:3000) and CHROMIUM_PATH. --lang en|es picks the interface language (default en). Playwright is not
 // a dependency of the repository: install it anywhere and point NODE_PATH to
 // that node_modules folder.
 import { createRequire } from 'node:module';
@@ -12,17 +12,33 @@ import { fakeBroker, handleSupabase, MATCH_ID, FRIEND_ID } from './layout-fixtur
 const { chromium } = createRequire(import.meta.url)('playwright');
 const BASE = process.env.BASE_URL ?? 'http://localhost:3000';
 
+// Texts the script clicks or waits for, per interface language (--lang en|es).
+const TEXT = {
+  en: {
+    guest: 'Guest', continueGuest: /continue as guest/i, createAccount: 'Create Account', privateRoom: 'Private Room', casual: /^Casual,/,
+    pending: /verifying session|loading|checking|connecting/i,
+    tabs: ['Appearance', 'Audio', 'Gameplay', 'Accessibility', 'Account', 'Application', 'Developer'],
+  },
+  es: {
+    guest: 'Invitado', continueGuest: /continuar como invitado/i, createAccount: 'Crear Cuenta', privateRoom: 'Sala Privada', casual: /^Casual,/,
+    pending: /verificando|cargando|comprobando|conectando/i,
+    tabs: ['Apariencia', 'Audio', 'Juego', 'Accesibilidad', 'Cuenta', 'Aplicación', 'Desarrollador'],
+  },
+};
+/** Value of a command line option. */
+export const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined; };
+export const LANG = arg('--lang') ?? 'en';
+if (!TEXT[LANG]) throw new Error(`--lang must be one of ${Object.keys(TEXT).join(', ')}`);
+const L = TEXT[LANG];
+
 const LOGIN_ROUTES = ['/login', '/login?signup', '/login?guest', '/reset-password', '/confirmed', '/auth/callback', '/page-that-does-not-exist'];
-const SETTINGS_TABS = ['Appearance', 'Audio', 'Gameplay', 'Accessibility', 'Account', 'Application', 'Developer'];
+const SETTINGS_TABS = L.tabs;
 const APP_ROUTES = [
   '/', '/create', '/create#private', '/join', '/lobby', '/friends', '/history', '/ranking', '/replays', `/replays/${MATCH_ID}`,
   '/profile', `/profile/${FRIEND_ID}`, '/achievements', '/account',
   ...SETTINGS_TABS.map((tab) => `/settings#${tab}`),
   '/play', '/lobby#room', '/play#match',
 ];
-
-/** Value of a command line option. */
-export const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined; };
 
 const settle = async (page) => {
   await page.waitForLoadState('networkidle').catch(() => {});
@@ -32,8 +48,8 @@ const settle = async (page) => {
 
 async function login(page) {
   await page.goto(`${BASE}/`);
-  await page.getByText('Guest', { exact: true }).click();
-  await page.getByRole('button', { name: /continue as guest/i }).click();
+  await page.getByText(L.guest, { exact: true }).click();
+  await page.getByRole('button', { name: L.continueGuest }).click();
   await page.locator('.main').waitFor();
 }
 
@@ -42,8 +58,8 @@ async function visit(page, route) {
   if (route.startsWith('/login')) {
     await page.goto(`${BASE}/`);
     const tab = route.split('?')[1];
-    if (tab === 'guest') await page.getByText('Guest', { exact: true }).click();
-    if (tab === 'signup') await page.getByText('Create Account', { exact: true }).first().click();
+    if (tab === 'guest') await page.getByText(L.guest, { exact: true }).click();
+    if (tab === 'signup') await page.getByText(L.createAccount, { exact: true }).first().click();
   } else if (state === 'match') {
     await page.goto(`${BASE}/create`);
     await page.locator('button.btn.primary.lg').click();
@@ -51,11 +67,11 @@ async function visit(page, route) {
     for (let i = 0; i < 4; i++) await page.evaluate(() => [...document.querySelectorAll('[data-testid^="cell-"]')].find((c) => c.style.cursor === 'pointer')?.click());
   } else if (state === 'private') {
     await page.goto(`${BASE}/create`);
-    await page.locator('.main').getByText('Private Room', { exact: true }).first().click();
-    await page.getByRole('radio', { name: /^Casual,/ }).waitFor();
+    await page.locator('.main').getByText(L.privateRoom, { exact: true }).first().click();
+    await page.getByRole('radio', { name: L.casual }).waitFor();
   } else if (state === 'room') {
     await page.goto(`${BASE}/create`);
-    await page.locator('.main').getByText('Private Room', { exact: true }).first().click();
+    await page.locator('.main').getByText(L.privateRoom, { exact: true }).first().click();
     await page.locator('button.btn.primary.lg').click();
     await page.waitForURL('**/lobby');
   } else {
@@ -65,7 +81,7 @@ async function visit(page, route) {
   }
   await settle(page);
   // Nothing is audited while a session check or a request is pending.
-  await page.waitForFunction(() => !/verifying session|loading|checking|connecting/i.test(document.body.innerText), null, { timeout: 20000 });
+  await page.waitForFunction((source) => !new RegExp(source, 'i').test(document.body.innerText), L.pending.source, { timeout: 20000 });
   await settle(page);
 }
 
@@ -84,7 +100,9 @@ export async function checkRoutes(widths, inspect) {
   const runGroup = async (width, allRoutes, signedIn) => {
     const routes = allRoutes.filter((r) => !only || only.some((o) => r === o || r.startsWith(`${o}#`) || r.startsWith(`${o}?`)));
     if (routes.length === 0) return;
-    const context = await browser.newContext({ viewport: { width, height: width < 768 ? 740 : 800 }, reducedMotion: 'reduce' });
+    const context = await browser.newContext({ viewport: { width, height: width < 768 ? 740 : 800 }, reducedMotion: 'reduce', locale: LANG === 'es' ? 'es-ES' : 'en-US' });
+    // A saved choice, as if made in Settings; the language detection has its own tests.
+    await context.addInitScript((lang) => localStorage.setItem('tricki-web-settings', JSON.stringify({ state: { language: lang, languageChosen: true }, version: 1 })), LANG);
     await context.route(/\/(auth|rest|realtime)\/v1\//, handleSupabase);
     await fakeBroker(context);
     await context.route(/fonts\.googleapis\.com/, (r) => r.abort());

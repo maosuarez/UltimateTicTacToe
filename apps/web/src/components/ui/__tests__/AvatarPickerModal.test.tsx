@@ -62,7 +62,7 @@ describe('AvatarPickerModal', () => {
 
     fireEvent.click(screen.getByLabelText('cyber-1'));
 
-    expect(await screen.findByText('Network error')).toBeInTheDocument();
+    expect(await screen.findByText('errors.generic')).toBeInTheDocument();
   });
 
   it('offers to remove an existing avatar', async () => {

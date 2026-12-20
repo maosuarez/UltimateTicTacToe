@@ -6,7 +6,7 @@
 import { useEffect, useCallback, useMemo } from 'react';
 import { useAuthSession } from '@/hooks/useAuthSession';
 import { useFriendsStore } from '@/stores/friends.store';
-import { errorKeyOf, type ErrorKey } from '@/utils/errorMessage';
+import type { ErrorKey } from '@/utils/errorMessage';
 import type { FriendRequest, FriendWithStatus } from '@/types/friends.types';
 import type { UserProfile } from '@/types/user.types';
 
@@ -116,7 +116,7 @@ export function useFriends(): UseFriendsResult {
     awayCount,
     offlineCount,
     loading,
-    error: error === null ? null : errorKeyOf(error),
+    error,
     refresh,
     sendRequest,
     acceptRequest,

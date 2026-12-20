@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
+import { useFormat } from '@/hooks/useFormat';
 import { Icon, Avatar, EmptyState, LoadFailed } from '@/components/ui';
 import { useRanking } from '@/hooks/useRanking';
 import { usePlayNow } from '@/hooks/usePlayNow';
@@ -22,6 +23,7 @@ function winRate(entry: RankingEntry): number {
 
 function PodiumCard({ entry, isMe, status }: { entry: RankingEntry; isMe: boolean; status?: FriendOnlineStatus }): React.ReactElement {
   const { t } = useTranslation();
+  const format = useFormat();
   const s = PODIUM_STYLE[entry.rank];
   const wr = winRate(entry);
   return (
@@ -39,15 +41,16 @@ function PodiumCard({ entry, isMe, status }: { entry: RankingEntry; isMe: boolea
       <Avatar name={entry.profile.username} size={52} status={status} />
       <div style={{ textAlign: 'center', maxWidth: '100%' }}>
         <div className="ellipsis" style={{ fontWeight: 700, fontSize: 14 }}>{entry.profile.username}</div>
-        <div className="t-mono" style={{ fontSize: 13, color: 'var(--text-2)', marginTop: 2 }}>{entry.profile.rating}</div>
+        <div className="t-mono" style={{ fontSize: 13, color: 'var(--text-2)', marginTop: 2 }}>{format.number(entry.profile.rating)}</div>
       </div>
-      <span className="chip green" style={{ fontSize: 11 }}>{t('ranking.winRate', { percent: wr })}</span>
+      <span className="chip green" style={{ fontSize: 11 }}>{t('ranking.winRate', { percent: format.percent(wr / 100) })}</span>
     </div>
   );
 }
 
 export default function RankingPage(): React.ReactElement {
   const { t } = useTranslation();
+  const format = useFormat();
   const { entries, myEntry, loading, error, refresh } = useRanking();
   const playNow = usePlayNow();
   const statusOf = usePersonStatus();
@@ -100,10 +103,10 @@ export default function RankingPage(): React.ReactElement {
                     </div>
                     <Avatar name={name} size={28} status={statusOf(e.profile.id)} />
                     <div className="ellipsis" style={{ fontWeight: 600 }}>{name}</div>
-                    <div className="t-mono" style={{ fontSize: 12 }}>{e.profile.rating}</div>
+                    <div className="t-mono" style={{ fontSize: 12 }}>{format.number(e.profile.rating)}</div>
                     <div className="t-cap row-sub">{t('ranking.matches', { count: e.stats.totalMatches })}</div>
                     <span className={`chip ${wr >= 60 ? 'green' : wr < 50 ? 'red' : ''}`} style={{ fontSize: 11 }}>
-                      {t('ranking.winRate', { percent: wr })}
+                      {t('ranking.winRate', { percent: format.percent(wr / 100) })}
                     </span>
                   </div>
                 );
@@ -124,9 +127,9 @@ export default function RankingPage(): React.ReactElement {
                 <span className="ellipsis" style={{ fontWeight: 600 }}>{myEntry.profile.username}</span>
                 <span className="chip" style={{ fontSize: 10 }}>{t('lobby.you')}</span>
               </div>
-              <div className="t-mono" style={{ fontSize: 12 }}>{myEntry.profile.rating}</div>
+              <div className="t-mono" style={{ fontSize: 12 }}>{format.number(myEntry.profile.rating)}</div>
               <div className="t-cap row-sub">{t('ranking.matches', { count: myEntry.stats.totalMatches })}</div>
-              <span className="chip" style={{ fontSize: 11 }}>{t('ranking.winRate', { percent: winRate(myEntry) })}</span>
+              <span className="chip" style={{ fontSize: 11 }}>{t('ranking.winRate', { percent: format.percent(winRate(myEntry) / 100) })}</span>
             </div>
           )}
         </>

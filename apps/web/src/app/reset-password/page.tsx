@@ -11,6 +11,7 @@ import { AuthCard } from '@/components/auth/AuthCard';
 import { ExpiredLinkForm } from '@/components/auth/ExpiredLinkForm';
 import { useAuthLinkError } from '@/hooks/useAuthLinkError';
 import { useAuthSession } from '@/hooks/useAuthSession';
+import { errorKeyOf, type ErrorKey } from '@/utils/errorMessage';
 
 export default function ResetPasswordPage(): React.ReactElement {
   const { t } = useTranslation();
@@ -21,13 +22,13 @@ export default function ResetPasswordPage(): React.ReactElement {
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<ErrorKey | null>(null);
   const [done, setDone] = useState(false);
 
   if (!authChecked) {
     return (
       <AuthCard>
-        <div className="t-cap">Verifying...</div>
+        <div className="t-cap">{t('auth.verifying')}</div>
       </AuthCard>
     );
   }
@@ -44,10 +45,10 @@ export default function ResetPasswordPage(): React.ReactElement {
     return (
       <AuthCard>
         <div style={{ fontWeight: 700, fontSize: 16, marginBottom: 10, textAlign: 'center' }}>
-          Password updated.
+          {t('auth.reset.done')}
         </div>
         <button type="button" className="btn primary lg" style={{ width: '100%' }} onClick={() => router.push('/')}>
-          Continue to app
+          {t('auth.reset.continue')}
         </button>
       </AuthCard>
     );
@@ -58,11 +59,11 @@ export default function ResetPasswordPage(): React.ReactElement {
     setErrorMsg(null);
 
     if (newPassword.length < 8) {
-      setErrorMsg('Password must be at least 8 characters');
+      setErrorMsg('errors.auth.passwordShort8');
       return;
     }
     if (newPassword !== confirmPassword) {
-      setErrorMsg('Passwords do not match');
+      setErrorMsg('errors.auth.passwordMismatch');
       return;
     }
 
@@ -71,7 +72,7 @@ export default function ResetPasswordPage(): React.ReactElement {
       await updatePassword(newPassword);
       setDone(true);
     } catch (err) {
-      setErrorMsg(err !== null && typeof err === 'object' && 'message' in err ? (err as { message: string }).message : String(err));
+      setErrorMsg(errorKeyOf(err));
     } finally {
       setIsSubmitting(false);
     }
@@ -79,10 +80,10 @@ export default function ResetPasswordPage(): React.ReactElement {
 
   return (
     <AuthCard>
-      <div className="t-tag" style={{ marginBottom: 16 }}>Set a new password</div>
+      <div className="t-tag" style={{ marginBottom: 16 }}>{t('auth.reset.title')}</div>
       <form onSubmit={(e) => void handleSubmit(e)}>
         <div style={{ marginBottom: 12 }}>
-          <label className="t-cap" htmlFor="new-password" style={{ marginBottom: 4, display: 'block' }}>New password</label>
+          <label className="t-cap" htmlFor="new-password" style={{ marginBottom: 4, display: 'block' }}>{t('auth.reset.newPassword')}</label>
           <input
             id="new-password"
             className="input"
@@ -93,7 +94,7 @@ export default function ResetPasswordPage(): React.ReactElement {
           />
         </div>
         <div style={{ marginBottom: 16 }}>
-          <label className="t-cap" htmlFor="confirm-password" style={{ marginBottom: 4, display: 'block' }}>Confirm password</label>
+          <label className="t-cap" htmlFor="confirm-password" style={{ marginBottom: 4, display: 'block' }}>{t('auth.reset.confirmPassword')}</label>
           <input
             id="confirm-password"
             className="input"
@@ -103,9 +104,9 @@ export default function ResetPasswordPage(): React.ReactElement {
             onChange={(e) => setConfirmPassword(e.target.value)}
           />
         </div>
-        {errorMsg && <div style={{ color: 'var(--danger-text)', fontSize: 12, marginBottom: 10 }}>{errorMsg}</div>}
+        {errorMsg && <div style={{ color: 'var(--danger-text)', fontSize: 12, marginBottom: 10 }}>{t(errorMsg)}</div>}
         <button type="submit" className="btn primary lg" style={{ width: '100%' }} disabled={isSubmitting}>
-          {isSubmitting ? 'Updating...' : 'Update password'}
+          {isSubmitting ? t('auth.reset.updating') : t('auth.reset.update')}
         </button>
       </form>
     </AuthCard>

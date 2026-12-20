@@ -12,7 +12,9 @@ import { Icon, Avatar, EmptyState, LoadFailed } from '@/components/ui';
 import { usePlayNow } from '@/hooks/usePlayNow';
 import { useMatchHistory } from '@/hooks/useMatchHistory';
 import { useAuthSession } from '@/hooks/useAuthSession';
+import { useFormat } from '@/hooks/useFormat';
 import type { RemoteMatch } from '@/types/match.types';
+import type { TFunction } from 'i18next';
 
 type LocalResult = 'win' | 'loss' | 'draw';
 
@@ -29,15 +31,15 @@ const RESULT_CHIP: Record<LocalResult, string> = {
   draw: 'chip',
 };
 
-const RESULT_LABEL: Record<LocalResult, string> = {
-  win: 'Victory',
-  loss: 'Defeat',
-  draw: 'Draw',
+const RESULT_KEY: Record<LocalResult, string> = {
+  win: 'game.victory',
+  loss: 'game.defeat',
+  draw: 'game.draw',
 };
 
-const MODE_LABEL: Record<RemoteMatch['mode'], string> = {
-  online: 'Online',
-  local: 'Local',
+const MODE_KEY: Record<RemoteMatch['mode'], string> = {
+  online: 'game.modeOnline',
+  local: 'game.modeLocal',
 };
 
 function formatDuration(seconds: number): string {
@@ -46,19 +48,15 @@ function formatDuration(seconds: number): string {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
-function formatDateGroup(iso: string): string {
+function dateGroup(iso: string, t: TFunction, longDate: (iso: string) => string): string {
   const date = new Date(iso);
   const today = new Date();
   const diff = today.setHours(0, 0, 0, 0) - date.setHours(0, 0, 0, 0);
   const days = Math.floor(diff / 86_400_000);
-  if (days === 0) return 'today';
-  if (days === 1) return 'yesterday';
-  if (days < 7) return 'this week';
-  return new Date(iso).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' });
-}
-
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
+  if (days === 0) return t('history.groups.today');
+  if (days === 1) return t('history.groups.yesterday');
+  if (days < 7) return t('history.groups.thisWeek');
+  return longDate(iso);
 }
 
 interface MatchRowProps {
@@ -68,6 +66,8 @@ interface MatchRowProps {
 }
 
 function MatchRow({ match, userId, onReplay }: MatchRowProps): React.ReactElement {
+  const { t } = useTranslation();
+  const format = useFormat();
   const opponentName = match.playerXId === userId ? match.playerOName : match.playerXName;
   const localResult = toLocalResult(match.result, userId, match);
 
@@ -93,18 +93,18 @@ function MatchRow({ match, userId, onReplay }: MatchRowProps): React.ReactElemen
       <Avatar name={opponentName} size={26} />
 
       <div style={{ minWidth: 0 }}>
-        <div className="ellipsis" style={{ fontWeight: 600 }}>vs {opponentName}</div>
-        <div className="t-cap t-mono">{formatDate(match.endedAt)}</div>
+        <div className="ellipsis" style={{ fontWeight: 600 }}>{t('replays.vs', { name: opponentName })}</div>
+        <div className="t-cap t-mono">{format.date(match.endedAt)}</div>
       </div>
 
-      <span className={RESULT_CHIP[localResult]}>{RESULT_LABEL[localResult]}</span>
+      <span className={RESULT_CHIP[localResult]}>{t(RESULT_KEY[localResult])}</span>
 
-      <div className="t-cap t-mono row-sub">{MODE_LABEL[match.mode]}</div>
+      <div className="t-cap t-mono row-sub">{t(MODE_KEY[match.mode])}</div>
 
       <div className="t-cap t-mono row-sub">{formatDuration(match.durationSeconds)}</div>
 
       <div className="row" style={{ gap: 4, justifyContent: 'flex-end' }}>
-        <button className="btn sm ghost" aria-label={`View replay vs ${opponentName}`} onClick={onReplay}>
+        <button className="btn sm ghost" aria-label={t('history.viewReplayVs', { name: opponentName })} onClick={onReplay}>
           <Icon name="replay" size={13} />
         </button>
       </div>
@@ -117,20 +117,21 @@ export default function HistoryPage(): React.ReactElement {
   const { matches, loading, error, refresh } = useMatchHistory();
   const playNow = usePlayNow();
   const { t } = useTranslation();
+  const format = useFormat();
   const { session, configured } = useAuthSession();
   const userId = session?.userId ?? '';
 
   const grouped: Array<{ label: string; match: RemoteMatch }> = matches.map((m) => ({
-    label: formatDateGroup(m.endedAt),
+    label: dateGroup(m.endedAt, t, (iso) => format.date(iso, 'long')),
     match: m,
   }));
 
   if (configured && !session) {
     return (
       <main className="page">
-        <h1 className="t-h1">History</h1>
-        <p className="t-body" style={{ color: 'var(--text-2)' }}>Sign in to see your match history.</p>
-        <Link href="/account" className="btn primary">Sign in</Link>
+        <h1 className="t-h1">{t('nav.history')}</h1>
+        <p className="t-body" style={{ color: 'var(--text-2)' }}>{t('history.signInToSee')}</p>
+        <Link href="/account" className="btn primary">{t('auth.signIn')}</Link>
       </main>
     );
   }
@@ -139,11 +140,9 @@ export default function HistoryPage(): React.ReactElement {
     <div className="fade-in page-pad" style={{ maxWidth: 900, margin: '0 auto' }}>
       <div className="row" style={{ marginBottom: 16, alignItems: 'flex-start' }}>
         <div>
-          <h1 className="t-h1">History</h1>
+          <h1 className="t-h1">{t('nav.history')}</h1>
           <div className="muted" style={{ fontSize: 13, marginTop: 4 }}>
-            {loading
-              ? 'Loading matches…'
-              : `${matches.length} match${matches.length !== 1 ? 'es' : ''}`}
+            {loading ? t('history.loadingMatches') : t('history.count', { count: matches.length })}
           </div>
         </div>
         <div className="spacer" />
@@ -153,7 +152,7 @@ export default function HistoryPage(): React.ReactElement {
 
       {loading && matches.length === 0 && (
         <div className="t-cap" role="status" style={{ textAlign: 'center', padding: 48 }}>
-          Loading history…
+          {t('history.loading')}
         </div>
       )}
 

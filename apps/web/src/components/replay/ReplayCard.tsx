@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { Icon } from '@/components/ui';
 import { ReplayThumbnail } from '@/components/replay/ReplayThumbnail';
+import { useFormat } from '@/hooks/useFormat';
 import type { RemoteMatch } from '@/types/match.types';
 
 type LocalResult = 'win' | 'loss' | 'draw';
@@ -35,10 +36,6 @@ function formatDuration(seconds: number): string {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
-}
-
 export interface ReplayCardProps {
   match: RemoteMatch;
   userId: string;
@@ -47,6 +44,7 @@ export interface ReplayCardProps {
 
 export function ReplayCard({ match, userId, onView }: ReplayCardProps): React.ReactElement {
   const { t } = useTranslation();
+  const format = useFormat();
   const opponentName = match.playerXId === userId ? match.playerOName : match.playerXName;
   const localResult = toLocalResult(match.result, userId, match);
   const title = t('replays.vs', { name: opponentName });
@@ -69,7 +67,7 @@ export function ReplayCard({ match, userId, onView }: ReplayCardProps): React.Re
 
       <div className="row" style={{ gap: 14, color: 'var(--text-3)' }}>
         <span className="t-cap t-mono"><Icon name="clock" size={11} /> {formatDuration(match.durationSeconds)}</span>
-        <span className="t-cap">{formatDate(match.endedAt)}</span>
+        <span className="t-cap">{format.date(match.endedAt)}</span>
       </div>
 
       <div className="row" style={{ gap: 6, borderTop: '1px solid var(--border)', paddingTop: 10 }}>

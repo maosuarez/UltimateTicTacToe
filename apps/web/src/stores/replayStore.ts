@@ -1,6 +1,7 @@
 // replayStore.ts — state for the replay viewer. Completely independent of gameStore.
 // Ported from apps/desktop/src/stores/replayStore.ts (Tauri-free).
 
+import type { ErrorKey } from '@/utils/errorMessage';
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 import type { GameState, MoveHistory } from '@ultimate-tricki/types';
@@ -14,7 +15,7 @@ interface ReplayState {
   currentMoveIndex: number; // -1 = empty board, 0..moves.length-1 = move applied
   isPlaying: boolean;
   isLoading: boolean;
-  error: string | null;
+  error: ErrorKey | null;
   currentBoardState: GameState | null;
   playbackSpeed: number; // ms per move during auto-play
 }
@@ -30,7 +31,7 @@ interface ReplayActions {
   pause(): void;
   setPlaybackSpeed(ms: number): void;
   setLoading(loading: boolean): void;
-  setError(error: string | null): void;
+  setError(error: ErrorKey | null): void;
   reset(): void;
 }
 

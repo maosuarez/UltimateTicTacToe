@@ -7,6 +7,7 @@
 // remembered in localStorage.
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/ui';
 import { detectPlatform, useLatestRelease } from '@/hooks/useLatestRelease';
 import { useRecordDownload } from '@/hooks/useRecordDownload';
@@ -14,11 +15,11 @@ import { ALL_DOWNLOADS_HREF, PLATFORM_LABELS, downloadForPlatform } from '@/util
 
 export const DESKTOP_BANNER_DISMISSED_KEY = 'tricki_desktop_banner_dismissed';
 
-const FEATURES: ReadonlyArray<{ icon: string; label: string }> = [
-  { icon: 'sparkle', label: 'Visual AI Builder' },
-  { icon: 'cpu', label: 'Local AI Opponents' },
-  { icon: 'bolt', label: 'Zero-latency Offline Play' },
-  { icon: 'trophy', label: 'Offline Tournaments' },
+const FEATURES: ReadonlyArray<{ icon: string; key: string }> = [
+  { icon: 'sparkle', key: 'builder' },
+  { icon: 'cpu', key: 'opponents' },
+  { icon: 'bolt', key: 'offline' },
+  { icon: 'trophy', key: 'tournaments' },
 ];
 
 function readDismissed(): boolean {
@@ -38,6 +39,7 @@ function writeDismissed(): void {
 }
 
 export function DesktopInstallBanner(): React.ReactElement | null {
+  const { t } = useTranslation();
   const { release, loading, error } = useLatestRelease();
   const recordDownload = useRecordDownload(release?.tagName ?? null);
   // Unknown until mounted: storage and the user agent only exist in the browser.
@@ -60,17 +62,17 @@ export function DesktopInstallBanner(): React.ReactElement | null {
   };
 
   return (
-    <section className="desktop-banner" aria-label="Desktop app">
+    <section className="desktop-banner" aria-label={t('banner.label')}>
       <div className="desktop-banner-body">
-        <div className="t-tag">Desktop app</div>
-        <div className="t-h2">Get the full Ultimate Tic Tac Toe on your computer</div>
+        <div className="t-tag">{t('banner.label')}</div>
+        <div className="t-h2">{t('banner.title')}</div>
         <div className="muted" style={{ fontSize: 13 }}>
-          Build your own AI visually, play native Minimax and MCTS opponents, and run tournaments offline, all on your own machine.
+          {t('banner.body')}
         </div>
-        <ul className="desktop-banner-features" aria-label="Desktop features">
+        <ul className="desktop-banner-features" aria-label={t('banner.featuresLabel')}>
           {FEATURES.map((f) => (
-            <li key={f.label} className="chip">
-              <Icon name={f.icon} size={12} /> {f.label}
+            <li key={f.key} className="chip">
+              <Icon name={f.icon} size={12} /> {t(`banner.features.${f.key}`)}
             </li>
           ))}
         </ul>
@@ -79,29 +81,29 @@ export function DesktopInstallBanner(): React.ReactElement | null {
       <div className="desktop-banner-actions">
         {osLabel !== null && (
           <span className="chip" data-testid="detected-platform">
-            <Icon name="check" size={11} /> {osLabel} detected
+            <Icon name="check" size={11} /> {t('banner.detected', { os: osLabel })}
           </span>
         )}
         {loading ? (
           <button type="button" className="btn primary" disabled>
-            <Icon name="spinner" size={14} /> Checking latest version…
+            <Icon name="spinner" size={14} /> {t('banner.checking')}
           </button>
         ) : download !== null && release !== null ? (
           <a className="btn primary" href={download.url} onClick={() => recordDownload(download)}>
-            <Icon name="download" size={14} /> Download for {PLATFORM_LABELS[download.platform] ?? download.platform}
-            <span className="t-mono" style={{ opacity: 0.8, marginLeft: 6 }}>v{release.version}</span>
+            <Icon name="download" size={14} /> {t('banner.downloadFor', { os: PLATFORM_LABELS[download.platform] ?? download.platform })}
+            <span className="t-mono" style={{ opacity: 0.8, marginLeft: 6 }}>{t('common.version', { version: release.version })}</span>
           </a>
         ) : (
           <Link className="btn primary" href={ALL_DOWNLOADS_HREF}>
-            <Icon name="download" size={14} /> Download Desktop App
+            <Icon name="download" size={14} /> {t('banner.downloadApp')}
           </Link>
         )}
         <Link className="btn ghost sm" href={ALL_DOWNLOADS_HREF}>
-          All platforms <Icon name="chev-r" size={12} />
+          {t('banner.allPlatforms')} <Icon name="chev-r" size={12} />
         </Link>
       </div>
 
-      <button type="button" className="btn ghost sm desktop-banner-close" aria-label="Dismiss desktop app banner" onClick={dismiss}>
+      <button type="button" className="btn ghost sm desktop-banner-close" aria-label={t('banner.dismiss')} onClick={dismiss}>
         <Icon name="x" size={14} />
       </button>
     </section>

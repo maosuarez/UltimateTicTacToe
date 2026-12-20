@@ -7,6 +7,7 @@
 
 import { useEffect, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
+import { useTranslation } from 'react-i18next';
 import { useAuthSession } from '@/hooks/useAuthSession';
 import { useGameStore } from '@/stores/gameStore';
 import { useResumeActiveMatch } from '@/hooks/useActiveMatchGuard';
@@ -15,6 +16,7 @@ import { PUBLIC_AUTH_ROUTES, pageTitleKey } from '@/utils/routes';
 import { Sidebar } from './Sidebar';
 
 export function AuthGuard({ children }: { children: ReactNode }): React.ReactElement {
+  const { t } = useTranslation();
   // First effect of the shell: the pages render once the session is checked, so
   // they find the match already there.
   useEffect(() => useGameStore.getState().restoreLocalGame(), []);
@@ -39,7 +41,7 @@ export function AuthGuard({ children }: { children: ReactNode }): React.ReactEle
           }}>
             <span style={{ fontWeight: 800, color: '#fff', fontSize: 22 }}>U</span>
           </div>
-          <div className="t-cap">Verifying session...</div>
+          <div className="t-cap">{t('auth.verifyingSession')}</div>
         </div>
       </div>
     );

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { errorKeyOf, isErrorKey } from '../errorMessage';
+import { appError, errorKeyOf, isErrorKey, type ErrorKey } from '../errorMessage';
+import i18n, { setAppLanguage } from '@/services/i18n';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -36,5 +37,68 @@ describe('errorKeyOf', () => {
   it('recognises only its own keys', () => {
     expect(isErrorKey('errors.offline')).toBe(true);
     expect(isErrorKey('Username is already taken')).toBe(false);
+  });
+});
+
+describe('errorKeyOf — service error codes', () => {
+  const codes: Array<[string, ErrorKey]> = [
+    ['invalid_credentials', 'errors.auth.invalidCredentials'],
+    ['user_already_exists', 'errors.auth.userExists'],
+    ['email_exists', 'errors.auth.userExists'],
+    ['weak_password', 'errors.auth.weakPassword'],
+    ['email_not_confirmed', 'errors.auth.emailNotConfirmed'],
+    ['over_request_rate_limit', 'errors.auth.rateLimit'],
+    ['over_email_send_rate_limit', 'errors.auth.rateLimit'],
+    ['signup_disabled', 'errors.auth.signupDisabled'],
+    ['email_address_invalid', 'errors.auth.emailInvalid'],
+    ['same_password', 'errors.auth.samePassword'],
+    ['session_expired', 'errors.auth.sessionExpired'],
+    ['username_taken', 'errors.auth.usernameTaken'],
+    ['username_length', 'errors.username.length'],
+    ['username_chars', 'errors.username.chars'],
+    ['USER_NOT_FOUND', 'errors.friends.userNotFound'],
+  ];
+
+  it.each(codes)('maps the code %s to %s', (code, key) => {
+    expect(errorKeyOf({ code, message: 'raw provider text' })).toBe(key);
+  });
+
+  it('maps the app\'s own errors by their code', () => {
+    expect(errorKeyOf(appError('username_taken'))).toBe('errors.auth.usernameTaken');
+  });
+
+  it('recognises older answers that carry only a message', () => {
+    expect(errorKeyOf({ message: 'Invalid login credentials' })).toBe('errors.auth.invalidCredentials');
+    expect(errorKeyOf({ message: 'User already registered' })).toBe('errors.auth.userExists');
+    expect(errorKeyOf({ message: 'Email not confirmed' })).toBe('errors.auth.emailNotConfirmed');
+  });
+
+  it('reads a unique violation as a repeated friend request only for friend actions', () => {
+    expect(errorKeyOf({ code: '23505', message: 'duplicate key' }, { friends: true })).toBe('errors.friends.duplicate');
+    expect(errorKeyOf({ code: '23505', message: 'duplicate key' })).toBe('errors.generic');
+  });
+
+  it('falls back to the generic message for an unknown code, never the raw text', () => {
+    const key = errorKeyOf({ code: 'something_new', message: 'Database exploded at row 7' });
+    expect(key).toBe('errors.generic');
+  });
+
+  it('has a translation in both languages for every key, with no raw text', async () => {
+    for (const lang of ['en', 'es'] as const) {
+      await setAppLanguage(lang);
+      for (const [, key] of codes) {
+        expect(isErrorKey(key)).toBe(true);
+        expect(i18n.t(key)).not.toBe(key);
+      }
+    }
+    await setAppLanguage('en');
+  });
+
+  it('follows a language change for a key kept in state', async () => {
+    const stored = errorKeyOf({ code: 'invalid_credentials' });
+    expect(i18n.t(stored)).toBe('Incorrect email, username or password.');
+    await setAppLanguage('es');
+    expect(i18n.t(stored)).toBe('Correo, usuario o contraseña incorrectos.');
+    await setAppLanguage('en');
   });
 });

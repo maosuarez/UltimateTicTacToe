@@ -8,17 +8,18 @@ import { supabaseService } from '@/services/supabase.service';
 import { useFriendsStore } from '@/stores/friends.store';
 import { useAuthSession } from '@/hooks/useAuthSession';
 import type { UserProfile, UserStats } from '@/types/user.types';
+import { errorKeyOf, type ErrorKey } from '@/utils/errorMessage';
 
 interface UsePublicProfileResult {
   profile: UserProfile | null;
   stats: UserStats | null;
   loading: boolean;
-  error: string | null;
+  error: ErrorKey | null;
   isSelf: boolean;
   sendFriendRequest: () => Promise<void>;
   requestSent: boolean;
   requestLoading: boolean;
-  requestError: string | null;
+  requestError: ErrorKey | null;
 }
 
 export function usePublicProfile(userId: string): UsePublicProfileResult {
@@ -28,11 +29,11 @@ export function usePublicProfile(userId: string): UsePublicProfileResult {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [stats, setStats] = useState<UserStats | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ErrorKey | null>(null);
 
   const [requestSent, setRequestSent] = useState(false);
   const [requestLoading, setRequestLoading] = useState(false);
-  const [requestError, setRequestError] = useState<string | null>(null);
+  const [requestError, setRequestError] = useState<ErrorKey | null>(null);
 
   const isSelf = session?.userId === userId;
 
@@ -52,11 +53,7 @@ export function usePublicProfile(userId: string): UsePublicProfileResult {
         setStats(fetchedStats);
       } catch (err) {
         if (cancelled) return;
-        const msg =
-          err !== null && typeof err === 'object' && 'message' in err
-            ? (err as { message: string }).message
-            : String(err);
-        setError(msg);
+        setError(errorKeyOf(err));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -74,11 +71,7 @@ export function usePublicProfile(userId: string): UsePublicProfileResult {
       await sendRequestById(session.userId, userId);
       setRequestSent(true);
     } catch (err) {
-      const msg =
-        err !== null && typeof err === 'object' && 'message' in err
-          ? (err as { message: string }).message
-          : String(err);
-      setRequestError(msg);
+      setRequestError(errorKeyOf(err, { friends: true }));
     } finally {
       setRequestLoading(false);
     }

@@ -7,6 +7,7 @@ import type { AchievementWithStatus } from '@/types/achievement.types';
 import { Icon, ProgressBar } from '@/components/ui';
 import { useAchievements } from '@/hooks/useAchievements';
 import { useAuthSession } from '@/hooks/useAuthSession';
+import { useFormat } from '@/hooks/useFormat';
 
 /**
  * Resolves an achievement's name/description through the shared locale
@@ -21,21 +22,16 @@ function localizeAchievement(a: AchievementWithStatus, t: TFunction): { name: st
   };
 }
 
-function formatUnlockedAt(iso: string, t: TFunction): string {
-  const date = new Date(iso);
-  const now = new Date();
-  const diffMs = now.getTime() - date.getTime();
-  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-  if (diffDays === 0) return t('achievements.time.today');
-  if (diffDays === 1) return t('achievements.time.yesterday');
-  if (diffDays < 7) return t('achievements.time.daysAgo', { count: diffDays });
-  if (diffDays < 14) return t('achievements.time.weekAgo');
-  if (diffDays < 30) return t('achievements.time.weeksAgo', { count: Math.floor(diffDays / 7) });
-  return date.toLocaleDateString('en-US');
+type Format = ReturnType<typeof useFormat>;
+
+function formatUnlockedAt(iso: string, format: Format): string {
+  const diffDays = Math.floor((Date.now() - new Date(iso).getTime()) / (1000 * 60 * 60 * 24));
+  return diffDays < 30 ? format.relative(iso, 'long') : format.date(iso);
 }
 
 function AchievementCard({ achievement: a }: { achievement: AchievementWithStatus }): React.ReactElement {
   const { t } = useTranslation();
+  const format = useFormat();
   const { name, description } = localizeAchievement(a, t);
   return (
     <div className="card" style={{
@@ -55,7 +51,7 @@ function AchievementCard({ achievement: a }: { achievement: AchievementWithStatu
             : <span className="chip" style={{ fontSize: 11 }}><Icon name="lock" size={10} /> {t('achievements.lockedChip')}</span>}
           {a.unlocked && a.unlockedAt && (
             <div className="t-cap" style={{ marginTop: 5, color: 'var(--text-3)', fontSize: 10 }}>
-              {formatUnlockedAt(a.unlockedAt, t)}
+              {formatUnlockedAt(a.unlockedAt, format)}
             </div>
           )}
         </div>
@@ -66,6 +62,7 @@ function AchievementCard({ achievement: a }: { achievement: AchievementWithStatu
 
 export default function AchievementsPage(): React.ReactElement {
   const { t } = useTranslation();
+  const format = useFormat();
   const { session, configured } = useAuthSession();
   const { achievements, unlocked, total, progress, loading, error } = useAchievements();
 
@@ -97,7 +94,7 @@ export default function AchievementsPage(): React.ReactElement {
         <div className="row" style={{ marginBottom: 8 }}>
           <span style={{ fontSize: 13, color: 'var(--text-2)' }}>{t('achievements.totalProgress')}</span>
           <div className="spacer" />
-          <span className="t-mono" style={{ fontSize: 12, color: 'var(--text-3)' }}>{progress}%</span>
+          <span className="t-mono" style={{ fontSize: 12, color: 'var(--text-3)' }}>{format.percent(progress / 100)}</span>
         </div>
         <ProgressBar value={progress} color="var(--green)" />
       </div>
@@ -105,7 +102,7 @@ export default function AchievementsPage(): React.ReactElement {
       {loading && <div className="t-cap" style={{ textAlign: 'center', padding: 32 }}>{t('achievements.loading')}</div>}
       {error && !loading && (
         <div className="t-cap" style={{ textAlign: 'center', padding: 32, color: 'var(--danger-text)' }}>
-          {t('achievements.errorLoading', { error })}
+          {t('achievements.errorLoading', { reason: t(error) })}
         </div>
       )}
 

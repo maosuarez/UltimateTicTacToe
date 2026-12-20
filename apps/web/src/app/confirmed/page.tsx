@@ -21,7 +21,7 @@ export default function ConfirmedPage(): React.ReactElement {
   if (!authChecked) {
     return (
       <AuthCard centered>
-        <div className="t-cap">Verifying...</div>
+        <div className="t-cap">{t('auth.verifying')}</div>
       </AuthCard>
     );
   }
@@ -29,12 +29,12 @@ export default function ConfirmedPage(): React.ReactElement {
   if (session && !linkError) {
     return (
       <AuthCard centered>
-        <div style={{ fontWeight: 700, fontSize: 16, marginBottom: 10 }}>Your email has been confirmed.</div>
+        <div style={{ fontWeight: 700, fontSize: 16, marginBottom: 10 }}>{t('auth.confirmed.title')}</div>
         <div className="muted" style={{ fontSize: 13, marginBottom: 20 }}>
-          You&apos;re signed in and ready to play.
+          {t('auth.confirmed.body')}
         </div>
         <button type="button" className="btn primary lg" style={{ width: '100%' }} onClick={() => router.push('/')}>
-          Continue
+          {t('auth.continue')}
         </button>
       </AuthCard>
     );

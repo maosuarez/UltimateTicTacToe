@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import '@/services/i18n';
 import type { LatestRelease } from '@/hooks/useLatestRelease';
 
 vi.mock('next/link', () => ({

@@ -7,6 +7,7 @@ import { devtools } from 'zustand/middleware';
 import type { FriendEntry, FriendOnlineStatus, FriendRequest } from '@/types/friends.types';
 import type { UserProfile } from '@/types/user.types';
 import { supabaseService } from '@/services/supabase.service';
+import { errorKeyOf, type ErrorKey } from '@/utils/errorMessage';
 import { stopPresence, syncPresence } from './friend-presence';
 
 interface FriendsStore {
@@ -18,7 +19,7 @@ interface FriendsStore {
   /** Friends shown on screen, whose status goes first when there are too many. */
   visibleFriendIds: string[];
   loading: boolean;
-  error: string | null;
+  error: ErrorKey | null;
   /** Consumers currently sharing the friendships Realtime channel. */
   subscribersCount: number;
 
@@ -45,13 +46,6 @@ let releaseChannel: (() => void) | null = null;
 let channelUserId: string | null = null;
 let lastUserId: string | null = null;
 
-function extractMessage(err: unknown): string {
-  if (err !== null && typeof err === 'object' && 'message' in err) {
-    return (err as { message: string }).message;
-  }
-  return String(err);
-}
-
 export const useFriendsStore = create<FriendsStore>()(
   devtools(
     (set, get) => ({
@@ -70,7 +64,7 @@ export const useFriendsStore = create<FriendsStore>()(
           const friends = await supabaseService.friends.getFriends(userId);
           set({ friends, loading: false });
         } catch (err) {
-          set({ loading: false, error: extractMessage(err) });
+          set({ loading: false, error: errorKeyOf(err) });
         }
       },
 
@@ -79,7 +73,7 @@ export const useFriendsStore = create<FriendsStore>()(
           const requests = await supabaseService.friends.getRequests(userId);
           set({ requests });
         } catch (err) {
-          set({ error: extractMessage(err) });
+          set({ error: errorKeyOf(err) });
         }
       },
 
@@ -93,26 +87,15 @@ export const useFriendsStore = create<FriendsStore>()(
       },
 
       sendRequest: async (requesterId, username) => {
-        set({ error: null });
-        try {
-          await supabaseService.friends.sendRequest(requesterId, username);
-          // Re-fetch to keep state consistent
-          await get().fetchFriends(requesterId);
-        } catch (err) {
-          set({ error: extractMessage(err) });
-          throw err;
-        }
+        // A failure rejects to the caller, who shows it next to its form; `error` is for failed list loads.
+        await supabaseService.friends.sendRequest(requesterId, username);
+        // Re-fetch to keep state consistent
+        await get().fetchFriends(requesterId);
       },
 
       sendRequestById: async (requesterId, addresseeId) => {
-        set({ error: null });
-        try {
-          await supabaseService.friends.sendRequestById(requesterId, addresseeId);
-          await get().fetchFriends(requesterId);
-        } catch (err) {
-          set({ error: extractMessage(err) });
-          throw err;
-        }
+        await supabaseService.friends.sendRequestById(requesterId, addresseeId);
+        await get().fetchFriends(requesterId);
       },
 
       acceptRequest: async (friendshipId, userId) => {
@@ -124,7 +107,7 @@ export const useFriendsStore = create<FriendsStore>()(
             get().fetchRequests(userId),
           ]);
         } catch (err) {
-          set({ error: extractMessage(err) });
+          set({ error: errorKeyOf(err) });
         }
       },
 
@@ -133,7 +116,7 @@ export const useFriendsStore = create<FriendsStore>()(
           await supabaseService.friends.rejectRequest(friendshipId);
           await get().fetchRequests(userId);
         } catch (err) {
-          set({ error: extractMessage(err) });
+          set({ error: errorKeyOf(err) });
         }
       },
 
@@ -142,7 +125,7 @@ export const useFriendsStore = create<FriendsStore>()(
           await supabaseService.friends.removeFriend(friendshipId);
           await get().fetchFriends(userId);
         } catch (err) {
-          set({ error: extractMessage(err) });
+          set({ error: errorKeyOf(err) });
         }
       },
 

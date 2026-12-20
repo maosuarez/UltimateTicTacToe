@@ -5,6 +5,7 @@
 import { useEffect } from 'react';
 import { useAuthSession } from '@/hooks/useAuthSession';
 import { useAchievementStore } from '@/stores/achievement.store';
+import type { ErrorKey } from '@/utils/errorMessage';
 import type { AchievementWithStatus } from '@/types/achievement.types';
 
 interface UseAchievementsResult {
@@ -13,7 +14,7 @@ interface UseAchievementsResult {
   total: number;
   progress: number;
   loading: boolean;
-  error: string | null;
+  error: ErrorKey | null;
 }
 
 export function useAchievements(): UseAchievementsResult {
