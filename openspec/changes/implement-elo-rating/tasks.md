@@ -13,6 +13,7 @@
 ## 3. Release
 
 - [ ] 3.1 Ask the project owner before applying the migration to the hosted database; afterwards play one match between two test accounts and compare the result with the formula.
+  - Partly done: approved by the owner and applied on 2026-12-21. Remaining: the match between two test accounts.
 
 ## Workflow follow-up
 

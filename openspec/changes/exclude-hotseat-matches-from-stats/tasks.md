@@ -11,7 +11,8 @@
 
 ## 3. Release
 
-- [ ] 3.1 Ask the project owner before applying the migration to the hosted database; record the before and after totals for a few accounts as verification.
+- [x] 3.1 Ask the project owner before applying the migration to the hosted database; record the before and after totals for a few accounts as verification.
+  - Approved by the owner (no backup needed) and applied on 2026-12-21. The hosted database had 4 accounts and 1 online match: totals were 1 win, 1 loss and two empty accounts, the same before and after.
 
 ## Workflow follow-up
 

@@ -17,7 +17,8 @@
 ## 4. Verification
 
 - [x] 4.1 On a local Supabase, play one casual and one rated private match between two accounts and reload one client in each; verify the ratings, and run the type checks and tests.
-- [ ] 4.2 Ask the project owner before applying the migration to the hosted database.
+- [x] 4.2 Ask the project owner before applying the migration to the hosted database.
+  - Approved by the owner and applied on 2026-12-21.
 
 ## Workflow follow-up
 

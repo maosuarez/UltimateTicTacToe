@@ -4,8 +4,8 @@
 
 - [x] 1.1 Add `[auth.external.google]`, `[auth.external.github]` (secrets via `env(...)`), `enable_manual_linking = true` and the redirect URLs (`tricki://auth/callback`, mobile scheme, web `/auth/callback` local+prod) to `supabase/config.toml`; verify `supabase start` boots and `grep` finds no literal secrets.
 - [x] 1.2 Write migration redefining `handle_new_user` (provider username priority, sanitization/truncation, `avatar_url`, suffix retry kept); verify with SQL tests inserting `auth.users` rows for: GitHub metadata, Google metadata, colliding handle, invalid characters, NULL email, anonymous.
-- [ ] 1.3 Document manual setup (Google Cloud Console / GitHub OAuth App, provider callback `https://<project>.supabase.co/auth/v1/callback`, env vars) in `docs/` and verify steps are complete by following them on a local stack.
-  - Partly done: a local stack booted with the documented env vars and redirect URLs and ran the GitHub flow through a mock provider. Remaining: create the real Google and GitHub OAuth Apps by following the doc.
+- [x] 1.3 Document manual setup (Google Cloud Console / GitHub OAuth App, provider callback `https://<project>.supabase.co/auth/v1/callback`, env vars) in `docs/` and verify steps are complete by following them on a local stack.
+  - A local stack ran the GitHub flow through a mock provider. The owner configured both real providers in production and tested them on the deployed version (2026-12-21).
 
 ## 2. Types and shared service contract
 
