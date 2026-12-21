@@ -59,8 +59,9 @@ describe('BuilderGuideModal diagrams', () => {
 });
 
 describe('builder guide styles', () => {
-  it('widens the modal to 1080px', () => {
-    expect(ruleOf('.builder-guide')).toContain('width: min(1080px, 95vw)');
+  it('widens the modal to 1080px, but never past the screen beside the sidebar', () => {
+    expect(ruleOf('.builder-guide')).toContain('width: min(1080px, 100%)');
+    expect(ruleOf('.builder-guide-backdrop')).not.toContain('position: fixed');
   });
 
   it('never compresses diagram stages: fixed arrows, unshrinkable blocks, horizontal scroll', () => {

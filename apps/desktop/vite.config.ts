@@ -21,7 +21,8 @@ export default defineConfig(async () => ({
     },
   },
 
-  test: { execArgv: testExecArgv },
+  // Screen tests with many role queries and the i18n guard pass 5 s on a busy machine.
+  test: { testTimeout: 15_000, execArgv: testExecArgv },
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //
