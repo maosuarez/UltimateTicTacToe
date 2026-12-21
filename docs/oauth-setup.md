@@ -69,6 +69,10 @@ return verified primary emails, so an email account and a social sign-in with
 the same address resolve to the same user id. Do not add providers that
 return unverified emails without revisiting this.
 
+The rule only holds with email confirmations on (`[auth.email] enable_confirmations = true`, the hosted
+default): with them off, Supabase treats every provider email as verified and an unverified one links to the
+existing account. The local `config.toml` has them off, so do not use the local stack to test that case unless you turn them on.
+
 ## 7. Smoke test
 
 For each client (web, desktop, mobile) × provider: sign in as a new user

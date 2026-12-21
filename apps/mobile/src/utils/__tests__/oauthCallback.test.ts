@@ -1,4 +1,4 @@
-import { isOAuthCancellation, parseOAuthCallback } from '../oauthCallback';
+import { isOAuthCancellation, parseOAuthCallback, toOAuthErrorCode } from '../oauthCallback';
 
 describe('parseOAuthCallback', () => {
   it('reads a PKCE code from the query', () => {
@@ -36,5 +36,10 @@ describe('isOAuthCancellation', () => {
     expect(isOAuthCancellation('access_denied')).toBe(true);
     expect(isOAuthCancellation('oauth_cancelled')).toBe(true);
     expect(isOAuthCancellation('bad_code_verifier')).toBe(false);
+  });
+
+  it('maps a missing or replayed PKCE verifier to an invalid callback', () => {
+    expect(toOAuthErrorCode('pkce_code_verifier_not_found')).toBe('invalid_callback');
+    expect(toOAuthErrorCode('flow_state_not_found')).toBe('invalid_callback');
   });
 });

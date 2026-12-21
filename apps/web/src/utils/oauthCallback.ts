@@ -55,7 +55,7 @@ export function toOAuthErrorCode(code: string | undefined): 'cancelled' | 'alrea
   if (isOAuthCancellation(code)) return 'cancelled';
   if (code === 'identity_already_exists') return 'already_linked';
   if (code === 'invalid_callback' || code === 'bad_code_verifier' || code === 'flow_state_not_found'
-    || code === 'flow_state_expired' || code === 'bad_oauth_callback' || code === 'bad_oauth_state') {
+    || code === 'flow_state_expired' || code === 'pkce_code_verifier_not_found' || code === 'bad_oauth_callback' || code === 'bad_oauth_state') {
     return 'invalid_callback';
   }
   return 'failed';
