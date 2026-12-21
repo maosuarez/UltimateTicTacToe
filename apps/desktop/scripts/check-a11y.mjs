@@ -39,7 +39,7 @@ const tauriStub = () => {
   window.__TAURI_INTERNALS__ = {
     transformCallback: () => ++n, unregisterCallback() {},
     metadata: { currentWindow: { label: 'main' }, currentWebview: { label: 'main' } },
-    invoke: async (cmd) => (cmd === 'plugin:app|version' ? '0.7.0' : /list|get_current/.test(cmd) ? [] : null),
+    invoke: async (cmd) => (cmd === 'plugin:app|version' ? '0.7.1' : /list|get_current/.test(cmd) ? [] : null),
   };
   window.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener() {} };
 };
