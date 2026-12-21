@@ -43,7 +43,7 @@ describe('HistoryScreen', () => {
     await render(<HistoryScreen onNavigate={jest.fn()} />);
     await act(async () => {});
     expect(screen.getAllByText('Victory')).toHaveLength(1);
-    expect(screen.getByText('1 matches')).toBeTruthy();
+    expect(screen.getByText('1 match')).toBeTruthy();
   });
 
   it('shows Defeat from the loser\'s side and never a raw enum', async () => {

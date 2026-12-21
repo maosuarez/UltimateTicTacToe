@@ -1,6 +1,6 @@
 # i18n guard
 
-Checks shared by the apps, run from each app's vitest suite (CI already runs `pnpm -r test`).
+Checks shared by the apps, run from each app's test suite (vitest; jest in mobile, see `apps/mobile/i18nGuard.config.ts`) (CI already runs `pnpm -r test`).
 It needs only Node and the TypeScript parser every app already installs.
 
 What it checks (`guard.ts`):
@@ -16,3 +16,5 @@ at the app, and list that app's exceptions (`allowedTexts`, `allowedFiles`, `unu
 The checks fail on a new hardcoded text, so keep the exception lists short.
 
 An app can also list `extraTextAttrs` and `extraTextKeys`: props and object keys of its own components that carry visible text (desktop: `desc`, `sub`, `emptyMessage`, …), so they are checked like `aria-label`.
+
+Mobile also lists its own text props (`accessibilityLabel`, `accessibilityHint`, `confirmLabel`, …) in `extraTextAttrs` / `extraTextKeys`.

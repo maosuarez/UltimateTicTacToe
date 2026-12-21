@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { colors, radii } from '@ultimate-tricki/ui';
 import { supabaseService } from '../services/supabase.service';
@@ -14,19 +15,20 @@ import type { Screen } from '../types/navigation.types';
 
 interface ProfileScreenProps { onNavigate: (screen: Screen) => void }
 
-const LINKS: Array<{ screen: Screen; label: string; icon: IconName }> = [
-  { screen: 'achievements', label: 'Achievements', icon: 'star' },
-  { screen: 'account', label: 'Account & sign-in', icon: 'shield' },
-  { screen: 'settings', label: 'Settings', icon: 'settings' },
+const LINKS: Array<{ screen: Screen; labelKey: string; icon: IconName }> = [
+  { screen: 'achievements', labelKey: 'profile.achievements', icon: 'star' },
+  { screen: 'account', labelKey: 'profile.accountLink', icon: 'shield' },
+  { screen: 'settings', labelKey: 'profile.settings', icon: 'settings' },
 ];
 
 export const ProfileScreen: FC<ProfileScreenProps> = ({ onNavigate }) => {
+  const { t } = useTranslation();
   const { session, guestName } = useUserStore();
   const uid = session?.userId ?? '';
   const profile = useAsyncData(() => supabaseService.profile.getProfile(uid), !!session, [uid]);
   const stats = useAsyncData(() => supabaseService.stats.getUserStats(uid), !!session, [uid]);
   // A signed-in player is never shown as a guest: until the profile arrives the account's email stands in.
-  const name = profile.data?.displayName || profile.data?.username || (session ? session.email : guestName || 'Guest');
+  const name = profile.data?.displayName || profile.data?.username || (session ? session.email : guestName || t('profile.guest'));
   const s = stats.data;
   // Stats of an account that did not load show a dash, not zeros; a guest has none, so zeros are true.
   const stat = (v: number | undefined): string | number => (session && v === undefined ? '—' : v ?? 0);
@@ -35,28 +37,28 @@ export const ProfileScreen: FC<ProfileScreenProps> = ({ onNavigate }) => {
 
   return (
     <View style={styles.page}>
-      <ScreenHeader title="Profile" />
+      <ScreenHeader title={t('profile.title')} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 16, gap: 14 }}>
         <View style={styles.hero}>
           <Avatar name={name} size={72} />
           <Text style={styles.name}>{name}</Text>
-          <Text style={styles.meta}>{session ? session.email : 'Playing as guest'}</Text>
-          {profile.data ? <Text style={styles.rating}>Rating {profile.data.rating}</Text> : null}
+          <Text style={styles.meta}>{session ? session.email : t('profile.playingAsGuest')}</Text>
+          {profile.data ? <Text style={styles.rating}>{t('profile.rating', { rating: profile.data.rating })}</Text> : null}
         </View>
 
-        {failed ? <LoadFailed compact message={failed} onRetry={retryFailed} retrying={profile.loading || stats.loading} /> : null}
+        {failed ? <LoadFailed compact message={t(failed)} onRetry={retryFailed} retrying={profile.loading || stats.loading} /> : null}
 
         <View style={styles.tiles}>
-          <StatTile label="Played" value={stat(s?.totalMatches)} />
-          <StatTile label="Wins" value={stat(s?.wins)} accent={colors.green} />
-          <StatTile label="Losses" value={stat(s?.losses)} accent={colors.redHi} />
-          <StatTile label="Streak" value={stat(s?.bestWinStreak)} accent={colors.amber} />
+          <StatTile label={t('profile.played')} value={stat(s?.totalMatches)} />
+          <StatTile label={t('profile.wins')} value={stat(s?.wins)} accent={colors.green} />
+          <StatTile label={t('profile.losses')} value={stat(s?.losses)} accent={colors.redHi} />
+          <StatTile label={t('profile.streak')} value={stat(s?.bestWinStreak)} accent={colors.amber} />
         </View>
 
         {LINKS.map((l) => (
-          <Pressable key={l.screen} style={styles.link} onPress={() => onNavigate(l.screen)} accessibilityRole="button" accessibilityLabel={l.label}>
+          <Pressable key={l.screen} style={styles.link} onPress={() => onNavigate(l.screen)} accessibilityRole="button" accessibilityLabel={t(l.labelKey)}>
             <Icon name={l.icon} color={colors.blueHi} />
-            <Text style={styles.linkText}>{l.label}</Text>
+            <Text style={styles.linkText}>{t(l.labelKey)}</Text>
             <Icon name="chev-r" color={colors.text3} />
           </Pressable>
         ))}

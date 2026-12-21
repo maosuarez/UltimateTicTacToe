@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { errorMessageOf } from '../utils/errorMessage';
+import { errorKeyOf, type ErrorKey } from '../utils/errorMessage';
 
 export interface AsyncData<T> {
   /** Last good answer for the current inputs. Kept when a refresh fails. */
   data: T | null;
   /** True while any request is in flight, including a refresh over existing data. */
   loading: boolean;
-  /** Readable message of the last failure; cleared when a request starts. */
-  error: string | null;
+  /** i18n key of the last failure's message; cleared when a request starts. */
+  error: ErrorKey | null;
   /** Refetches now; a request already in flight is superseded. */
   reload: () => void;
   /** reload() for a Retry button: ignored while a request is already running. */
@@ -36,7 +36,7 @@ function sameDeps(a: unknown[], b: unknown[]): boolean {
 export function useAsyncData<T>(load: () => Promise<T>, enabled: boolean, deps: unknown[] = []): AsyncData<T> {
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(enabled);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ErrorKey | null>(null);
   const [tick, setTick] = useState(0);
   const [seen, setSeen] = useState({ enabled, deps });
   const busy = useRef(enabled);
@@ -61,7 +61,7 @@ export function useAsyncData<T>(load: () => Promise<T>, enabled: boolean, deps: 
       .catch((e: unknown) => {
         if (!current) return;
         console.warn('[load] failed:', e);
-        setError(errorMessageOf(e));
+        setError(errorKeyOf(e));
         busy.current = false;
         setLoading(false);
       });

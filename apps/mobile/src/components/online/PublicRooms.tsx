@@ -1,9 +1,10 @@
 import { useEffect, useState, type FC } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View, Text, Pressable } from 'react-native';
 import { supabaseService, isSupabaseConfigured, type RoomListing } from '../../services/supabase.service';
 import { LoadFailed } from '../ui/LoadFailed';
 import { EmptyState } from '../ui/EmptyState';
-import { errorMessageOf } from '../../utils/errorMessage';
+import { errorKeyOf, type ErrorKey } from '../../utils/errorMessage';
 import { onlineStyles as s } from './styles';
 
 interface Props {
@@ -13,12 +14,13 @@ interface Props {
   onPlayLocal?: () => void;
 }
 
-const TIME_CLASS_LABEL: Record<string, string> = { none: 'No clock', blitz: 'Blitz 5+3', rapid: 'Rapid 10+5', custom: 'Custom' };
+const TIME_CLASS_KEY: Record<string, string> = { none: 'online.classNone', blitz: 'online.classBlitz', rapid: 'online.classRapid', custom: 'online.classCustom' };
 
 export const PublicRooms: FC<Props> = ({ onJoin, onCreatePublic, onPlayLocal }) => {
+  const { t } = useTranslation();
   const [rooms, setRooms] = useState<RoomListing[]>([]);
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
-  const [failure, setFailure] = useState('');
+  const [failure, setFailure] = useState<ErrorKey>('errors.generic');
   const [attempt, setAttempt] = useState(0);
   const configured = isSupabaseConfigured();
 
@@ -28,7 +30,7 @@ export const PublicRooms: FC<Props> = ({ onJoin, onCreatePublic, onPlayLocal }) 
     setStatus('loading');
     supabaseService.rooms.listWaiting().then((r) => { if (active) { setRooms(r); setStatus('ready'); } }).catch((e: unknown) => {
       console.warn('[rooms] listWaiting failed:', e);
-      if (active) { setFailure(errorMessageOf(e)); setStatus('failed'); }
+      if (active) { setFailure(errorKeyOf(e)); setStatus('failed'); }
     });
     return () => { active = false; };
   }, [configured, attempt]);
@@ -45,25 +47,25 @@ export const PublicRooms: FC<Props> = ({ onJoin, onCreatePublic, onPlayLocal }) 
 
   return (
     <View style={s.card}>
-      <Text style={s.h2}>Public rooms</Text>
-      {!configured && <Text style={s.caption}>Cloud not configured — join with a room code.</Text>}
-      {status === 'loading' && configured && <Text style={s.caption} accessibilityRole="progressbar">Loading rooms…</Text>}
-      {status === 'failed' && <LoadFailed compact message={failure} onRetry={() => setAttempt((n) => n + 1)} />}
+      <Text style={s.h2}>{t('online.publicRooms')}</Text>
+      {!configured && <Text style={s.caption}>{t('online.notConfigured')}</Text>}
+      {status === 'loading' && configured && <Text style={s.caption} accessibilityRole="progressbar">{t('online.loadingRooms')}</Text>}
+      {status === 'failed' && <LoadFailed compact message={t(failure)} onRetry={() => setAttempt((n) => n + 1)} />}
       {configured && status === 'ready' && rooms.length === 0 && (
-        <EmptyState compact kind="rooms" title="There is a seat waiting" body="Nobody has an open game right now. Create one and it will show up here for everyone."
+        <EmptyState compact kind="rooms" title={t('online.emptyTitle')} body={t('online.emptyBody')}
           actions={[
-            ...(onCreatePublic ? [{ label: 'Create a public game', onPress: onCreatePublic, primary: true }] : []),
-            ...(onPlayLocal ? [{ label: 'Play locally', onPress: onPlayLocal }] : []),
+            ...(onCreatePublic ? [{ label: t('online.createPublic'), onPress: onCreatePublic, primary: true }] : []),
+            ...(onPlayLocal ? [{ label: t('online.playLocally'), onPress: onPlayLocal }] : []),
           ]} />
       )}
       {rooms.map((r) => (
         <View key={r.id} style={s.row}>
           <View style={{ flex: 1 }}>
             <Text style={s.body}>{r.hostName}</Text>
-            <Text style={s.caption}>{r.code} · {r.exactTime ?? TIME_CLASS_LABEL[r.timeControl] ?? r.timeControl}{r.hostElo > 0 ? ` · ELO ${r.hostElo}` : ''}</Text>
+            <Text style={s.caption}>{r.code} · {r.exactTime ?? (TIME_CLASS_KEY[r.timeControl] ? t(TIME_CLASS_KEY[r.timeControl]) : r.timeControl)}{r.hostElo > 0 ? ` · ${t('online.elo', { elo: r.hostElo })}` : ''}</Text>
           </View>
-          <Pressable style={s.btn} onPress={() => onJoin(r.code)} accessibilityRole="button" accessibilityLabel={`Join room ${r.code}`}>
-            <Text style={s.btnText}>Join</Text>
+          <Pressable style={s.btn} onPress={() => onJoin(r.code)} accessibilityRole="button" accessibilityLabel={t('online.joinRoom', { code: r.code })}>
+            <Text style={s.btnText}>{t('online.join')}</Text>
           </Pressable>
         </View>
       ))}

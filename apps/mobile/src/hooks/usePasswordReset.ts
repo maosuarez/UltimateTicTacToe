@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react';
 import { supabaseService } from '../services/supabase.service';
-import { errorMessageOf } from '../utils/errorMessage';
+import { errorKeyOf, type ErrorKey } from '../utils/errorMessage';
 
 interface PasswordReset {
   sending: boolean;
   sent: boolean;
-  error: string | null;
+  error: ErrorKey | null;
   request: (email: string) => Promise<void>;
 }
 
@@ -13,7 +13,7 @@ interface PasswordReset {
 export function usePasswordReset(): PasswordReset {
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ErrorKey | null>(null);
   // A ref, not state: a second tap can arrive before the re-render that disables the button.
   const running = useRef(false);
 
@@ -28,7 +28,7 @@ export function usePasswordReset(): PasswordReset {
       setSent(true);
     } catch (err) {
       console.warn('[reset] failed:', err);
-      setError(errorMessageOf(err));
+      setError(errorKeyOf(err));
     } finally {
       running.current = false;
       setSending(false);

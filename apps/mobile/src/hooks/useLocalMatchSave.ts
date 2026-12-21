@@ -8,7 +8,7 @@ import { useGameStore } from '../stores/gameStore';
 import { useUserStore } from '../stores/userStore';
 import { supabaseService, isSupabaseConfigured } from '../services/supabase.service';
 import { storageService } from '../services/storage.service';
-import { errorMessageOf } from '../utils/errorMessage';
+import { errorKeyOf, type ErrorKey } from '../utils/errorMessage';
 import { matchSeconds } from '../utils/matchSummary';
 
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'failed';
@@ -20,8 +20,8 @@ export interface LocalSave {
   status: SaveStatus;
   /** Where the match ended up once saved. */
   savedTo: SaveTarget | null;
-  /** Readable reason of the last failure. */
-  error: string | null;
+  /** i18n key of the reason of the last failure. */
+  error: ErrorKey | null;
   save: () => Promise<void>;
   /** After a cloud failure: keep the match on the phone instead. */
   saveOnDevice: () => Promise<void>;
@@ -44,7 +44,7 @@ function moveRows(history: MoveHistory[], seconds: number): Parameters<typeof su
   }));
 }
 
-interface Outcome { key: string | null; status: SaveStatus; savedTo: SaveTarget | null; error: string | null }
+interface Outcome { key: string | null; status: SaveStatus; savedTo: SaveTarget | null; error: ErrorKey | null }
 const IDLE: Outcome = { key: null, status: 'idle', savedTo: null, error: null };
 
 /** `matchId` is the game's id (null before it ends); `endedAtMs` is when it ended. */
@@ -83,7 +83,7 @@ export function useLocalMatchSave(matchId: string | null, endedAtMs: number | nu
       setOutcome({ key: matchId, status: 'saved', savedTo: cloud ? 'account' : 'device', error: null });
     } catch (err) {
       console.error('[matches] save failed:', err);
-      setOutcome({ key: matchId, status: 'failed', savedTo: null, error: errorMessageOf(err) });
+      setOutcome({ key: matchId, status: 'failed', savedTo: null, error: errorKeyOf(err) });
     } finally {
       busy.current = false;
     }

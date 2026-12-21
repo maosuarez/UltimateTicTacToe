@@ -2,6 +2,7 @@
 // (App.tsx) before HomeScreen or any game screen is reachable. Mirrors the
 // three-tab shape of apps/desktop's ViewLogin / apps/web's ViewLogin.
 import { useState, type FC } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { colors, radii } from '@ultimate-tricki/ui';
 import { FormScreen } from '../components/ui/FormScreen';
@@ -17,13 +18,8 @@ interface LoginScreenProps {
 
 type LoginTab = 'signIn' | 'signUp' | 'guest';
 
-const TAB_LABELS: Record<LoginTab, string> = {
-  signIn: 'Sign In',
-  signUp: 'Sign Up',
-  guest: 'Guest',
-};
-
 export const LoginScreen: FC<LoginScreenProps> = ({ onSignIn, onSignUp, onGuest }) => {
+  const { t } = useTranslation();
   const [tab, setTab] = useState<LoginTab>('signIn');
 
   return (
@@ -42,7 +38,7 @@ export const LoginScreen: FC<LoginScreenProps> = ({ onSignIn, onSignUp, onGuest 
         <View style={styles.tabs}>
           {(['signIn', 'signUp', 'guest'] as LoginTab[]).map((k) => (
             <Pressable key={k} style={[styles.tab, tab === k && styles.tabActive]} onPress={() => setTab(k)} accessibilityRole="tab" accessibilityState={{ selected: tab === k }}>
-              <Text style={[styles.tabText, tab === k && styles.tabTextActive]}>{TAB_LABELS[k]}</Text>
+              <Text style={[styles.tabText, tab === k && styles.tabTextActive]} numberOfLines={1}>{t(`login.${k}`)}</Text>
             </Pressable>
           ))}
         </View>

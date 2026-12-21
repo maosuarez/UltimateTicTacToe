@@ -17,7 +17,7 @@ jest.mock('react-native', () => {
 });
 
 import { ConfirmDialog } from '../ConfirmDialog';
-import { ERROR_TEXT } from '../../../utils/errorMessage';
+import en from '../../../locales/en.json';
 
 const setup = async (visible = true) => {
   const onConfirm = jest.fn();
@@ -95,9 +95,9 @@ describe('ConfirmDialog', () => {
     await act(async () => { fireEvent.press(screen.getByText('Go')); });
     // Raw database text never reaches the player; the detail goes to the console.
     expect(screen.queryByText(/friendships/)).toBeNull();
-    expect(screen.getByText(ERROR_TEXT.generic)).toBeTruthy();
+    expect(screen.getByText(en.errors.generic)).toBeTruthy();
     await act(async () => { fireEvent.press(screen.getByText('Go')); });
     expect(onConfirm).toHaveBeenCalledTimes(2);
-    expect(screen.queryByText(ERROR_TEXT.generic)).toBeNull();
+    expect(screen.queryByText(en.errors.generic)).toBeNull();
   });
 });

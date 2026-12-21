@@ -1,4 +1,5 @@
 import { useState, type FC } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View, Text, Pressable, Share, Platform, StyleSheet } from 'react-native';
 import { colors } from '@ultimate-tricki/ui';
 import type { ChatItem } from '../../stores/network.store';
@@ -24,14 +25,6 @@ interface Props {
   onLeave: () => void;
 }
 
-const STATUS_LABEL: Record<ConnectionStatus, string> = {
-  idle: 'Idle',
-  connecting: 'Connecting…',
-  connected: 'Connected',
-  disconnected: 'Disconnected — reconnecting…',
-  error: 'Connection error — reconnecting…',
-};
-
 async function copyCode(code: string): Promise<boolean> {
   if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) {
     await navigator.clipboard.writeText(code);
@@ -42,6 +35,7 @@ async function copyCode(code: string): Promise<boolean> {
 }
 
 export const RoomLobby: FC<Props> = ({ roomCode, status, players, myPlayerId, isHost, chatItems, listingFailed = false, onReady, onStart, onChat, onLeave }) => {
+  const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
   const me = players.find((p) => p.playerId === myPlayerId);
   const allReady = players.length >= 2 && players.every((p) => p.ready);
@@ -50,49 +44,49 @@ export const RoomLobby: FC<Props> = ({ roomCode, status, players, myPlayerId, is
   return (
     <FormScreen contentStyle={styles.content}>
       <View style={s.card}>
-        <Text style={s.label}>Room code</Text>
-        <Pressable style={styles.code} onPress={() => void copyCode(roomCode).then((ok) => setCopied(ok))} accessibilityRole="button" accessibilityLabel={`Copy room code ${roomCode}`}>
+        <Text style={s.label}>{t('lobby.roomCode')}</Text>
+        <Pressable style={styles.code} onPress={() => void copyCode(roomCode).then((ok) => setCopied(ok))} accessibilityRole="button" accessibilityLabel={t('lobby.copyCode', { code: roomCode })}>
           <Text style={{ color: colors.text, fontSize: 32, fontWeight: '800', letterSpacing: 2 }}>{roomCode}</Text>
         </Pressable>
-        <Text style={s.caption}>{copied ? 'Copied!' : 'Tap the code to copy / share it with your opponent.'}</Text>
+        <Text style={s.caption}>{copied ? t('lobby.copied') : t('lobby.copyHint')}</Text>
         <View style={s.row}>
           <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: dot }} />
-          <Text style={s.caption}>{STATUS_LABEL[status]}</Text>
+          <Text style={s.caption}>{t(`lobby.status.${status}`)}</Text>
           <RatedBadge />
         </View>
         <RatedNotice />
-        {listingFailed && <Text style={s.caption} accessibilityRole="alert">This room could not be listed publicly. Share the code to invite someone.</Text>}
+        {listingFailed && <Text style={s.caption} accessibilityRole="alert">{t('lobby.notListed')}</Text>}
       </View>
 
       <View style={s.card}>
-        <Text style={s.label}>Players</Text>
+        <Text style={s.label}>{t('lobby.players')}</Text>
         {players.map((p) => (
           <View key={p.playerId} style={[s.row, { justifyContent: 'space-between' }]}>
             <Text style={s.body}>
-              {p.name} ({p.side ?? '?'}){p.playerId === myPlayerId ? ' · you' : ''}{p.isHost ? ' · host' : ''}
+              {[`${p.name} (${p.side ?? '?'})`, p.playerId === myPlayerId ? t('lobby.you') : '', p.isHost ? t('lobby.host') : ''].filter(Boolean).join(' · ')}
             </Text>
-            <Text style={{ color: p.ready ? colors.green : colors.text3, fontSize: 12 }}>{p.ready ? 'Ready' : 'Not ready'}</Text>
+            <Text style={{ color: p.ready ? colors.green : colors.text3, fontSize: 12 }}>{p.ready ? t('lobby.ready') : t('lobby.notReady')}</Text>
           </View>
         ))}
-        {players.length === 0 && !isHost && <Text style={s.caption}>Looking for the room…</Text>}
-        {players.length < 2 && (players.length > 0 || isHost) && <Text style={s.caption}>Waiting for an opponent to join…</Text>}
+        {players.length === 0 && !isHost && <Text style={s.caption}>{t('lobby.lookingForRoom')}</Text>}
+        {players.length < 2 && (players.length > 0 || isHost) && <Text style={s.caption}>{t('lobby.waiting')}</Text>}
       </View>
 
       {players.length >= 2 && (
         <Pressable style={s.btn} onPress={() => onReady(!me?.ready)} accessibilityRole="button">
-          <Text style={s.btnText}>{me?.ready ? 'Cancel ready' : "I'm ready"}</Text>
+          <Text style={s.btnText}>{me?.ready ? t('lobby.cancelReady') : t('lobby.imReady')}</Text>
         </Pressable>
       )}
       {isHost && (
         <Pressable style={[s.btn, !allReady && s.disabled]} disabled={!allReady} onPress={onStart} accessibilityRole="button">
-          <Text style={s.btnText}>Start game</Text>
+          <Text style={s.btnText}>{t('lobby.start')}</Text>
         </Pressable>
       )}
 
       <ChatPanel items={chatItems} onSend={onChat} />
 
       <Pressable style={s.btnSecondary} onPress={onLeave} accessibilityRole="button">
-        <Text style={s.btnSecondaryText}>Leave room</Text>
+        <Text style={s.btnSecondaryText}>{t('lobby.leave')}</Text>
       </Pressable>
     </FormScreen>
   );

@@ -1,26 +1,64 @@
-// Maps a failure to a short readable message. Raw database or exception text
-// never reaches the screen; callers log the detail to the console instead.
-// Same classification as apps/desktop/src/utils/errorMessage.ts, with the text
-// inline because mobile has no i18n yet (translate-mobile-app moves it).
+// Maps a failure to the i18n key of a short, readable message. Raw database, provider or
+// exception text never reaches the screen; callers log the detail and keep the key (not the
+// translated text), so a message already on screen follows a language change.
+// Same classification as apps/web/src/utils/errorMessage.ts.
 
-export type ErrorKey = 'timeout' | 'offline' | 'generic';
+export const ERROR_KEYS = [
+  'errors.timeout',
+  'errors.offline',
+  'errors.generic',
+  'errors.auth.invalidCredentials',
+  'errors.auth.userExists',
+  'errors.auth.weakPassword',
+  'errors.auth.emailNotConfirmed',
+  'errors.auth.rateLimit',
+  'errors.auth.signupDisabled',
+  'errors.auth.emailInvalid',
+  'errors.auth.resetEmail',
+  'errors.auth.samePassword',
+  'errors.auth.sessionExpired',
+  'errors.auth.usernameTaken',
+  'errors.auth.identifierInvalid',
+  'errors.auth.passwordShort6',
+  'errors.auth.passwordShort8',
+  'errors.username.length',
+  'errors.username.chars',
+  'errors.friends.userNotFound',
+  'errors.friends.duplicate',
+] as const;
 
-export const ERROR_TEXT: Record<ErrorKey, string> = {
-  timeout: 'The server took too long to answer. Check your connection and try again.',
-  offline: 'Could not reach the server. Check your connection and try again.',
-  generic: 'Something went wrong. Try again.',
-};
+export type ErrorKey = (typeof ERROR_KEYS)[number];
+
+export function isErrorKey(value: unknown): value is ErrorKey {
+  return typeof value === 'string' && (ERROR_KEYS as readonly string[]).includes(value);
+}
 
 const OFFLINE_TEXT = /failed to fetch|networkerror|network request failed|load failed|fetch failed|econnrefused|enotfound/i;
 // "aborted": the request deadline in supabase.service cancels the fetch.
 const TIMEOUT_TEXT = /timeout|timed out|etimedout|aborted|aborterror/i;
 // 57014: Postgres statement timeout; 408/504: request or gateway timeout.
 const TIMEOUT_CODES = new Set(['57014', '408', '504', 'ETIMEDOUT', 'request_timeout', 'hook_timeout']);
-// Answers the player caused and can act on; their text is written for people.
-const INTENDED_CODES = new Set([
-  'USER_NOT_FOUND', 'invalid_credentials', 'user_already_exists', 'email_exists', 'weak_password', 'email_not_confirmed',
-  'validation_failed', 'username_taken', 'over_request_rate_limit', 'over_email_send_rate_limit', 'signup_disabled',
-]);
+
+// Supabase Auth (GoTrue) error codes, plus the app's own.
+const CODE_KEYS: Record<string, ErrorKey> = {
+  invalid_credentials: 'errors.auth.invalidCredentials',
+  user_already_exists: 'errors.auth.userExists',
+  email_exists: 'errors.auth.userExists',
+  weak_password: 'errors.auth.weakPassword',
+  email_not_confirmed: 'errors.auth.emailNotConfirmed',
+  over_request_rate_limit: 'errors.auth.rateLimit',
+  over_email_send_rate_limit: 'errors.auth.rateLimit',
+  over_sms_send_rate_limit: 'errors.auth.rateLimit',
+  too_many_attempts: 'errors.auth.rateLimit',
+  signup_disabled: 'errors.auth.signupDisabled',
+  email_address_invalid: 'errors.auth.emailInvalid',
+  same_password: 'errors.auth.samePassword',
+  session_expired: 'errors.auth.sessionExpired',
+  session_not_found: 'errors.auth.sessionExpired',
+  refresh_token_not_found: 'errors.auth.sessionExpired',
+  username_taken: 'errors.auth.usernameTaken',
+  USER_NOT_FOUND: 'errors.friends.userNotFound',
+};
 
 function field(err: unknown, key: string): unknown {
   return err !== null && typeof err === 'object' ? (err as Record<string, unknown>)[key] : undefined;
@@ -31,19 +69,18 @@ function messageOf(err: unknown): string {
   return typeof m === 'string' ? m : typeof err === 'string' ? err : '';
 }
 
-export function errorKeyOf(err: unknown): ErrorKey {
+export interface ErrorContext {
+  /** A unique violation means "already requested" when it comes from a friend request. */
+  friends?: boolean;
+}
+
+export function errorKeyOf(err: unknown, context: ErrorContext = {}): ErrorKey {
   const code = String(field(err, 'code') ?? field(err, 'status') ?? '');
   const name = String(field(err, 'name') ?? '');
   const message = messageOf(err);
-  if (name === 'TimeoutError' || name === 'AbortError' || TIMEOUT_CODES.has(code) || TIMEOUT_TEXT.test(message)) return 'timeout';
-  if (OFFLINE_TEXT.test(message)) return 'offline';
-  return 'generic';
-}
-
-/** Text safe to show: the intended message for answers the player can act on, otherwise a readable one. */
-export function errorMessageOf(err: unknown): string {
-  const code = String(field(err, 'code') ?? '');
-  const message = messageOf(err);
-  if (INTENDED_CODES.has(code) && message) return message;
-  return ERROR_TEXT[errorKeyOf(err)];
+  if (name === 'TimeoutError' || name === 'AbortError' || TIMEOUT_CODES.has(code) || TIMEOUT_TEXT.test(message)) return 'errors.timeout';
+  if (OFFLINE_TEXT.test(message)) return 'errors.offline';
+  if (Object.prototype.hasOwnProperty.call(CODE_KEYS, code)) return CODE_KEYS[code];
+  if (context.friends && code === '23505') return 'errors.friends.duplicate';
+  return 'errors.generic';
 }

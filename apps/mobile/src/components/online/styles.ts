@@ -22,6 +22,8 @@ export const onlineStyles = StyleSheet.create({
     borderRadius: radii.sm,
     color: colors.text,
     padding: 10,
+    // A field in a row may shrink below its default width instead of pushing the button out.
+    minWidth: 0,
     ...touchField,
   },
   btn: { ...touchBox, backgroundColor: colors.blueFill, borderRadius: radii.sm, paddingVertical: 12, paddingHorizontal: 20, alignItems: 'center' },

@@ -1,4 +1,5 @@
 import { useState, type ReactElement } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useUserStore } from '../stores/userStore';
 import { useNetworkStore } from '../stores/network.store';
@@ -8,6 +9,7 @@ import { wsService } from '../services/transport/ws.service';
 // One wording for every Sign out button. Local match history stays on the device
 // (sign-out never clears it), and a guest holds nothing but the chosen name.
 export function useSignOutConfirm(): { ask: () => void; dialog: ReactElement } {
+  const { t } = useTranslation();
   const { isGuest, signOut } = useUserStore();
   const [open, setOpen] = useState(false);
 
@@ -28,11 +30,9 @@ export function useSignOutConfirm(): { ask: () => void; dialog: ReactElement } {
     dialog: (
       <ConfirmDialog
         visible={open}
-        title="Sign out?"
-        message={isGuest
-          ? 'Your guest session ends and the guest name is discarded. Matches saved on this device stay.'
-          : 'You will need to sign in again. Matches saved to your account and on this device are kept.'}
-        confirmLabel="Sign out"
+        title={t('signOutDialog.title')}
+        message={isGuest ? t('signOutDialog.guest') : t('signOutDialog.account')}
+        confirmLabel={t('signOutDialog.confirm')}
         onConfirm={confirm}
         onCancel={() => setOpen(false)}
       />

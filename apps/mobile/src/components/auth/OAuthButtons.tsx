@@ -1,32 +1,22 @@
 // Google / GitHub sign-in buttons (add-oauth-social-login). The flow runs in an
 // in-app browser session; closing it resolves as "cancelled" with no session.
 import type { FC } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { colors, radii } from '@ultimate-tricki/ui';
 import { touchBox } from '../../theme/touch';
-import type { OAuthErrorCode, OAuthProvider } from '../../types/user.types';
+import type { OAuthProvider } from '../../types/user.types';
 import { useOAuth } from '../../hooks/useOAuth';
-
-const LABELS: Record<OAuthProvider, string> = {
-  google: 'Continue with Google',
-  github: 'Continue with GitHub',
-};
-
-const ERRORS: Record<OAuthErrorCode, string> = {
-  cancelled: 'Sign-in was cancelled.',
-  already_linked: 'That account is already linked to another user.',
-  invalid_callback: 'The sign-in link is invalid or expired. Try again.',
-  failed: "Couldn't sign in with that provider. Try again.",
-};
 
 const PROVIDERS: OAuthProvider[] = ['google', 'github'];
 
 export const OAuthButtons: FC = () => {
+  const { t } = useTranslation();
   const { pending, error, signIn } = useOAuth();
 
   return (
     <View style={styles.wrap}>
-      <Text style={styles.divider}>Or continue with</Text>
+      <Text style={styles.divider}>{t('auth.oauth.orContinueWith')}</Text>
       {PROVIDERS.map((p) => (
         <Pressable
           key={p}
@@ -36,10 +26,10 @@ export const OAuthButtons: FC = () => {
           disabled={pending !== null}
           onPress={() => void signIn(p)}
         >
-          <Text style={styles.btnText}>{pending === p ? 'Waiting for browser…' : LABELS[p]}</Text>
+          <Text style={styles.btnText}>{pending === p ? t('auth.oauth.waiting') : t(`auth.oauth.${p}`)}</Text>
         </Pressable>
       ))}
-      {error && <Text accessibilityRole="alert" style={styles.error}>{ERRORS[error]}</Text>}
+      {error && <Text accessibilityRole="alert" style={styles.error}>{t(`auth.oauth.errors.${error}`)}</Text>}
     </View>
   );
 };

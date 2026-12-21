@@ -2,6 +2,7 @@
 // — same props/logic (active/locked highlighting, last-move + win-line
 // markers), rendered with View/Pressable instead of DOM <div onClick>.
 import type { FC } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View, Pressable, StyleSheet } from 'react-native';
 import type { SubBoardState } from '@ultimate-tricki/types';
 import { colors, radii } from '@ultimate-tricki/ui';
@@ -20,6 +21,7 @@ interface SubBoardProps {
 }
 
 export const SubBoard: FC<SubBoardProps> = ({ sbIdx, sb, isActive, isLocked, cellSize, subSize, lastMove, onCellClick }) => {
+  const { t } = useTranslation();
   const rows = [0, 1, 2];
 
   return (
@@ -46,7 +48,7 @@ export const SubBoard: FC<SubBoardProps> = ({ sbIdx, sb, isActive, isLocked, cel
                   testID={`cell-${sbIdx}-${cellIdx}`}
                   disabled={!isActive || Boolean(cell)}
                   accessibilityRole="button"
-                  accessibilityLabel={`Sub-board ${sbIdx + 1}, cell ${cellIdx + 1}${cell ? `, ${cell}` : ''}`}
+                  accessibilityLabel={cell ? t('board.cellMarked', { sb: sbIdx + 1, cell: cellIdx + 1, mark: cell }) : t('board.cell', { sb: sbIdx + 1, cell: cellIdx + 1 })}
                   onPress={() => onCellClick(sbIdx, cellIdx)}
                   style={[styles.cell, { width: cellSize, height: cellSize }, { backgroundColor: cellBg, borderColor: isLast ? 'rgba(245,158,11,.5)' : 'transparent' }]}
                 >

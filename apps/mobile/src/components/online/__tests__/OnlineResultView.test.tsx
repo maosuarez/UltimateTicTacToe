@@ -16,7 +16,7 @@ import { OnlineResultView } from '../OnlineResultView';
 
 const show = async (rating: RatingResult | null, winner: 'X' | 'O' = 'X') => {
   await render(
-    <OnlineResultView winner={winner} mySide="X" reason="resignation" winnerName="Ana" moves={12} saveLabel="" rating={rating} onBack={jest.fn()} />,
+    <OnlineResultView winner={winner} mySide="X" reason="resignation" winnerName="Ana" moves={12} saveState="idle" rating={rating} onBack={jest.fn()} />,
   );
 };
 
@@ -28,8 +28,7 @@ describe('OnlineResultView rating', () => {
   ] as const)('shows %s as stored', async (_name, rating, change, now) => {
     await show(rating);
     expect(screen.getByTestId('result-rating-change').props.children).toBe(change);
-    expect(screen.getByTestId('result-rating-new').props.children).toEqual(['New rating ', rating.newRating]);
-    expect(now).toContain(String(rating.newRating));
+    expect(screen.getByTestId('result-rating-new').props.children).toBe(now);
   });
 
   it('says an unrated match was not rated and shows no change', async () => {

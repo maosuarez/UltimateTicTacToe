@@ -16,6 +16,6 @@ describe('usePasswordReset', () => {
     expect(result.current).toMatchObject({ sent: true, error: null });
     await act(async () => { await result.current.request('a@b.c'); });
     expect(result.current.sent).toBe(false);
-    expect(result.current.error).toMatch(/Could not reach the server/);
+    expect(result.current.error).toBe('errors.offline');
   });
 });

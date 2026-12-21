@@ -4,11 +4,12 @@
 import { useEffect } from 'react';
 import { isSupabaseConfigured, type AuthSession } from '../services/supabase.service';
 import { useUserStore } from '../stores/userStore';
+import type { ErrorKey } from '../utils/errorMessage';
 
 interface AuthSessionState {
   session: AuthSession | null;
   loading: boolean;
-  error: string | null;
+  error: ErrorKey | null;
   configured: boolean;
   authChecked: boolean;
   isGuest: boolean;

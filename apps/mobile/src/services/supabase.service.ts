@@ -944,7 +944,6 @@ export const supabaseService = {
             friendship,
             profile,
             onlineStatus: 'offline',
-            statusText: 'Sin conexión',
           };
         });
       } catch (err) {

@@ -8,7 +8,7 @@ import { devtools } from 'zustand/middleware';
 import type { OAuthProvider, OAuthErrorCode } from '../types/user.types';
 import { supabaseService, isSupabaseConfigured, type AuthSession, type SupabaseError } from '../services/supabase.service';
 import { toOAuthErrorCode } from '../utils/oauthCallback';
-import { errorMessageOf } from '../utils/errorMessage';
+import { errorKeyOf, type ErrorKey } from '../utils/errorMessage';
 import { USERNAME_TAKEN } from '../utils/authValidation';
 
 interface UserStoreState {
@@ -16,7 +16,7 @@ interface UserStoreState {
   authChecked: boolean;
   isGuest: boolean;
   guestName: string | null;
-  error: string | null;
+  error: ErrorKey | null;
 
   init: () => void;
   setSession: (session: AuthSession | null) => void;
@@ -33,9 +33,9 @@ interface UserStoreState {
   signInWithOAuth: (provider: OAuthProvider) => Promise<void>;
 }
 
-function extractErrorMessage(err: unknown): string {
+function extractErrorKey(err: unknown): ErrorKey {
   console.warn('[auth] failed:', err);
-  return errorMessageOf(err);
+  return errorKeyOf(err);
 }
 
 let initStarted = false;
@@ -80,7 +80,7 @@ export const useUserStore = create<UserStoreState>()(
           const session = await supabaseService.auth.signIn(identifier, password);
           set({ session, isGuest: false, guestName: null });
         } catch (err) {
-          set({ error: extractErrorMessage(err) });
+          set({ error: extractErrorKey(err) });
           throw err;
         }
       },
@@ -95,7 +95,7 @@ export const useUserStore = create<UserStoreState>()(
           const session = await supabaseService.auth.signUp(email, password, username);
           set({ session, isGuest: false, guestName: null });
         } catch (err) {
-          set({ error: extractErrorMessage(err) });
+          set({ error: extractErrorKey(err) });
           throw err;
         }
       },

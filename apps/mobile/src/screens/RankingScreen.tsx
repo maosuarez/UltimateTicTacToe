@@ -1,9 +1,11 @@
 import type { FC } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View, Text, FlatList, StyleSheet } from 'react-native';
 import { colors, radii } from '@ultimate-tricki/ui';
 import { supabaseService, isSupabaseConfigured } from '../services/supabase.service';
 import { useUserStore } from '../stores/userStore';
 import { useAsyncData } from '../hooks/useAsyncData';
+import { useFormat } from '../hooks/useFormat';
 import { Avatar } from '../components/ui/Avatar';
 import type { Screen } from '../types/navigation.types';
 import { ScreenHeader } from '../components/ui/ScreenHeader';
@@ -16,6 +18,8 @@ const MEDAL = ['#F59E0B', '#A1A1AA', '#B45309'];
 interface Props { onNavigate: (screen: Screen) => void }
 
 export const RankingScreen: FC<Props> = ({ onNavigate }) => {
+  const { t } = useTranslation();
+  const format = useFormat();
   const myId = useUserStore((s) => s.session?.userId);
   const { data, loading, error, retry } = useAsyncData(() => supabaseService.stats.getGlobalRanking(50), isSupabaseConfigured());
 
@@ -28,7 +32,7 @@ export const RankingScreen: FC<Props> = ({ onNavigate }) => {
         <Avatar name={profile.displayName || profile.username} size={36} />
         <View style={{ flex: 1 }}>
           <Text style={styles.name} numberOfLines={1}>{profile.displayName || profile.username}</Text>
-          <Text style={styles.meta}>{stats.totalMatches} games · {winRate}% wins</Text>
+          <Text style={styles.meta}>{t('ranking.meta', { count: stats.totalMatches, percent: format.percent(winRate / 100) })}</Text>
         </View>
         <Text style={styles.rating}>{profile.rating}</Text>
       </View>
@@ -37,11 +41,11 @@ export const RankingScreen: FC<Props> = ({ onNavigate }) => {
 
   return (
     <View style={styles.page}>
-      <ScreenHeader title="Ranking" subtitle="Top players worldwide" />
+      <ScreenHeader title={t('ranking.title')} subtitle={t('ranking.subtitle')} />
       {!isSupabaseConfigured() ? (
-        <EmptyState title="Ranking unavailable" body="Connect the cloud backend to see the global ladder." />
+        <EmptyState title={t('ranking.unavailableTitle')} body={t('ranking.unavailableBody')} />
       ) : data === null ? (
-        loading ? <EmptyState title="Loading ranking…" loading /> : <LoadFailed message={error ?? ''} onRetry={retry} retrying={loading} />
+        loading ? <EmptyState title={t('ranking.loading')} loading /> : <LoadFailed message={error ? t(error) : ''} onRetry={retry} retrying={loading} />
       ) : (
         <FlatList
           data={data}
@@ -49,8 +53,8 @@ export const RankingScreen: FC<Props> = ({ onNavigate }) => {
           renderItem={renderItem}
           contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 16, gap: 8 }}
           // A failed refresh keeps the ladder on screen.
-          ListHeaderComponent={error ? <LoadFailed compact message={error} onRetry={retry} retrying={loading} /> : undefined}
-          ListEmptyComponent={<EmptyState kind="friends" title="The board is empty" body="Play rated games to climb the ranking." actions={[{ label: 'Play online', onPress: () => onNavigate('online'), primary: true }]} />}
+          ListHeaderComponent={error ? <LoadFailed compact message={t(error)} onRetry={retry} retrying={loading} /> : undefined}
+          ListEmptyComponent={<EmptyState kind="friends" title={t('ranking.emptyTitle')} body={t('ranking.emptyBody')} actions={[{ label: t('ranking.playOnline'), onPress: () => onNavigate('online'), primary: true }]} />}
         />
       )}
     </View>

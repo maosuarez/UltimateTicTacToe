@@ -1,9 +1,11 @@
 import { useEffect, useState, type FC } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { colors, radii } from '@ultimate-tricki/ui';
-import { storageService, type LanguagePreference } from '../services/storage.service';
+import { storageService } from '../services/storage.service';
 import { useUserStore } from '../stores/userStore';
 import { useSignOutConfirm } from '../hooks/useSignOutConfirm';
+import { useLanguage } from '../hooks/useLanguage';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { touchBox } from '../theme/touch';
 import { ScreenHeader } from '../components/ui/ScreenHeader';
@@ -12,14 +14,14 @@ import { APP_VERSION } from '../utils/appVersion';
 interface Props { onBack: () => void }
 
 export const SettingsScreen: FC<Props> = ({ onBack }) => {
+  const { t } = useTranslation();
   const { session, isGuest } = useUserStore();
   const signOut = useSignOutConfirm();
-  const [lang, setLang] = useState<LanguagePreference>('en');
+  const { language: lang, choose } = useLanguage();
   // null until counted (or if it can't be): the question then just doesn't give a number.
   const [localCount, setLocalCount] = useState<number | null>(null);
   const [clearing, setClearing] = useState(false);
 
-  useEffect(() => { void storageService.getLanguagePreference().then((l) => l && setLang(l)); }, []);
   useEffect(() => { void storageService.getMatchHistory().then((h) => setLocalCount(h.length)).catch(() => {}); }, []);
 
   const clearHistory = async (): Promise<void> => {
@@ -29,41 +31,39 @@ export const SettingsScreen: FC<Props> = ({ onBack }) => {
   };
   const nothingToClear = localCount === 0;
 
-  const pickLang = (l: LanguagePreference): void => { setLang(l); void storageService.setLanguagePreference(l); };
-
   return (
     <View style={styles.page}>
-      <ScreenHeader title="Settings" onBack={onBack} />
+      <ScreenHeader title={t('settings.title')} onBack={onBack} />
       <View style={styles.body}>
-        <Text style={styles.section}>Language</Text>
+        <Text style={styles.section}>{t('settings.language')}</Text>
         <View style={styles.seg}>
           {(['en', 'es'] as const).map((l) => (
-            <Pressable key={l} style={[styles.segItem, lang === l && styles.segOn]} onPress={() => pickLang(l)} accessibilityRole="radio" accessibilityState={{ selected: lang === l }}>
-              <Text style={[styles.segText, lang === l && { color: colors.text }]}>{l === 'en' ? 'English' : 'Español'}</Text>
+            <Pressable key={l} style={[styles.segItem, lang === l && styles.segOn]} onPress={() => void choose(l)} accessibilityRole="radio" accessibilityState={{ selected: lang === l }}>
+              <Text style={[styles.segText, lang === l && { color: colors.text }]}>{t(`settings.languages.${l}`)}</Text>
             </Pressable>
           ))}
         </View>
 
-        <Text style={styles.section}>Data</Text>
+        <Text style={styles.section}>{t('settings.data')}</Text>
         <Pressable style={[styles.row, nothingToClear && styles.off]} accessibilityRole="button" disabled={nothingToClear} accessibilityState={{ disabled: nothingToClear }} onPress={() => setClearing(true)}>
-          <Text style={styles.rowText}>{nothingToClear ? 'No local match history' : 'Clear local match history'}</Text>
+          <Text style={styles.rowText}>{nothingToClear ? t('settings.noHistory') : t('settings.clearHistory')}</Text>
         </Pressable>
         <ConfirmDialog
           visible={clearing}
-          title="Clear local match history?"
-          message={`This deletes ${localCount === null ? 'the matches' : localCount === 1 ? 'the 1 match' : `the ${localCount} matches`} saved on this device. Matches saved to your account are kept.`}
-          confirmLabel="Clear history"
+          title={t('settings.clearTitle')}
+          message={localCount === null ? t('settings.clearBodyUnknown') : t('settings.clearBody', { count: localCount })}
+          confirmLabel={t('settings.clearConfirm')}
           onConfirm={clearHistory}
           onCancel={() => setClearing(false)}
         />
 
-        <Text style={styles.section}>Session</Text>
+        <Text style={styles.section}>{t('settings.session')}</Text>
         <Pressable style={[styles.row, !(session || isGuest) && styles.off]} onPress={signOut.ask} disabled={!(session || isGuest)} accessibilityRole="button">
-          <Text style={[styles.rowText, { color: colors.redHi }]}>{session || isGuest ? 'Sign out' : 'Not signed in'}</Text>
+          <Text style={[styles.rowText, { color: colors.redHi }]}>{session || isGuest ? t('settings.signOut') : t('settings.notSignedIn')}</Text>
         </Pressable>
         {signOut.dialog}
 
-        <Text style={styles.version}>Ultimate Tic Tac Toe · v{APP_VERSION}</Text>
+        <Text style={styles.version}>{t('settings.version', { version: APP_VERSION })}</Text>
       </View>
     </View>
   );

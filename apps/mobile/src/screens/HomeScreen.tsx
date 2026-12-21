@@ -3,6 +3,7 @@
 // requirement, this list intentionally offers only Local PvP and Online
 // Multiplayer — no AI/difficulty option exists anywhere in apps/mobile.
 import type { FC } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { colors, radii } from '@ultimate-tricki/ui';
 import { touchBox } from '../theme/touch';
@@ -13,13 +14,14 @@ interface HomeScreenProps {
   onNavigate: (screen: Screen) => void;
 }
 
-/** What the Account card says: a sign-in hint only for someone with no account session (named guests and anonymous sessions included). */
+/** Key of what the Account card says: a sign-in hint only for someone with no account session (named guests and anonymous sessions included). */
 function accountHint(checked: boolean, session: { isAnonymous: boolean } | null): string | null {
   if (!checked) return null;
-  return session && !session.isAnonymous ? 'View your account and saved matches.' : 'Sign in to save match history to the cloud.';
+  return session && !session.isAnonymous ? 'home.account.signedIn' : 'home.account.signIn';
 }
 
 export const HomeScreen: FC<HomeScreenProps> = ({ onNavigate }) => {
+  const { t } = useTranslation();
   const session = useUserStore((s) => s.session);
   const authChecked = useUserStore((s) => s.authChecked);
   const hint = accountHint(authChecked, session);
@@ -27,23 +29,23 @@ export const HomeScreen: FC<HomeScreenProps> = ({ onNavigate }) => {
     <View style={styles.page}>
       <View style={{ alignItems: 'center' }}>
         <Text style={styles.title}>Ultimate Tic Tac Toe</Text>
-        <Text style={styles.subtitle}>Choose how you want to play.</Text>
+        <Text style={styles.subtitle}>{t('home.subtitle')}</Text>
       </View>
 
       <View style={styles.modeGrid}>
         <Pressable style={styles.card} onPress={() => onNavigate('local')} accessibilityRole="button">
-          <Text style={styles.cardTitle}>Local PvP</Text>
-          <Text style={styles.cardBody}>Two players, one device — pass it to take turns.</Text>
+          <Text style={styles.cardTitle}>{t('home.local.title')}</Text>
+          <Text style={styles.cardBody}>{t('home.local.body')}</Text>
         </Pressable>
 
         <Pressable style={styles.card} onPress={() => onNavigate('online')} accessibilityRole="button">
-          <Text style={styles.cardTitle}>Online Multiplayer</Text>
-          <Text style={styles.cardBody}>Create or join a room and play against another device.</Text>
+          <Text style={styles.cardTitle}>{t('home.online.title')}</Text>
+          <Text style={styles.cardBody}>{t('home.online.body')}</Text>
         </Pressable>
 
         <Pressable style={styles.card} onPress={() => onNavigate('account')} accessibilityRole="button">
-          <Text style={styles.cardTitle}>Account</Text>
-          {hint ? <Text style={styles.cardBody} testID="account-hint">{hint}</Text> : null}
+          <Text style={styles.cardTitle}>{t('home.account.title')}</Text>
+          {hint ? <Text style={styles.cardBody} testID="account-hint">{t(hint)}</Text> : null}
         </Pressable>
       </View>
     </View>

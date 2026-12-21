@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View, Text, Pressable } from 'react-native';
 import { colors } from '@ultimate-tricki/ui';
 import type { Player } from '@ultimate-tricki/types';
@@ -24,8 +25,9 @@ interface Props {
 
 /** Summary of a finished local game: winner, figures, Save, Rematch and Home. */
 export const LocalResultView: FC<Props> = ({ winner, playerX, playerO, stats, save, onRematch, onHome, onViewBoard, onSignIn }) => {
-  const title = winnerText(winner, playerX, playerO);
-  useAnnounce(`Game over. ${title}`);
+  const { t } = useTranslation();
+  const title = winnerText(winner, playerX, playerO, t);
+  useAnnounce(t('result.gameOver', { title }));
   return (
     <View style={[s.page, s.center]} testID="local-result">
       {winner !== 'draw' && <Mark player={winner} size={56} />}
@@ -39,14 +41,14 @@ export const LocalResultView: FC<Props> = ({ winner, playerX, playerO, stats, sa
       <MatchStats {...stats} />
       <SaveActions save={save} onSignIn={onSignIn} />
       <Pressable style={[s.btn, { alignSelf: 'stretch' }]} onPress={onRematch} accessibilityRole="button">
-        <Text style={s.btnText}>Rematch</Text>
+        <Text style={s.btnText}>{t('local.rematch')}</Text>
       </Pressable>
       <View style={s.row}>
         <Pressable style={s.link} onPress={onViewBoard} accessibilityRole="button">
-          <Text style={s.linkText}>View final board</Text>
+          <Text style={s.linkText}>{t('local.viewBoard')}</Text>
         </Pressable>
         <Pressable style={s.link} onPress={onHome} accessibilityRole="button">
-          <Text style={s.linkText}>Home</Text>
+          <Text style={s.linkText}>{t('common.home')}</Text>
         </Pressable>
       </View>
     </View>

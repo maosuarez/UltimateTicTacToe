@@ -1,4 +1,5 @@
 import { useEffect, type FC } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View, Text, Pressable, ScrollView } from 'react-native';
 import { colors } from '@ultimate-tricki/ui';
 import type { GameState, Player } from '@ultimate-tricki/types';
@@ -41,6 +42,7 @@ const PlayerClock: FC<{ side: Player; name: string; time: number; active: boolea
 );
 
 export const OnlineGameView: FC<Props> = ({ game, mySide, playerX, playerO, timeX, timeO, unlimited, status, onMove, onTick, onResign }) => {
+  const { t } = useTranslation();
   // This view only exists while the match runs, so a result arriving under the question unmounts it.
   const resign = useLeaveConfirm(true, onResign);
   // Registered after the screen's own interceptor, so Back closes this question before "leave match".
@@ -59,7 +61,7 @@ export const OnlineGameView: FC<Props> = ({ game, mySide, playerX, playerO, time
       {offline && (
         <View style={{ backgroundColor: colors.redDim, borderRadius: 8, padding: 8 }}>
           <Text style={{ color: colors.redHi, textAlign: 'center', fontSize: 13 }}>
-            {status === 'error' ? 'Connection error — retrying…' : 'Connection lost — reconnecting…'}
+            {status === 'error' ? t('online.connectionError') : t('online.connectionLost')}
           </Text>
         </View>
       )}
@@ -68,25 +70,25 @@ export const OnlineGameView: FC<Props> = ({ game, mySide, playerX, playerO, time
         <PlayerClock side="O" name={playerO} time={timeO} active={game.turn === 'O'} unlimited={unlimited} />
       </View>
       <View style={[s.row, { justifyContent: 'center' }]}>
-        <Text style={s.caption}>Online ·</Text>
+        <Text style={s.caption}>{t('online.onlineDot')}</Text>
         <RatedBadge />
       </View>
       <RatedMismatch />
       <Text style={[s.h2, { textAlign: 'center', color: myTurn ? colors.blueHi : colors.text2 }]}>
-        {myTurn ? 'Your turn' : "Opponent's turn"}
+        {myTurn ? t('online.yourTurn') : t('online.opponentTurn')}
       </Text>
 
       <Board game={game} canInteract={myTurn && !offline} onMove={onMove} chrome={{ width: 12, height: BOARD_CHROME_HEIGHT + (offline ? OFFLINE_BANNER : 0) }} />
 
       <Pressable style={s.btnSecondary} onPress={resign.requestLeave} accessibilityRole="button">
-        <Text style={s.btnSecondaryText}>Resign</Text>
+        <Text style={s.btnSecondaryText}>{t('online.resign')}</Text>
       </Pressable>
       <ConfirmDialog
         visible={resign.open}
-        title="Resign this match?"
-        message="Resigning ends the match as a loss and your opponent is awarded the win."
-        confirmLabel="Resign"
-        cancelLabel="Keep playing"
+        title={t('online.resignTitle')}
+        message={t('online.resignBody')}
+        confirmLabel={t('online.resign')}
+        cancelLabel={t('common.keepPlaying')}
         onConfirm={resign.confirmLeave}
         onCancel={resign.stay}
       />

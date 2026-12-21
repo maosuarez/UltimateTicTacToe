@@ -28,7 +28,7 @@ jest.mock('../../services/supabase.service', () => ({
 }));
 
 import { FriendsScreen } from '../FriendsScreen';
-import { ERROR_TEXT } from '../../utils/errorMessage';
+import en from '../../locales/en.json';
 import { useUserStore } from '../../stores/userStore';
 import type { AuthSession } from '../../services/supabase.service';
 
@@ -68,7 +68,7 @@ describe('FriendsScreen Remove', () => {
     await open();
     await act(async () => { fireEvent.press(screen.getAllByText('Remove')[1]); });
     expect(screen.getByText('Remove Nova Star?')).toBeTruthy();
-    expect(screen.getByText(ERROR_TEXT.generic)).toBeTruthy();
+    expect(screen.getByText(en.errors.generic)).toBeTruthy();
     expect(screen.queryByText('Could not reach the server')).toBeNull();
   });
 });

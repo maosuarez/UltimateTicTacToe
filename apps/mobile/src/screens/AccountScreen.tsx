@@ -2,6 +2,7 @@
 // sign-in/sign-up/sign-out flow and cloud match history list, backed by
 // useAuthSession + supabaseService (AsyncStorage-backed session storage).
 import { useState, type FC } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View, Text, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
 import { colors, radii } from '@ultimate-tricki/ui';
 import { FormScreen } from '../components/ui/FormScreen';
@@ -17,18 +18,16 @@ interface AccountScreenProps {
 }
 
 export const AccountScreen: FC<AccountScreenProps> = ({ onBack }) => {
+  const { t } = useTranslation();
   const { session, loading, configured, signIn, signUp } = useAuthSession();
   const signOut = useSignOutConfirm();
   const [mode, setMode] = useState<'signIn' | 'signUp'>('signIn');
   if (!configured) {
     return (
       <FormScreen contentStyle={styles.page}>
-        <Text style={styles.h1}>Account</Text>
-        <Text style={styles.body}>
-          Supabase is not configured in this environment. Set EXPO_PUBLIC_SUPABASE_URL and
-          EXPO_PUBLIC_SUPABASE_ANON_KEY (see .env.example) to enable sign-in and match history.
-        </Text>
-        <BackLink label="Back" accessibilityLabel="Back" onPress={onBack} />
+        <Text style={styles.h1}>{t('account.title')}</Text>
+        <Text style={styles.body}>{t('account.notConfigured')}</Text>
+        <BackLink label={t('common.back')} onPress={onBack} />
       </FormScreen>
     );
   }
@@ -44,31 +43,31 @@ export const AccountScreen: FC<AccountScreenProps> = ({ onBack }) => {
   if (session) {
     return (
       <FormScreen contentStyle={styles.page}>
-        <Text style={styles.h1}>Account</Text>
-        <Text style={styles.body}>Signed in as {session.email}</Text>
+        <Text style={styles.h1}>{t('account.title')}</Text>
+        <Text style={styles.body}>{t('account.signedInAs', { email: session.email })}</Text>
         <Pressable style={styles.btnSecondary} onPress={signOut.ask} accessibilityRole="button">
-          <Text style={styles.btnSecondaryText}>Sign out</Text>
+          <Text style={styles.btnSecondaryText}>{t('settings.signOut')}</Text>
         </Pressable>
         {signOut.dialog}
 
         <CloudMatchList userId={session.userId} />
 
-        <BackLink label="Back" accessibilityLabel="Back" onPress={onBack} />
+        <BackLink label={t('common.back')} onPress={onBack} />
       </FormScreen>
     );
   }
 
   return (
     <FormScreen contentStyle={styles.page}>
-      <Text style={styles.h1}>{mode === 'signIn' ? 'Sign in' : 'Create account'}</Text>
+      <Text style={styles.h1}>{mode === 'signIn' ? t('account.signIn') : t('account.createAccount')}</Text>
       <View style={styles.form}>
         <CredentialsForm mode={mode} onSignIn={signIn} onSignUp={signUp} />
         <Pressable style={styles.btnSecondary} accessibilityRole="button" onPress={() => setMode(mode === 'signIn' ? 'signUp' : 'signIn')}>
           <Text style={styles.btnSecondaryText}>
-            {mode === 'signIn' ? 'Need an account? Sign up' : 'Have an account? Sign in'}
+            {mode === 'signIn' ? t('account.needAccount') : t('account.haveAccount')}
           </Text>
         </Pressable>
-        <BackLink label="Back" accessibilityLabel="Back" onPress={onBack} />
+        <BackLink label={t('common.back')} onPress={onBack} />
       </View>
     </FormScreen>
   );

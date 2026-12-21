@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { colors, radii } from '@ultimate-tricki/ui';
 import { Avatar } from '../ui/Avatar';
@@ -12,30 +13,36 @@ interface RequestProps {
   onDecline: () => void;
 }
 
-export const RequestRow: FC<RequestProps> = ({ request: r, onAccept, onDecline }) => (
+export const RequestRow: FC<RequestProps> = ({ request: r, onAccept, onDecline }) => {
+  const { t } = useTranslation();
+  return (
   <View style={styles.row}>
     <Avatar name={r.profile.username} size={36} />
     <Text style={[styles.name, { flex: 1 }]}>{r.profile.username}</Text>
-    <Pressable style={styles.btn} accessibilityRole="button" accessibilityLabel={`Accept ${r.profile.username}`} onPress={onAccept}><Text style={styles.btnText}>Accept</Text></Pressable>
-    <Pressable style={styles.btnGhost} accessibilityRole="button" accessibilityLabel={`Decline ${r.profile.username}`} onPress={onDecline}><Icon name="x" size={18} color={colors.text2} /></Pressable>
+    <Pressable style={styles.btn} accessibilityRole="button" accessibilityLabel={t('friends.acceptName', { name: r.profile.username })} onPress={onAccept}><Text style={styles.btnText}>{t('friends.accept')}</Text></Pressable>
+    <Pressable style={styles.btnGhost} accessibilityRole="button" accessibilityLabel={t('friends.declineName', { name: r.profile.username })} onPress={onDecline}><Icon name="x" size={18} color={colors.text2} /></Pressable>
   </View>
-);
+  );
+};
 
 interface FriendProps {
   friend: FriendEntry;
   onRemove: () => void;
 }
 
-export const FriendRow: FC<FriendProps> = ({ friend: f, onRemove }) => (
+export const FriendRow: FC<FriendProps> = ({ friend: f, onRemove }) => {
+  const { t } = useTranslation();
+  return (
   <View style={styles.row}>
     <Avatar name={f.profile.username} size={36} />
     <View style={{ flex: 1 }}>
       <Text style={styles.name}>{f.profile.displayName || f.profile.username}</Text>
-      <Text style={styles.meta}>Rating {f.profile.rating}</Text>
+      <Text style={styles.meta}>{t('friends.rating', { rating: f.profile.rating })}</Text>
     </View>
-    <Pressable style={styles.btnGhost} accessibilityRole="button" accessibilityLabel={`Remove ${f.profile.username}`} onPress={onRemove}><Text style={styles.ghostText}>Remove</Text></Pressable>
+    <Pressable style={styles.btnGhost} accessibilityRole="button" accessibilityLabel={t('friends.removeName', { name: f.profile.username })} onPress={onRemove}><Text style={styles.ghostText}>{t('friends.remove')}</Text></Pressable>
   </View>
-);
+  );
+};
 
 const styles = StyleSheet.create({
   btn: { ...touchBox, backgroundColor: colors.blueFill, borderRadius: radii.sm, paddingHorizontal: 14, paddingVertical: 10, alignItems: 'center' },

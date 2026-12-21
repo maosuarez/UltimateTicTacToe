@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { colors, radii } from '@ultimate-tricki/ui';
 import { touchBox } from '../../theme/touch';
@@ -13,7 +14,9 @@ interface Props {
 }
 
 /** Readable failure with a Retry that refetches; never raw error text. */
-export const LoadFailed: FC<Props> = ({ message, onRetry, retrying = false, compact = false }) => (
+export const LoadFailed: FC<Props> = ({ message, onRetry, retrying = false, compact = false }) => {
+  const { t } = useTranslation();
+  return (
   <View style={[styles.box, compact && styles.compact]}>
     <Text style={styles.text} accessibilityRole="alert">{message}</Text>
     <Pressable
@@ -23,10 +26,11 @@ export const LoadFailed: FC<Props> = ({ message, onRetry, retrying = false, comp
       accessibilityRole="button"
       accessibilityState={{ disabled: retrying, busy: retrying }}
     >
-      <Text style={styles.btnText}>{retrying ? 'Retrying…' : 'Retry'}</Text>
+      <Text style={styles.btnText}>{retrying ? t('common.retrying') : t('common.retry')}</Text>
     </Pressable>
   </View>
-);
+  );
+};
 
 const styles = StyleSheet.create({
   box: { alignItems: 'center', gap: 10, padding: 32 },

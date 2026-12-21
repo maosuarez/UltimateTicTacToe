@@ -3,6 +3,7 @@ import { devtools } from 'zustand/middleware';
 import type { GameState, Player, TerminationReason, TimeControl } from '@ultimate-tricki/types';
 import { initGame, checkWin, checkMetaWin, reconcileClock, applyIncrement, startSeconds, TIME_PRESETS } from '@ultimate-tricki/game-core';
 import { useNetworkStore } from './network.store';
+import { DEFAULT_NAME_O, DEFAULT_NAME_X } from '../utils/playerName';
 
 // Web has no AI opponent (see openspec ai-engine spec: "Desktop-Only Availability"),
 // so mode is limited to local hot-seat and online multiplayer.
@@ -85,8 +86,8 @@ export const useGameStore = create<GameStore>()(
   devtools(
     (set, get) => ({
       game: initGame(),
-      playerX: 'Player X',
-      playerO: 'Player O',
+      playerX: DEFAULT_NAME_X,
+      playerO: DEFAULT_NAME_O,
       gameWinner: null,
       terminationReason: null,
       isActive: false,

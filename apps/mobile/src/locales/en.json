@@ -1,0 +1,451 @@
+{
+  "common": {
+    "back": "Back",
+    "home": "Home",
+    "cancel": "Cancel",
+    "retry": "Retry",
+    "retrying": "Retrying…",
+    "loading": "Loading…",
+    "working": "Working",
+    "vs": "vs",
+    "keepPlaying": "Keep playing"
+  },
+  "tabs": {
+    "play": "Play",
+    "ranking": "Ranking",
+    "friends": "Friends",
+    "history": "History",
+    "profile": "Profile"
+  },
+  "format": {
+    "monthsShort": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+    "monthsLong": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+    "dateShort": "{{month}} {{day}}, {{year}}",
+    "dateLong": "{{month}} {{day}}, {{year}}",
+    "percent": "{{value}}%",
+    "unknownDuration": "unknown"
+  },
+  "home": {
+    "subtitle": "Choose how you want to play.",
+    "local": { "title": "Local PvP", "body": "Two players, one device — pass it to take turns." },
+    "online": { "title": "Online Multiplayer", "body": "Create or join a room and play against another device." },
+    "account": { "title": "Account", "signedIn": "View your account and saved matches.", "signIn": "Sign in to save match history to the cloud." }
+  },
+  "login": {
+    "signIn": "Sign In",
+    "signUp": "Sign Up",
+    "guest": "Guest"
+  },
+  "auth": {
+    "username": "Username",
+    "emailOrUsername": "Email or username",
+    "emailAddress": "Email address",
+    "password": "Password",
+    "emailOrUsernamePlaceholder": "player@example.com or player",
+    "emailPlaceholder": "player@example.com",
+    "forgot": "Forgot password?",
+    "submitting": "Loading...",
+    "signIn": "Sign In",
+    "createAccount": "Create Account",
+    "guestName": "Temporary display name",
+    "guestIntro": "Play without an account. Your progress will not be saved and you cannot play ranked matches.",
+    "continueGuest": "Continue as Guest",
+    "resetNote": "Enter your email and we'll send you a link to reset your password.",
+    "resetSent": "If that email exists, we've sent a reset link.",
+    "sending": "Sending...",
+    "sendAgain": "Send again",
+    "sendLink": "Send reset link",
+    "backToSignIn": "Back to sign in",
+    "oauth": {
+      "orContinueWith": "Or continue with",
+      "google": "Continue with Google",
+      "github": "Continue with GitHub",
+      "waiting": "Waiting for browser…",
+      "errors": {
+        "cancelled": "Sign-in was cancelled.",
+        "already_linked": "That account is already linked to another user.",
+        "invalid_callback": "The sign-in link is invalid or expired. Try again.",
+        "failed": "Couldn't sign in with that provider. Try again."
+      }
+    }
+  },
+  "errors": {
+    "timeout": "The server took too long to answer. Check your connection and try again.",
+    "offline": "Could not reach the server. Check your connection and try again.",
+    "generic": "Something went wrong. Try again.",
+    "auth": {
+      "invalidCredentials": "Invalid login credentials",
+      "userExists": "An account with this email already exists.",
+      "weakPassword": "That password is too easy to guess. Choose a stronger one.",
+      "emailNotConfirmed": "Confirm your email before signing in. Check your inbox.",
+      "rateLimit": "Too many attempts. Wait a few minutes and try again.",
+      "signupDisabled": "New sign-ups are turned off right now.",
+      "emailInvalid": "Invalid email address",
+      "resetEmail": "Enter the email address of your account",
+      "samePassword": "The new password must be different from the old one.",
+      "sessionExpired": "Your session expired. Sign in again.",
+      "usernameTaken": "Username is already taken",
+      "identifierInvalid": "Enter a valid email address or username",
+      "passwordShort6": "Password must be at least 6 characters",
+      "passwordShort8": "Password must be at least 8 characters"
+    },
+    "username": {
+      "length": "Username must be between 3 and 20 characters",
+      "chars": "Username can only contain letters, numbers, and underscores, and must start with a letter"
+    },
+    "friends": {
+      "userNotFound": "No player named \"{{name}}\"",
+      "duplicate": "You already sent a request to that player or you are already friends."
+    }
+  },
+  "result": {
+    "draw": "Draw",
+    "abandoned": "Abandoned",
+    "victory": "Victory",
+    "defeat": "Defeat",
+    "won": "{{side}} ({{name}}) won",
+    "moves": "Moves",
+    "boardsX": "Boards X",
+    "boardsO": "Boards O",
+    "duration": "Duration",
+    "statLabel": "{{label}}: {{value}}",
+    "gameOver": "Game over. {{title}}",
+    "reasons": {
+      "grid_victory": "Won on the board",
+      "resignation": "By resignation",
+      "timeout": "On time",
+      "abandonment": "Opponent abandoned the match",
+      "agent_failure": "The agent failed to move"
+    }
+  },
+  "matchMode": {
+    "local": "local",
+    "online": "online",
+    "ai": "vs AI"
+  },
+  "players": {
+    "defaultX": "Player X",
+    "defaultO": "Player O"
+  },
+  "bot": {
+    "easy": "Easy",
+    "medium": "Medium",
+    "hard": "Hard",
+    "expert": "Expert"
+  },
+  "board": {
+    "cell": "Sub-board {{sb}}, cell {{cell}}",
+    "cellMarked": "Sub-board {{sb}}, cell {{cell}}, {{mark}}"
+  },
+  "settings": {
+    "title": "Settings",
+    "language": "Language",
+    "languages": { "en": "English", "es": "Español" },
+    "data": "Data",
+    "clearHistory": "Clear local match history",
+    "noHistory": "No local match history",
+    "clearTitle": "Clear local match history?",
+    "clearBody_one": "This deletes the {{count}} match saved on this device. Matches saved to your account are kept.",
+    "clearBody_other": "This deletes the {{count}} matches saved on this device. Matches saved to your account are kept.",
+    "clearBodyUnknown": "This deletes the matches saved on this device. Matches saved to your account are kept.",
+    "clearConfirm": "Clear history",
+    "session": "Session",
+    "signOut": "Sign out",
+    "notSignedIn": "Not signed in",
+    "version": "Ultimate Tic Tac Toe · v{{version}}"
+  },
+  "signOutDialog": {
+    "title": "Sign out?",
+    "guest": "Your guest session ends and the guest name is discarded. Matches saved on this device stay.",
+    "account": "You will need to sign in again. Matches saved to your account and on this device are kept.",
+    "confirm": "Sign out"
+  },
+  "account": {
+    "title": "Account",
+    "notConfigured": "Supabase is not configured in this environment. Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY (see .env.example) to enable sign-in and match history.",
+    "signedInAs": "Signed in as {{email}}",
+    "signIn": "Sign in",
+    "createAccount": "Create account",
+    "needAccount": "Need an account? Sign up",
+    "haveAccount": "Have an account? Sign in",
+    "matchHistory": "Match history",
+    "loadingMatches": "Loading matches",
+    "noMatches": "No saved matches yet.",
+    "matchLine_one": "{{x}} vs {{o}} — {{result}} ({{mode}}, {{count}} move)",
+    "matchLine_other": "{{x}} vs {{o}} — {{result}} ({{mode}}, {{count}} moves)"
+  },
+  "history": {
+    "title": "History",
+    "count_one": "{{count}} match",
+    "count_other": "{{count}} matches",
+    "loading": "Loading matches…",
+    "cloudFailed": "Cloud matches could not be loaded. {{reason}}",
+    "emptyTitle": "Your best games will live here",
+    "emptyBody": "Finished games show up here, ready to review.",
+    "play": "Play a game",
+    "moves_one": "{{count}} move",
+    "moves_other": "{{count}} moves",
+    "meta": "{{mode}} · {{moves}} · {{date}}",
+    "rowLabel": "{{x}} versus {{o}}, {{result}}, {{moves}}"
+  },
+  "ranking": {
+    "title": "Ranking",
+    "subtitle": "Top players worldwide",
+    "unavailableTitle": "Ranking unavailable",
+    "unavailableBody": "Connect the cloud backend to see the global ladder.",
+    "loading": "Loading ranking…",
+    "emptyTitle": "The board is empty",
+    "emptyBody": "Play rated games to climb the ranking.",
+    "playOnline": "Play online",
+    "meta_one": "{{count}} game · {{percent}} wins",
+    "meta_other": "{{count}} games · {{percent}} wins"
+  },
+  "friends": {
+    "title": "Friends",
+    "count_one": "{{count}} friend",
+    "count_other": "{{count}} friends",
+    "signInTitle": "Sign in to add friends",
+    "signInBody": "Friends need an account.",
+    "addPlaceholder": "Add by username",
+    "addLabel": "Username to add",
+    "add": "Add",
+    "requestSent": "Request sent",
+    "friendAdded": "Friend added",
+    "requestDeclined": "Request declined",
+    "friendRemoved": "Friend removed",
+    "requests": "Requests",
+    "all": "All friends",
+    "emptyTitle": "Every X needs an O",
+    "emptyBody": "Add a friend to see when they are online and challenge them.",
+    "addFriend": "Add friend",
+    "shareUsername": "Share my username",
+    "shareMessage": "Add me as a friend on Ultimate Tic Tac Toe: {{name}}",
+    "shareFailed": "Could not share. Your username is {{name}}.",
+    "removeTitle": "Remove {{name}}?",
+    "friendFallback": "friend",
+    "removeBody": "They will be removed from your friends list. You can send a new request later.",
+    "remove": "Remove",
+    "accept": "Accept",
+    "acceptName": "Accept {{name}}",
+    "declineName": "Decline {{name}}",
+    "removeName": "Remove {{name}}",
+    "rating": "Rating {{rating}}"
+  },
+  "achievements": {
+    "title": "Achievements",
+    "unlockedCount": "{{unlocked}} / {{total}} unlocked",
+    "signInTitle": "Sign in to track achievements",
+    "signInBody": "Guests can't unlock achievements.",
+    "hidden": "Hidden",
+    "hiddenBody": "Keep playing to reveal.",
+    "items": {
+      "first_blood": {
+        "name": "First Blood",
+        "description": "Win your first match"
+      },
+      "speedster": {
+        "name": "Speedster",
+        "description": "Win in fewer than 30 moves"
+      },
+      "good_loser": {
+        "name": "Good Sport",
+        "description": "Lose 5 matches without resigning"
+      },
+      "on_fire": {
+        "name": "On Fire",
+        "description": "Win 5 matches in a row"
+      },
+      "centurion": {
+        "name": "Centurion",
+        "description": "Play 100 matches"
+      },
+      "early_bird": {
+        "name": "Early Bird",
+        "description": "Play before 7:00 AM"
+      },
+      "showtime": {
+        "name": "Showtime",
+        "description": "Win a small board in 3 moves"
+      },
+      "defender": {
+        "name": "Defender",
+        "description": "Block 20 small boards from the opponent"
+      },
+      "undefeated": {
+        "name": "Undefeated",
+        "description": "Win 10 matches in a row"
+      },
+      "grandmaster": {
+        "name": "Grandmaster",
+        "description": "Reach 2000 ELO"
+      },
+      "traveler": {
+        "name": "Globetrotter",
+        "description": "Play against 10 different countries"
+      },
+      "diamond": {
+        "name": "Diamond",
+        "description": "Reach the Top 100 on the leaderboard"
+      },
+      "terminator": {
+        "name": "Terminator",
+        "description": "Defeat the Expert AI"
+      },
+      "precision": {
+        "name": "Flawless",
+        "description": "Win without losing any small board"
+      }
+    }
+  },
+  "profile": {
+    "title": "Profile",
+    "achievements": "Achievements",
+    "accountLink": "Account & sign-in",
+    "settings": "Settings",
+    "guest": "Guest",
+    "playingAsGuest": "Playing as guest",
+    "rating": "Rating {{rating}}",
+    "played": "Played",
+    "wins": "Wins",
+    "losses": "Losses",
+    "streak": "Streak"
+  },
+  "local": {
+    "title": "Local PvP",
+    "nameX": "Player X name",
+    "nameO": "Player O name",
+    "start": "Start game",
+    "backHome": "Back to home",
+    "turn": "{{name}}'s turn",
+    "backToResult": "Back to result",
+    "newGame": "New game",
+    "newGameTitle": "Start a new game?",
+    "lostBody": "The game in progress will be lost.",
+    "leaveTitle": "Leave this game?",
+    "leave": "Leave",
+    "rematch": "Rematch",
+    "viewBoard": "View final board"
+  },
+  "save": {
+    "savedAccount": "Saved to your account",
+    "savedDevice": "Saved on this device",
+    "failedAccount": "Could not save to your account. {{reason}}",
+    "failedDevice": "Could not save to this device. {{reason}}",
+    "onDeviceInstead": "Save on this device instead",
+    "saving": "Saving…",
+    "save": "Save match",
+    "hintAccount": "Saves this match to your account",
+    "hintDevice": "Saves this match on this device",
+    "captionAccount": "Saves to your account",
+    "captionDevice": "Saves on this device",
+    "signIn": "Sign in to save matches to your account"
+  },
+  "online": {
+    "title": "Online Multiplayer",
+    "yourName": "Your name",
+    "timeControl": "Time control",
+    "blitz": "Blitz 5 min",
+    "rapid": "Rapid 10 min",
+    "none": "No clock",
+    "publicRoom": "Public room",
+    "publicAlwaysRated": "Public rooms are always rated.",
+    "ratedMatch": "Rated match",
+    "ratedOn": "Changes both ratings.",
+    "ratedOff": "Casual: ratings stay the same.",
+    "create": "Create room",
+    "joinWithCode": "Join with a code",
+    "codePlaceholder": "ABC-123",
+    "roomCode": "Room code",
+    "join": "Join",
+    "publicRooms": "Public rooms",
+    "notConfigured": "Cloud not configured — join with a room code.",
+    "loadingRooms": "Loading rooms…",
+    "classNone": "No clock",
+    "classBlitz": "Blitz 5+3",
+    "classRapid": "Rapid 10+5",
+    "classCustom": "Custom",
+    "elo": "ELO {{elo}}",
+    "joinRoom": "Join room {{code}}",
+    "emptyTitle": "There is a seat waiting",
+    "emptyBody": "Nobody has an open game right now. Create one and it will show up here for everyone.",
+    "createPublic": "Create a public game",
+    "playLocally": "Play locally",
+    "profileFailed": "Could not load your username. Online games need it.",
+    "profileLoading": "Loading your username…",
+    "yourTurn": "Your turn",
+    "opponentTurn": "Opponent's turn",
+    "onlineDot": "Online ·",
+    "resign": "Resign",
+    "resignTitle": "Resign this match?",
+    "resignBody": "Resigning ends the match as a loss and your opponent is awarded the win.",
+    "connectionError": "Connection error — retrying…",
+    "connectionLost": "Connection lost — reconnecting…",
+    "leaveTitle": "Leave this match?",
+    "leaveAuthoritative": "Leaving counts as a loss: your opponent is awarded the win if you stay away for 30 seconds.",
+    "leaveOther": "The match will end and you will disconnect from your opponent.",
+    "leaveConfirm": "Leave match",
+    "wins": "{{name}} wins",
+    "announceWins": "{{title}}. {{name}} wins",
+    "reasonMoves": "{{reason}} · {{moves}}",
+    "backHome": "Back to home",
+    "ratingWaiting": "Updating your rating…",
+    "ratingUnrated": "Not rated: this match does not change your rating.",
+    "newRating": "New rating {{rating}}",
+    "saving": "Saving to history…",
+    "saved": "Saved to history",
+    "saveError": "Could not save to history"
+  },
+  "lobby": {
+    "roomCode": "Room code",
+    "copyCode": "Copy room code {{code}}",
+    "copied": "Copied!",
+    "copyHint": "Tap the code to copy / share it with your opponent.",
+    "notListed": "This room could not be listed publicly. Share the code to invite someone.",
+    "players": "Players",
+    "you": "you",
+    "host": "host",
+    "ready": "Ready",
+    "notReady": "Not ready",
+    "lookingForRoom": "Looking for the room…",
+    "waiting": "Waiting for an opponent to join…",
+    "cancelReady": "Cancel ready",
+    "imReady": "I'm ready",
+    "start": "Start game",
+    "leave": "Leave room",
+    "status": {
+      "idle": "Idle",
+      "connecting": "Connecting…",
+      "connected": "Connected",
+      "disconnected": "Disconnected — reconnecting…",
+      "error": "Connection error — reconnecting…"
+    },
+    "failed": {
+      "title": "Could not connect to the room",
+      "noHostTitle": "Room not found or host is away",
+      "config": "The game server could not be reached to start the connection. Check your network and try again.",
+      "broker": "The game server did not respond. Check your network and try again.",
+      "no_host": "Nobody answered in this room. Check the code, or ask the host to open the room again.",
+      "backToJoin": "Back to Join"
+    },
+    "sys": {
+      "created": "{{name}} created the room",
+      "joined": "{{name}} joined",
+      "synced": "Room synced"
+    }
+  },
+  "rated": {
+    "rated": "Rated",
+    "casual": "Casual",
+    "mismatch": "The lobby showed a different rating than the one the server stored for this match. The stored one applies.",
+    "noAccount": "This match will not be rated: a player has no account.",
+    "ratedNotice": "Both ratings change.",
+    "casualNotice": "Ratings stay the same. The match still counts in your history."
+  },
+  "chat": {
+    "title": "Chat",
+    "placeholder": "Message…",
+    "label": "Chat message",
+    "sendLabel": "Send message",
+    "send": "Send"
+  }
+}

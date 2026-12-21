@@ -1,4 +1,5 @@
 import { useState, type FC } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View, Text, TextInput, Pressable } from 'react-native';
 import { colors } from '@ultimate-tricki/ui';
 import type { ChatItem } from '../../stores/network.store';
@@ -10,6 +11,7 @@ interface Props {
 }
 
 export const ChatPanel: FC<Props> = ({ items, onSend }) => {
+  const { t } = useTranslation();
   const [text, setText] = useState('');
   const send = (): void => {
     const t = text.trim();
@@ -19,10 +21,10 @@ export const ChatPanel: FC<Props> = ({ items, onSend }) => {
   };
   return (
     <View style={s.card}>
-      <Text style={s.label}>Chat</Text>
+      <Text style={s.label}>{t('chat.title')}</Text>
       {items.slice(-6).map((c, i) => (
-        <Text key={`${c.t}-${i}`} style={c.kind === 'sys' ? s.caption : s.body}>
-          {c.kind === 'sys' ? c.text : `${c.from}: ${c.text}`}
+        <Text key={`${c.at}-${i}`} style={c.kind === 'sys' ? s.caption : s.body}>
+          {c.kind === 'sys' ? (c.notice ? t(c.notice.key, { name: c.notice.name }) : c.text) : `${c.from}: ${c.text}`}
         </Text>
       ))}
       <View style={s.row}>
@@ -31,12 +33,12 @@ export const ChatPanel: FC<Props> = ({ items, onSend }) => {
           value={text}
           onChangeText={setText}
           onSubmitEditing={send}
-          placeholder="Message…"
-          accessibilityLabel="Chat message"
+          placeholder={t('chat.placeholder')}
+          accessibilityLabel={t('chat.label')}
           placeholderTextColor={colors.text3}
         />
-        <Pressable style={s.btnSecondary} onPress={send} accessibilityRole="button" accessibilityLabel="Send message">
-          <Text style={s.btnSecondaryText}>Send</Text>
+        <Pressable style={s.btnSecondary} onPress={send} accessibilityRole="button" accessibilityLabel={t('chat.sendLabel')}>
+          <Text style={s.btnSecondaryText}>{t('chat.send')}</Text>
         </Pressable>
       </View>
     </View>

@@ -16,7 +16,6 @@ export interface FriendEntry {
   friendship: Friendship;
   profile: UserProfile;
   onlineStatus: FriendOnlineStatus;
-  statusText: string;
 }
 
 export interface FriendRequest {

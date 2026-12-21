@@ -1,9 +1,8 @@
 // Joins the cloud matches and the phone's own into one list with each match once.
 // Nothing is deleted: a duplicate is only left out of the list.
-import { canonicalBotName } from '@ultimate-tricki/game-core';
 import type { RemoteMatch } from '../types/match.types';
 import type { LocalMatchRecord } from '../services/storage.service';
-import { matchResultText, sideOf, type ResultTone } from './matchResultText';
+import { matchResultText, sideOf, type ResultLabel, type ResultTone } from './matchResultText';
 
 export interface HistoryRow {
   key: string;
@@ -12,7 +11,8 @@ export interface HistoryRow {
   mode: string;
   moves: number;
   at: string;
-  label: string;
+  /** Code of the result; `resultLabelText` writes it in the language on screen. */
+  label: ResultLabel;
   tone: ResultTone;
 }
 
@@ -57,10 +57,10 @@ export function buildHistoryRows(remote: RemoteMatch[] | null, local: LocalMatch
   const phone = local ?? [];
   const hidden = hiddenLocalIds(phone, cloud);
   const rows: HistoryRow[] = [
-    // Built-in AI opponents are stored as "Flattie (Easy)"; rows older builds wrote in Spanish show the same way.
+    // Names stay as stored; the screen translates built-in AI difficulties.
     ...cloud.map((m): HistoryRow => ({
-      key: m.id, x: canonicalBotName(m.playerXName), o: canonicalBotName(m.playerOName), mode: m.mode, moves: m.totalMoves, at: m.endedAt,
-      ...matchResultText({ result: m.result, mode: m.mode, side: sideOf(viewerId, m.playerXId, m.playerOId), nameX: canonicalBotName(m.playerXName), nameO: canonicalBotName(m.playerOName) }),
+      key: m.id, x: m.playerXName, o: m.playerOName, mode: m.mode, moves: m.totalMoves, at: m.endedAt,
+      ...matchResultText({ result: m.result, mode: m.mode, side: sideOf(viewerId, m.playerXId, m.playerOId), nameX: m.playerXName, nameO: m.playerOName }),
     })),
     ...phone.filter((m) => !hidden.has(m.id)).map((m): HistoryRow => ({
       key: `l-${m.id}`, x: m.playerXName, o: m.playerOName, mode: m.mode ?? 'local', moves: m.totalMoves, at: m.playedAt,

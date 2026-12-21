@@ -6,3 +6,6 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 
 // The library's own mock: insets and frame are zero unless a test passes initialMetrics.
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
+
+// The native module is absent in Node: an English phone by default; tests change getLocales.
+jest.mock('expo-localization', () => ({ getLocales: jest.fn(() => [{ languageTag: 'en-US', languageCode: 'en' }]) }));

@@ -1,4 +1,7 @@
+import i18n from '../../services/i18n';
 import { buildHistoryRows } from '../historyRows';
+import { displayPlayerName } from '../playerName';
+import { resultLabelText } from '../matchResultText';
 import type { RemoteMatch } from '../../types/match.types';
 import type { LocalMatchRecord } from '../../services/storage.service';
 
@@ -10,7 +13,7 @@ const remote = (over: Partial<RemoteMatch> = {}): RemoteMatch => ({
 const local = (over: Partial<LocalMatchRecord> = {}): LocalMatchRecord => ({
   id: 'l1', playerXName: 'Ana', playerOName: 'Ben', result: 'x', totalMoves: 20, playedAt: '2026-12-01T10:05:10Z', ...over,
 });
-const labels = (r: ReturnType<typeof buildHistoryRows>): string[] => r.map((x) => x.label);
+const labels = (r: ReturnType<typeof buildHistoryRows>): string[] => r.map((x) => resultLabelText(x.label, i18n.t));
 
 describe('buildHistoryRows', () => {
   it('lists a match once when the phone copy stores the cloud id, as Victory for the winner', () => {
@@ -70,12 +73,12 @@ describe('buildHistoryRows', () => {
     expect(rows.map((r) => r.at)).toEqual(['2026-12-03T10:00:00Z', '2026-12-02T10:00:00Z']);
   });
 
-  it('shows a built-in AI opponent the same way whichever words an older build stored, and leaves other names alone', () => {
+  it('keeps names as stored; the screen then shows a built-in AI opponent the same way whichever words an older build stored', () => {
     const rows = buildHistoryRows([
       remote({ id: 'a', playerOName: 'Flattie (Difícil)' }),
       remote({ id: 'b', playerOName: 'Strategist (Hard)' }),
       remote({ id: 'c', playerOName: 'Alex (Difícil)' }),
     ], [], 'me');
-    expect(rows.map((r) => r.o)).toEqual(['Flattie (Hard)', 'Strategist (Hard)', 'Alex (Difícil)']);
+    expect(rows.map((r) => displayPlayerName(r.o, i18n.t))).toEqual(['Flattie (Hard)', 'Strategist (Hard)', 'Alex (Difícil)']);
   });
 });

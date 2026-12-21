@@ -8,13 +8,10 @@ import { supabaseService, isSupabaseConfigured, newId } from '../services/supaba
 import { useNetworkStore } from '../stores/network.store';
 import { useGameStore } from '../stores/gameStore';
 import { useUserStore } from '../stores/userStore';
+import { wireTime } from '../utils/format';
 
 /** How long a joiner waits for the host to answer. Same as the web app. */
 export const JOIN_REPLY_TIMEOUT_MS = 10_000;
-
-function nowTime(): string {
-  return new Date().toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' });
-}
 
 /**
  * The room's time control as both sides can honor it. In a relayed match each
@@ -122,7 +119,7 @@ export function useOnlineGame(onGameStart: () => void): {
       switch (msg.type) {
         case 'host_joined':
           addPlayer({ playerId: msg.playerId, name: msg.name, side: msg.side, isHost: true, ready: false, elo: 0, ping: 0 });
-          addChatItem('system', `${msg.name} created the room`, nowTime(), 'sys');
+          addChatItem('system', '', Date.now(), 'sys', { key: 'lobby.sys.created', name: msg.name });
           if (msg.userId) useNetworkStore.getState().setOpponentUserId(msg.userId);
           useNetworkStore.getState().setOpponentIsGuest(guestFromWire(msg.guest));
           break;
@@ -130,7 +127,7 @@ export function useOnlineGame(onGameStart: () => void): {
         case 'player_joined': {
           const joiner = { playerId: msg.playerId, name: msg.name, side: 'O' as const, isHost: false, ready: false, elo: 0, ping: 0 };
           addPlayer(joiner);
-          addChatItem('system', `${msg.name} joined`, nowTime(), 'sys');
+          addChatItem('system', '', Date.now(), 'sys', { key: 'lobby.sys.joined', name: msg.name });
           if (msg.userId) useNetworkStore.getState().setOpponentUserId(msg.userId);
           useNetworkStore.getState().setOpponentIsGuest(guestFromWire(msg.guest));
           if (isHost) {
@@ -155,7 +152,7 @@ export function useOnlineGame(onGameStart: () => void): {
             useNetworkStore.getState().setRated(ratedFromWire(msg.rated));
             learnHostAccount(msg.players);
           }
-          addChatItem('system', 'Room synced', nowTime(), 'sys');
+          addChatItem('system', '', Date.now(), 'sys', { key: 'lobby.sys.synced' });
           break;
 
         case 'ready':
@@ -202,7 +199,7 @@ export function useOnlineGame(onGameStart: () => void): {
           break;
 
         case 'chat':
-          if (seenChatRef.current.isNew(msg.id)) addChatItem(msg.from, msg.text, msg.t);
+          if (seenChatRef.current.isNew(msg.id)) addChatItem(msg.from, msg.text, Date.now());
           break;
       }
     });
@@ -389,7 +386,7 @@ export function useOnlineGame(onGameStart: () => void): {
 
   const sendChat = (text: string): void => {
     const { myName } = useNetworkStore.getState();
-    const t = nowTime();
+    const t = wireTime();
     useNetworkStore.getState().sendChat(text);
     wsService.send({ type: 'chat', from: myName, text, t, id: newId() });
   };

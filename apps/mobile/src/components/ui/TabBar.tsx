@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '@ultimate-tricki/ui';
@@ -7,14 +8,14 @@ import { MAX_CONTENT } from '../../theme/layout';
 import { Icon, type IconName } from './Icon';
 import type { Screen } from '../../types/navigation.types';
 
-interface Tab { screen: Screen; label: string; icon: IconName; match: Screen[] }
+interface Tab { screen: Screen; labelKey: string; icon: IconName; match: Screen[] }
 
 const TABS: Tab[] = [
-  { screen: 'home', label: 'Play', icon: 'gamepad', match: ['home', 'local', 'online'] },
-  { screen: 'ranking', label: 'Ranking', icon: 'trophy', match: ['ranking'] },
-  { screen: 'friends', label: 'Friends', icon: 'users', match: ['friends'] },
-  { screen: 'history', label: 'History', icon: 'history', match: ['history'] },
-  { screen: 'profile', label: 'Profile', icon: 'user', match: ['profile', 'achievements', 'settings', 'account'] },
+  { screen: 'home', labelKey: 'tabs.play', icon: 'gamepad', match: ['home', 'local', 'online'] },
+  { screen: 'ranking', labelKey: 'tabs.ranking', icon: 'trophy', match: ['ranking'] },
+  { screen: 'friends', labelKey: 'tabs.friends', icon: 'users', match: ['friends'] },
+  { screen: 'history', labelKey: 'tabs.history', icon: 'history', match: ['history'] },
+  { screen: 'profile', labelKey: 'tabs.profile', icon: 'user', match: ['profile', 'achievements', 'settings', 'account'] },
 ];
 
 interface TabBarProps {
@@ -23,16 +24,17 @@ interface TabBarProps {
 }
 
 export const TabBar: FC<TabBarProps> = ({ current, onNavigate }) => {
+  const { t } = useTranslation();
   const { bottom } = useSafeAreaInsets();
   return (
     <View testID="tabbar" style={[styles.bar, { paddingBottom: 6 + bottom }]}>
       <View testID="tabbar-tabs" style={styles.inner}>
-      {TABS.map((t) => {
-        const active = t.match.includes(current);
+      {TABS.map((tab) => {
+        const active = tab.match.includes(current);
         return (
-          <Pressable key={t.screen} style={styles.tab} onPress={() => onNavigate(t.screen)} accessibilityRole="tab" accessibilityLabel={t.label} accessibilityState={{ selected: active }}>
-            <Icon name={t.icon} size={22} color={active ? colors.blueHi : colors.text3} />
-            <Text style={[styles.label, active && styles.active]}>{t.label}</Text>
+          <Pressable key={tab.screen} style={styles.tab} onPress={() => onNavigate(tab.screen)} accessibilityRole="tab" accessibilityLabel={t(tab.labelKey)} accessibilityState={{ selected: active }}>
+            <Icon name={tab.icon} size={22} color={active ? colors.blueHi : colors.text3} />
+            <Text style={[styles.label, active && styles.active]} numberOfLines={1}>{t(tab.labelKey)}</Text>
           </Pressable>
         );
       })}

@@ -1,0 +1,457 @@
+{
+  "common": {
+    "back": "Atrás",
+    "home": "Inicio",
+    "cancel": "Cancelar",
+    "retry": "Reintentar",
+    "retrying": "Reintentando…",
+    "loading": "Cargando…",
+    "working": "Procesando",
+    "vs": "vs",
+    "keepPlaying": "Seguir jugando"
+  },
+  "tabs": {
+    "play": "Jugar",
+    "ranking": "Ranking",
+    "friends": "Amigos",
+    "history": "Historial",
+    "profile": "Perfil"
+  },
+  "format": {
+    "monthsShort": ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"],
+    "monthsLong": ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"],
+    "dateShort": "{{day}} {{month}} {{year}}",
+    "dateLong": "{{day}} de {{month}} de {{year}}",
+    "percent": "{{value}} %",
+    "unknownDuration": "desconocida"
+  },
+  "home": {
+    "subtitle": "Elige cómo quieres jugar.",
+    "local": { "title": "Partida local", "body": "Dos jugadores, un solo dispositivo: pásalo para turnarse." },
+    "online": { "title": "Multijugador en línea", "body": "Crea una sala o únete a una y juega contra otro dispositivo." },
+    "account": { "title": "Cuenta", "signedIn": "Consulta tu cuenta y tus partidas guardadas.", "signIn": "Inicia sesión para guardar tu historial en la nube." }
+  },
+  "login": {
+    "signIn": "Entrar",
+    "signUp": "Registro",
+    "guest": "Invitado"
+  },
+  "auth": {
+    "username": "Nombre de usuario",
+    "emailOrUsername": "Correo o nombre de usuario",
+    "emailAddress": "Correo electrónico",
+    "password": "Contraseña",
+    "emailOrUsernamePlaceholder": "usuario o correo",
+    "emailPlaceholder": "jugador@ejemplo.com",
+    "forgot": "¿Olvidaste tu contraseña?",
+    "submitting": "Cargando…",
+    "signIn": "Iniciar sesión",
+    "createAccount": "Crear cuenta",
+    "guestName": "Nombre temporal para mostrar",
+    "guestIntro": "Juega sin cuenta. Tu progreso no se guardará y no podrás jugar partidas clasificatorias.",
+    "continueGuest": "Continuar como invitado",
+    "resetNote": "Escribe tu correo y te enviaremos un enlace para restablecer tu contraseña.",
+    "resetSent": "Si ese correo existe, te hemos enviado un enlace para restablecer tu contraseña.",
+    "sending": "Enviando…",
+    "sendAgain": "Enviar de nuevo",
+    "sendLink": "Enviar enlace",
+    "backToSignIn": "Volver a iniciar sesión",
+    "oauth": {
+      "orContinueWith": "O continúa con",
+      "google": "Continuar con Google",
+      "github": "Continuar con GitHub",
+      "waiting": "Esperando al navegador…",
+      "errors": {
+        "cancelled": "Se canceló el inicio de sesión.",
+        "already_linked": "Esa cuenta ya está vinculada a otro usuario.",
+        "invalid_callback": "El enlace de inicio de sesión no es válido o expiró. Inténtalo de nuevo.",
+        "failed": "No se pudo iniciar sesión con ese proveedor. Inténtalo de nuevo."
+      }
+    }
+  },
+  "errors": {
+    "timeout": "El servidor tardó demasiado en responder. Revisa tu conexión e inténtalo de nuevo.",
+    "offline": "No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.",
+    "generic": "Algo salió mal. Inténtalo de nuevo.",
+    "auth": {
+      "invalidCredentials": "Correo, usuario o contraseña incorrectos.",
+      "userExists": "Ya existe una cuenta con este correo.",
+      "weakPassword": "Esa contraseña es demasiado fácil de adivinar. Elige una más segura.",
+      "emailNotConfirmed": "Confirma tu correo antes de iniciar sesión. Revisa tu bandeja de entrada.",
+      "rateLimit": "Demasiados intentos. Espera unos minutos e inténtalo de nuevo.",
+      "signupDisabled": "Los registros nuevos están desactivados por ahora.",
+      "emailInvalid": "Correo electrónico no válido",
+      "resetEmail": "Escribe el correo electrónico de tu cuenta",
+      "samePassword": "La contraseña nueva debe ser distinta de la anterior.",
+      "sessionExpired": "Tu sesión caducó. Inicia sesión de nuevo.",
+      "usernameTaken": "Ese nombre de usuario ya está en uso",
+      "identifierInvalid": "Escribe un correo electrónico o un nombre de usuario válido",
+      "passwordShort6": "La contraseña debe tener al menos 6 caracteres",
+      "passwordShort8": "La contraseña debe tener al menos 8 caracteres"
+    },
+    "username": {
+      "length": "El nombre de usuario debe tener entre 3 y 20 caracteres",
+      "chars": "El nombre de usuario solo puede contener letras, números y guiones bajos, y debe empezar por una letra"
+    },
+    "friends": {
+      "userNotFound": "Ningún jugador se llama «{{name}}»",
+      "duplicate": "Ya enviaste una solicitud a ese jugador o ya son amigos."
+    }
+  },
+  "result": {
+    "draw": "Empate",
+    "abandoned": "Abandonada",
+    "victory": "Victoria",
+    "defeat": "Derrota",
+    "won": "Ganó {{side}} ({{name}})",
+    "moves": "Movimientos",
+    "boardsX": "Tableros X",
+    "boardsO": "Tableros O",
+    "duration": "Duración",
+    "statLabel": "{{label}}: {{value}}",
+    "gameOver": "Fin de la partida. {{title}}",
+    "reasons": {
+      "grid_victory": "Victoria por tablero",
+      "resignation": "Por abandono",
+      "timeout": "Por tiempo",
+      "abandonment": "El rival abandonó la partida",
+      "agent_failure": "El agente no pudo mover"
+    }
+  },
+  "matchMode": {
+    "local": "local",
+    "online": "en línea",
+    "ai": "vs IA"
+  },
+  "players": {
+    "defaultX": "Jugador X",
+    "defaultO": "Jugador O"
+  },
+  "bot": {
+    "easy": "Fácil",
+    "medium": "Medio",
+    "hard": "Difícil",
+    "expert": "Experto"
+  },
+  "board": {
+    "cell": "Subtablero {{sb}}, casilla {{cell}}",
+    "cellMarked": "Subtablero {{sb}}, casilla {{cell}}, {{mark}}"
+  },
+  "settings": {
+    "title": "Ajustes",
+    "language": "Idioma",
+    "languages": { "en": "English", "es": "Español" },
+    "data": "Datos",
+    "clearHistory": "Borrar el historial local",
+    "noHistory": "No hay historial local",
+    "clearTitle": "¿Borrar el historial local?",
+    "clearBody_one": "Se borrará la partida guardada en este dispositivo. Las partidas guardadas en tu cuenta se conservan.",
+    "clearBody_many": "Se borrarán las {{count}} partidas guardadas en este dispositivo. Las partidas guardadas en tu cuenta se conservan.",
+    "clearBody_other": "Se borrarán las {{count}} partidas guardadas en este dispositivo. Las partidas guardadas en tu cuenta se conservan.",
+    "clearBodyUnknown": "Se borrarán las partidas guardadas en este dispositivo. Las partidas guardadas en tu cuenta se conservan.",
+    "clearConfirm": "Borrar historial",
+    "session": "Sesión",
+    "signOut": "Cerrar sesión",
+    "notSignedIn": "Sin sesión iniciada",
+    "version": "Ultimate Tic Tac Toe · v{{version}}"
+  },
+  "signOutDialog": {
+    "title": "¿Cerrar sesión?",
+    "guest": "Tu sesión de invitado termina y el nombre de invitado se descarta. Las partidas guardadas en este dispositivo se conservan.",
+    "account": "Tendrás que iniciar sesión de nuevo. Las partidas guardadas en tu cuenta y en este dispositivo se conservan.",
+    "confirm": "Cerrar sesión"
+  },
+  "account": {
+    "title": "Cuenta",
+    "notConfigured": "Supabase no está configurado en este entorno. Define EXPO_PUBLIC_SUPABASE_URL y EXPO_PUBLIC_SUPABASE_ANON_KEY (consulta .env.example) para activar el inicio de sesión y el historial de partidas.",
+    "signedInAs": "Sesión iniciada como {{email}}",
+    "signIn": "Iniciar sesión",
+    "createAccount": "Crear cuenta",
+    "needAccount": "¿No tienes cuenta? Regístrate",
+    "haveAccount": "¿Ya tienes cuenta? Inicia sesión",
+    "matchHistory": "Historial de partidas",
+    "loadingMatches": "Cargando partidas",
+    "noMatches": "Aún no hay partidas guardadas.",
+    "matchLine_one": "{{x}} vs {{o}} — {{result}} ({{mode}}, {{count}} movimiento)",
+    "matchLine_many": "{{x}} vs {{o}} — {{result}} ({{mode}}, {{count}} movimientos)",
+    "matchLine_other": "{{x}} vs {{o}} — {{result}} ({{mode}}, {{count}} movimientos)"
+  },
+  "history": {
+    "title": "Historial",
+    "count_one": "{{count}} partida",
+    "count_many": "{{count}} partidas",
+    "count_other": "{{count}} partidas",
+    "loading": "Cargando partidas…",
+    "cloudFailed": "No se pudieron cargar las partidas de la nube. {{reason}}",
+    "emptyTitle": "Tus mejores partidas vivirán aquí",
+    "emptyBody": "Las partidas terminadas aparecen aquí, listas para revisarlas.",
+    "play": "Jugar una partida",
+    "moves_one": "{{count}} movimiento",
+    "moves_many": "{{count}} movimientos",
+    "moves_other": "{{count}} movimientos",
+    "meta": "{{mode}} · {{moves}} · {{date}}",
+    "rowLabel": "{{x}} contra {{o}}, {{result}}, {{moves}}"
+  },
+  "ranking": {
+    "title": "Ranking",
+    "subtitle": "Mejores jugadores del mundo",
+    "unavailableTitle": "Ranking no disponible",
+    "unavailableBody": "Conecta el servidor en la nube para ver el ranking global.",
+    "loading": "Cargando el ranking…",
+    "emptyTitle": "El tablero está vacío",
+    "emptyBody": "Juega partidas clasificatorias para subir en el ranking.",
+    "playOnline": "Jugar en línea",
+    "meta_one": "{{count}} partida · {{percent}} victorias",
+    "meta_many": "{{count}} partidas · {{percent}} victorias",
+    "meta_other": "{{count}} partidas · {{percent}} victorias"
+  },
+  "friends": {
+    "title": "Amigos",
+    "count_one": "{{count}} amigo",
+    "count_many": "{{count}} amigos",
+    "count_other": "{{count}} amigos",
+    "signInTitle": "Inicia sesión para agregar amigos",
+    "signInBody": "Los amigos necesitan una cuenta.",
+    "addPlaceholder": "Nombre de usuario",
+    "addLabel": "Nombre de usuario a agregar",
+    "add": "Agregar",
+    "requestSent": "Solicitud enviada",
+    "friendAdded": "Amigo agregado",
+    "requestDeclined": "Solicitud rechazada",
+    "friendRemoved": "Amigo eliminado",
+    "requests": "Solicitudes",
+    "all": "Todos los amigos",
+    "emptyTitle": "Toda X necesita una O",
+    "emptyBody": "Agrega a un amigo para ver cuándo está en línea y retarlo.",
+    "addFriend": "Agregar amigo",
+    "shareUsername": "Compartir mi usuario",
+    "shareMessage": "Agrégame como amigo en Ultimate Tic Tac Toe: {{name}}",
+    "shareFailed": "No se pudo compartir. Tu usuario es {{name}}.",
+    "removeTitle": "¿Eliminar a {{name}}?",
+    "friendFallback": "amigo",
+    "removeBody": "Se eliminará de tu lista de amigos. Puedes enviar otra solicitud más adelante.",
+    "remove": "Eliminar",
+    "accept": "Aceptar",
+    "acceptName": "Aceptar a {{name}}",
+    "declineName": "Rechazar a {{name}}",
+    "removeName": "Eliminar a {{name}}",
+    "rating": "Clasificación {{rating}}"
+  },
+  "achievements": {
+    "title": "Logros",
+    "unlockedCount": "{{unlocked}} / {{total}} desbloqueados",
+    "signInTitle": "Inicia sesión para seguir tus logros",
+    "signInBody": "Los invitados no pueden desbloquear logros.",
+    "hidden": "Oculto",
+    "hiddenBody": "Sigue jugando para revelarlo.",
+    "items": {
+      "first_blood": {
+        "name": "Primera sangre",
+        "description": "Gana tu primera partida"
+      },
+      "speedster": {
+        "name": "Velocista",
+        "description": "Gana en menos de 30 movimientos"
+      },
+      "good_loser": {
+        "name": "Buen perdedor",
+        "description": "Pierde 5 partidas sin rendirte"
+      },
+      "on_fire": {
+        "name": "En racha",
+        "description": "Gana 5 partidas seguidas"
+      },
+      "centurion": {
+        "name": "Centurión",
+        "description": "Juega 100 partidas"
+      },
+      "early_bird": {
+        "name": "Madrugador",
+        "description": "Juega antes de las 7:00 AM"
+      },
+      "showtime": {
+        "name": "Espectáculo",
+        "description": "Gana un subtablero en 3 movimientos"
+      },
+      "defender": {
+        "name": "Defensor",
+        "description": "Bloquea 20 subtableros al oponente"
+      },
+      "undefeated": {
+        "name": "Sin derrota",
+        "description": "Gana 10 partidas consecutivas"
+      },
+      "grandmaster": {
+        "name": "Gran maestro",
+        "description": "Alcanza 2000 de ELO"
+      },
+      "traveler": {
+        "name": "Viajero",
+        "description": "Juega contra 10 países distintos"
+      },
+      "diamond": {
+        "name": "Diamante",
+        "description": "Llega al Top 100 del ranking"
+      },
+      "terminator": {
+        "name": "Terminator",
+        "description": "Vence a la IA Experta"
+      },
+      "precision": {
+        "name": "Precisión",
+        "description": "Gana sin perder ningún subtablero"
+      }
+    }
+  },
+  "profile": {
+    "title": "Perfil",
+    "achievements": "Logros",
+    "accountLink": "Cuenta e inicio de sesión",
+    "settings": "Ajustes",
+    "guest": "Invitado",
+    "playingAsGuest": "Jugando como invitado",
+    "rating": "Clasificación {{rating}}",
+    "played": "Jugadas",
+    "wins": "Victorias",
+    "losses": "Derrotas",
+    "streak": "Racha"
+  },
+  "local": {
+    "title": "Partida local",
+    "nameX": "Nombre del jugador X",
+    "nameO": "Nombre del jugador O",
+    "start": "Iniciar partida",
+    "backHome": "Volver al inicio",
+    "turn": "Turno de {{name}}",
+    "backToResult": "Volver al resultado",
+    "newGame": "Nueva partida",
+    "newGameTitle": "¿Empezar una partida nueva?",
+    "lostBody": "Se perderá la partida en curso.",
+    "leaveTitle": "¿Salir de esta partida?",
+    "leave": "Salir",
+    "rematch": "Revancha",
+    "viewBoard": "Ver el tablero final"
+  },
+  "save": {
+    "savedAccount": "Guardada en tu cuenta",
+    "savedDevice": "Guardada en este dispositivo",
+    "failedAccount": "No se pudo guardar en tu cuenta. {{reason}}",
+    "failedDevice": "No se pudo guardar en este dispositivo. {{reason}}",
+    "onDeviceInstead": "Guardar en este dispositivo",
+    "saving": "Guardando…",
+    "save": "Guardar partida",
+    "hintAccount": "Guarda esta partida en tu cuenta",
+    "hintDevice": "Guarda esta partida en este dispositivo",
+    "captionAccount": "Se guarda en tu cuenta",
+    "captionDevice": "Se guarda en este dispositivo",
+    "signIn": "Inicia sesión para guardar partidas en tu cuenta"
+  },
+  "online": {
+    "title": "Multijugador en línea",
+    "yourName": "Tu nombre",
+    "timeControl": "Control de tiempo",
+    "blitz": "Blitz 5 min",
+    "rapid": "Rápida 10 min",
+    "none": "Sin reloj",
+    "publicRoom": "Sala pública",
+    "publicAlwaysRated": "Las salas públicas siempre son clasificatorias.",
+    "ratedMatch": "Partida clasificatoria",
+    "ratedOn": "Cambia la clasificación de ambos.",
+    "ratedOff": "Casual: las clasificaciones no cambian.",
+    "create": "Crear sala",
+    "joinWithCode": "Unirse con un código",
+    "codePlaceholder": "ABC-123",
+    "roomCode": "Código de sala",
+    "join": "Unirse",
+    "publicRooms": "Salas públicas",
+    "notConfigured": "La nube no está configurada: únete con un código de sala.",
+    "loadingRooms": "Cargando salas…",
+    "classNone": "Sin reloj",
+    "classBlitz": "Blitz 5+3",
+    "classRapid": "Rápida 10+5",
+    "classCustom": "Personalizado",
+    "elo": "ELO {{elo}}",
+    "joinRoom": "Unirse a la sala {{code}}",
+    "emptyTitle": "Hay un puesto esperando",
+    "emptyBody": "Nadie tiene una partida abierta ahora mismo. Crea una y aparecerá aquí para todos.",
+    "createPublic": "Crear partida pública",
+    "playLocally": "Jugar en local",
+    "profileFailed": "No se pudo cargar tu nombre de usuario. Las partidas en línea lo necesitan.",
+    "profileLoading": "Cargando tu nombre de usuario…",
+    "yourTurn": "Tu turno",
+    "opponentTurn": "Turno del rival",
+    "onlineDot": "En línea ·",
+    "resign": "Rendirse",
+    "resignTitle": "¿Rendirte en esta partida?",
+    "resignBody": "Rendirte termina la partida como derrota y tu rival gana.",
+    "connectionError": "Error de conexión: reintentando…",
+    "connectionLost": "Conexión perdida: reconectando…",
+    "leaveTitle": "¿Salir de esta partida?",
+    "leaveAuthoritative": "Salir cuenta como derrota: tu rival gana si te ausentas durante 30 segundos.",
+    "leaveOther": "La partida terminará y te desconectarás de tu rival.",
+    "leaveConfirm": "Salir de la partida",
+    "wins": "Gana {{name}}",
+    "announceWins": "{{title}}. Gana {{name}}",
+    "reasonMoves": "{{reason}} · {{moves}}",
+    "backHome": "Volver al inicio",
+    "ratingWaiting": "Actualizando tu clasificación…",
+    "ratingUnrated": "Sin clasificación: esta partida no cambia tu ELO.",
+    "newRating": "Nueva clasificación {{rating}}",
+    "saving": "Guardando en el historial…",
+    "saved": "Guardada en el historial",
+    "saveError": "No se pudo guardar en el historial"
+  },
+  "lobby": {
+    "roomCode": "Código de sala",
+    "copyCode": "Copiar código de sala {{code}}",
+    "copied": "¡Copiado!",
+    "copyHint": "Toca el código para copiarlo o compartirlo con tu rival.",
+    "notListed": "Esta sala no se pudo publicar en la lista pública. Comparte el código para invitar a alguien.",
+    "players": "Jugadores",
+    "you": "tú",
+    "host": "anfitrión",
+    "ready": "Listo",
+    "notReady": "No listo",
+    "lookingForRoom": "Buscando la sala…",
+    "waiting": "Esperando a que se una un rival…",
+    "cancelReady": "Cancelar listo",
+    "imReady": "Estoy listo",
+    "start": "Iniciar partida",
+    "leave": "Salir de la sala",
+    "status": {
+      "idle": "Inactivo",
+      "connecting": "Conectando…",
+      "connected": "Conectado",
+      "disconnected": "Desconectado: reconectando…",
+      "error": "Error de conexión: reconectando…"
+    },
+    "failed": {
+      "title": "No se pudo conectar a la sala",
+      "noHostTitle": "La sala no existe o el anfitrión no está",
+      "config": "No se pudo contactar con el servidor de juego para iniciar la conexión. Revisa tu red e inténtalo de nuevo.",
+      "broker": "El servidor de juego no respondió. Revisa tu red e inténtalo de nuevo.",
+      "no_host": "Nadie respondió en esta sala. Revisa el código o pide al anfitrión que vuelva a abrirla.",
+      "backToJoin": "Volver a Unirse"
+    },
+    "sys": {
+      "created": "{{name}} creó la sala",
+      "joined": "{{name}} se unió",
+      "synced": "Sala sincronizada"
+    }
+  },
+  "rated": {
+    "rated": "Clasificada",
+    "casual": "Casual",
+    "mismatch": "La sala mostró una clasificación distinta de la que el servidor guardó para esta partida. Vale la guardada.",
+    "noAccount": "Esta partida no será clasificatoria: un jugador no tiene cuenta.",
+    "ratedNotice": "Cambia la clasificación de ambos.",
+    "casualNotice": "Las clasificaciones no cambian. La partida cuenta igual en tu historial."
+  },
+  "chat": {
+    "title": "Chat",
+    "placeholder": "Mensaje…",
+    "label": "Mensaje de chat",
+    "sendLabel": "Enviar mensaje",
+    "send": "Enviar"
+  }
+}

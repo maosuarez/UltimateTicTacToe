@@ -1,6 +1,7 @@
 // Local PvP (hot-seat): setup form -> game -> result summary with one Save.
 // Same game loop as apps/web/src/app/play/page.tsx via useGameStore/game-core.
 import { useState, type FC } from 'react';
+import { useTranslation } from 'react-i18next';
 import { timed } from '@ultimate-tricki/game-core';
 import { useGameStore } from '../stores/gameStore';
 import { useUserStore } from '../stores/userStore';
@@ -21,6 +22,7 @@ interface LocalPlayScreenProps {
 }
 
 export const LocalPlayScreen: FC<LocalPlayScreenProps> = ({ onNavigate }) => {
+  const { t } = useTranslation();
   const { game, playerX, playerO, gameWinner, isActive, startedAt, timeControl, startLocalGame, makeMove, resetGame } = useGameStore();
   const signedIn = useUserStore((s) => s.session !== null);
   // The game whose final board is open instead of the summary.
@@ -80,25 +82,25 @@ export const LocalPlayScreen: FC<LocalPlayScreenProps> = ({ onNavigate }) => {
         playerX={playerX}
         playerO={playerO}
         onMove={makeMove}
-        primaryLabel={over ? 'Back to result' : 'New game'}
+        primaryLabel={over ? t('local.backToResult') : t('local.newGame')}
         onPrimary={over ? () => setBoardOf(null) : newGame.requestLeave}
         onHome={over ? home : leaveConfirm.requestLeave}
       />
       <ConfirmDialog
         visible={newGame.open}
-        title="Start a new game?"
-        message="The game in progress will be lost."
-        confirmLabel="New game"
-        cancelLabel="Keep playing"
+        title={t('local.newGameTitle')}
+        message={t('local.lostBody')}
+        confirmLabel={t('local.newGame')}
+        cancelLabel={t('common.keepPlaying')}
         onConfirm={newGame.confirmLeave}
         onCancel={newGame.stay}
       />
       <ConfirmDialog
         visible={leaveConfirm.open}
-        title="Leave this game?"
-        message="The game in progress will be lost."
-        confirmLabel="Leave"
-        cancelLabel="Keep playing"
+        title={t('local.leaveTitle')}
+        message={t('local.lostBody')}
+        confirmLabel={t('local.leave')}
+        cancelLabel={t('common.keepPlaying')}
         onConfirm={leaveConfirm.confirmLeave}
         onCancel={leaveConfirm.stay}
       />

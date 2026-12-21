@@ -6,7 +6,7 @@ jest.mock('../../services/supabase.service', () => ({
 }));
 
 import { useUserStore } from '../userStore';
-import { errorMessageOf } from '../../utils/errorMessage';
+import { errorKeyOf } from '../../utils/errorMessage';
 
 const session = { userId: 'u1', email: 'a@x.com', accessToken: 'a', refreshToken: 'r', expiresAt: 1, isAnonymous: false };
 
@@ -22,9 +22,9 @@ describe('mobile useUserStore sign-up', () => {
 
     const result = await useUserStore.getState().signUp('a@x.com', 'secret-1', 'ann').catch((e: unknown) => e);
 
-    expect(errorMessageOf(result)).toBe('Username is already taken');
+    expect(errorKeyOf(result)).toBe('errors.auth.usernameTaken');
     expect(mockAuth.signUp).not.toHaveBeenCalled();
-    expect(useUserStore.getState()).toMatchObject({ session: null, error: 'Username is already taken' });
+    expect(useUserStore.getState()).toMatchObject({ session: null, error: 'errors.auth.usernameTaken' });
   });
 
   it('shows the same message when the name is lost to a race after the check', async () => {
@@ -33,7 +33,7 @@ describe('mobile useUserStore sign-up', () => {
 
     await expect(useUserStore.getState().signUp('a@x.com', 'secret-1', 'ann')).rejects.toBeDefined();
 
-    expect(useUserStore.getState().error).toBe('Username is already taken');
+    expect(useUserStore.getState().error).toBe('errors.auth.usernameTaken');
   });
 
   it('creates the account when the name is free', async () => {

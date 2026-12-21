@@ -1,8 +1,15 @@
 // The one place that turns a stored match into the words History and Account show.
 // Victory/Defeat only when the viewer's side is known; otherwise the winner is named.
+// It answers with a label code; `resultLabelText` writes it in the language on screen.
+import type { TFunction } from 'i18next';
 import type { Player } from '@ultimate-tricki/types';
+import { displayPlayerName } from './playerName';
 
 export type ResultTone = 'win' | 'loss' | 'draw' | 'neutral';
+
+export type ResultLabel =
+  | { kind: 'draw' | 'abandoned' | 'victory' | 'defeat' }
+  | { kind: 'won'; side: Player; name: string };
 
 export interface ResultTextInput {
   result: 'x_wins' | 'o_wins' | 'draw' | 'abandoned';
@@ -15,7 +22,7 @@ export interface ResultTextInput {
 }
 
 export interface ResultText {
-  label: string;
+  label: ResultLabel;
   tone: ResultTone;
 }
 
@@ -26,11 +33,17 @@ export function sideOf(viewerId: string | null, playerXId: string | null, player
 }
 
 export function matchResultText({ result, mode, side, nameX, nameO }: ResultTextInput): ResultText {
-  if (result === 'draw') return { label: 'Draw', tone: 'draw' };
-  if (result === 'abandoned') return { label: 'Abandoned', tone: 'neutral' };
+  if (result === 'draw') return { label: { kind: 'draw' }, tone: 'draw' };
+  if (result === 'abandoned') return { label: { kind: 'abandoned' }, tone: 'neutral' };
   const winner: Player = result === 'x_wins' ? 'X' : 'O';
   if (mode !== 'local' && side !== null) {
-    return winner === side ? { label: 'Victory', tone: 'win' } : { label: 'Defeat', tone: 'loss' };
+    return winner === side ? { label: { kind: 'victory' }, tone: 'win' } : { label: { kind: 'defeat' }, tone: 'loss' };
   }
-  return { label: `${winner} (${winner === 'X' ? nameX : nameO}) won`, tone: 'neutral' };
+  return { label: { kind: 'won', side: winner, name: winner === 'X' ? nameX : nameO }, tone: 'neutral' };
+}
+
+/** `showName` writes a name as it should read on screen (default: bots localized). */
+export function resultLabelText(label: ResultLabel, t: TFunction, showName: (name: string) => string = (n) => displayPlayerName(n, t)): string {
+  if (label.kind === 'won') return t('result.won', { side: label.side, name: showName(label.name) });
+  return t(`result.${label.kind}`);
 }

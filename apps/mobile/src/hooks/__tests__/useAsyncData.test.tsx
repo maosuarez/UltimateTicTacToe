@@ -1,6 +1,5 @@
 import { renderHook, act } from '@testing-library/react-native';
 import { LOAD_DEADLINE_MS, useAsyncData } from '../useAsyncData';
-import { ERROR_TEXT } from '../../utils/errorMessage';
 
 interface Deferred<T> { promise: Promise<T>; resolve: (v: T) => void; reject: (e: unknown) => void }
 function deferred<T>(): Deferred<T> {
@@ -27,11 +26,11 @@ describe('useAsyncData', () => {
     expect(result.current).toMatchObject({ data: null, loading: false });
   });
 
-  it('turns a failure into readable text and recovers on retry', async () => {
+  it('turns a failure into a message key and recovers on retry', async () => {
     const load = jest.fn().mockRejectedValueOnce({ code: '42P01', message: 'relation "x" does not exist' }).mockResolvedValue('ok');
     const { result } = await renderHook(() => useAsyncData(load, true));
     await act(async () => {});
-    expect(result.current).toMatchObject({ data: null, loading: false, error: ERROR_TEXT.generic });
+    expect(result.current).toMatchObject({ data: null, loading: false, error: 'errors.generic' });
     await act(async () => { result.current.retry(); });
     expect(result.current).toMatchObject({ data: 'ok', error: null, loading: false });
     expect(load).toHaveBeenCalledTimes(2);
@@ -56,7 +55,7 @@ describe('useAsyncData', () => {
     await act(async () => {});
     await act(async () => { result.current.reload(); });
     expect(result.current.data).toEqual(['a']);
-    expect(result.current.error).toBe(ERROR_TEXT.offline);
+    expect(result.current.error).toBe('errors.offline');
   });
 
   it('ignores a late answer from the previous user', async () => {
@@ -97,7 +96,7 @@ describe('useAsyncData', () => {
       const { result } = await renderHook(() => useAsyncData(load, true));
       expect(result.current.loading).toBe(true);
       await act(async () => { await jest.advanceTimersByTimeAsync(LOAD_DEADLINE_MS); });
-      expect(result.current).toMatchObject({ loading: false, error: ERROR_TEXT.timeout });
+      expect(result.current).toMatchObject({ loading: false, error: 'errors.timeout' });
       await act(async () => { result.current.retry(); });
       expect(result.current).toMatchObject({ data: 'ok', error: null });
     } finally { jest.useRealTimers(); }

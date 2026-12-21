@@ -1,4 +1,11 @@
-import { matchResultText, sideOf } from '../matchResultText';
+import i18n from '../../services/i18n';
+import { matchResultText as raw, resultLabelText, sideOf } from '../matchResultText';
+
+// The label is a code; these tests read it the way the screen does, in English.
+const matchResultText = (input: Parameters<typeof raw>[0]) => {
+  const { label, tone } = raw(input);
+  return { label: resultLabelText(label, i18n.t), tone };
+};
 
 const base = { nameX: 'Ana', nameO: 'Ben' } as const;
 

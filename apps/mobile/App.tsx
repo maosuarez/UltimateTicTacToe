@@ -20,6 +20,7 @@ import { SettingsScreen } from './src/screens/SettingsScreen';
 import { TabBar } from './src/components/ui/TabBar';
 import type { Screen } from './src/types/navigation.types';
 import { LoginScreen } from './src/screens/LoginScreen';
+import { useInitialLanguage } from './src/hooks/useInitialLanguage';
 import { useAuthSession } from './src/hooks/useAuthSession';
 import { useScreenHistory } from './src/hooks/useScreenHistory';
 import { useAndroidBack } from './src/hooks/useAndroidBack';
@@ -40,7 +41,10 @@ export default function App() {
 }
 
 function AppContent() {
-  const { authChecked, session, isGuest, signIn, signUp, enterAsGuest } = useAuthSession();
+  // No text is drawn before the language is known, so nothing shows in the wrong one.
+  const languageReady = useInitialLanguage();
+  const { authChecked: authKnown, session, isGuest, signIn, signUp, enterAsGuest } = useAuthSession();
+  const authChecked = authKnown && languageReady;
   const isAuthenticated = !!session || isGuest;
   const { screen, navigate: setScreen, back } = useScreenHistory(session?.userId ?? (isGuest ? 'guest' : null));
   // Loading and login screens have nothing to go back to: the system closes the app.

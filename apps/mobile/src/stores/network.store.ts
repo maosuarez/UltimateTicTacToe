@@ -12,15 +12,19 @@ function generateCode(): string {
   return `${r()}${r()}${r()}-${r()}${r()}${r()}`;
 }
 
-function nowTime(): string {
-  return new Date().toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' });
+/** A system line is stored as a key so it follows the language. */
+export interface ChatNotice {
+  key: 'lobby.sys.created' | 'lobby.sys.joined' | 'lobby.sys.synced';
+  name?: string;
 }
 
 export interface ChatItem {
   from: string;
   text: string;
-  t: string;
+  /** Epoch milliseconds. */
+  at: number;
   kind: 'msg' | 'sys';
+  notice?: ChatNotice;
 }
 
 interface NetworkStore {
@@ -71,7 +75,7 @@ interface NetworkStore {
   addPlayer: (player: RoomPlayer) => void;
   setPlayerReady: (playerId: string, ready: boolean) => void;
   setPhase: (phase: GamePhase) => void;
-  addChatItem: (from: string, text: string, t: string, kind?: 'msg' | 'sys') => void;
+  addChatItem: (from: string, text: string, at: number, kind?: 'msg' | 'sys', notice?: ChatNotice) => void;
   setTimeControl: (timeControl: TimeControl) => void;
   setOpponentAppliesIncrement: (applies: boolean) => void;
   setRated: (rated: boolean) => void;
@@ -134,8 +138,8 @@ export const useNetworkStore = create<NetworkStore>()(
       setPlayerReady: (playerId, ready) =>
         set((s) => ({ players: s.players.map((p) => (p.playerId === playerId ? { ...p, ready } : p)) })),
       setPhase: (phase) => set({ phase }),
-      addChatItem: (from, text, t, kind = 'msg') =>
-        set((s) => ({ chatItems: [...s.chatItems, { from, text, t, kind }] })),
+      addChatItem: (from, text, at, kind = 'msg', notice) =>
+        set((s) => ({ chatItems: [...s.chatItems, { from, text, at, kind, notice }] })),
       setTimeControl: (timeControl) => set({ timeControl }),
       setOpponentAppliesIncrement: (opponentAppliesIncrement) => set({ opponentAppliesIncrement }),
       setRated: (rated) => set({ rated }),
@@ -184,8 +188,7 @@ export const useNetworkStore = create<NetworkStore>()(
 
       sendChat: (text) => {
         const { myName } = get();
-        const t = nowTime();
-        set((s) => ({ chatItems: [...s.chatItems, { from: myName, text, t, kind: 'msg' }] }));
+        set((s) => ({ chatItems: [...s.chatItems, { from: myName, text, at: Date.now(), kind: 'msg' }] }));
       },
 
       reset: () => set(INITIAL),

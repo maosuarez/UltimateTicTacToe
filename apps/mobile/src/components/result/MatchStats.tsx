@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View, Text, StyleSheet } from 'react-native';
 import { colors, radii } from '@ultimate-tricki/ui';
 import { formatDuration } from '../../utils/matchSummary';
@@ -12,18 +13,19 @@ export interface MatchStatsData {
 
 /** Moves, boards won by each side and duration, the same four figures as the web and desktop result. */
 export const MatchStats: FC<MatchStatsData> = ({ moves, boardsX, boardsO, durationSeconds }) => {
+  const { t } = useTranslation();
   const stats = [
-    { label: 'Moves', value: String(moves) },
-    { label: 'Boards X', value: String(boardsX) },
-    { label: 'Boards O', value: String(boardsO) },
-    { label: 'Duration', value: formatDuration(durationSeconds) },
+    { label: t('result.moves'), value: String(moves) },
+    { label: t('result.boardsX'), value: String(boardsX) },
+    { label: t('result.boardsO'), value: String(boardsO) },
+    { label: t('result.duration'), value: formatDuration(durationSeconds) },
   ];
   return (
     <View style={styles.row}>
       {stats.map((s) => (
-        <View key={s.label} style={styles.tile} accessible accessibilityLabel={`${s.label}: ${s.value === '--:--' ? 'unknown' : s.value}`}>
+        <View key={s.label} style={styles.tile} accessible accessibilityLabel={t('result.statLabel', { label: s.label, value: s.value === '--:--' ? t('format.unknownDuration') : s.value })}>
           <Text style={styles.value}>{s.value}</Text>
-          <Text style={styles.label}>{s.label}</Text>
+          <Text style={styles.label} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{s.label}</Text>
         </View>
       ))}
     </View>

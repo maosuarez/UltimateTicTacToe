@@ -2,11 +2,12 @@
 // cancels it instead of reaching the screen underneath. onConfirm may be async:
 // the dialog then shows progress, and a rejection stays open with the error.
 import { useEffect, useRef, useState, type ComponentRef, type FC } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Modal, View, Text, Pressable, ActivityIndicator, StyleSheet } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { colors, radii } from '@ultimate-tricki/ui';
 import { touchBox } from '../../theme/touch';
-import { errorMessageOf } from '../../utils/errorMessage';
+import { errorKeyOf, type ErrorKey } from '../../utils/errorMessage';
 
 interface Props {
   visible: boolean;
@@ -19,9 +20,10 @@ interface Props {
   onCancel: () => void;
 }
 
-export const ConfirmDialog: FC<Props> = ({ visible, title, message, confirmLabel, cancelLabel = 'Cancel', destructive = true, onConfirm, onCancel }) => {
+export const ConfirmDialog: FC<Props> = ({ visible, title, message, confirmLabel, cancelLabel, destructive = true, onConfirm, onCancel }) => {
+  const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ErrorKey | null>(null);
   // A ref, not state: a second tap can arrive before the re-render that disables the button.
   const running = useRef(false);
   const cancelRef = useRef<ComponentRef<typeof Pressable>>(null);
@@ -48,7 +50,7 @@ export const ConfirmDialog: FC<Props> = ({ visible, title, message, confirmLabel
       }
     } catch (err) {
       console.warn('[confirm] action failed:', err);
-      setError(errorMessageOf(err));
+      setError(errorKeyOf(err));
       running.current = false;
     }
     setBusy(false);
@@ -65,13 +67,13 @@ export const ConfirmDialog: FC<Props> = ({ visible, title, message, confirmLabel
           <View style={styles.card} role="alertdialog" aria-modal accessibilityLabel={title} accessibilityViewIsModal>
             <Text style={styles.title} accessibilityRole="header">{title}</Text>
             <Text style={styles.message}>{message}</Text>
-            {error ? <Text style={styles.error} accessibilityRole="alert">{error}</Text> : null}
+            {error ? <Text style={styles.error} accessibilityRole="alert">{t(error)}</Text> : null}
             <View style={styles.row}>
               <Pressable ref={cancelRef} style={[styles.btn, styles.cancel, busy && styles.off]} onPress={cancel} disabled={busy} accessibilityRole="button" accessibilityState={{ disabled: busy }}>
-                <Text style={styles.cancelText}>{cancelLabel}</Text>
+                <Text style={styles.cancelText}>{cancelLabel ?? t('common.cancel')}</Text>
               </Pressable>
               <Pressable style={[styles.btn, destructive ? styles.danger : styles.primary]} onPress={() => void confirm()} disabled={busy} accessibilityRole="button" accessibilityState={{ disabled: busy, busy }}>
-                {busy ? <ActivityIndicator color="#fff" accessibilityLabel="Working" /> : <Text style={styles.confirmText}>{confirmLabel}</Text>}
+                {busy ? <ActivityIndicator color="#fff" accessibilityLabel={t('common.working')} /> : <Text style={styles.confirmText}>{confirmLabel}</Text>}
               </Pressable>
             </View>
           </View>

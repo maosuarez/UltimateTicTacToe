@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 
 interface Props {
@@ -9,16 +10,17 @@ interface Props {
   onStay: () => void;
 }
 
-export const LeaveMatchDialog: FC<Props> = ({ visible, authoritative, onLeave, onStay }) => (
+export const LeaveMatchDialog: FC<Props> = ({ visible, authoritative, onLeave, onStay }) => {
+  const { t } = useTranslation();
+  return (
   <ConfirmDialog
     visible={visible}
-    title="Leave this match?"
-    message={authoritative
-      ? 'Leaving counts as a loss: your opponent is awarded the win if you stay away for 30 seconds.'
-      : 'The match will end and you will disconnect from your opponent.'}
-    confirmLabel="Leave match"
-    cancelLabel="Keep playing"
+    title={t('online.leaveTitle')}
+    message={authoritative ? t('online.leaveAuthoritative') : t('online.leaveOther')}
+    confirmLabel={t('online.leaveConfirm')}
+    cancelLabel={t('common.keepPlaying')}
     onConfirm={onLeave}
     onCancel={onStay}
   />
-);
+  );
+};

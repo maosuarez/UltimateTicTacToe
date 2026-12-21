@@ -46,7 +46,7 @@ import { AchievementsScreen } from '../AchievementsScreen';
 import { CloudMatchList } from '../../components/account/CloudMatchList';
 import { PublicRooms } from '../../components/online/PublicRooms';
 import { useUserStore } from '../../stores/userStore';
-import { ERROR_TEXT } from '../../utils/errorMessage';
+import en from '../../locales/en.json';
 import type { AuthSession } from '../../services/supabase.service';
 
 const RAW = { code: '42P01', message: 'relation "public.friendships" does not exist' };
@@ -77,13 +77,13 @@ describe('Friends', () => {
     mockApi.getFriends.mockRejectedValueOnce(RAW).mockResolvedValue([{ friendship: { id: 'f1' }, profile }]);
     await render(<FriendsScreen />);
     await flush();
-    expect(screen.getByText(ERROR_TEXT.generic)).toBeTruthy();
+    expect(screen.getByText(en.errors.generic)).toBeTruthy();
     expect(screen.queryByText('Every X needs an O')).toBeNull();
     noRawText();
     await press('Retry');
     expect(mockApi.getFriends).toHaveBeenCalledTimes(2);
     expect(screen.getByText('Nova Star')).toBeTruthy();
-    expect(screen.queryByText(ERROR_TEXT.generic)).toBeNull();
+    expect(screen.queryByText(en.errors.generic)).toBeNull();
   });
 
   it('when both lists fail there is one Retry, and it reloads both', async () => {
@@ -116,7 +116,7 @@ describe('Friends', () => {
     await render(<FriendsScreen />);
     await flush();
     expect(screen.getByText('Nova Star')).toBeTruthy();
-    expect(screen.getByText(ERROR_TEXT.offline)).toBeTruthy();
+    expect(screen.getByText(en.errors.offline)).toBeTruthy();
   });
 
   it('action notices are readable, and the intended ones stay', async () => {
@@ -127,7 +127,7 @@ describe('Friends', () => {
     await flush();
     await fireEvent.changeText(screen.getByLabelText('Username to add'), 'zed');
     await press('Add');
-    expect(screen.getByText(ERROR_TEXT.generic)).toBeTruthy();
+    expect(screen.getByText(en.errors.generic)).toBeTruthy();
     noRawText();
     await press('Add');
     expect(screen.getByText('No player named "zed"')).toBeTruthy();
@@ -141,7 +141,7 @@ describe('History', () => {
     await render(<HistoryScreen onNavigate={jest.fn()} />);
     await flush();
     expect(screen.getByText('Cy')).toBeTruthy();
-    expect(screen.getByText(new RegExp(`Cloud matches could not be loaded. ${ERROR_TEXT.offline}`))).toBeTruthy();
+    expect(screen.getByText(new RegExp(`Cloud matches could not be loaded. ${en.errors.offline}`))).toBeTruthy();
     expect(screen.queryByText('Your best games will live here')).toBeNull();
     await press('Retry');
     expect(screen.getAllByText('Cy')).toHaveLength(1);
@@ -180,7 +180,7 @@ describe('Profile', () => {
     expect(screen.queryByText('Guest')).toBeNull();
     expect(screen.queryByText('0')).toBeNull();
     expect(screen.getAllByText('nova@mail.test').length).toBeGreaterThan(0);
-    expect(screen.getByText(ERROR_TEXT.offline)).toBeTruthy();
+    expect(screen.getByText(en.errors.offline)).toBeTruthy();
   });
 
   it('keeps the profile when only the stats fail, and Retry fetches only what failed', async () => {
@@ -211,7 +211,7 @@ describe('Ranking and Achievements', () => {
     mockApi.getGlobalRanking.mockRejectedValueOnce(RAW).mockResolvedValue([{ rank: 1, profile, stats }]);
     await render(<RankingScreen onNavigate={jest.fn()} />);
     await flush();
-    expect(screen.getByText(ERROR_TEXT.generic)).toBeTruthy();
+    expect(screen.getByText(en.errors.generic)).toBeTruthy();
     noRawText();
     await press('Retry');
     expect(screen.getByText('Nova Star')).toBeTruthy();
@@ -228,7 +228,7 @@ describe('Ranking and Achievements', () => {
     mockApi.getAll.mockRejectedValueOnce(OFFLINE).mockResolvedValue([{ id: 'a1', name: 'First win', description: 'Win once', emoji: '🏆', isHidden: false, unlocked: true }]);
     await render(<AchievementsScreen onBack={jest.fn()} />);
     await flush();
-    expect(screen.getByText(ERROR_TEXT.offline)).toBeTruthy();
+    expect(screen.getByText(en.errors.offline)).toBeTruthy();
     await press('Retry');
     expect(screen.getByText('First win')).toBeTruthy();
     expect(screen.getByText('1 / 1 unlocked')).toBeTruthy();
@@ -239,7 +239,7 @@ describe('Account cloud matches and public rooms', () => {
   it('cloud matches: failure, Retry, then data; empty only when loaded and empty', async () => {
     mockApi.getUserMatches.mockRejectedValueOnce(RAW).mockResolvedValueOnce([]);
     await render(<CloudMatchList userId="u1" />);
-    expect(screen.getByText(ERROR_TEXT.generic)).toBeTruthy();
+    expect(screen.getByText(en.errors.generic)).toBeTruthy();
     expect(screen.queryByText('No saved matches yet.')).toBeNull();
     await press('Retry');
     expect(screen.getByText('No saved matches yet.')).toBeTruthy();
@@ -252,7 +252,7 @@ describe('Account cloud matches and public rooms', () => {
     expect(screen.getByText('Loading rooms…')).toBeTruthy();
     expect(screen.queryByText(/No open rooms/)).toBeNull();
     await act(async () => { fail(OFFLINE); });
-    expect(screen.getByText(ERROR_TEXT.offline)).toBeTruthy();
+    expect(screen.getByText(en.errors.offline)).toBeTruthy();
     expect(screen.queryByText(/No open rooms/)).toBeNull();
     await press('Retry');
     expect(screen.getByText('Zed')).toBeTruthy();

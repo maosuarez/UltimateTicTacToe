@@ -96,7 +96,7 @@ const checks: Array<[string, () => React.ReactElement]> = [
   ['PublicRooms', () => <PublicRooms onJoin={noop} />],
   ['OnlineMenu', () => <OnlineMenu defaultName="Gus" onCreate={noop} onJoin={noop} onBack={noop} />],
   ['RoomLobby', () => <RoomLobby roomCode="ABC-123" status="connected" players={[]} myPlayerId="a" isHost chatItems={[]} onReady={noop} onStart={noop} onChat={noop} onLeave={noop} />],
-  ['OnlineResultView', () => <OnlineResultView winner="X" mySide="X" reason="grid_victory" winnerName="A" moves={9} saveLabel="" rating={null} onBack={noop} />],
+  ['OnlineResultView', () => <OnlineResultView winner="X" mySide="X" reason="grid_victory" winnerName="A" moves={9} saveState="idle" rating={null} onBack={noop} />],
 ];
 
 beforeEach(() => {

@@ -6,7 +6,7 @@ import { useGameStore } from '../stores/gameStore';
 import { useNetworkStore } from '../stores/network.store';
 import { useUserStore } from '../stores/userStore';
 import { useOnlineGame } from '../hooks/useOnlineGame';
-import { useOnlineResultSave, type ResultSaveState } from '../hooks/useOnlineResultSave';
+import { useOnlineResultSave } from '../hooks/useOnlineResultSave';
 import { useOnlineRatingResult } from '../hooks/useOnlineRatingResult';
 import { useResultStats } from '../hooks/useResultStats';
 import { readMyRating } from '../hooks/readMyRating';
@@ -23,13 +23,6 @@ import { useBackInterceptor } from '../hooks/useBackInterceptor';
 import type { Screen } from '../types/navigation.types';
 
 interface OnlineScreenProps { onNavigate: (screen: Screen) => void }
-
-const SAVE_LABEL: Record<ResultSaveState, string> = {
-  idle: '',
-  saving: 'Saving to history…',
-  saved: 'Saved to history',
-  error: 'Could not save to history',
-};
 
 export const OnlineScreen: FC<OnlineScreenProps> = ({ onNavigate }) => {
   const [started, setStarted] = useState(false);
@@ -80,7 +73,7 @@ export const OnlineScreen: FC<OnlineScreenProps> = ({ onNavigate }) => {
         reason={terminationReason}
         winnerName={gameWinner === 'X' ? playerX : gameWinner === 'O' ? playerO : null}
         moves={game.history.length}
-        saveLabel={SAVE_LABEL[saveState]}
+        saveState={saveState}
         rating={rating}
         stats={stats}
         onBack={leave}
