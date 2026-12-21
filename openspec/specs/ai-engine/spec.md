@@ -45,12 +45,27 @@ The AI engine SHALL support executing dynamic AI logic parsed from JSON configur
 - **THEN** the built-in agent behaves exactly as before this change
 
 ### Requirement: Asynchronous Non-Blocking Execution
-All AI calculations, including both hardcoded algorithms and dynamically generated custom models, in the desktop app SHALL run within Rust worker threads (`tokio::task::spawn_blocking`) to ensure the frontend main thread maintains a constant 60 FPS without input stutter.
+All AI calculations, including both hardcoded algorithms and dynamically generated custom models, in the desktop app SHALL run within Rust worker threads (`tokio::task::spawn_blocking`) to ensure the frontend main thread maintains a constant 60 FPS without input stutter. Every Tauri command that computes or waits for an agent move — `request_move`, `execute_ast_turn`, `start_custom_model_session`, `start_python_agent_session` and `python_agent_make_move` — SHALL be declared `async`. No command SHALL hold a lock shared by several agent sessions while waiting for a move; waiting SHALL happen under a per-session lock only.
 
 #### Scenario: AI Response Timing
 - **GIVEN** an AI turn begins
 - **WHEN** calculation completes in less than 200ms
 - **THEN** an artificial delay of 200ms is applied to provide natural pacing before returning the move in a single-player game, but NO delay is applied when running in headless tournament mode.
+
+#### Scenario: Heavy model does not freeze the window
+- **GIVEN** a custom model that uses its full 5-second budget
+- **WHEN** it is computing a move
+- **THEN** the window keeps responding to input and rendering
+
+#### Scenario: Slow Python session does not block others
+- **GIVEN** two active Python agent sessions, one of which is sleeping inside `act()`
+- **WHEN** a move is requested from the other session
+- **THEN** that move is returned without waiting for the sleeping agent
+
+#### Scenario: Ending a busy session
+- **GIVEN** a Python session with a move request in flight
+- **WHEN** `end_python_agent_session` is invoked
+- **THEN** it returns promptly, the process is killed and the in-flight request fails with kind `sessionTerminated`
 
 ### Requirement: Desktop-Only Availability
 The AI engine (all difficulty tiers: `easy`, `medium`, `hard`) SHALL be available only in `apps/desktop`. Web (`apps/web`) and mobile (`apps/mobile`) builds SHALL NOT surface AI opponent selection UI, SHALL NOT invoke AI move computation, and SHALL NOT bundle a WASM, JS, or any other client-side port of the Minimax/MCTS engine.
@@ -69,3 +84,34 @@ The AI engine (all difficulty tiers: `easy`, `medium`, `hard`) SHALL be availabl
 - **GIVEN** a future request to offer an AI opponent on web or mobile
 - **WHEN** that work is scoped
 - **THEN** it requires a separate proposal introducing a server-side engine, not a client-side port of the desktop engine.
+
+### Requirement: Agent Move Failure Handling
+When an agent (Python, built-in or custom model) fails to produce a move that the game engine accepts, the desktop app SHALL end the game as a forfeit of the agent side with termination reason `agent_failure`, and SHALL show the failure kind and message, plus the captured stderr or traceback when available. The game store's move action SHALL report whether a move was applied instead of ignoring rejected moves silently.
+
+#### Scenario: Agent raises an exception
+- **GIVEN** a game against a Python agent whose `act()` raises
+- **WHEN** it is the agent's turn
+- **THEN** the game ends with the human as winner and reason `agent_failure`, and the result modal shows the exception message and traceback tail
+
+#### Scenario: Rejected move does not freeze the game
+- **GIVEN** an agent returns a move that `applyMove` rejects
+- **WHEN** the hook applies it
+- **THEN** `makeMove` returns `{ ok: false, reason: 'invalid_move' }` and the game ends with reason `agent_failure` instead of waiting indefinitely
+
+#### Scenario: No repeated request after failure
+- **GIVEN** an agent move request has failed
+- **WHEN** the component re-renders
+- **THEN** no further move request is sent for that game
+
+### Requirement: Deterministic Custom Model Budget
+A custom model's move SHALL be determined by its IR, the game state, a fixed per-move node budget and an RNG seed, and SHALL NOT depend on wall-clock time or machine load. Every node evaluation and every rollout move SHALL consume budget. The wall-clock move timeout SHALL remain only as a safety cap; a move cut by it SHALL be flagged as timed out.
+
+#### Scenario: Same move on fast and slow clocks
+- **GIVEN** a model whose search exceeds the node budget, a fixed state and seed
+- **WHEN** it chooses a move with a 50 ms wall clock and again with a 5 s wall clock, both larger than the time the budget needs
+- **THEN** both calls return the same move
+
+#### Scenario: Reproducible randomness
+- **GIVEN** a model using `random_noise` and a fixed seed
+- **WHEN** it chooses a move twice from the same state
+- **THEN** both moves are identical

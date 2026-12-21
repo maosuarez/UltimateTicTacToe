@@ -110,3 +110,130 @@ When an online match ends, each client SHALL show the winner and the reason (nor
 #### Scenario: Timeout loss
 - **WHEN** a player's clock reaches zero and the server confirms it
 - **THEN** both clients show the opponent as winner with reason timeout.
+
+### Requirement: Truthful Room Connection Status
+The web lobby SHALL show the actual state of the room connection: connecting, online, reconnecting or failed. It SHALL show the online state only while the transport is connected, and SHALL disable ready, start and chat actions otherwise.
+
+#### Scenario: Connection fails
+- **GIVEN** a player creates a room and the transport cannot connect
+- **WHEN** the attempt fails
+- **THEN** the lobby shows a failed state with the reason, a retry action and a leave action, and does not show the online state
+
+#### Scenario: Retry succeeds
+- **GIVEN** a lobby in the failed state
+- **WHEN** the player retries and the transport connects
+- **THEN** the lobby becomes online with the same room code and without duplicated players
+
+#### Scenario: Connection drops while waiting
+- **GIVEN** an online lobby
+- **WHEN** the transport disconnects
+- **THEN** the lobby shows the reconnecting state until the connection returns
+
+### Requirement: Unanswered Join Attempt
+A client that joins a room SHALL receive a reply from the host within 10 seconds; otherwise it SHALL tell the player that the room was not found or the host is away, and SHALL offer to retry or to go back.
+
+#### Scenario: Unknown room code
+- **GIVEN** no host is present in the room the player entered
+- **WHEN** 10 seconds pass without a reply
+- **THEN** the player sees the not-found message with retry and back actions
+
+#### Scenario: Host answers late
+- **GIVEN** the not-found message is displayed
+- **WHEN** the player retries and the host replies
+- **THEN** the player enters the lobby normally
+
+### Requirement: Server-Applied Time Increment
+When an online match has an increment, the server SHALL add it to the mover's remaining time once for each accepted move, after deducting the elapsed time. Clients SHALL display the values returned by the server.
+
+#### Scenario: Accepted move in a 5+3 match
+- **GIVEN** a match with a 3 second increment where Player X has 300 seconds
+- **WHEN** Player X's move is accepted 10 seconds after the turn started
+- **THEN** Player X's remaining time is 293 seconds on the server and on both clients
+
+#### Scenario: Stale or rejected move
+- **GIVEN** a match with an increment
+- **WHEN** the server ignores a duplicate move or rejects an invalid one
+- **THEN** no increment is added
+
+#### Scenario: Resumed match
+- **GIVEN** an unfinished match with an increment
+- **WHEN** a player reloads and resumes it
+- **THEN** the same base time and increment remain in effect
+
+### Requirement: Unlimited Online Match
+An online match created without a time limit SHALL have no running clock. Clients SHALL show it as unlimited, and the server SHALL NOT end it or reject a move because of elapsed time.
+
+#### Scenario: Long turn without a limit
+- **GIVEN** an unlimited online match
+- **WHEN** a player takes longer than any timed preset to move
+- **THEN** the move is accepted and a timeout claim is rejected
+
+#### Scenario: Resumed unlimited match
+- **GIVEN** an unlimited online match
+- **WHEN** a player reloads and resumes it
+- **THEN** the clock is still shown as unlimited
+
+### Requirement: Time Control Compatibility
+Clients and the server SHALL treat a missing increment as zero, so that client versions that do not support increments can still play online.
+
+#### Scenario: Match hosted by an older client
+- **GIVEN** a host whose version does not send an increment
+- **WHEN** the match starts
+- **THEN** both players use a zero increment and the match is playable
+
+### Requirement: Scoped Broker Credentials
+Clients SHALL connect to the multiplayer broker with a short-lived credential issued by the server to a signed-in or guest user. The credential SHALL allow access only to the requested room or match. No shared or permanent broker credential SHALL be delivered to clients.
+
+#### Scenario: Request without a session
+- **GIVEN** a visitor without a valid session
+- **WHEN** they request a broker credential
+- **THEN** the request is rejected and no credential is returned
+
+#### Scenario: Access to another room
+- **GIVEN** a player with a credential for one room
+- **WHEN** they try to subscribe or publish in another room
+- **THEN** the broker denies it
+
+#### Scenario: Match of other players
+- **GIVEN** a user who is not a participant in an active match
+- **WHEN** they request a credential for that match
+- **THEN** the request is rejected
+
+### Requirement: Uninterrupted Credential Renewal
+Clients SHALL renew their credential before it expires and when they change from a room to its match, without losing moves or chat messages.
+
+#### Scenario: Long match
+- **GIVEN** a match that lasts longer than one credential
+- **WHEN** the credential is renewed
+- **THEN** play continues and no move is lost or applied twice
+
+### Requirement: Rated Choice for Private Rooms
+The creator of a private room SHALL choose whether the match is rated or casual, with casual as the default. Public online rooms SHALL always be rated. The choice SHALL be fixed once an opponent joins, and SHALL be visible to both players in the lobby before the match starts and during the match.
+
+#### Scenario: Creating a casual private room
+- **GIVEN** a signed-in player creating a private room
+- **WHEN** they do not change the rating choice
+- **THEN** the room is casual and the summary says that it does not affect ratings
+
+#### Scenario: Joining a rated private room
+- **GIVEN** a private room created as rated
+- **WHEN** another signed-in player joins with the code
+- **THEN** the lobby shows both players that the match is rated before it starts
+
+#### Scenario: Public room
+- **GIVEN** a player creating a public online room
+- **WHEN** they review the summary
+- **THEN** it says the match is rated and offers no casual choice
+
+#### Scenario: Player without an account
+- **GIVEN** a private room created as rated
+- **WHEN** a guest joins
+- **THEN** the lobby tells both players that the match will not be rated
+
+### Requirement: Rated Choice Compatibility
+A client or server that receives no rated choice SHALL treat an online match between two accounts as rated, so that older versions can still play.
+
+#### Scenario: Match hosted by an older version
+- **GIVEN** a host whose version does not send the choice
+- **WHEN** the match starts
+- **THEN** the match is playable, and both the server and the updated client treat it as rated

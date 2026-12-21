@@ -446,7 +446,7 @@ The primary sidebar navigation in desktop and web applications SHALL dynamically
 - **THEN** the navigation displays "Home" and "Play", while "Create Game", "Join Game", and "Current Lobby" are hidden.
 
 ### Requirement: Cross-Platform Light and Dark Theme Support
-The system SHALL provide dynamic theme switching between dark, light, and system modes across both desktop and web platforms. When light theme is active (either explicitly selected or inferred from the system `prefers-color-scheme` when set to `system`), the application SHALL apply `data-theme="light"` to the root `<html>` element, activating standardized light tokens (`--bg: #F4F4F5`, `--surface: #FFFFFF`, `--surface-2: #F9F9FA`, `--card: #FFFFFF`, `--card-hi: #F1F1F3`, `--border: #E4E4E7`, `--border-hi: #D4D4D8`, `--text: #09090B`, `--text-2: #52525B`, `--text-3: #A1A1AA`, `--overlay: rgba(255,255,255,.72)`). All views (Home, Play, Create, Join, Lobby, Settings, Achievements, Friends, Ranking, Replays, Profile, Account) SHALL adapt cleanly without hardcoded dark backgrounds or unreadable text.
+The system SHALL provide dynamic theme switching between dark, light, and system modes across both desktop and web platforms. When light theme is active (either explicitly selected or inferred from the system `prefers-color-scheme` when set to `system`), the application SHALL apply `data-theme="light"` to the root `<html>` element, activating standardized light tokens (`--bg: #F4F4F5`, `--surface: #FFFFFF`, `--surface-2: #F9F9FA`, `--card: #FFFFFF`, `--card-hi: #F1F1F3`, `--border: #E4E4E7`, `--border-hi: #D4D4D8`, `--text: #09090B`, `--text-2: #52525B`, `--text-3: #63636B`, `--overlay: rgba(255,255,255,.72)`). All views (Home, Play, Create, Join, Lobby, Settings, Achievements, Friends, Ranking, Replays, Profile, Account) SHALL adapt cleanly without hardcoded dark backgrounds or unreadable text.
 
 #### Scenario: User selects Light theme in web settings
 - **GIVEN** a user on the web application viewing `/settings`
@@ -511,4 +511,179 @@ The application SHALL provide a unified avatar system across all views (game pla
 - **WHEN** image loading triggers an error
 - **THEN** the avatar component seamlessly falls back to sanitized initials on an accent gradient without displaying broken image icons.
 
+### Requirement: Canonical Authentication Brand Header Copy
+Every screen that renders the brand header (logo tile with the title "Ultimate" and a caption beneath it) on desktop, web and mobile SHALL display the caption exactly as "Tic Tac Toe", with no suffix, tagline or subtitle appended (in particular, never "— the meta-game"). The caption is a brand name and SHALL NOT be translated.
 
+#### Scenario: Desktop login brand header
+- **GIVEN** an unauthenticated desktop session
+- **WHEN** the login screen is rendered
+- **THEN** the brand header shows "Ultimate" with the caption "Tic Tac Toe" and no additional tagline.
+
+#### Scenario: Web authentication screens brand header
+- **GIVEN** a web session
+- **WHEN** the login, account, email-confirmed or reset-password screen is rendered
+- **THEN** the brand header caption reads exactly "Tic Tac Toe" and the text "the meta-game" does not appear.
+
+#### Scenario: Mobile login brand header
+- **GIVEN** an unauthenticated mobile session
+- **WHEN** the login screen is rendered
+- **THEN** the brand header caption reads exactly "Tic Tac Toe", matching desktop and web.
+
+#### Scenario: Caption is locale-independent
+- **GIVEN** the user has selected a non-English interface language
+- **WHEN** any authentication screen with the brand header is rendered
+- **THEN** the caption still reads "Tic Tac Toe".
+
+### Requirement: Match View on Small Screens
+At every supported width, the web match view SHALL show both players, whose turn it is, both clocks and the board at the same time. Board cells SHALL be at least 32px wide at a viewport width of 360px. Move history and chat SHALL remain reachable.
+
+#### Scenario: Playing on a phone
+- **GIVEN** a match in progress on a viewport 360px wide
+- **WHEN** the player looks at the match view
+- **THEN** the board and both clocks are visible and every cell can be tapped
+
+#### Scenario: Side panels are hidden
+- **GIVEN** a viewport too narrow for the three-column layout
+- **WHEN** a match is in progress
+- **THEN** clocks, move history and chat are still available
+
+### Requirement: Keyboard and Screen Reader Play
+The web board SHALL be fully playable with a keyboard. Each cell SHALL expose its position and content to assistive technology, focus SHALL be visible, and moves, the required sub-board, captures and the result SHALL be announced.
+
+#### Scenario: Playing a move with the keyboard
+- **GIVEN** a local match where the player may move
+- **WHEN** they move focus to an empty allowed cell with the arrow keys and press Enter
+- **THEN** the move is played and announced together with the next required sub-board
+
+#### Scenario: Cell that cannot be played
+- **GIVEN** focus is on an occupied cell or outside the required sub-board
+- **WHEN** the player presses Enter
+- **THEN** no move is made and the cell is exposed as unavailable
+
+### Requirement: Accessible Web Controls
+Every interactive web control SHALL be reachable and operable with a keyboard and SHALL expose a name, role and state. Dialogs SHALL keep focus inside while open and return it to the control that opened them.
+
+#### Scenario: Changing a setting with the keyboard
+- **GIVEN** the settings page
+- **WHEN** the user focuses a switch and presses Space
+- **THEN** the setting changes and its new state is exposed
+
+#### Scenario: Closing a dialog
+- **GIVEN** an open dialog
+- **WHEN** the user presses Escape
+- **THEN** the dialog closes and focus returns to the control that opened it
+
+### Requirement: Minimum Text Contrast
+Text and text on filled controls in the web application SHALL have a contrast ratio of at least 4.5:1, or 3:1 for large text, in the dark and light themes and with every selectable player color.
+
+#### Scenario: Automated contrast check
+- **GIVEN** any web route in the dark or light theme
+- **WHEN** an automated WCAG AA contrast check runs
+- **THEN** no violations are reported
+
+### Requirement: Rating Change in the Match Result
+After a rated match, the result window SHALL show the rating change stored by the server and the player's new rating. While the value is loading it SHALL NOT show an estimate. Screens shown before a match SHALL NOT promise a fixed number of points.
+
+#### Scenario: Rated win
+- **GIVEN** a player who gained 24 points and is now at 1024
+- **WHEN** the result window shows the stored result
+- **THEN** it shows +24 and 1024
+
+#### Scenario: Unrated match
+- **GIVEN** a match that does not affect ratings
+- **WHEN** the result window opens
+- **THEN** it says the match was not rated and shows no change
+
+### Requirement: No Names Derived From Email
+No application SHALL show, send or store a player name built from an email address. Signed-in players SHALL appear by their profile username. While the profile is loading, the application SHALL show a neutral placeholder and SHALL NOT create or join a room.
+
+#### Scenario: Hosting a public room
+- **GIVEN** a player with username `nova` and an email that starts with `jane.doe`
+- **WHEN** they create a public room
+- **THEN** the room list, the lobby and the match show `nova`, and no message or stored row contains `jane.doe`
+
+#### Scenario: Profile not loaded yet
+- **GIVEN** a signed-in player whose profile is still loading
+- **WHEN** they open the Create page
+- **THEN** creating an online room is unavailable until the username is known
+
+### Requirement: Defined Design Tokens Only
+Web and desktop SHALL only use CSS variables that are defined, and dialogs SHALL have an opaque surface background in every theme. An automated test SHALL fail when an undefined variable is used.
+
+#### Scenario: Resign dialog in the light theme
+- **GIVEN** the desktop app in the light theme during a match
+- **WHEN** the player presses Resign
+- **THEN** the dialog has a solid light background, and its title, text and both buttons are readable
+
+#### Scenario: Undefined variable
+- **GIVEN** a component that uses a variable no stylesheet defines
+- **WHEN** the tests run
+- **THEN** they fail and name the variable and the file
+
+### Requirement: Themed Locked Boards
+Locked sub-boards on web and desktop SHALL use a color defined for the current theme, so that their marks stay readable and the allowed sub-board is clearly distinguished.
+
+#### Scenario: Locked boards in the light theme
+- **GIVEN** a game in the light theme where only one sub-board may be played
+- **WHEN** the board is shown
+- **THEN** the other sub-boards look inactive but remain light, with readable marks
+
+### Requirement: Independent Warning Color
+Warning and destructive controls SHALL use their own color, which SHALL NOT change when a player color is customized.
+
+#### Scenario: Custom color for Player O
+- **GIVEN** a user who changes the Player O color to green
+- **WHEN** the match screen is shown
+- **THEN** Player O's marks are green and the Resign button keeps the warning color
+
+### Requirement: Recognizable Control States
+Disabled controls SHALL look different from enabled ones, and the selected option in a group SHALL be recognizable in both themes, on web and desktop.
+
+#### Scenario: Lobby with one player
+- **GIVEN** a desktop lobby with one of two players
+- **WHEN** the host sees Start Match
+- **THEN** the button looks disabled
+
+### Requirement: Engaging Empty States
+When a screen has no data yet, web, desktop and mobile SHALL show an illustration based on the game board and marks, a title, a sentence that explains what will appear there, and at least one working action that leads to it. Screens without the space SHALL use a compact form.
+
+#### Scenario: No saved replays
+- **GIVEN** a signed-in player without saved replays on web or desktop
+- **WHEN** they open Saved Replays
+- **THEN** an animated mini board, a short explanation and a Play a game action are shown
+
+#### Scenario: No friends
+- **GIVEN** a signed-in player without friends
+- **WHEN** they open Friends
+- **THEN** the illustration is shown with an Add friend action, and suggested players are shown when there are any
+
+#### Scenario: No public games
+- **GIVEN** no public room is open
+- **WHEN** a player opens the public games list
+- **THEN** the illustration is shown with a Create a public game action, without empty table headers
+
+#### Scenario: A room appears
+- **GIVEN** the public games empty state is shown
+- **WHEN** another player opens a public room
+- **THEN** the room replaces the empty state without a reload
+
+### Requirement: Distinct Empty, Filtered and Failed States
+Screens with lists SHALL distinguish between no data yet, no results for the current search or filter, and a failed request. Filtered lists SHALL offer to clear the filter, and failed requests SHALL offer a retry.
+
+#### Scenario: Filter without results
+- **GIVEN** open public rooms, none of which is Blitz
+- **WHEN** the player selects the Blitz filter
+- **THEN** the list says that no room matches and offers to clear the filter
+
+#### Scenario: Request fails
+- **GIVEN** the list of public rooms cannot be loaded
+- **WHEN** the player opens the public games list
+- **THEN** an error with Retry is shown instead of the empty state
+
+### Requirement: Calm Empty State Motion
+Empty state illustrations SHALL stay still when reduced motion is active, SHALL use the theme and player colors, and SHALL be ignored by screen readers.
+
+#### Scenario: Reduced motion
+- **GIVEN** a user with reduced motion turned on
+- **WHEN** any empty state is shown
+- **THEN** its illustration is a still image and all texts and actions are available

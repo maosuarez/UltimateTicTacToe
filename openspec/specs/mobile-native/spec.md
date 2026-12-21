@@ -125,3 +125,129 @@ When an online match finishes on mobile, the app SHALL save it to local history 
 #### Scenario: Server-authoritative match
 - **WHEN** a match recorded by the server finishes
 - **THEN** it is saved locally only, since the server already holds the cloud record.
+
+### Requirement: Android Back Navigation
+On Android, Back SHALL close an open dialog, or return to the previous screen, or go from a tab to Play. It SHALL close the app only from Play. During a game in progress it SHALL ask for confirmation before leaving.
+
+#### Scenario: Back from a secondary screen
+- **GIVEN** a player who opened Settings from Profile
+- **WHEN** they press Back
+- **THEN** Profile is shown and the app stays open
+
+#### Scenario: Back during an online match
+- **GIVEN** an online match in progress
+- **WHEN** the player presses Back and chooses to stay
+- **THEN** the match continues and the connection is not interrupted
+
+### Requirement: System Bars and Keyboard
+Mobile content and controls SHALL stay clear of the status bar, notch and gesture bar on Android and iOS. While the keyboard is open, the focused field and the action that submits the form SHALL be reachable.
+
+#### Scenario: Phone with gesture navigation
+- **GIVEN** an Android phone with a gesture bar
+- **WHEN** any screen with the tab bar is shown
+- **THEN** the title is below the status bar and the tabs are above the gesture bar
+
+#### Scenario: Typing on a small phone
+- **GIVEN** the sign-up form on a 360x640 screen
+- **WHEN** the player focuses the last field
+- **THEN** the field is visible and the submit button can be reached by scrolling
+
+### Requirement: Mobile Touch Area Size
+Every mobile control except board cells SHALL have a touch area of at least 44x44 points. Board cells SHALL be at least 36 points wide on a screen 390 points wide and at least 33 on one 360 wide.
+
+#### Scenario: Board on a 390-point phone
+- **GIVEN** a game on a screen 390 points wide
+- **WHEN** the board is shown
+- **THEN** each cell is at least 36 points wide and the board does not scroll sideways
+
+#### Scenario: Declining a friend request
+- **GIVEN** a pending friend request
+- **WHEN** the player taps near the edge of the decline button
+- **THEN** the tap is registered within a 44x44 area
+
+### Requirement: Mobile Back Buttons
+Every mobile screen that is not a tab SHALL show a control to go back.
+
+#### Scenario: Leaving Settings
+- **GIVEN** a player on the Settings screen
+- **WHEN** they tap the back control
+- **THEN** the previous screen is shown
+
+### Requirement: Confirmation of Destructive Actions
+The mobile app SHALL ask for confirmation before it erases a game in progress, clears local history, removes a friend or signs out, and SHALL change nothing when the user cancels.
+
+#### Scenario: New game during a game
+- **GIVEN** a local game with at least one move
+- **WHEN** the player taps New game and cancels
+- **THEN** the game continues unchanged
+
+#### Scenario: New game after the end
+- **GIVEN** a local game that has ended
+- **WHEN** the player taps New game
+- **THEN** a new game starts without a confirmation
+
+### Requirement: Mobile Load Failures
+When data cannot be loaded, the mobile app SHALL show a readable error with a retry action, and SHALL NOT present the failure as empty data or show a signed-in player as a guest.
+
+#### Scenario: Friends fail to load
+- **GIVEN** a signed-in player with friends while the server is unreachable
+- **WHEN** they open Friends
+- **THEN** an error with Retry is shown instead of "No friends yet"
+
+#### Scenario: Cloud history fails
+- **GIVEN** a player with local matches while the server is unreachable
+- **WHEN** they open History
+- **THEN** the local matches are listed with a notice that cloud matches could not be loaded
+
+### Requirement: Mobile Room Connection Failures
+The mobile lobby SHALL offer a retry when the connection fails, and SHALL tell the player when a room does not exist or does not answer.
+
+#### Scenario: Unknown room code
+- **GIVEN** a code that no host is using
+- **WHEN** the player joins with it
+- **THEN** the lobby reports that the room was not found and offers a way back
+
+### Requirement: Mobile Local Match Summary
+When a local game ends on mobile, the app SHALL show the winner, boards won, moves and duration, with Rematch, Save and Home actions.
+
+#### Scenario: Local game ends
+- **GIVEN** a local game on mobile
+- **WHEN** a player wins
+- **THEN** the summary appears, and Rematch starts a new game with the same names and settings
+
+### Requirement: Single Entry per Match in Mobile History
+Mobile history SHALL list each match once, even when it is stored both on the phone and in the cloud, and SHALL describe matches between accounts as Victory, Defeat or Draw from the player's side.
+
+#### Scenario: Match stored in both places
+- **GIVEN** an online match stored by the server and on the phone
+- **WHEN** the player opens History
+- **THEN** it appears once, as Victory if the player won
+
+### Requirement: Mobile Sign-In Parity
+The mobile app SHALL accept a username or an email at sign-in and SHALL offer a password reset request, as web and desktop do.
+
+#### Scenario: Signing in with a username
+- **GIVEN** a registered player
+- **WHEN** they enter their username and the correct password
+- **THEN** they are signed in
+
+### Requirement: Accurate Mobile App Information
+The mobile app SHALL show the real released version, and SHALL NOT ask a signed-in player to sign in.
+
+#### Scenario: Version in Settings
+- **GIVEN** an app built from version 0.6.2
+- **WHEN** the player opens Settings
+- **THEN** it shows 0.6.2
+
+### Requirement: Working Mobile Language Choice
+The language chosen in mobile Settings SHALL apply at once to all visible text and SHALL remain after a restart. On first launch the app SHALL use the phone's language when it is English or Spanish, and English otherwise.
+
+#### Scenario: Choosing Spanish
+- **GIVEN** the app in English
+- **WHEN** the player chooses Español
+- **THEN** every visible text changes to Spanish without a restart
+
+#### Scenario: Restart
+- **GIVEN** a player who chose Español
+- **WHEN** they close and reopen the app
+- **THEN** the interface is in Spanish

@@ -1,6 +1,6 @@
 # OAuth social login setup (Google, GitHub)
 
-Change: `openspec/changes/add-oauth-social-login`. Provider secrets never live in
+Change: `openspec/changes/archive/2026-12-21-add-oauth-social-login`. Provider secrets never live in
 the repo or in client bundles: `supabase/config.toml` only references them via
 `env(...)`, and the hosted project stores them in the Supabase Dashboard.
 

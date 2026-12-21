@@ -32,12 +32,17 @@ The engine SHALL execute a round-robin of series: every unordered pair of models
 - **THEN** the engine rejects the request with an error naming the minimum of 10 and plays no game.
 
 ### Requirement: Fast-Forward Match Visualization
-Tournament matches SHALL emit a `tournament-move` Tauri event to the frontend after every individual move, carrying the full board state. The Rust side SHALL insert a minimum **16ms delay** between consecutive `tournament-move` emissions to align with the frontend's `requestAnimationFrame` cadence and prevent event flooding. The frontend SHALL render these events as a high-speed fast-forward animation (visibly fast but not at a playable pace) so the user has an interactive, non-blank waiting experience during tournament execution.
+Tournament matches SHALL make their board state visible to the frontend through `tournament-move` Tauri events carrying the full board state of a match. Emission SHALL be decoupled from simulation: workers SHALL NOT block or sleep waiting for emissions. The Rust side SHALL keep a minimum **16ms gap** between consecutive `tournament-move` emissions to align with the frontend's `requestAnimationFrame` cadence; when a match advances several moves within one gap, only its latest board SHALL be emitted. The frontend SHALL render these events as a high-speed fast-forward animation (visibly fast but not at a playable pace) so the user has an interactive, non-blank waiting experience during tournament execution.
 
 #### Scenario: Watching a match in progress
 - **GIVEN** a tournament match is running between two models
-- **WHEN** each move is computed by Rust
-- **THEN** a `tournament-move` Tauri event is emitted with the updated board state (with at least 16ms spacing from the previous event), and the frontend updates the fast-forward viewer within a single animation frame.
+- **WHEN** moves are computed by Rust
+- **THEN** `tournament-move` events carrying the latest board of the match are emitted with at least 16ms spacing between consecutive events, and the frontend updates the fast-forward viewer within a single animation frame.
+
+#### Scenario: Simulation is not throttled by the UI
+- **GIVEN** a tournament with 4 workers and models that answer in under 1 ms
+- **WHEN** the tournament runs
+- **THEN** its total duration is bounded by computation, not by the number of moves times 16ms
 
 ### Requirement: Match Recording and Replay
 The full move sequence of every completed tournament match SHALL be persisted to local SQLite (as an ordered array of moves). After the tournament ends, any recorded match SHALL be loadable from the replay browser for step-by-step review.
@@ -67,3 +72,42 @@ Upon completion of all scheduled games, the engine SHALL aggregate the results (
 - **GIVEN** an upload claiming games-per-pairing 10 for 3 models but a model whose wins + losses + draws is not 20
 - **WHEN** the backend validates it
 - **THEN** the upload is rejected as invalid and nothing is stored.
+
+### Requirement: Per-Match Move Timings
+When a match ends, the `tournament-progress` event with status `ended` SHALL carry the time taken by every move of that match, separated by side, so that consumers do not depend on receiving every `tournament-move` event.
+
+#### Scenario: Timings survive coalesced frames
+- **GIVEN** a match whose 40 moves were emitted as 12 coalesced `tournament-move` events
+- **WHEN** the match ends
+- **THEN** the ended progress event lists 40 move timings split between X and O
+
+### Requirement: Tournament Cancellation
+The user SHALL be able to cancel a running local tournament. On cancellation the engine SHALL stop starting new matches, SHALL interrupt matches in progress within one second, SHALL discard interrupted matches without saving a replay, and SHALL return a `cancelled` outcome listing the matches completed so far. A cancelled tournament SHALL NOT upload standings.
+
+#### Scenario: Cancelling mid-run
+- **GIVEN** a running tournament with 4 workers and 20 of 60 games completed
+- **WHEN** the user confirms "Cancel tournament"
+- **THEN** within one second all workers stop, the 20 completed replays remain loadable, no replay is stored for interrupted games, and the outcome is `cancelled`
+
+#### Scenario: No upload after cancel
+- **GIVEN** a cancelled tournament
+- **WHEN** the run resolves
+- **THEN** no standings are sent to the backend
+
+#### Scenario: Cancelling a finished tournament
+- **GIVEN** a tournament that has already finished
+- **WHEN** `cancel_local_tournament` is invoked with its id
+- **THEN** the command fails with `notRunning` and nothing changes
+
+### Requirement: Reproducible Tournament Games
+Each tournament SHALL have a seed, and each game SHALL derive its RNG seed from the tournament seed and its game index. Replays SHALL store the game seed and the budget semantics version. Re-running a tournament with the same models and seed SHALL produce identical games regardless of worker count or machine load, except for games flagged as timed out.
+
+#### Scenario: Identical re-run
+- **GIVEN** a finished tournament with seed S
+- **WHEN** it is run again with the same models, seed S and a different worker count
+- **THEN** every replay is move-for-move identical
+
+#### Scenario: Legacy replays
+- **GIVEN** a replay recorded before this change
+- **WHEN** it is loaded
+- **THEN** it is shown normally and marked as not reproducible

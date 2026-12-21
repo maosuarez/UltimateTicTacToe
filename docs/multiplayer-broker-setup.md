@@ -1,6 +1,6 @@
 # Multiplayer broker credentials: setup and key rotation
 
-Change: `openspec/changes/scope-multiplayer-broker-credentials`.
+Change: `openspec/changes/archive/2026-12-21-scope-multiplayer-broker-credentials`.
 
 Clients no longer receive a shared broker password. They ask the web app
 (`POST /api/mqtt-token`, Supabase session required, guests included) for a JWT

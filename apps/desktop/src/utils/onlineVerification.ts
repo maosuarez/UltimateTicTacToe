@@ -1,5 +1,5 @@
 // onlineVerification.ts — pure rules of peer verification for online
-// tournaments (openspec/changes/verify-online-tournament-results). A game is
+// tournaments (openspec/changes/archive/2026-12-21-verify-online-tournament-results). A game is
 // deterministic, so another participant's device replays it and the server
 // compares both. The rules of who may verify what, and when, are enforced by
 // submit_game_verification (20261218000002_tournament_verification.sql); this

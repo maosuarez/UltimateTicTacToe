@@ -105,7 +105,7 @@ The backend SHALL accept a game report from an account that does not own the gam
 - **THEN** the report is accepted and recorded with the host as reporter.
 
 ### Requirement: Automated Match Statistics & Rating Synchronization
-The PostgreSQL database SHALL execute an authoritative trigger upon insertion of rows into `public.matches` to atomically aggregate and synchronize cumulative statistics for registered players into `public.user_stats` and update player rating in `public.profiles`. The synchronization SHALL update total matches, wins, losses, draws, current win streak, best win streak, total moves, average move time, and last match timestamp. Rating progression SHALL strictly apply to competitive online matches (`mode = 'online'`) or matches with server-authoritative rating changes. Local hot-seat matches (`mode = 'local'`) SHALL NOT modify player ratings.
+The PostgreSQL database SHALL execute an authoritative trigger upon insertion of rows into `public.matches` to atomically aggregate and synchronize cumulative statistics for registered players into `public.user_stats` and update player rating in `public.profiles`. The synchronization SHALL update total matches, wins, losses, draws, current win streak, best win streak, total moves, average move time, and last match timestamp. Rating progression SHALL strictly apply to competitive online matches (`mode = 'online'`) or matches with server-authoritative rating changes. Local hot-seat matches (`mode = 'local'`) SHALL NOT modify player ratings or any value in `public.user_stats`, because one person plays both sides.
 
 #### Scenario: Match insert increments player statistics
 - **GIVEN** an authenticated user with recorded statistics of 0 wins and 0 losses
@@ -113,9 +113,9 @@ The PostgreSQL database SHALL execute an authoritative trigger upon insertion of
 - **THEN** the database trigger increments `total_matches` to 1, `wins` to 1, `win_streak` to 1, `best_win_streak` to 1, updates `last_match_at` to the match completion timestamp, and adjusts the player's rating.
 
 #### Scenario: Local match does not alter player rating
-- **GIVEN** an authenticated user with a rating of 1200
+- **GIVEN** an authenticated user with a rating of 1200, 5 total matches, 3 wins and a win streak of 2
 - **WHEN** a completed local hot-seat match row (`mode = 'local'`) is inserted into `public.matches`
-- **THEN** `user_stats.total_matches` is updated, but `profiles.rating` remains exactly 1200 with zero rating delta.
+- **THEN** the match is stored for history and replays, `profiles.rating` remains exactly 1200, and total matches, wins and win streak remain 5, 3 and 2.
 
 #### Scenario: Loss resets current streak while preserving best streak
 - **GIVEN** an authenticated user with a current `win_streak` of 3 and `best_win_streak` of 3
@@ -125,7 +125,7 @@ The PostgreSQL database SHALL execute an authoritative trigger upon insertion of
 #### Scenario: Backfill of historical matches
 - **GIVEN** existing match rows previously inserted into `public.matches` prior to trigger deployment
 - **WHEN** the historical backfill migration routine executes
-- **THEN** `public.user_stats` and `public.profiles.rating` are recalculated to reflect all past matches for each user account without rating inflation from local matches.
+- **THEN** `public.user_stats` and `public.profiles.rating` are recalculated to reflect all past matches for each user account excluding local hot-seat matches from both.
 
 ### Requirement: Match Record Insertion Authorization
 The `public.matches` table SHALL enforce Row Level Security requiring that any row inserted by an authenticated user has `auth.uid() = player_x_id OR auth.uid() = player_o_id`, prohibiting authenticated users from forging match results on behalf of other players. Client inserts of online matches between two registered players SHALL also be rejected; such matches are archived exclusively by the server-side match completion routine.
@@ -159,15 +159,25 @@ The client service layer across desktop, web, and mobile SHALL consume `getGloba
 - **THEN** the service returns a `RankingEntry` with zeroed default statistics rather than throwing an unhandled exception or returning an empty list.
 
 ### Requirement: Client Post-Match Store Invalidation
-Clients on desktop and web SHALL invalidate and re-fetch the current user's profile, recent matches, and global ranking in the central user store upon successful persistence of any completed match.
+Clients on desktop and web SHALL invalidate and re-fetch the current user's profile, recent matches, and global ranking in the central user store upon successful persistence of any completed match, whether the client saved it or the server archived it. For a server-archived online match, both players' clients SHALL refresh only after the server has stored the result, and every visible rating, including the sidebar, SHALL update without a page reload.
 
 #### Scenario: Local or AI match completion updates user store
 - **GIVEN** an in-progress game session where the user defeats an opponent
 - **WHEN** the completed match is persisted to Supabase via `useSaveCompletedMatch` or web play handler
 - **THEN** `fetchProfile`, `fetchRecentMatches`, and `fetchGlobalRanking` are invoked, updating the dashboard state with new win totals, rating, and recent match entry.
 
+#### Scenario: Online match ends for both players
+- **GIVEN** two signed-in players finishing an authoritative online match, each with a visible rating in the sidebar
+- **WHEN** the server stores the result
+- **THEN** both clients show the new rating in the sidebar and on Home without a reload
+
+#### Scenario: Winning move arrives before the server has stored it
+- **GIVEN** a player whose client receives the opponent's winning move over the relay before the server has archived the match
+- **WHEN** the client refreshes the profile
+- **THEN** it waits for the stored match, and does not leave the old rating on screen
+
 ### Requirement: Username Metadata Extraction and Registration Validation
-The user registration process SHALL validate that the chosen username is unique before submission and the database trigger on `auth.users` SHALL populate `public.profiles.username` and `display_name` using `raw_user_meta_data->>'username'` if provided, falling back to the email prefix only if metadata is empty.
+The user registration process SHALL validate that the chosen username is unique before submission and the database trigger on `auth.users` SHALL populate `public.profiles.username` and `display_name` using `raw_user_meta_data->>'username'` if provided, then OAuth provider metadata (`user_name`, `preferred_username`, `name`) when present, falling back to the email prefix only if metadata is empty. For OAuth users the trigger SHALL also populate `public.profiles.avatar_url` from the provider `avatar_url` when present, and a collision on `profiles.username` SHALL be resolved with a suffix instead of failing the registration.
 
 #### Scenario: Registration with custom username
 - **GIVEN** a user registering with email `maosuarezbarrer@gmail.com` and username `maosuarez`
@@ -178,6 +188,16 @@ The user registration process SHALL validate that the chosen username is unique 
 - **GIVEN** an existing registered profile with username `maosuarez`
 - **WHEN** a new user attempts to sign up with username `maosuarez`
 - **THEN** the registration form warns that the username is unavailable and prevents submission.
+
+#### Scenario: OAuth registration uses provider metadata
+- **GIVEN** a first-time GitHub sign-in whose metadata has `user_name = 'octocat'` and an `avatar_url`
+- **WHEN** the `handle_new_user` trigger executes
+- **THEN** the profile is created with `username = 'octocat'`, `display_name = 'octocat'`, and `avatar_url` set to the provider avatar.
+
+#### Scenario: OAuth handle collides with an existing username
+- **GIVEN** an existing profile with username `octocat`
+- **WHEN** a new OAuth user with provider handle `octocat` is created
+- **THEN** the trigger inserts the profile with a suffixed unique username and the sign-in succeeds.
 
 ### Requirement: Username or Email Authentication
 The system SHALL allow users to sign in using either their registered email address or their unique profile username across desktop and web clients, verifying credentials prior to email resolution to protect user privacy.
@@ -266,3 +286,83 @@ The database schema, triggers, and client services SHALL enforce that a user's `
 - **GIVEN** an existing user profile with handle `old_handle`
 - **WHEN** `username` is updated to `new_handle`
 - **THEN** the database trigger ensures `display_name` is set to `new_handle` automatically.
+
+### Requirement: Friend Presence
+The system SHALL share whether a signed-in user is online, away or offline with their accepted friends in real time. A user SHALL be online while at least one of their sessions is active, and away when every session has been hidden for 5 minutes.
+
+#### Scenario: Friend comes online
+- **GIVEN** two accepted friends, one of them offline
+- **WHEN** the offline friend opens the application
+- **THEN** the other sees them online within 5 seconds
+
+#### Scenario: Last session closes
+- **GIVEN** a user with two open sessions
+- **WHEN** they close one and then the other
+- **THEN** friends see them online after the first and offline within 60 seconds of the second
+
+### Requirement: Presence Privacy
+Only the user and their accepted friends SHALL be able to read the user's presence, and only the user SHALL be able to publish it.
+
+#### Scenario: Stranger tries to read presence
+- **GIVEN** a signed-in user who is not an accepted friend
+- **WHEN** they subscribe to another user's presence
+- **THEN** access is denied
+
+#### Scenario: Friendship ends
+- **GIVEN** two friends who can see each other's presence
+- **WHEN** either removes the friendship
+- **THEN** neither can subscribe to the other's presence again
+
+### Requirement: Elo Rating Calculation
+The database SHALL calculate rating changes for rated online matches with the Elo formula: expected score `1 / (1 + 10^((opponent − own) / 400))`, K = 32, and a score of 1 for a win, 0.5 for a draw and 0 for a loss. It SHALL use both ratings as they are when the match ends, round to the nearest integer, and give the opponent the exact opposite change. A rating SHALL NOT fall below 100.
+
+#### Scenario: Equal ratings
+- **GIVEN** two players rated 1000
+- **WHEN** one of them wins a rated match
+- **THEN** the winner gets +16 and the loser −16
+
+#### Scenario: Lower-rated player wins
+- **GIVEN** Player X rated 1000 and Player O rated 1200
+- **WHEN** Player X wins a rated match
+- **THEN** Player X gets +24 and Player O −24
+
+#### Scenario: Higher-rated player wins
+- **GIVEN** Player X rated 1200 and Player O rated 1000
+- **WHEN** Player X wins a rated match
+- **THEN** Player X gets +8 and Player O −8
+
+#### Scenario: Draw between different ratings
+- **GIVEN** Player X rated 1000 and Player O rated 1200
+- **WHEN** a rated match ends in a draw
+- **THEN** Player X gets +8 and Player O −8
+
+#### Scenario: Rating floor
+- **GIVEN** a player rated 105 who would lose 16 points
+- **WHEN** the match ends
+- **THEN** their rating becomes 100 and the stored change is −5, while the opponent keeps their full gain
+
+### Requirement: Server-Only Rating Changes
+The database SHALL ignore any rating change supplied by a client, and SHALL store in the match the change it really applied to each player. Two matches that end at the same time SHALL NOT overwrite each other's rating changes.
+
+#### Scenario: Client supplies a change
+- **GIVEN** a match row that arrives with a rating change of +500
+- **WHEN** it is inserted
+- **THEN** the stored and applied change is the calculated one, or zero if the match is unrated
+
+#### Scenario: Simultaneous finishes
+- **GIVEN** one player whose two matches end at the same moment
+- **WHEN** both are stored
+- **THEN** the final rating includes both changes
+
+### Requirement: Casual Matches Leave Ratings Unchanged
+The server SHALL store whether each online match is rated when it starts, and SHALL use that stored value when the match ends, however it ends. A casual match SHALL be saved in the history and statistics of both players with a rating change of zero.
+
+#### Scenario: Casual match ends
+- **GIVEN** a casual private match between players rated 1000 and 1200
+- **WHEN** one of them wins, resigns, times out or abandons
+- **THEN** both ratings stay the same, the match is stored with zero changes, and wins and losses are updated
+
+#### Scenario: Resumed casual match
+- **GIVEN** a casual match in progress
+- **WHEN** a player reloads and resumes it
+- **THEN** it is still shown as casual and ends without rating changes

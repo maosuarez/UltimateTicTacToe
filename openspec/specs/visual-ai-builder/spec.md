@@ -49,19 +49,6 @@ From the AI Builder, the user SHALL be able to initiate a local single-player ma
 - **WHEN** they return to the canvas and modify blocks
 - **THEN** they can immediately start a new test game reflecting the updated IR without needing to save between iterations.
 
-### Requirement: Purge of Black-Box Models
-Saved models that contain a removed block kind (`minimax`, `flat_monte_carlo`, `win_or_block`) SHALL be permanently deleted: from the server registry, together with every tournament record that references them, and from the device-local model library the first time the app loads it after this change. The server SHALL refuse to register such a model.
-
-#### Scenario: Local library purge
-- **GIVEN** the local library holds three models, one of which uses `minimax`
-- **WHEN** the app loads the library after this change
-- **THEN** that model is removed from storage and only the other two are listed
-
-#### Scenario: Server refuses a removed kind
-- **GIVEN** an authenticated user
-- **WHEN** they call model registration with an IR that contains `win_or_block`
-- **THEN** registration fails with the code `UNSUPPORTED_BLOCK` and no row is created
-
 ### Requirement: Comprehensive Block Palette Filtering and Categorization
 The AI Builder block palette SHALL provide filtering across all supported IR output port types (`selector`, `scorer`, `condition`, `evaluator`, `move_check`) as well as `all`. Selecting an output type chip in `PaletteFilters` or its shortcut in `PaletteRail` SHALL filter the visible blocks to those matching the selected output type, and each category's block count badge SHALL dynamically reflect the count of matching blocks currently visible within that category. The "Actions" category SHALL contain the 4 dedicated move action blocks (`play_center`, `play_corner`, `play_cell`, `random_move`).
 
@@ -85,3 +72,25 @@ The "How AI models work" guide modal (`BuilderGuideModal`) SHALL display data fl
 - **WHEN** viewing the "Example: Smart Heuristic" and "Looking ahead" diagrams
 - **THEN** the modal width accommodates multi-stage blocks and arrows comfortably, all block titles and parameter details remain fully visible without vertical or horizontal squishing, and horizontal scrolling is smooth if viewed on smaller screens.
 
+### Requirement: Non-Destructive Model Evolution
+Changes to the IR schema or block catalog SHALL NOT delete user models, locally or on the server, nor the tournament records that reference them. Each IR version change SHALL provide a deterministic migration from every supported older version, verified against shared test vectors in Rust and TypeScript. A model that cannot be migrated SHALL be marked retired with a reason: it remains listed and exportable, but cannot be played or registered. The server SHALL refuse to register a model containing a removed block kind with the code `UNSUPPORTED_BLOCK`.
+
+#### Scenario: Model with a removed block
+- **GIVEN** the local library holds a model that uses `minimax`
+- **WHEN** the app loads the library
+- **THEN** the model is listed as retired with the reason "uses removed block minimax", can be exported, and cannot start a game
+
+#### Scenario: Automatic migration
+- **GIVEN** a valid version-2 IR with no removed blocks
+- **WHEN** it is loaded by an app whose current IR version is 3
+- **THEN** it is migrated to version 3 and behaves identically to the original on the shared test vectors
+
+#### Scenario: Tournament history preserved
+- **GIVEN** a registered model that appears in past tournament standings
+- **WHEN** the model is retired
+- **THEN** the past standings and participants still reference it and remain visible
+
+#### Scenario: Server refuses a removed kind
+- **GIVEN** an authenticated user
+- **WHEN** they call model registration with an IR that contains `win_or_block`
+- **THEN** registration fails with the code `UNSUPPORTED_BLOCK` and no row is created
