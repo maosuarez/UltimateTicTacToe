@@ -17,9 +17,9 @@ describe('ShortcutsGuideOverlay', () => {
 
   it('lists the navigation hotkeys', () => {
     render(<ShortcutsGuideOverlay onClose={vi.fn()} />);
-    expect(screen.getByRole('dialog')).toHaveTextContent('Keyboard shortcuts');
+    expect(screen.getByRole('dialog')).toHaveTextContent('shortcuts.title');
     expect(screen.getByText('nav.home')).toBeInTheDocument();
-    expect(screen.getByText('Ctrl+,')).toBeInTheDocument();
+    expect(screen.getByText('shortcuts.ctrl+,')).toBeInTheDocument();
   });
 
   it('auto-dismisses after 10 seconds', () => {

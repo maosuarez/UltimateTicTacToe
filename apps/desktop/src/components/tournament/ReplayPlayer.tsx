@@ -30,11 +30,11 @@ export const ReplayPlayer: FC<ReplayPlayerProps> = ({ matchId, modelXName, model
     if (ready) rootRef.current?.scrollIntoView?.({ block: 'start' });
   }, [matchId, ready]);
 
-  if (r.load.kind === 'loading') return <div className="card tournament-empty t-cap">Loading replay...</div>;
+  if (r.load.kind === 'loading') return <div className="card tournament-empty t-cap">{t('tournament.replayPlayer.loading')}</div>;
   if (r.load.kind !== 'ready' || r.frame === null) {
     return (
       <div className="tournament-alert err" role="alert" data-testid="replay-error">
-        <Icon name="x" size={14} /> {r.load.kind === 'error' ? r.load.message : 'This replay has no data.'}
+        <Icon name="x" size={14} /> {r.load.kind === 'error' ? t(r.load.error) : t('tournament.replayPlayer.noData')}
         {r.load.kind === 'error' && <button className="btn ghost sm" onClick={r.retry} style={{ marginLeft: 8 }}>{t('common.retry')}</button>}
       </div>
     );
@@ -66,22 +66,22 @@ export const ReplayPlayer: FC<ReplayPlayerProps> = ({ matchId, modelXName, model
         </div>
       )}
       <div className="t-mono" data-testid="replay-status">
-        {frame.move === null ? 'Start position' : `Move ${frame.moveNumber} / ${r.lastIndex} - ${mover} played ${where}`}
+        {frame.move === null ? t('tournament.replayPlayer.start') : t('tournament.replayPlayer.moved', { move: frame.moveNumber, last: r.lastIndex, name: mover, where })}
       </div>
       <div className="row replay-controls">
-        <button className="btn icon" title="First move" aria-label="First move" onClick={r.first} disabled={r.index === 0}>
+        <button className="btn icon" title={t('tournament.replayPlayer.firstMove')} aria-label={t('tournament.replayPlayer.firstMove')} onClick={r.first} disabled={r.index === 0}>
           <Icon name="skip-b" size={14} />
         </button>
-        <button className="btn icon" title="Previous move" aria-label="Previous move" onClick={r.prev} disabled={r.index === 0}>
+        <button className="btn icon" title={t('tournament.replayPlayer.previousMove')} aria-label={t('tournament.replayPlayer.previousMove')} onClick={r.prev} disabled={r.index === 0}>
           <Icon name="chev-r" size={14} style={{ transform: 'rotate(180deg)' }} />
         </button>
-        <button className="btn icon primary" title={r.playing ? 'Pause' : 'Play'} aria-label={r.playing ? 'Pause' : 'Play'} onClick={r.togglePlay} disabled={r.lastIndex === 0}>
+        <button className="btn icon primary" title={r.playing ? t('tournament.replayPlayer.pause') : t('tournament.replayPlayer.play')} aria-label={r.playing ? t('tournament.replayPlayer.pause') : t('tournament.replayPlayer.play')} onClick={r.togglePlay} disabled={r.lastIndex === 0}>
           <Icon name={r.playing ? 'pause' : 'play'} size={14} />
         </button>
-        <button className="btn icon" title="Next move" aria-label="Next move" onClick={r.next} disabled={r.index >= r.lastIndex}>
+        <button className="btn icon" title={t('tournament.replayPlayer.nextMove')} aria-label={t('tournament.replayPlayer.nextMove')} onClick={r.next} disabled={r.index >= r.lastIndex}>
           <Icon name="chev-r" size={14} />
         </button>
-        <button className="btn icon" title="Last move" aria-label="Last move" onClick={r.last} disabled={r.index >= r.lastIndex}>
+        <button className="btn icon" title={t('tournament.replayPlayer.lastMove')} aria-label={t('tournament.replayPlayer.lastMove')} onClick={r.last} disabled={r.index >= r.lastIndex}>
           <Icon name="skip-f" size={14} />
         </button>
         <div className="spacer" />
@@ -96,7 +96,7 @@ export const ReplayPlayer: FC<ReplayPlayerProps> = ({ matchId, modelXName, model
         min={0}
         max={r.lastIndex}
         value={r.index}
-        aria-label="Move scrubber"
+        aria-label={t('tournament.replayPlayer.scrubber')}
         onChange={(e) => r.goTo(Number(e.target.value))}
         style={{ width: '100%', accentColor: blueColor }}
       />

@@ -61,9 +61,9 @@ export const pythonAgentService = {
     return getLocalTransport().invoke<void>('open_agents_folder');
   },
 
-  /** Lets the user pick a `.py` file and copies it into `~/.tricki/agents/`. */
-  importAgent(): Promise<FileOutcome> {
-    return getLocalTransport().invoke<FileOutcome>('import_python_agent');
+  /** Lets the user pick a `.py` file and copies it into `~/.tricki/agents/`. `language` is for the native replace dialog. */
+  importAgent(language: string): Promise<FileOutcome> {
+    return getLocalTransport().invoke<FileOutcome>('import_python_agent', { language });
   },
 
   /** Lets the user pick where to save the bundled agent template. */

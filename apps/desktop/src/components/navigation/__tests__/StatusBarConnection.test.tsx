@@ -2,6 +2,7 @@
 import '@testing-library/jest-dom/vitest';
 import { afterEach, describe, expect, it } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
+import '@/services/i18n';
 import { useNetworkStore } from '@/stores/network.store';
 import { StatusBarConnection, statusBarPill } from '../StatusBarConnection';
 
@@ -31,6 +32,6 @@ describe('StatusBarConnection', () => {
   });
 
   it('a local game does not claim to be online', () => {
-    expect(statusBarPill(true, false, null).label).not.toBe('Online');
+    expect(statusBarPill(true, false, null).labelKey).not.toBe('connection.online');
   });
 });

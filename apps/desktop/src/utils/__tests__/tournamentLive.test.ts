@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import i18n from '@/services/i18n';
 import type { TournamentProgressEvent, TournamentSummary } from '@ultimate-tricki/types';
 import {
   EMPTY_LIVE_TOURNAMENT,
@@ -146,9 +147,9 @@ describe('labels and results', () => {
   });
 
   it('words a result from the winner', () => {
-    expect(describeMatchResult(null, 'A', 'B')).toBe('In progress');
-    expect(describeMatchResult('draw', 'A', 'B')).toBe('Draw');
-    expect(describeMatchResult('x_wins', 'A', 'B')).toBe('A won');
-    expect(describeMatchResult('o_wins', 'A', 'B')).toBe('B won');
+    expect(describeMatchResult(i18n.t, null, 'A', 'B')).toBe('In progress');
+    expect(describeMatchResult(i18n.t, 'draw', 'A', 'B')).toBe('Draw');
+    expect(describeMatchResult(i18n.t, 'x_wins', 'A', 'B')).toBe('A won');
+    expect(describeMatchResult(i18n.t, 'o_wins', 'A', 'B')).toBe('B won');
   });
 });

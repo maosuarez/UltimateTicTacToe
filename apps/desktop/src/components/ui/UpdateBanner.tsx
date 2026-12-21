@@ -52,7 +52,7 @@ export const UpdateBanner: FC = () => {
             <span className="chip blue">{t('updateBanner.version', { version: latestVersion })}</span>
           </div>
           <div className="t-cap" style={{ marginTop: 2 }}>
-            {status === 'error' ? t('updateBanner.failed', { error: error ?? '' }) : t('updateBanner.cta')}
+            {status === 'error' ? t('updateBanner.failed', { error: t(error ?? 'errors.generic') }) : t('updateBanner.cta')}
           </div>
         </div>
         {!busy && (

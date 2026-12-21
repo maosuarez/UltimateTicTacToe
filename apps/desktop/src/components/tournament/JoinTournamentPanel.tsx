@@ -30,9 +30,9 @@ export const JoinTournamentPanel: FC<JoinTournamentPanelProps> = ({ tournamentId
 
   return (
     <div className="modal-backdrop" role="presentation" onClick={onClose}>
-      <DialogFrame className="card tournament-modal" label="Join tournament" onClose={onClose}>
+      <DialogFrame className="card tournament-modal" label={t('tournament.join.label')} onClose={onClose}>
         <div className="row" style={{ justifyContent: 'space-between' }}>
-          <div className="t-h3">Enter an agent</div>
+          <div className="t-h3">{t('tournament.join.title')}</div>
           <button type="button" className="btn ghost sm" aria-label={t('common.close')} onClick={onClose}>
             <Icon name="x" size={14} />
           </button>
@@ -45,10 +45,10 @@ export const JoinTournamentPanel: FC<JoinTournamentPanelProps> = ({ tournamentId
         <AgentExplorer currentUserId={currentUserId} onSelect={setSelectedHash} selectedHash={selectedHash} />
         <div className="row" style={{ justifyContent: 'flex-end' }}>
           <button type="button" className="btn ghost sm" onClick={onClose}>
-            Cancel
+            {t('common.cancel')}
           </button>
           <button type="button" className="btn primary sm" disabled={selectedHash === null || busy} onClick={() => void confirm()}>
-            {busy ? 'Joining...' : 'Join Tournament'}
+            {busy ? t('tournament.join.joining') : t('tournament.join.submit')}
           </button>
         </div>
       </DialogFrame>

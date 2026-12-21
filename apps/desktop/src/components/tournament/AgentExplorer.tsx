@@ -44,12 +44,12 @@ export const AgentExplorer: FC<AgentExplorerProps> = ({ currentUserId, onSelect,
       myModels.map((m) => ({
         hash: m.hash,
         name: m.name,
-        subtitle: m.source === 'account' ? 'You · not on this device' : 'You',
+        subtitle: m.source === 'account' ? t('tournament.explorer.youRemote') : t('tournament.explorer.you'),
         chip: m.retired !== null
           ? { label: t('retiredModel.badge'), className: 'chip red' }
           : m.registered
-          ? { label: 'Registered', className: 'chip green' }
-          : { label: communityStatus === 'loading' ? 'Checking...' : 'Not registered', className: 'chip amber' },
+          ? { label: t('tournament.explorer.registered'), className: 'chip green' }
+          : { label: communityStatus === 'loading' ? t('tournament.explorer.checking') : t('tournament.explorer.notRegistered'), className: 'chip amber' },
       })),
     [myModels, communityStatus, t],
   );
@@ -58,10 +58,10 @@ export const AgentExplorer: FC<AgentExplorerProps> = ({ currentUserId, onSelect,
       communityModels.map((m) => ({
         hash: m.modelHash,
         name: m.name,
-        subtitle: m.creatorUserId === currentUserId ? `${m.creatorName ?? 'Unknown'} (you)` : (m.creatorName ?? 'Unknown creator'),
+        subtitle: m.creatorUserId === currentUserId ? t('tournament.explorer.creatorYou', { name: m.creatorName ?? t('tournament.explorer.unknown') }) : (m.creatorName ?? t('tournament.explorer.unknownCreator')),
         chip: null,
       })),
-    [communityModels, currentUserId],
+    [communityModels, currentUserId, t],
   );
 
   const selectTab = (next: AgentExplorerTab): void => {
@@ -76,7 +76,7 @@ export const AgentExplorer: FC<AgentExplorerProps> = ({ currentUserId, onSelect,
       <TabList
         id="agents"
         label={t('a11y.agentSources')}
-        tabs={[{ key: 'mine', label: 'My Agents' }, { key: 'community', label: 'Community Agents' }]}
+        tabs={[{ key: 'mine', label: t('tournament.explorer.mine') }, { key: 'community', label: t('tournament.explorer.community') }]}
         value={tab}
         onChange={selectTab}
         className="row agent-explorer-tabs"
@@ -89,12 +89,12 @@ export const AgentExplorer: FC<AgentExplorerProps> = ({ currentUserId, onSelect,
           items={myItems}
           inspectedHash={inspected}
           onInspect={setInspected}
-          emptyMessage="This account has no models yet. Build and save one in the AI Builder."
+          emptyMessage={t('tournament.explorer.emptyMine')}
         />
       )}
       {tab === 'community' && (
         <>
-          {communityStatus === 'loading' && <div className="muted">Loading community agents...</div>}
+          {communityStatus === 'loading' && <div className="muted">{t('tournament.explorer.loadingCommunity')}</div>}
           {communityStatus === 'error' && (
             <div className="tournament-alert err" role="alert">
               {t(communityError ?? 'errors.generic')}
@@ -106,7 +106,7 @@ export const AgentExplorer: FC<AgentExplorerProps> = ({ currentUserId, onSelect,
               items={communityItems}
               inspectedHash={inspected}
               onInspect={setInspected}
-              emptyMessage="No community agents registered yet."
+              emptyMessage={t('tournament.explorer.emptyCommunity')}
             />
           )}
         </>
@@ -118,7 +118,7 @@ export const AgentExplorer: FC<AgentExplorerProps> = ({ currentUserId, onSelect,
         <AgentDetailCard
           name={inspectedMine.name}
           hashFull={inspectedMine.hash}
-          authorName="You"
+          authorName={t('tournament.explorer.you')}
           summary={summarizeModelIr(inspectedMine.irJson ?? communityDetail.detail?.irJson ?? '')}
           loading={inspectedMine.irJson === null && communityDetail.status === 'loading'}
           error={inspectedMine.irJson === null && communityDetail.status === 'error' ? t(communityDetail.error ?? 'errors.generic') : null}
@@ -128,7 +128,7 @@ export const AgentExplorer: FC<AgentExplorerProps> = ({ currentUserId, onSelect,
           disabledReason={
             inspectedMine.retired !== null
               ? `${t('retiredModel.badge')}: ${retiredReasonText(t, inspectedMine.retired)}`
-              : inspectedMine.registered ? null : 'Register this model online with this account to enter it in an online tournament.'
+              : inspectedMine.registered ? null : t('tournament.explorer.registerHint')
           }
           onSelect={onSelect === undefined ? null : () => onSelect(inspectedMine.hash)}
         />
@@ -137,14 +137,14 @@ export const AgentExplorer: FC<AgentExplorerProps> = ({ currentUserId, onSelect,
         <AgentDetailCard
           name={inspectedCommunity.name}
           hashFull={inspectedCommunity.modelHash}
-          authorName={inspectedCommunity.creatorName ?? 'Unknown creator'}
+          authorName={inspectedCommunity.creatorName ?? t('tournament.explorer.unknownCreator')}
           summary={communityDetail.detail !== null ? summarizeModelIr(communityDetail.detail.irJson) : null}
           loading={communityDetail.status === 'loading'}
           error={communityDetail.status === 'error' ? t(communityDetail.error ?? 'errors.generic') : null}
           onRetry={communityDetail.retry}
           selectable={false}
           selected={false}
-          disabledReason="Community agents are inspect-only. Switch to My Agents to enter one of your own registered models."
+          disabledReason={t('tournament.explorer.communityInspectOnly')}
           onSelect={null}
         />
       )}

@@ -1,9 +1,11 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Dialog, Icon } from '../ui';
 import { useUserStore } from '@/stores/userStore';
 
 /** One confirmation for every sign-out button; open state lives in the user store. */
 export function SignOutDialog(): React.ReactElement | null {
+  const { t } = useTranslation();
   const open = useUserStore((s) => s.signOutDialogOpen);
   const cancelSignOut = useUserStore((s) => s.cancelSignOut);
   const signOut = useUserStore((s) => s.signOut);
@@ -17,13 +19,13 @@ export function SignOutDialog(): React.ReactElement | null {
           <Icon name="log-out" size={20} />
         </div>
         <div>
-          <h2 id="signout-title" style={{ margin: 0, fontWeight: 700, fontSize: 15 }}>Sign Out?</h2>
-          <div id="signout-body" className="t-cap" style={{ marginTop: 2 }}>Your progress is safely stored in the cloud.</div>
+          <h2 id="signout-title" style={{ margin: 0, fontWeight: 700, fontSize: 15 }}>{t('nav.signOutConfirmTitle')}</h2>
+          <div id="signout-body" className="t-cap" style={{ marginTop: 2 }}>{t('nav.signOutConfirmBody')}</div>
         </div>
       </div>
       <div style={{ display: 'flex', gap: 8 }}>
-        <button className="btn ghost" style={{ flex: 1 }} onClick={cancelSignOut}>Cancel</button>
-        <button className="btn danger" style={{ flex: 1 }} onClick={() => void signOut()}>Sign Out</button>
+        <button className="btn ghost" style={{ flex: 1 }} onClick={cancelSignOut}>{t('common.cancel')}</button>
+        <button className="btn danger" style={{ flex: 1 }} onClick={() => void signOut()}>{t('nav.signOut')}</button>
       </div>
     </Dialog>
   );

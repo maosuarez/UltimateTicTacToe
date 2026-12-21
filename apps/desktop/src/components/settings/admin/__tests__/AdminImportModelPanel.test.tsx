@@ -5,7 +5,10 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { IrModel } from '@ultimate-tricki/types';
 
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (k: string, o?: { detail?: string }) => (o?.detail ? `${k}|${o.detail}` : k) }),
+  initReactI18next: { type: '3rdParty', init: () => undefined },
+  useTranslation: () => ({
+    t: (k: string, o?: { detail?: string; id?: string }) => (o?.id ? `${k}|${o.id}` : o?.detail ? `${k}|${o.detail}` : k),
+  }),
 }));
 
 import { useAiBuilderStore } from '@/stores/aiBuilderStore';

@@ -6,6 +6,7 @@
 // and 20260924000001_tournament_series.sql: totals are checked against a
 // round-robin of series of `gamesPerPairing` games).
 
+import i18n from '@/services/i18n';
 import { readableError } from './readableError';
 import type { TournamentResultsUpload, TournamentStandingUpload, TournamentSummary } from '@ultimate-tricki/types';
 
@@ -67,25 +68,19 @@ export function buildResultsUpload(
 }
 
 export function describeBuildError(error: BuildResultsUploadError): string {
-  if (error.kind === 'cancelled') return 'The tournament was cancelled before it finished.';
+  if (error.kind === 'cancelled') return i18n.t('tournamentErrors.upload.cancelled');
   const list = error.names.join(', ');
-  return error.kind === 'unsigned_models'
-    ? `These models are unsigned, so their results cannot be attributed to a creator: ${list}. Re-save them while signed in.`
-    : `These models are not registered online yet: ${list}. Register them from your model library, then upload again.`;
+  return i18n.t(error.kind === 'unsigned_models' ? 'tournamentErrors.upload.unsigned' : 'tournamentErrors.upload.unregistered', { list });
 }
 
-const SUBMIT_ERROR_TEXT: Record<string, string> = {
-  NOT_AUTHENTICATED: 'You are not signed in.',
-  INVALID_PAYLOAD: 'The server rejected these results as malformed.',
-  UNREGISTERED_MODEL: 'One or more models in this tournament are not registered online.',
-  CREATOR_MISMATCH: 'One or more models are attributed to a different creator than the one who registered them.',
-  TOURNAMENT_ALREADY_SUBMITTED: 'Results for this tournament were already uploaded.',
-};
+const SUBMIT_ERROR_CODES: ReadonlySet<string> = new Set([
+  'NOT_AUTHENTICATED', 'INVALID_PAYLOAD', 'UNREGISTERED_MODEL', 'CREATOR_MISMATCH', 'TOURNAMENT_ALREADY_SUBMITTED',
+]);
 
 /** Friendly text for whatever `supabaseService.tournaments.submitResults` rejected with. */
 export function describeSubmitError(err: unknown): string {
   const message = err !== null && typeof err === 'object' && 'message' in err && typeof err.message === 'string'
     ? err.message
     : String(err);
-  return SUBMIT_ERROR_TEXT[message] ?? readableError(err);
+  return SUBMIT_ERROR_CODES.has(message) ? i18n.t(`tournamentErrors.upload.${message}`) : readableError(err);
 }

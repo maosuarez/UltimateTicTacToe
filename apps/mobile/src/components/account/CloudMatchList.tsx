@@ -1,5 +1,6 @@
 import type { FC } from 'react';
 import { View, Text, ActivityIndicator, StyleSheet } from 'react-native';
+import { canonicalBotName } from '@ultimate-tricki/game-core';
 import { colors, radii } from '@ultimate-tricki/ui';
 import { supabaseService } from '../../services/supabase.service';
 import { useAsyncData } from '../../hooks/useAsyncData';
@@ -18,7 +19,7 @@ export const CloudMatchList: FC<{ userId: string }> = ({ userId }) => {
       {(data ?? []).map((m) => (
         <View key={m.id} style={styles.row}>
           <Text style={styles.body}>
-            {m.playerXName} vs {m.playerOName} — {matchResultText({ result: m.result, mode: m.mode, side: sideOf(userId, m.playerXId, m.playerOId), nameX: m.playerXName, nameO: m.playerOName }).label} ({m.mode}, {m.totalMoves} moves)
+            {canonicalBotName(m.playerXName)} vs {canonicalBotName(m.playerOName)} — {matchResultText({ result: m.result, mode: m.mode, side: sideOf(userId, m.playerXId, m.playerOId), nameX: canonicalBotName(m.playerXName), nameO: canonicalBotName(m.playerOName) }).label} ({m.mode}, {m.totalMoves} moves)
           </Text>
         </View>
       ))}

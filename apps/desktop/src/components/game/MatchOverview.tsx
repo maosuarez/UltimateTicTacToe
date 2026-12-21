@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { MetaBoard } from './MetaBoard';
 import type { GameState } from '@ultimate-tricki/types';
 
@@ -34,15 +35,16 @@ interface MatchOverviewProps {
 
 /** Mini board with how many sub-boards each side has taken. */
 export function MatchOverview({ game, blueColor, redColor, finished }: MatchOverviewProps): React.ReactElement {
+  const { t } = useTranslation();
   return (
     <div className="card" style={{ padding: 14 }}>
-      <div className="t-tag" style={{ marginBottom: 10 }}>Overview</div>
+      <div className="t-tag" style={{ marginBottom: 10 }}>{t('play.overview')}</div>
       <div className="row" style={{ alignItems: 'flex-start', gap: 12 }}>
         <MetaBoard game={game} size={96} blueColor={blueColor} redColor={redColor} finished={finished} />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: 1, minWidth: 0 }}>
           <CaptureRow label="X" count={game.sb.filter((s) => s.winner === 'X').length} color={blueColor} />
           <CaptureRow label="O" count={game.sb.filter((s) => s.winner === 'O').length} color={redColor} />
-          <CaptureRow label="Open" count={game.sb.filter((s) => !s.winner).length} color="var(--text-3)" />
+          <CaptureRow label={t('play.open')} count={game.sb.filter((s) => !s.winner).length} color="var(--text-3)" />
         </div>
       </div>
     </div>

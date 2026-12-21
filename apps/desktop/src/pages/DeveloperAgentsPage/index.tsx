@@ -1,10 +1,14 @@
 import { useState, useEffect, type FC } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { Icon } from '../../components/ui';
 import { timed } from '@ultimate-tricki/game-core';
 import type { ScreenName } from '@ultimate-tricki/types';
 import type { PythonAgentInfo } from '../../types/agent.types';
 import { pythonAgentService } from '@/services/native/python-agent.service';
-import { pythonAgentErrorMessage } from '@/utils/pythonAgentError';
+import { isPythonAgentError } from '@/utils/pythonAgentError';
+import { errorKeyOf } from '@/utils/errorMessage';
+import { DEFAULT_PLAYER_NAME } from '@/utils/playerName';
 import { isTauri } from '@/services/transport/localTransport';
 import { useGameStore } from '../../stores/gameStore';
 import { useMatchStore } from '../../stores/matchStore';
@@ -16,7 +20,25 @@ export interface ViewDeveloperAgentsProps {
   navigate: (screen: ScreenName) => void;
 }
 
+// Wire format and sample source: code, identical in every language.
+const PROTOCOL_INPUT = '{board, active_subboard, player, valid_moves}';
+const PROTOCOL_OUTPUT = '{"move": [macro_row, macro_col]}';
+const SAMPLE_AGENT = [
+  '# ~/.tricki/agents/my_agent.py',
+  'class Agent:',
+  '  def mount(self): pass',
+  '  def act(self, state) -> tuple:',
+  "    return tuple(state['valid_moves'][0])",
+];
+
+/** Why a command failed, in the language on screen; the engine's own English text is never shown. */
+function reasonText(t: TFunction, err: unknown): string {
+  console.error('[DeveloperAgents] command failed:', err);
+  return isPythonAgentError(err) ? t(`agentFailure.kinds.${err.kind}`) : t(errorKeyOf(err));
+}
+
 export const ViewDeveloperAgents: FC<ViewDeveloperAgentsProps> = ({ navigate }) => {
+  const { t, i18n } = useTranslation();
   const [agents, setAgents] = useState<PythonAgentInfo[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -41,7 +63,7 @@ export const ViewDeveloperAgents: FC<ViewDeveloperAgentsProps> = ({ navigate }) 
 
   const startAgentGame = useGameStore((s) => s.startAgentGame);
   const setAgentSession = useMatchStore((s) => s.setAgentSession);
-  const displayName = useUserStore((s) => s.profile?.username ?? 'Player');
+  const displayName = useUserStore((s) => s.profile?.username ?? DEFAULT_PLAYER_NAME);
 
   const loadAgents = () => {
     setLoading(true);
@@ -49,10 +71,7 @@ export const ViewDeveloperAgents: FC<ViewDeveloperAgentsProps> = ({ navigate }) 
     pythonAgentService
       .listAgents()
       .then(setAgents)
-      .catch((e: unknown) => {
-        const msg = e instanceof Error ? e.message : String(e);
-        setError(msg);
-      })
+      .catch((e: unknown) => setError(t('agents.errorLoading', { reason: reasonText(t, e) })))
       .finally(() => setLoading(false));
   };
 
@@ -88,7 +107,7 @@ export const ViewDeveloperAgents: FC<ViewDeveloperAgentsProps> = ({ navigate }) 
         navigate('game');
       })
       .catch((e: unknown) => {
-        setError(`Could not start agent: ${pythonAgentErrorMessage(e)}`);
+        setError(t('agents.startFailed', { reason: reasonText(t, e) }));
       })
       .finally(() => {
         setStartingAgent(null);
@@ -97,15 +116,14 @@ export const ViewDeveloperAgents: FC<ViewDeveloperAgentsProps> = ({ navigate }) 
 
   const handleOpenFolder = async () => {
     if (!isTauri()) {
-      setError('Local filesystem folder access is only available on the desktop version.');
+      setError(t('agents.desktopFolder'));
       return;
     }
     setOpeningFolder(true);
     try {
       await pythonAgentService.openAgentsFolder();
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : String(e);
-      setError(`Could not open folder: ${msg}`);
+      setError(t('agents.folderFailed', { reason: reasonText(t, e) }));
     } finally {
       setOpeningFolder(false);
     }
@@ -114,7 +132,7 @@ export const ViewDeveloperAgents: FC<ViewDeveloperAgentsProps> = ({ navigate }) 
   const handleCopyTemplate = async () => {
     if (copyingTemplate) return;
     if (!isTauri()) {
-      setError('Direct local filesystem download requires the desktop version.');
+      setError(t('agents.desktopTemplate'));
       return;
     }
     setCopyingTemplate(true);
@@ -128,8 +146,7 @@ export const ViewDeveloperAgents: FC<ViewDeveloperAgentsProps> = ({ navigate }) 
         setSavedTemplatePath(null);
       }, 3000);
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : String(e);
-      setError(`Could not save template: ${msg}`);
+      setError(t('agents.templateFailed', { reason: reasonText(t, e) }));
     } finally {
       setCopyingTemplate(false);
     }
@@ -138,7 +155,7 @@ export const ViewDeveloperAgents: FC<ViewDeveloperAgentsProps> = ({ navigate }) 
   const handleLoadAgent = () => {
     if (loadingAgent) return;
     if (!isTauri()) {
-      setError('Loading agents from the local filesystem requires the desktop version.');
+      setError(t('agents.desktopLoad'));
       return;
     }
     setTrustPrompt('import');
@@ -147,11 +164,10 @@ export const ViewDeveloperAgents: FC<ViewDeveloperAgentsProps> = ({ navigate }) 
   const importAgent = async () => {
     setLoadingAgent(true);
     try {
-      const outcome = await pythonAgentService.importAgent();
+      const outcome = await pythonAgentService.importAgent(i18n.language);
       if (outcome.status === 'saved') loadAgents();
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : String(e);
-      setError(`Could not load agent: ${msg}`);
+      setError(t('agents.loadFailed', { reason: reasonText(t, e) }));
     } finally {
       setLoadingAgent(false);
     }
@@ -183,16 +199,16 @@ export const ViewDeveloperAgents: FC<ViewDeveloperAgentsProps> = ({ navigate }) 
       {/* Header */}
       <div style={{ marginBottom: 24, display: 'flex', alignItems: 'center', gap: 12 }}>
         <button className="btn ghost sm" onClick={() => navigate('home')}>
-          <Icon name="arrow-l" size={14} /> Home
+          <Icon name="arrow-l" size={14} /> {t('nav.home')}
         </button>
         <div style={{ flex: 1 }} />
-        <span className="chip amber">Developer View</span>
+        <span className="chip amber">{t('agents.devView')}</span>
       </div>
 
       <div style={{ marginBottom: 20 }}>
-        <h1 className="t-h1" style={{ marginBottom: 4 }}>Python Agents</h1>
+        <h1 className="t-h1" style={{ marginBottom: 4 }}>{t('agents.title')}</h1>
         <div className="muted" style={{ fontSize: 13.5 }}>
-          Load custom Python agents and play matches against them.
+          {t('agents.subtitle')}
         </div>
       </div>
 
@@ -212,21 +228,21 @@ export const ViewDeveloperAgents: FC<ViewDeveloperAgentsProps> = ({ navigate }) 
           }}
         >
           <Icon name="info" size={16} />
-          <span>Web Mode active: Python agents and local filesystem access require the desktop app.</span>
+          <span>{t('agents.webMode')}</span>
         </div>
       )}
 
       {/* Actions bar */}
       <div style={{ display: 'flex', gap: 8, marginBottom: 24, flexWrap: 'wrap' }}>
         <button className="btn ghost sm" onClick={loadAgents} disabled={loading}>
-          <Icon name="replay" size={13} /> Reload
+          <Icon name="replay" size={13} /> {t('agents.reload')}
         </button>
         <button
           className="btn ghost sm"
           onClick={() => void handleOpenFolder()}
           disabled={openingFolder}
         >
-          <Icon name="plus" size={13} /> Open agents folder
+          <Icon name="plus" size={13} /> {t('agents.openFolder')}
         </button>
         <button
           className="btn ghost sm"
@@ -234,14 +250,14 @@ export const ViewDeveloperAgents: FC<ViewDeveloperAgentsProps> = ({ navigate }) 
           disabled={copyingTemplate}
         >
           <Icon name={templateCopied ? 'check' : 'download'} size={13} />
-          {templateCopied ? 'Template ready' : 'Download template'}
+          {templateCopied ? t('agents.templateReady') : t('agents.downloadTemplate')}
         </button>
         <button
           className="btn ghost sm"
           onClick={handleLoadAgent}
           disabled={loadingAgent}
         >
-          <Icon name="plus" size={13} /> Load agent
+          <Icon name="plus" size={13} /> {t('agents.loadAgent')}
         </button>
       </div>
 
@@ -257,14 +273,14 @@ export const ViewDeveloperAgents: FC<ViewDeveloperAgentsProps> = ({ navigate }) 
             marginBottom: 16,
           }}
         >
-          Template saved to {savedTemplatePath}
+          {t('agents.templateSaved', { path: savedTemplatePath })}
         </div>
       )}
 
       {/* Agent list */}
       {loading && (
         <div style={{ color: 'var(--text-2)', fontSize: 13.5, padding: '12px 0' }}>
-          Loading agents...
+          {t('agents.loading')}
         </div>
       )}
 
@@ -280,7 +296,7 @@ export const ViewDeveloperAgents: FC<ViewDeveloperAgentsProps> = ({ navigate }) 
             marginBottom: 16,
           }}
         >
-          Error loading agents: {error}
+          {error}
         </div>
       )}
 
@@ -316,27 +332,27 @@ export const ViewDeveloperAgents: FC<ViewDeveloperAgentsProps> = ({ navigate }) 
         }}
       >
         <div style={{ fontWeight: 700, marginBottom: 6, color: 'var(--text)' }}>
-          Communication Protocol
+          {t('agents.protocol')}
         </div>
         <div>
-          Host sends to agent via stdin:{' '}
-          <code style={{ fontSize: 11.5 }}>
-            {'{'}board, active_subboard, player, valid_moves{'}'}
-          </code>
+          {t('agents.protocolHost')}{' '}
+          <code style={{ fontSize: 11.5 }}>{PROTOCOL_INPUT}</code>
         </div>
         <div style={{ marginTop: 4 }}>
-          Agent must respond via stdout:{' '}
-          <code style={{ fontSize: 11.5 }}>{'{'}{"move"}: [macro_row, macro_col]{'}'}</code>
+          {t('agents.protocolAgent')}{' '}
+          <code style={{ fontSize: 11.5 }}>{PROTOCOL_OUTPUT}</code>
         </div>
         <div style={{ marginTop: 4 }}>
-          Timeout: <strong>5 seconds</strong> per move.
+          <Trans i18nKey="agents.protocolTimeout" components={{ b: <strong /> }} />
         </div>
       </div>
     </div>
   );
 };
 
-const EmptyState: FC = () => (
+const EmptyState: FC = () => {
+  const { t } = useTranslation();
+  return (
   <div
     style={{
       display: 'flex',
@@ -363,10 +379,9 @@ const EmptyState: FC = () => (
       <Icon name="cpu" size={28} style={{ color: 'var(--text-2)' }} />
     </div>
     <div>
-      <h2 className="t-h2" style={{ marginBottom: 8 }}>No Agents Found</h2>
+      <h2 className="t-h2" style={{ marginBottom: 8 }}>{t('agents.emptyTitle')}</h2>
       <div className="muted" style={{ fontSize: 13, maxWidth: 320 }}>
-        Create a <code>.py</code> file defining an <code>Agent</code> class and save it to{' '}
-        <code style={{ whiteSpace: 'nowrap' }}>~/.tricki/agents/</code>
+        <Trans i18nKey="agents.emptyBody" components={{ code: <code />, path: <code style={{ whiteSpace: 'nowrap' }} /> }} />
       </div>
     </div>
     <div
@@ -381,14 +396,12 @@ const EmptyState: FC = () => (
         lineHeight: 1.7,
       }}
     >
-      <div style={{ color: 'var(--green-text)' }}># ~/.tricki/agents/my_agent.py</div>
-      <div>class Agent:</div>
-      <div>&nbsp;&nbsp;def mount(self): pass</div>
-      <div>&nbsp;&nbsp;def act(self, state) -&gt; tuple:</div>
-      <div>&nbsp;&nbsp;&nbsp;&nbsp;return tuple(state[&apos;valid_moves&apos;][0])</div>
+      <div style={{ color: 'var(--green-text)' }}>{SAMPLE_AGENT[0]}</div>
+      {SAMPLE_AGENT.slice(1).map((line) => <div key={line} style={{ whiteSpace: 'pre' }}>{line}</div>)}
     </div>
   </div>
-);
+  );
+};
 
 interface AgentCardProps {
   agent: PythonAgentInfo;
@@ -398,7 +411,9 @@ interface AgentCardProps {
   onToggle: (path: string) => void;
 }
 
-const AgentCard: FC<AgentCardProps> = ({ agent, onPlay, isStarting, disabled, onToggle }) => (
+const AgentCard: FC<AgentCardProps> = ({ agent, onPlay, isStarting, disabled, onToggle }) => {
+  const { t } = useTranslation();
+  return (
   <div
     style={{
       background: 'var(--surface)',
@@ -430,7 +445,7 @@ const AgentCard: FC<AgentCardProps> = ({ agent, onPlay, isStarting, disabled, on
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <span style={{ fontWeight: 700, fontSize: 14 }}>{agent.name}</span>
         {disabled && (
-          <span className="chip" style={{ fontSize: 10, opacity: 0.8 }}>Disabled</span>
+          <span className="chip" style={{ fontSize: 10, opacity: 0.8 }}>{t('agents.disabled')}</span>
         )}
       </div>
       <div
@@ -450,14 +465,15 @@ const AgentCard: FC<AgentCardProps> = ({ agent, onPlay, isStarting, disabled, on
       className="btn ghost sm"
       onClick={() => onToggle(agent.path)}
     >
-      {disabled ? 'Enable' : 'Disable'}
+      {disabled ? t('agents.enable') : t('agents.disable')}
     </button>
     <button
       className="btn primary sm"
       onClick={() => onPlay(agent)}
       disabled={isStarting || disabled}
     >
-      {isStarting ? 'Starting...' : 'Play'}
+      {isStarting ? t('agents.starting') : t('agents.play')}
     </button>
   </div>
-);
+  );
+};

@@ -1,5 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { useFormat } from '@/hooks/useFormat';
 import { Icon, Switch, ColorChoice, TabList, TabPanel } from '../components/ui';
 import { OAuthButtons } from '../components/auth/OAuthButtons';
 import type { ScreenName } from '@ultimate-tricki/types';
@@ -107,8 +108,8 @@ function SettingsAppearance(): React.ReactElement {
   ];
 
   const languageOptions: { v: 'en' | 'es'; label: string }[] = [
-    { v: 'en', label: 'English' },
-    { v: 'es', label: 'Español' },
+    { v: 'en', label: t('settings.appearance.languages.en') },
+    { v: 'es', label: t('settings.appearance.languages.es') },
   ];
 
   return (
@@ -193,6 +194,7 @@ function SettingsAppearance(): React.ReactElement {
 
 function SettingsAudio(): React.ReactElement {
   const { t } = useTranslation();
+  const format = useFormat();
   const { colorX, volumeMaster, volumeSfx, volumeMusic, mutedAll, setVolumeMaster, setVolumeSfx, setVolumeMusic, setMutedAll } =
     useSettingsStore();
 
@@ -211,7 +213,7 @@ function SettingsAudio(): React.ReactElement {
         />
         <SettingsRow
           label={t('settings.audio.masterVolume')}
-          desc={`Master · ${volumeMaster}%`}
+          desc={t('settings.audio.masterDesc', { percent: format.percent(volumeMaster / 100) })}
           control={
             <input
               type="range"
@@ -325,7 +327,7 @@ function SettingsAccount(): React.ReactElement {
   const signInBlocked = hasOnlineRoom || hasActiveMatch;
 
   if (isGuest) {
-    const name = guestName ?? 'Guest';
+    const name = guestName ?? t('auth.guest');
     return (
       <div>
         <h1 className="t-h1" style={{ marginBottom: 18 }}>{t('settings.account.title')}</h1>
@@ -362,7 +364,7 @@ function SettingsAccount(): React.ReactElement {
       <SettingsGroup title={t('settings.account.profile')}>
         <SettingsRow
           label={t('settings.account.email')}
-          desc={`${email} · verified`}
+          desc={t('settings.account.emailVerified', { email })}
           control={<span className="t-mono" style={{ color: 'var(--text-2)' }}>{email}</span>}
         />
         {profile && (
@@ -411,7 +413,7 @@ function SettingsApplication(): React.ReactElement {
       <SettingsGroup title={t('settings.application.version')}>
         <SettingsRow
           label={t('settings.application.installedVersion')}
-          desc={currentVersion ? `v${currentVersion}` : t('settings.application.reading')}
+          desc={currentVersion ? t('common.version', { version: currentVersion }) : t('settings.application.reading')}
           control={
             status === 'checking' || status === 'idle' ? (
               <span className="chip"><Icon name="spinner" size={11} /> {t('settings.application.checking')}</span>
@@ -453,7 +455,7 @@ function SettingsApplication(): React.ReactElement {
         {(status === 'up-to-date' || status === 'error') && (
           <SettingsRow
             label={t('settings.application.checkForUpdates')}
-            desc={error ?? t('settings.application.runningLatest')}
+            desc={error !== null ? t(error) : t('settings.application.runningLatest')}
             last
             control={
               <button className="btn sm" onClick={() => void checkForUpdate()}>

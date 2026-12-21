@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { FC } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useBuilderValidation } from '@/hooks/useBuilderValidation';
 import { Icon } from '@/components/ui';
 
@@ -11,6 +12,7 @@ const COPY_RESET_MS = 1500;
  * use, so connecting/disconnecting blocks updates it immediately.
  */
 export const AstDebugPanel: FC = () => {
+  const { t } = useTranslation();
   const { result } = useBuilderValidation();
   const [copied, setCopied] = useState(false);
 
@@ -28,17 +30,17 @@ export const AstDebugPanel: FC = () => {
   };
 
   return (
-    <section className="lab-ast" aria-label="AI plan debug panel">
+    <section className="lab-ast" aria-label={t('builder.lab.ast.label')}>
       <div className="row" style={{ justifyContent: 'space-between' }}>
-        <span className="t-h3">AI Plan (AST)</span>
+        <span className="t-h3">{t('builder.lab.ast.title')}</span>
         <button className="btn ghost sm" disabled={!json} onClick={() => void copy()}>
-          <Icon name={copied ? 'check' : 'copy'} size={12} /> {copied ? 'Copied' : 'Copy'}
+          <Icon name={copied ? 'check' : 'copy'} size={12} /> {copied ? t('builder.lab.ast.copied') : t('builder.lab.ast.copy')}
         </button>
       </div>
       {json ? (
         <pre className="lab-ast-json t-mono">{json}</pre>
       ) : (
-        <div className="t-cap dim lab-ast-empty">Fix the issues on the canvas to see your AI's plan.</div>
+        <div className="t-cap dim lab-ast-empty">{t('builder.lab.ast.empty')}</div>
       )}
     </section>
   );

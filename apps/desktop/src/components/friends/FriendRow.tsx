@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Icon, Avatar } from '../ui';
 import type { FriendEntry } from '@/types/friends.types';
 
@@ -8,6 +9,7 @@ interface FriendRowProps {
 }
 
 export function FriendRow({ friend, onViewProfile }: FriendRowProps): React.ReactElement {
+  const { t } = useTranslation();
   return (
     <div className="row" style={{
       padding: '10px 12px', borderRadius: 8,
@@ -19,15 +21,16 @@ export function FriendRow({ friend, onViewProfile }: FriendRowProps): React.Reac
           {friend.profile.username}
         </div>
         <div className="t-cap" style={{ color: 'var(--text-3)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-          {friend.statusText}
+          {t(`friends.status.${friend.onlineStatus}`)}
         </div>
       </div>
       {friend.onlineStatus === 'online' && (
-        <button className="btn sm" disabled title="Invite (coming soon)" style={{ opacity: 0.5, cursor: 'not-allowed' }}><Icon name="play" size={13}/> Invite</button>
+        <button className="btn sm" disabled title={t('friends.inviteSoon')} style={{ opacity: 0.5, cursor: 'not-allowed' }}><Icon name="play" size={13}/> {t('friends.invite')}</button>
       )}
       <button
         className="btn icon ghost"
-        title="View profile"
+        title={t('friends.viewProfile')}
+        aria-label={t('friends.viewProfileOf', { name: friend.profile.username })}
         onClick={() => onViewProfile?.(friend.profile.id)}
       >
         <Icon name="user" size={14}/>

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { FC } from 'react';
+import { useTranslation } from 'react-i18next';
 import { describeMatchResult } from '@/utils/tournamentLabels';
 import type { LiveMatch } from '@/utils/tournamentLive';
 import { ReplayPlayer } from './ReplayPlayer';
@@ -17,6 +18,7 @@ export interface ReplayBrowserProps {
  * since the app started can be listed (their replays stay in local SQLite).
  */
 export const ReplayBrowser: FC<ReplayBrowserProps> = ({ matches, labels, blueColor, redColor }) => {
+  const { t } = useTranslation();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const ended = matches.filter((m) => m.status === 'ended');
   const selected = ended.find((m) => m.matchId === selectedId) ?? null;
@@ -31,16 +33,16 @@ export const ReplayBrowser: FC<ReplayBrowserProps> = ({ matches, labels, blueCol
             className={`match-row pick${m.matchId === selectedId ? ' watching' : ''}`}
             onClick={() => setSelectedId(m.matchId)}
           >
-            <span className="match-names">{nameOf(m.modelXId)} vs {nameOf(m.modelOId)}</span>
-            <span className="chip">{describeMatchResult(m.result, nameOf(m.modelXId), nameOf(m.modelOId))}</span>
+            <span className="match-names">{t('game.versus', { x: nameOf(m.modelXId), o: nameOf(m.modelOId) })}</span>
+            <span className="chip">{describeMatchResult(t, m.result, nameOf(m.modelXId), nameOf(m.modelOId))}</span>
           </button>
         ))}
         <div className="t-cap" style={{ padding: 10 }}>
-          Replays are stored on this device. This list covers matches played in the current session.
+          {t('tournament.browser.stored')}
         </div>
       </div>
       {selected === null ? (
-        <div className="card tournament-empty muted">Select a match to replay it move by move.</div>
+        <div className="card tournament-empty muted">{t('tournament.browser.select')}</div>
       ) : (
         <ReplayPlayer
           key={selected.matchId}

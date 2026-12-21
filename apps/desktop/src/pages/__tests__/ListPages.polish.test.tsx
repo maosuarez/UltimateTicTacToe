@@ -15,7 +15,7 @@ const match: RemoteMatch = {
 const friend: FriendEntry = {
   friendship: { id: 'f1', requesterId: 'me', addresseeId: 'fr', status: 'accepted', createdAt: '', updatedAt: '' },
   profile: { id: 'fr', username: 'Friendly', displayName: 'Friendly', avatarUrl: null, countryCode: null, bio: null, rating: 1100, createdAt: '', updatedAt: '' },
-  onlineStatus: 'online', statusText: 'Online',
+  onlineStatus: 'online',
 };
 
 const replaysState: { replays: RemoteMatch[]; loading: boolean; error: ErrorKey | null; refresh: () => void } = { replays: [], loading: false, error: null, refresh: vi.fn() };

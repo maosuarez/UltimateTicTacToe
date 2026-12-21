@@ -19,6 +19,10 @@ export interface GuardConfig {
   allowedFiles?: ReadonlyArray<{ path: string; reason: string }>;
   /** Locale key prefixes that are intentionally not referenced from this app, each with a reason. */
   unusedAllowed?: ReadonlyArray<{ prefix: string; reason: string }>;
+  /** Extra JSX props of this app's own components that carry visible text (`desc`, `sub`, …). */
+  extraTextAttrs?: readonly string[];
+  /** Extra object keys that carry visible text in this app (`desc`, `detail`, …). */
+  extraTextKeys?: readonly string[];
 }
 
 export interface Violation {
@@ -80,8 +84,10 @@ function calleeName(call: ts.CallExpression): string {
   return '';
 }
 
-export function scanHardcodedText(file: string, source: string, cfg: Pick<GuardConfig, 'allowedTexts'>): Violation[] {
+export function scanHardcodedText(file: string, source: string, cfg: Pick<GuardConfig, 'allowedTexts' | 'extraTextAttrs' | 'extraTextKeys'>): Violation[] {
   const sf = parse(file, source);
+  const textAttrs = new Set([...A11Y_ATTRS, ...(cfg.extraTextAttrs ?? [])]);
+  const textKeys = new Set([...TEXT_KEYS, ...(cfg.extraTextKeys ?? [])]);
   const allowed = new Set(cfg.allowedTexts.map((a) => a.text));
   const out: Violation[] = [];
   const add = (node: ts.Node, kind: string, text: string): void => {
@@ -100,11 +106,11 @@ export function scanHardcodedText(file: string, source: string, cfg: Pick<GuardC
     } else if (ts.isJsxAttribute(node) && ts.isIdentifier(node.name) || ts.isJsxAttribute(node) && ts.isJsxNamespacedName(node.name)) {
       const name = node.name.getText(sf);
       const init = node.initializer;
-      if (A11Y_ATTRS.has(name) && init) {
+      if (textAttrs.has(name) && init) {
         if (ts.isStringLiteral(init)) add(init, `attr:${name}`, init.text);
         else if (ts.isJsxExpression(init) && init.expression) checkLeaves(init.expression, `attr:${name}`, false);
       }
-    } else if (ts.isPropertyAssignment(node) && (ts.isIdentifier(node.name) || ts.isStringLiteral(node.name)) && TEXT_KEYS.has(node.name.text)) {
+    } else if (ts.isPropertyAssignment(node) && (ts.isIdentifier(node.name) || ts.isStringLiteral(node.name)) && textKeys.has(node.name.text)) {
       checkLeaves(node.initializer, `prop:${node.name.text}`, true);
     } else if (ts.isCallExpression(node)) {
       const name = calleeName(node);

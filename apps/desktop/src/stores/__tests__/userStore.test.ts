@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { errorKeyOf } from '@/utils/errorMessage';
 import type { UserProfile, UserStats } from '@/types/user.types';
 import type { RankingEntry } from '@/types/api.types';
 
@@ -69,7 +70,7 @@ describe('useUserStore.updateUsername', () => {
   it('leaves the profile untouched when the handle is taken', async () => {
     checkUsernameAvailable.mockResolvedValueOnce(false);
 
-    await expect(useUserStore.getState().updateUsername('taken_handle')).rejects.toThrow('Username is already taken');
+    await expect(useUserStore.getState().updateUsername('taken_handle')).rejects.toMatchObject({ code: 'username_taken' });
 
     expect(updateProfile).not.toHaveBeenCalled();
     expect(useUserStore.getState().profile).toEqual(baseProfile);
@@ -99,16 +100,18 @@ describe('useUserStore.updateAvatarUrl', () => {
     expect(updateProfile).not.toHaveBeenCalled();
   });
 
-  it('rejects with a user-facing message on failure', async () => {
+  it('rejects with an error that maps to a readable key, never raw text', async () => {
     updateProfile.mockRejectedValueOnce({ message: 'Network error' });
 
-    await expect(useUserStore.getState().updateAvatarUrl('preset:cyber-2')).rejects.toThrow('errors.generic');
+    const err = await useUserStore.getState().updateAvatarUrl('preset:cyber-2').catch((e: unknown) => e);
+    expect(errorKeyOf(err)).toBe('errors.generic');
   });
 
   it('never leaks raw database text on a failed username save', async () => {
     updateProfile.mockRejectedValueOnce({ code: '42501', message: 'new row violates row-level security policy' });
 
-    await expect(useUserStore.getState().updateUsername('other_handle')).rejects.toThrow('errors.generic');
+    const err = await useUserStore.getState().updateUsername('other_handle').catch((e: unknown) => e);
+    expect(errorKeyOf(err)).toBe('errors.generic');
   });
 });
 

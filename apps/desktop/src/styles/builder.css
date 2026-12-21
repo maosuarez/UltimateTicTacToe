@@ -154,8 +154,9 @@
 .lab-ast-empty { padding: 10px; border-radius: var(--r-md); background: var(--surface-2); border: 1px dashed var(--border); text-align: center; }
 
 /* Model guide modal ("i" next to the model name) */
-.builder-guide-backdrop { position: fixed; z-index: 100; padding: 24px; }
-.builder-guide { width: min(1080px, 95vw); max-width: 100%; max-height: calc(100vh - 48px); overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 24px 28px; border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--border-hi); box-shadow: var(--shadow-lg); }
+.builder-guide-backdrop { padding: 24px; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+.builder-guide > * { flex-shrink: 0; }
+.builder-guide { width: min(1080px, 100%); max-height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 24px 28px; border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--border-hi); box-shadow: var(--shadow-lg); }
 .guide-text { margin: 0; color: var(--text-2); }
 .guide-roles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .guide-role { padding: 10px 12px; border-radius: var(--r-md); background: var(--card); border: 1px solid var(--border); border-left: 3px solid var(--blue); display: flex; flex-direction: column; gap: 4px; }

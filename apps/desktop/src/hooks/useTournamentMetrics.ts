@@ -6,6 +6,7 @@
 // stops when the run ends or the view unmounts. Samples of other devices are
 // collected by the online store from the bus, whether or not this node plays.
 
+import type { ErrorKey } from '@/utils/errorMessage';
 import { useEffect } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { METRICS_SAMPLE_INTERVAL_MS } from '@ultimate-tricki/types';
@@ -22,7 +23,7 @@ export interface TournamentMetricsView {
   remote: Record<string, MetricsPoint[]>;
   engine: EngineMetrics;
   deviceAvailable: boolean;
-  deviceError: string | null;
+  deviceError: ErrorKey | null;
 }
 
 export function useTournamentMetrics(kind: TournamentMetricsKind): TournamentMetricsView {

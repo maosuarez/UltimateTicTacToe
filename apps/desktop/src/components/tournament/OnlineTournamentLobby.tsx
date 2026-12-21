@@ -51,19 +51,19 @@ export const OnlineTournamentLobby: FC<OnlineTournamentLobbyProps> = ({ currentU
     <div className="online-lobby" data-testid="online-tournament-lobby">
       {!canAct && (
         <div className="tournament-alert warn" role="status">
-          <Icon name="lock" size={14} /> Sign in to create, join, or spectate online tournaments.
+          <Icon name="lock" size={14} /> {t('tournament.lobby.signIn')}
         </div>
       )}
       {actionError !== null && !showCreate && joiningId === null && (
         <div className="tournament-alert err" role="alert">
-          <Icon name="x" size={14} /> Could not open the tournament: {actionError}
+          <Icon name="x" size={14} /> {t('tournament.lobby.openFailed', { reason: actionError })}
         </div>
       )}
-      {opening && <div className="muted" role="status">Opening tournament...</div>}
+      {opening && <div className="muted" role="status">{t('tournament.lobby.opening')}</div>}
       {error !== null && (
         <div className="tournament-alert err" role="alert">
           <Icon name="x" size={14} /> {error}
-          <button type="button" className="btn ghost sm" onClick={refresh} style={{ marginLeft: 8 }}>Retry</button>
+          <button type="button" className="btn ghost sm" onClick={refresh} style={{ marginLeft: 8 }}>{t('common.retry')}</button>
         </div>
       )}
 
@@ -71,19 +71,19 @@ export const OnlineTournamentLobby: FC<OnlineTournamentLobbyProps> = ({ currentU
         <TabList
           id="lobby-filter"
           label={t('a11y.tournamentFilter')}
-          tabs={FILTERS.map((f) => ({ key: f, label: f[0].toUpperCase() + f.slice(1) }))}
+          tabs={FILTERS.map((f) => ({ key: f, label: t(`tournament.lobby.filters.${f}`) }))}
           value={filter}
           onChange={setFilter}
           className="row lobby-filters"
           tabClassName={(on) => `btn sm${on ? ' active' : ''}`}
         />
         <button type="button" className="btn primary sm" disabled={!canAct} onClick={() => setShowCreate(true)}>
-          <Icon name="plus" size={14} /> Create Tournament
+          <Icon name="plus" size={14} /> {t('tournament.lobby.create')}
         </button>
       </div>
 
       <TabPanel id="lobby-filter" value={filter} style={{ display: 'contents' }}>
-      {status === 'loading' && lobby.length === 0 && <div className="muted" role="status">Loading tournaments...</div>}
+      {status === 'loading' && lobby.length === 0 && <div className="muted" role="status">{t('tournament.lobby.loading')}</div>}
       {status === 'ready' && lobby.length === 0 && (
         <EmptyState
           kind="rooms"
@@ -95,7 +95,7 @@ export const OnlineTournamentLobby: FC<OnlineTournamentLobbyProps> = ({ currentU
       )}
       {lobby.length > 0 && visible.length === 0 && <NoResults onClear={() => setFilter('all')} />}
       {visible.length > 0 && (
-        <ul className="lobby-room-list" aria-label="Online tournaments">
+        <ul className="lobby-room-list" aria-label={t('tournament.lobby.list')}>
           {visible.map((t) => (
             <LobbyRoomRow key={t.id} tournament={t} canAct={canAct} entered={currentUserId !== null && t.entrantUserIds.includes(currentUserId)} hosting={t.hostId === currentUserId} onJoin={() => setJoiningId(t.id)} onOpen={() => openTournament(t.id)} />
           ))}

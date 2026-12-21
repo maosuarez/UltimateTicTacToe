@@ -3,6 +3,7 @@
 // re-read from the server. `isAdmin` only drives visibility; the admin RPCs
 // re-check is_admin() on the server for every read.
 
+import { errorKeyOf, type ErrorKey } from '@/utils/errorMessage';
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 import type {
@@ -23,18 +24,18 @@ interface AdminState {
 
   usage: AdminUsageMetrics | null;
   usageLoading: boolean;
-  usageError: string | null;
+  usageError: ErrorKey | null;
 
   users: AdminUserPage | null;
   usersLoading: boolean;
-  usersError: string | null;
+  usersError: ErrorKey | null;
 
   downloads: DownloadMetrics | null;
   /** null while loading or when GitHub counts are unavailable (see `githubUnavailable`). */
   github: GithubReleaseDownloads[] | null;
   githubUnavailable: boolean;
   downloadsLoading: boolean;
-  downloadsError: string | null;
+  downloadsError: ErrorKey | null;
 }
 
 interface AdminActions {
@@ -65,11 +66,9 @@ const INITIAL: AdminState = {
   downloadsError: null,
 };
 
-function extractMessage(err: unknown): string {
-  if (err !== null && typeof err === 'object' && 'message' in err) {
-    return String((err as { message: unknown }).message);
-  }
-  return String(err);
+function failureKey(err: unknown): ErrorKey {
+  console.error('[adminStore] request failed:', err);
+  return errorKeyOf(err);
 }
 
 // Latest users request; older responses are dropped so fast typing can't
@@ -106,7 +105,7 @@ export const useAdminStore = create<AdminStore>()(
           const usage = await supabaseService.admin.usageMetrics();
           set({ usage, usageLoading: false });
         } catch (err) {
-          set({ usageLoading: false, usageError: extractMessage(err) });
+          set({ usageLoading: false, usageError: failureKey(err) });
         }
       },
 
@@ -117,7 +116,7 @@ export const useAdminStore = create<AdminStore>()(
           const users = await supabaseService.admin.listUsers(query);
           if (seq === usersRequestSeq) set({ users, usersLoading: false });
         } catch (err) {
-          if (seq === usersRequestSeq) set({ usersLoading: false, usersError: extractMessage(err) });
+          if (seq === usersRequestSeq) set({ usersLoading: false, usersError: failureKey(err) });
         }
       },
 
@@ -130,7 +129,7 @@ export const useAdminStore = create<AdminStore>()(
         set({
           downloadsLoading: false,
           downloads: metrics.status === 'fulfilled' ? metrics.value : null,
-          downloadsError: metrics.status === 'rejected' ? extractMessage(metrics.reason) : null,
+          downloadsError: metrics.status === 'rejected' ? failureKey(metrics.reason) : null,
           github: github.status === 'fulfilled' ? github.value : null,
           githubUnavailable: github.status === 'rejected',
         });

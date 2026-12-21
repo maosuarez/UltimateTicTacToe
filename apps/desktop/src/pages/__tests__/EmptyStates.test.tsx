@@ -41,7 +41,7 @@ const profile = (id: string, username: string): UserProfile =>
   ({ id, username, displayName: username, avatarUrl: null, countryCode: null, bio: null, rating: 1000, createdAt: '', updatedAt: '' });
 const friend: FriendEntry = {
   friendship: { id: 'f1', requesterId: 'me', addresseeId: 'fr', status: 'accepted', createdAt: '', updatedAt: '' },
-  profile: profile('fr', 'Friendly'), onlineStatus: 'online', statusText: 'Online',
+  profile: profile('fr', 'Friendly'), onlineStatus: 'online',
 };
 
 beforeEach(() => {

@@ -5,11 +5,14 @@
 
 import { useCallback, useState } from 'react';
 import { useAiBuilderStore } from '@/stores/aiBuilderStore';
+import type { BuilderIssue } from '@/types/aiBuilder.types';
 import { IMPORT_MAX_BYTES, parseImportedModel, type ImportErrorCode } from '@/utils/importedModel';
 
 export interface ImportError {
   code: ImportErrorCode;
   message: string;
+  /** The builder issue behind the error, for the screen to translate. */
+  issue?: BuilderIssue;
 }
 
 export interface UseAdminImportModelResult {
@@ -37,7 +40,7 @@ export function useAdminImportModel(onImported: () => void): UseAdminImportModel
   const submit = useCallback(() => {
     const result = parseImportedModel(text);
     if (!result.ok) {
-      setError({ code: result.code, message: result.message });
+      setError({ code: result.code, message: result.message, ...(result.issue === undefined ? {} : { issue: result.issue }) });
       setConfirming(false);
       return;
     }

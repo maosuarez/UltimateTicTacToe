@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { useAuthSession } from '@/hooks/useAuthSession';
+import { useBotName } from '@/hooks/useBotName';
 import { supabaseService } from '@/services/supabase.service';
 import { Icon } from '@/components/ui';
 import { errorKeyOf, type ErrorKey } from '@/utils/errorMessage';
@@ -21,6 +22,7 @@ function calcPasswordStrength(pw: string): number {
 
 export default function AccountPage() {
   const { t } = useTranslation();
+  const playerName = useBotName();
   const { session, loading, error, configured, signIn, signUp, signOut } = useAuthSession();
   const [mode, setMode] = useState<'signIn' | 'signUp'>('signIn');
   const [email, setEmail] = useState('');
@@ -92,7 +94,7 @@ export default function AccountPage() {
           <ul style={{ listStyle: 'none', padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
             {matches.map((m) => (
               <li key={m.id} className="t-body" style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, padding: 10 }}>
-                {t('account.matchLine', { x: m.playerXName, o: m.playerOName, result: t(`account.results.${m.result}`), mode: t(m.mode === 'online' ? 'game.modeOnline' : 'game.modeLocal'), count: m.totalMoves })}
+                {t('account.matchLine', { x: playerName(m.playerXName), o: playerName(m.playerOName), result: t(`account.results.${m.result}`), mode: t(m.mode === 'online' ? 'game.modeOnline' : 'game.modeLocal'), count: m.totalMoves })}
               </li>
             ))}
           </ul>

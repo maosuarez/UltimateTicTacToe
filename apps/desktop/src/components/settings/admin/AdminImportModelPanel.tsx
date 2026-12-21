@@ -1,10 +1,19 @@
 import React, { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useAdminImportModel } from '@/hooks/useAdminImportModel';
+import type { TFunction } from 'i18next';
+import { useAdminImportModel, type ImportError } from '@/hooks/useAdminImportModel';
+import { issueText } from '@/utils/aiBuilderIssues';
 
 interface AdminImportModelPanelProps {
   /** Opens the AI Builder once the model is on the canvas. */
   onImported: () => void;
+}
+
+/** The part of an import error that comes from the builder, in the language on screen. */
+function importDetail(t: TFunction, error: ImportError): string {
+  if (error.issue === undefined) return '';
+  const text = issueText(t, error.issue);
+  return error.issue.nodeId === undefined ? text : t('settings.admin.import.blockDetail', { id: error.issue.nodeId, text });
 }
 
 /** Admin → Import models: paste or pick a model JSON; valid models replace the AI Builder canvas. */
@@ -33,7 +42,7 @@ export const AdminImportModelPanel: React.FC<AdminImportModelPanelProps> = ({ on
       />
       {error && (
         <div className="chip red" role="alert" style={{ marginTop: 10, whiteSpace: 'normal' }}>
-          {t(`settings.admin.import.errors.${error.code}`, { detail: error.message, defaultValue: error.message })}
+          {t(`settings.admin.import.errors.${error.code}`, { detail: importDetail(t, error) })}
         </div>
       )}
       {confirming && (

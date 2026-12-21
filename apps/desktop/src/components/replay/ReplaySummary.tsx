@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { formatTimeControl } from '@ultimate-tricki/game-core';
 import type { TerminationReason, TimeControl } from '@ultimate-tricki/types';
 import type { RemoteMatch } from '@/types/match.types';
+import { usePlayerName } from '@/hooks/usePlayerName';
 
 interface ReplaySummaryProps {
   match: RemoteMatch;
@@ -14,9 +15,10 @@ interface ReplaySummaryProps {
 /** Result, how it ended, time control and move count of the open replay. */
 export const ReplaySummary: FC<ReplaySummaryProps> = ({ match, terminationReason, timeControl, totalMoves }) => {
   const { t } = useTranslation();
+  const playerName = usePlayerName();
   const result =
-    match.result === 'x_wins' ? t('replayPage.xWon', { name: match.playerXName })
-    : match.result === 'o_wins' ? t('replayPage.oWon', { name: match.playerOName })
+    match.result === 'x_wins' ? t('replayPage.xWon', { name: playerName(match.playerXName) })
+    : match.result === 'o_wins' ? t('replayPage.oWon', { name: playerName(match.playerOName) })
     : match.result === 'draw' ? t('replayPage.draw')
     : t('replayPage.abandoned');
   const details = [

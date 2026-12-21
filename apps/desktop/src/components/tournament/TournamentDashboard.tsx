@@ -1,4 +1,5 @@
 import { type FC, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/ui';
 import { useTournamentMetrics } from '@/hooks/useTournamentMetrics';
 import { useTournamentRun } from '@/hooks/useTournamentRun';
@@ -13,6 +14,7 @@ import { UploadPanel } from './UploadPanel';
 
 /** Live view while running; standings, upload and replays once finished. "View info" shows performance. */
 export const TournamentDashboard: FC<{ blueColor: string; redColor: string }> = ({ blueColor, redColor }) => {
+  const { t } = useTranslation();
   const run = useTournamentRun();
   const metrics = useTournamentMetrics('local');
   const [showInfo, setShowInfo] = useState(false);
@@ -30,12 +32,12 @@ export const TournamentDashboard: FC<{ blueColor: string; redColor: string }> = 
           />
         </div>
         <button className="btn" aria-pressed={showInfo} onClick={() => setShowInfo((v) => !v)}>
-          View info
+          {t('tournament.actions.viewInfo')}
         </button>
         {run.status === 'running' && <CancelTournamentButton cancelling={run.cancelling} onCancel={run.cancel} />}
         {finished && (
           <button className="btn" onClick={run.reset}>
-            <Icon name="plus" size={14} /> New tournament
+            <Icon name="plus" size={14} /> {t('tournament.dashboard.newTournament')}
           </button>
         )}
       </div>
@@ -43,7 +45,7 @@ export const TournamentDashboard: FC<{ blueColor: string; redColor: string }> = 
       {showInfo && (
         <TournamentInfoPanel
           metrics={metrics}
-          devices={[{ id: 'local', label: 'This device', points: metrics.device }]}
+          devices={[{ id: 'local', label: t('tournament.device.thisDevice'), points: metrics.device }]}
           agentName={(id) => run.labels[id] ?? id}
           onClose={() => setShowInfo(false)}
         />

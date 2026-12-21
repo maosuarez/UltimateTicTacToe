@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { LocalModel } from '@/types/localModel.types';
+import { useFormat } from '@/hooks/useFormat';
 import { Icon } from '@/components/ui';
 import { retirementOf } from '@/utils/irMigration';
 import { retiredReasonText } from '@/utils/retiredText';
@@ -19,7 +20,8 @@ export interface ModelLibraryRowProps {
 
 /** One saved model. A retired one can only be exported (copied as JSON) or deleted. */
 export const ModelLibraryRow: FC<ModelLibraryRowProps> = ({ model: m, confirming, unreadable, onRun, onBlur }) => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const format = useFormat();
   const [exported, setExported] = useState<'copied' | 'failed' | null>(null);
   const retired = retirementOf(m.irJson);
   const isConfirming = (action: LibraryAction): boolean => confirming === `${action}:${m.id}`;
@@ -41,7 +43,7 @@ export const ModelLibraryRow: FC<ModelLibraryRowProps> = ({ model: m, confirming
       <div className="model-library-info">
         <span className="t-h3">{m.name}</span>
         <span className="t-cap">
-          {new Date(m.savedAt).toLocaleString(i18n.language)} · {m.hash.slice(0, 8)}
+          {format.date(m.savedAt)} {format.time(m.savedAt)} · {m.hash.slice(0, 8)}
           {retired !== null && <> · {retiredReasonText(t, retired)}</>}
           {unreadable && (
             <span style={{ color: 'var(--danger-text)' }}> · {t('builder.library.unreadable', { defaultValue: 'This model could not be read.' })}</span>

@@ -1,10 +1,12 @@
 import React from 'react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { Icon, Avatar, Stat, LoadFailed, EmptyState } from '../components/ui';
 import { HomeRanking } from '../components/home/HomeRanking';
 import { MetaBoard } from '../components/game';
 import { buildSampleGame } from '@ultimate-tricki/game-core';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { useFormat } from '@/hooks/useFormat';
+import { usePlayerName } from '@/hooks/usePlayerName';
 import type { ScreenName } from '@ultimate-tricki/types';
 import type { RemoteMatch } from '@/types/match.types';
 
@@ -28,24 +30,10 @@ function resolveOpponent(match: RemoteMatch, myId: string | undefined): string {
   return iAmX ? match.playerOName : match.playerXName;
 }
 
-function formatDuration(seconds: number): string {
-  const m = Math.floor(seconds / 60);
-  const s = seconds % 60;
-  return `${m}m ${String(s).padStart(2, '0')}s`;
-}
-
-function formatRelative(isoDate: string): string {
-  const diff = Date.now() - new Date(isoDate).getTime();
-  const hours = Math.floor(diff / 3_600_000);
-  if (hours < 1) return '<1h ago';
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.floor(hours / 24);
-  if (days === 1) return 'yesterday';
-  return `${days}d ago`;
-}
-
 export function ViewDashboard({ navigate, blueColor, redColor, onSelectReplay }: ViewDashboardProps): React.ReactElement {
   const { t } = useTranslation();
+  const format = useFormat();
+  const playerName = usePlayerName();
   const {
     profile, stats, globalRanking, recentMatches, isLoading,
     profileError, statsError, rankingStatus, rankingError, recentStatus, recentError, retryRecent, retryProfile, retryStats, retryRanking,
@@ -53,25 +41,22 @@ export function ViewDashboard({ navigate, blueColor, redColor, onSelectReplay }:
   // A failed profile hides everything derived from it; failed stats alone keep the profile's ELO.
   const statsFailure = profileError ?? (stats === null ? statsError : null);
 
-  const displayName = profile?.username ?? 'Player';
-  const eloDisplay = profile ? profile.rating.toLocaleString() : '—';
+  const displayName = profile?.username ?? t('auth.player');
+  const eloDisplay = profile ? format.number(profile.rating) : '—';
   const winsDisplay = stats ? String(stats.wins) : '—';
   const winrate = stats && stats.totalMatches > 0
     ? Math.round((stats.wins / stats.totalMatches) * 100)
     : null;
-  const winrateSub = winrate !== null ? `${winrate}% winrate` : 'no matches';
+  const winrateSub = winrate !== null ? t('home.stats.winrate', { percent: format.percent(winrate / 100) }) : t('home.stats.noMatches');
   const streakDisplay = stats ? String(stats.winStreak) : '—';
-  const streakSub = stats ? `${stats.winStreak} win streak` : '';
+  const streakSub = stats ? t('home.stats.winStreak', { count: stats.winStreak }) : '';
 
   const totalPlayMs = stats ? stats.totalMoves * stats.averageMoveTimeMs : 0;
-  const totalHours = Math.floor(totalPlayMs / 3_600_000);
-  const totalTimeDisplay = stats
-    ? totalHours > 0 ? `${totalHours}h` : `${Math.floor(totalPlayMs / 60_000)}m`
-    : '—';
+  const totalTimeDisplay = stats ? format.duration(Math.floor(totalPlayMs / 60_000) * 60) : '—';
 
   const lastMatchText = stats?.lastMatchAt
-    ? `Last match ${formatRelative(stats.lastMatchAt)}.`
-    : "You haven't played any matches yet.";
+    ? t('home.lastMatch', { time: format.relative(stats.lastMatchAt) })
+    : t('home.noMatchesYet');
 
   const lastMatch = recentMatches[0] ?? null;
   const lastRatingChange = lastMatch !== null
@@ -79,8 +64,8 @@ export function ViewDashboard({ navigate, blueColor, redColor, onSelectReplay }:
     : null;
   // A match saved without a rating change must not read "undefined last match".
   const eloSub = typeof lastRatingChange === 'number'
-    ? `${lastRatingChange >= 0 ? '+' : ''}${lastRatingChange} last match`
-    : 'current rating';
+    ? t('home.stats.lastMatchRating', { change: `${lastRatingChange >= 0 ? '+' : ''}${format.number(lastRatingChange)}` })
+    : t('home.stats.currentRating');
 
   return (
     <div className="fade-in" style={{ padding: 28, overflow: 'auto', height: '100%' }}>
@@ -98,26 +83,28 @@ export function ViewDashboard({ navigate, blueColor, redColor, onSelectReplay }:
         alignItems: 'center', marginBottom: 22,
       }}>
         <div>
-          <div className="t-tag" style={{ marginBottom: 10 }}>Welcome back</div>
-          <h1 className="t-display" style={{ marginBottom: 6 }}>Hello, <span style={{ color: 'var(--blue-text)' }}>{displayName}</span>.</h1>
+          <div className="t-tag" style={{ marginBottom: 10 }}>{t('home.welcomeBack')}</div>
+          <h1 className="t-display" style={{ marginBottom: 6 }}>
+            <Trans i18nKey="home.greeting" values={{ name: displayName }} components={{ name: <span style={{ color: 'var(--blue-text)' }} /> }} />
+          </h1>
           <div className="muted" style={{ fontSize: 14, marginBottom: 18, maxWidth: 540 }}>
             {lastMatchText}
           </div>
           <div className="row" style={{ gap: 10 }}>
             <button className="btn primary lg" onClick={() => navigate('game')}>
-              <Icon name="play" size={16} /> Play Now
+              <Icon name="play" size={16} /> {t('home.playNow')}
             </button>
             <button className="btn lg" onClick={() => navigate('create')}>
-              <Icon name="plus" size={16} /> Create Game
+              <Icon name="plus" size={16} /> {t('nav.createGame')}
             </button>
             <button className="btn lg ghost" onClick={() => navigate('join')}>
-              <Icon name="users" size={16} /> Join Room
+              <Icon name="users" size={16} /> {t('home.joinRoom')}
             </button>
           </div>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'center' }}>
           <MetaBoard game={buildSampleGame()} size={150} blueColor={blueColor} redColor={redColor} />
-          <div className="t-cap">Think. Place. Win.</div>
+          <div className="t-cap">{t('home.boardTagline')}</div>
         </div>
       </div>
 
@@ -125,10 +112,10 @@ export function ViewDashboard({ navigate, blueColor, redColor, onSelectReplay }:
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 22 }}>
         {isLoading ? (
           <>
-            <Stat label="ELO"        value="…" sub="loading" accent="var(--text)" />
-            <Stat label="Wins"       value="…" sub="loading" accent="var(--green-text)" />
-            <Stat label="Streak"     value="…" sub="loading" accent="var(--blue-text)" />
-            <Stat label="Total Time" value="…" sub="this season" />
+            <Stat label="ELO"        value="…" sub={t('home.stats.loading')} accent="var(--text)" />
+            <Stat label={t('home.stats.wins')}       value="…" sub={t('home.stats.loading')} accent="var(--green-text)" />
+            <Stat label={t('home.stats.streak')}     value="…" sub={t('home.stats.loading')} accent="var(--blue-text)" />
+            <Stat label={t('home.stats.totalTime')} value="…" sub={t('home.stats.thisSeason')} />
           </>
         ) : statsFailure !== null ? (
           <>
@@ -140,9 +127,9 @@ export function ViewDashboard({ navigate, blueColor, redColor, onSelectReplay }:
         ) : (
           <>
             <Stat label="ELO"        value={eloDisplay}        sub={eloSub}         accent="var(--text)" />
-            <Stat label="Wins"       value={winsDisplay}       sub={winrateSub}      accent="var(--green-text)" />
-            <Stat label="Streak"     value={streakDisplay}     sub={streakSub}       accent="var(--blue-text)" />
-            <Stat label="Total Time" value={totalTimeDisplay}  sub="this season" />
+            <Stat label={t('home.stats.wins')}       value={winsDisplay}       sub={winrateSub}      accent="var(--green-text)" />
+            <Stat label={t('home.stats.streak')}     value={streakDisplay}     sub={streakSub}       accent="var(--blue-text)" />
+            <Stat label={t('home.stats.totalTime')} value={totalTimeDisplay}  sub={t('home.stats.thisSeason')} />
           </>
         )}
       </div>
@@ -152,9 +139,9 @@ export function ViewDashboard({ navigate, blueColor, redColor, onSelectReplay }:
         {/* Recent matches */}
         <div className="card" style={{ padding: 20 }}>
           <div className="row" style={{ marginBottom: 14 }}>
-            <div className="t-h2">Recent Matches</div>
+            <div className="t-h2">{t('home.recentMatches')}</div>
             <div className="spacer" />
-            <button className="btn sm ghost" onClick={() => navigate('history')}>View all <Icon name="chev-r" size={14}/></button>
+            <button className="btn sm ghost" onClick={() => navigate('history')}>{t('home.viewAll')} <Icon name="chev-r" size={14}/></button>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             {isLoading ? (
@@ -181,7 +168,7 @@ export function ViewDashboard({ navigate, blueColor, redColor, onSelectReplay }:
             ) : (
               recentMatches.map((match) => {
                 const result = resolveResult(match, profile?.id);
-                const opponent = resolveOpponent(match, profile?.id);
+                const opponent = playerName(resolveOpponent(match, profile?.id));
                 const isAI = match.mode === 'ai';
                 return (
                   <div key={match.id} style={{
@@ -197,15 +184,15 @@ export function ViewDashboard({ navigate, blueColor, redColor, onSelectReplay }:
                     <div className="row" style={{ gap: 10 }}>
                       <Avatar name={opponent} size={28} gradient={isAI ? 'linear-gradient(140deg,#52525B,#27272A)' : undefined} />
                       <div>
-                        <div style={{ fontWeight: 600, fontSize: 13 }}>vs {opponent}</div>
-                        <div className="t-cap">{formatRelative(match.createdAt)}</div>
+                        <div style={{ fontWeight: 600, fontSize: 13 }}>{t('replays.vs', { name: opponent })}</div>
+                        <div className="t-cap">{format.relative(match.createdAt)}</div>
                       </div>
                     </div>
                     <span className={`chip ${result === 'win' ? 'green' : result === 'loss' ? 'red' : ''}`}>
-                      {result === 'win' ? 'Victory' : result === 'loss' ? 'Defeat' : 'Draw'}
+                      {result === 'win' ? t('game.victory') : result === 'loss' ? t('game.defeat') : t('game.draw')}
                     </span>
-                    <div className="t-cap t-mono">{match.totalMoves} moves</div>
-                    <div className="t-cap t-mono">{formatDuration(match.durationSeconds)}</div>
+                    <div className="t-cap t-mono" style={{ whiteSpace: 'nowrap' }}>{t('home.movesCount', { count: match.totalMoves })}</div>
+                    <div className="t-cap t-mono" style={{ whiteSpace: 'nowrap' }}>{format.duration(match.durationSeconds)}</div>
                     <div className="row" style={{ gap: 4 }}>
                       <button className="btn sm ghost" aria-label={t('a11y.viewReplay', { opponent })} onClick={() => onSelectReplay(match)}>
                         <Icon name="replay" size={14}/>

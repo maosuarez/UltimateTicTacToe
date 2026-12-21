@@ -7,6 +7,7 @@
 // ignored: the normal save flow signs with the current user.
 
 import type { IrModel } from '@ultimate-tricki/types';
+import type { BuilderIssue } from '@/types/aiBuilder.types';
 import { compileGraphToIr, unknownKindIssues } from '@/utils/aiBuilderCompile';
 import { irToBuilderGraph } from '@/utils/aiBuilderGraph';
 import { parseSavedIr } from '@/utils/savedModelIr';
@@ -17,9 +18,12 @@ export const IMPORT_MAX_BYTES = 64 * 1024;
 /** Why an import was rejected; the UI localizes by code and shows `message` as the detail. */
 export type ImportErrorCode = 'too_large' | 'empty' | 'invalid_json' | 'not_model' | 'unknown_block' | 'compile';
 
-export type ImportedModelResult = { ok: true; ir: IrModel } | { ok: false; code: ImportErrorCode; message: string };
+export type ImportedModelResult =
+  | { ok: true; ir: IrModel }
+  /** `issue` is the builder issue behind an `unknown_block` or `compile` error, for the screen to translate. */
+  | { ok: false; code: ImportErrorCode; message: string; issue?: BuilderIssue };
 
-const fail = (code: ImportErrorCode, message: string): ImportedModelResult => ({ ok: false, code, message });
+const fail = (code: ImportErrorCode, message: string, issue?: BuilderIssue): ImportedModelResult => ({ ok: false, code, message, ...(issue === undefined ? {} : { issue }) });
 
 /** Parses and validates `text`, returning the model or the first error in plain language. */
 export function parseImportedModel(text: string): ImportedModelResult {
@@ -42,7 +46,7 @@ export function parseImportedModel(text: string): ImportedModelResult {
   if (Array.isArray(nodes)) {
     const [unknownKind] = unknownKindIssues(nodes);
     if (unknownKind) {
-      return fail('unknown_block', unknownKind.nodeId ? `Block "${unknownKind.nodeId}": ${unknownKind.message}` : unknownKind.message);
+      return fail('unknown_block', unknownKind.nodeId ? `Block "${unknownKind.nodeId}": ${unknownKind.message}` : unknownKind.message, unknownKind);
     }
   }
 
@@ -50,6 +54,6 @@ export function parseImportedModel(text: string): ImportedModelResult {
   if (ir === null) return fail('not_model', 'This JSON is not an AI Builder model in a supported version.');
 
   const compiled = compileGraphToIr(irToBuilderGraph(ir), { name: ir.name, signedBy: null });
-  if (!compiled.ok) return fail('compile', compiled.errors[0]?.message ?? 'The model does not compile.');
+  if (!compiled.ok) return fail('compile', compiled.errors[0]?.message ?? 'The model does not compile.', compiled.errors[0]);
   return { ok: true, ir };
 }

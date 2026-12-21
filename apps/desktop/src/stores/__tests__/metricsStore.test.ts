@@ -55,7 +55,8 @@ describe('metricsStore', () => {
   it('records a sampling failure for display', async () => {
     sample.mockRejectedValue(new Error('state not managed'));
     await expect(m().tick()).resolves.toBeNull();
-    expect(m().deviceError).toBe('state not managed');
+    // The engine's own English text never reaches the screen: the store keeps a key.
+    expect(m().deviceError).toBe('errors.generic');
   });
 
   it('a new scope starts empty; the same scope is kept', async () => {

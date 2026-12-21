@@ -6,6 +6,7 @@ import { useGameStore } from '@/stores/gameStore';
 import { useNetworkStore } from '@/stores/network.store';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { useResign } from '@/hooks/useResign';
+import i18n from '@/services/i18n';
 import { FlagModal, resignText } from '../FlagModal';
 
 beforeEach(() => {
@@ -17,16 +18,16 @@ afterEach(cleanup);
 
 describe('resign text', () => {
   it('local and AI games end without a rating penalty', () => {
-    expect(resignText(false, false)).toBe('The match will end without rating penalty.');
+    expect(resignText(i18n.t, false, false)).toBe('The match will end without rating penalty.');
   });
 
   it('a rated online match says the rating changes, and only for the one who resigns', () => {
-    expect(resignText(true, true)).toMatch(/you lose.*rating changes/i);
-    expect(resignText(true, true)).not.toMatch(/both players/i);
+    expect(resignText(i18n.t, true, true)).toMatch(/you lose.*rating changes/i);
+    expect(resignText(i18n.t, true, true)).not.toMatch(/both players/i);
   });
 
   it('a casual online match says ratings stay the same', () => {
-    expect(resignText(true, false)).toMatch(/casual.*stay the same/i);
+    expect(resignText(i18n.t, true, false)).toMatch(/casual.*stay the same/i);
   });
 
   it('the dialog follows the real rating of the room', () => {

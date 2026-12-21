@@ -2,6 +2,7 @@ import type { FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { BuilderIssue } from '@/types/aiBuilder.types';
 import { Icon } from '@/components/ui';
+import { issueText } from '@/utils/aiBuilderIssues';
 
 export interface ValidationPanelProps {
   issues: BuilderIssue[];
@@ -35,7 +36,7 @@ export const ValidationPanel: FC<ValidationPanelProps> = ({ issues, canSave }) =
       {issues.map((issue, i) => (
         <div key={`${issue.code}-${issue.nodeId ?? ''}-${i}`} className={`builder-issue ${issue.severity}`}>
           <Icon name={issue.severity === 'error' ? 'x' : 'flag'} size={13} style={{ marginTop: 2, flexShrink: 0 }} />
-          <span>{issue.message}</span>
+          <span>{issueText(t, issue)}</span>
         </div>
       ))}
     </section>

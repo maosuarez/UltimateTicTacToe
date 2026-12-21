@@ -14,6 +14,8 @@ import type {
   BuilderNode,
   CompileMeta,
   CompileResult,
+  IssueParams,
+  IssueValue,
 } from '@/types/aiBuilder.types';
 import { BLOCK_INFO, INPUT_PORT_LABELS, OUTPUT_NODE_INFO, PORT_INFO, blockLabel } from '@/config/aiBlocks';
 import type { ParamSpec } from '@/config/aiBlocks';
@@ -125,20 +127,33 @@ function firstInvalidParam(node: BuilderNode): ParamSpec | null {
 }
 
 /** Human-facing "the setting is out of range" message, naming the param when a block has more than one. */
-function paramOutOfRangeMessage(node: BuilderNode): string {
+function paramOutOfRange(node: BuilderNode): Issue {
   const label = blockLabel(node.kind);
-  if (node.kind === 'model_output') return `${label}: the setting is out of range.`;
+  if (node.kind === 'model_output') return { message: `${label}: the setting is out of range.`, key: 'builder.issues.paramRange', params: { block: { block: node.kind } } };
   const paramCount = BLOCK_INFO[node.kind].params.length;
   const bad = firstInvalidParam(node);
-  if (paramCount > 1 && bad) return `${label}: the "${bad.label}" setting is out of range.`;
-  return `${label}: the setting is out of range.`;
+  if (paramCount > 1 && bad) {
+    return { message: `${label}: the "${bad.label}" setting is out of range.`, key: 'builder.issues.paramRangeNamed', params: { block: { block: node.kind }, param: { param: bad.key } } };
+  }
+  return { message: `${label}: the setting is out of range.`, key: 'builder.issues.paramRange', params: { block: { block: node.kind } } };
+}
+
+/** English text plus the key and values a screen translates it from. */
+interface Issue {
+  message: string;
+  key: string;
+  params?: IssueParams;
 }
 
 /** Message for a node kind outside the catalog; removed black-box kinds get their own wording. */
 export function unknownKindMessage(type: string): string {
+  return unknownKindText(type).message;
+}
+
+function unknownKindText(type: string): Issue {
   return REMOVED_IR_NODE_KINDS.some((k) => k === type)
-    ? `This block was removed (black box): "${type}". Rebuild it from glass-box blocks.`
-    : `Unknown block type "${type}".`;
+    ? { message: `This block was removed (black box): "${type}". Rebuild it from glass-box blocks.`, key: 'builder.issues.blockRemoved', params: { type } }
+    : { message: `Unknown block type "${type}".`, key: 'builder.issues.unknownBlock', params: { type } };
 }
 
 /**
@@ -151,8 +166,8 @@ export function unknownKindIssues(nodes: readonly unknown[]): BuilderIssue[] {
     const n = typeof node === 'object' && node !== null ? (node as Record<string, unknown>) : {};
     if (isIrNodeType(n.type)) return [];
     const nodeId = typeof n.id === 'string' ? n.id : undefined;
-    const message = unknownKindMessage(typeof n.type === 'string' ? n.type : String(n.type));
-    return [{ code: 'unknown_node', severity: 'error', message, ...(nodeId === undefined ? {} : { nodeId }) }];
+    const text = unknownKindText(typeof n.type === 'string' ? n.type : String(n.type));
+    return [{ code: 'unknown_node', severity: 'error', ...text, ...(nodeId === undefined ? {} : { nodeId }) }];
   });
 }
 
@@ -191,33 +206,34 @@ function hasCycle(nodeIds: readonly string[], edges: readonly BuilderEdge[]): bo
 
 export function compileGraphToIr(graph: BuilderGraph, meta: CompileMeta): CompileResult {
   const errors: BuilderIssue[] = [];
-  const fail = (code: BuilderIssueCode, message: string, nodeId?: string): void => {
-    errors.push({ code, severity: 'error', message, ...(nodeId === undefined ? {} : { nodeId }) });
+  const fail = (code: BuilderIssueCode, issue: Issue, nodeId?: string): void => {
+    errors.push({ code, severity: 'error', ...issue, ...(nodeId === undefined ? {} : { nodeId }) });
   };
+  const out = { block: 'model_output' };
 
   const name = meta.name.trim();
-  if (name.length === 0) fail('invalid_name', 'Give your model a name.');
-  else if (name.length > MODEL_NAME_MAX) fail('invalid_name', `The model name can have at most ${MODEL_NAME_MAX} characters.`);
+  if (name.length === 0) fail('invalid_name', { message: 'Give your model a name.', key: 'builder.issues.nameRequired' });
+  else if (name.length > MODEL_NAME_MAX) fail('invalid_name', { message: `The model name can have at most ${MODEL_NAME_MAX} characters.`, key: 'builder.issues.nameTooLong', params: { max: MODEL_NAME_MAX } });
 
   const blocks = graph.nodes.filter((n) => n.kind !== 'model_output');
-  if (blocks.length < 1) fail('node_count', 'Add at least one block to build your model.');
-  else if (blocks.length > IR_LIMITS.maxNodes) fail('node_count', `A model can use at most ${IR_LIMITS.maxNodes} blocks.`);
+  if (blocks.length < 1) fail('node_count', { message: 'Add at least one block to build your model.', key: 'builder.issues.noBlocks' });
+  else if (blocks.length > IR_LIMITS.maxNodes) fail('node_count', { message: `A model can use at most ${IR_LIMITS.maxNodes} blocks.`, key: 'builder.issues.tooManyBlocks', params: { max: IR_LIMITS.maxNodes } });
   if (graph.nodes.filter((n) => n.kind === 'model_output').length !== 1) {
-    fail('invalid_root', `The canvas needs exactly one ${OUTPUT_NODE_INFO.label} block.`);
+    fail('invalid_root', { message: `The canvas needs exactly one ${OUTPUT_NODE_INFO.label} block.`, key: 'builder.issues.needOutput', params: { output: out } });
   }
 
   const byId = new Map<string, BuilderNode>();
   const irNodes = new Map<string, IrNode>();
   for (const node of graph.nodes) {
     if (node.id.length === 0 || node.id.length > IR_LIMITS.maxIdLength) {
-      fail('invalid_id', `A block has an invalid id: "${node.id}".`, node.id);
+      fail('invalid_id', { message: `A block has an invalid id: "${node.id}".`, key: 'builder.issues.invalidId', params: { id: node.id } }, node.id);
     }
     if (node.kind !== 'model_output') {
       const irNode = buildIrNode(node);
-      if (irNode === null) fail('param_out_of_range', paramOutOfRangeMessage(node), node.id);
+      if (irNode === null) fail('param_out_of_range', paramOutOfRange(node), node.id);
       else irNodes.set(node.id, irNode);
     }
-    if (byId.has(node.id)) fail('duplicate_node_id', `Two blocks share the id "${node.id}".`, node.id);
+    if (byId.has(node.id)) fail('duplicate_node_id', { message: `Two blocks share the id "${node.id}".`, key: 'builder.issues.duplicateId', params: { id: node.id } }, node.id);
     else byId.set(node.id, node);
   }
 
@@ -228,24 +244,29 @@ export function compileGraphToIr(graph: BuilderGraph, meta: CompileMeta): Compil
     const from = byId.get(edge.source);
     const to = byId.get(edge.target);
     if (!from || !to) {
-      fail('unknown_node', `A connection points to a block that does not exist: "${from ? edge.target : edge.source}".`);
+      const missing = from ? edge.target : edge.source;
+      fail('unknown_node', { message: `A connection points to a block that does not exist: "${missing}".`, key: 'builder.issues.missingBlock', params: { id: missing } });
       continue;
     }
     const port = getInputPorts(to.kind).find((p) => p.name === edge.targetHandle);
     if (!port) {
-      fail('unknown_port', `${blockLabel(to.kind)} has no input called "${edge.targetHandle}".`, to.id);
+      fail('unknown_port', { message: `${blockLabel(to.kind)} has no input called "${edge.targetHandle}".`, key: 'builder.issues.noSuchInput', params: { block: { block: to.kind }, port: edge.targetHandle } }, to.id);
       continue;
     }
     const key = `${edge.source}\u0000${edge.target}\u0000${edge.targetHandle}`;
     if (seenEdges.has(key)) {
-      fail('duplicate_edge', `${blockLabel(from.kind)} is connected to ${blockLabel(to.kind)} more than once.`, to.id);
+      fail('duplicate_edge', { message: `${blockLabel(from.kind)} is connected to ${blockLabel(to.kind)} more than once.`, key: 'builder.issues.duplicateEdge', params: { from: { block: from.kind }, to: { block: to.kind } } }, to.id);
       continue;
     }
     seenEdges.add(key);
     const sourceType = getOutputType(from.kind);
     if (sourceType !== port.type) {
       const sourceLabel = sourceType === null ? blockLabel(from.kind) : `A ${PORT_INFO[sourceType].label}`;
-      fail('type_mismatch', `${sourceLabel} cannot be plugged into a ${PORT_INFO[port.type].label} input of ${blockLabel(to.kind)}.`, to.id);
+      fail('type_mismatch', {
+        message: `${sourceLabel} cannot be plugged into a ${PORT_INFO[port.type].label} input of ${blockLabel(to.kind)}.`,
+        key: sourceType === null ? 'builder.issues.mismatchBlock' : 'builder.issues.mismatchType',
+        params: { source: sourceType === null ? { block: from.kind } : { portType: sourceType }, wanted: { portType: port.type }, target: { block: to.kind } },
+      }, to.id);
       continue;
     }
     const portKey = `${edge.target}\u0000${port.name}`;
@@ -262,11 +283,19 @@ export function compileGraphToIr(graph: BuilderGraph, meta: CompileMeta): Compil
       // Optional multi ports (a Sieve's tie-break) can only fail by having too many.
       const wanted = PORT_INFO[port.type].label;
       if (node.kind === 'model_output') {
-        fail('invalid_root', `Plug the Decider that should play your moves into ${OUTPUT_NODE_INFO.label}.`, node.id);
+        fail('invalid_root', { message: `Plug the Decider that should play your moves into ${OUTPUT_NODE_INFO.label}.`, key: 'builder.issues.plugDecider', params: { output: out } }, node.id);
       } else if (count === 0) {
-        fail('port_connections', `${blockLabel(node.kind)} needs a ${wanted} plugged into "${INPUT_PORT_LABELS[port.name]}".`, node.id);
+        fail('port_connections', {
+          message: `${blockLabel(node.kind)} needs a ${wanted} plugged into "${INPUT_PORT_LABELS[port.name]}".`,
+          key: 'builder.issues.needsPlugged',
+          params: { block: { block: node.kind }, wanted: { portType: port.type }, port: { input: port.name } },
+        }, node.id);
       } else {
-        fail('port_connections', `${blockLabel(node.kind)} has too many connections on "${INPUT_PORT_LABELS[port.name]}" (max ${max}).`, node.id);
+        fail('port_connections', {
+          message: `${blockLabel(node.kind)} has too many connections on "${INPUT_PORT_LABELS[port.name]}" (max ${max}).`,
+          key: 'builder.issues.tooManyConnections',
+          params: { block: { block: node.kind }, port: { input: port.name }, max },
+        }, node.id);
       }
     }
   }
@@ -275,17 +304,18 @@ export function compileGraphToIr(graph: BuilderGraph, meta: CompileMeta): Compil
   const rootEdge = validEdges.find(feedsOutput);
   const blockEdges = validEdges.filter((e) => !feedsOutput(e));
   if (hasCycle(blocks.map((n) => n.id), blockEdges)) {
-    fail('cycle', 'Blocks are connected in a loop. A block cannot depend on itself.');
+    fail('cycle', { message: 'Blocks are connected in a loop. A block cannot depend on itself.', key: 'builder.issues.cycle' });
   } else {
     const alternation = findReplyAlternationIssue(blocks, blockEdges);
     if (alternation !== null) {
       const node = byId.get(alternation.nodeId);
       const label = node ? blockLabel(node.kind) : alternation.nodeId;
+      const where: IssueValue = node ? { block: node.kind } : alternation.nodeId;
       fail(
         'reply_alternation',
         alternation.needsMyReply
-          ? `${label}: after the opponent's reply it is your turn, so use ${blockLabel('my_best_reply')} here.`
-          : `${label}: after your move it is the opponent's turn, so use ${blockLabel('their_best_reply')} here.`,
+          ? { message: `${label}: after the opponent's reply it is your turn, so use ${blockLabel('my_best_reply')} here.`, key: 'builder.issues.useMyReply', params: { block: where, use: { block: 'my_best_reply' } } }
+          : { message: `${label}: after your move it is the opponent's turn, so use ${blockLabel('their_best_reply')} here.`, key: 'builder.issues.useTheirReply', params: { block: where, use: { block: 'their_best_reply' } } },
         alternation.nodeId,
       );
     }
@@ -300,6 +330,8 @@ export function compileGraphToIr(graph: BuilderGraph, meta: CompileMeta): Compil
       code: 'unreachable_node',
       severity: 'warning',
       message: `${blockLabel(n.kind)} is not connected to ${OUTPUT_NODE_INFO.label}, so it will be ignored.`,
+      key: 'builder.issues.unreachable',
+      params: { block: { block: n.kind }, output: { block: 'model_output' } },
       nodeId: n.id,
     }));
   for (const n of blocks) {
@@ -308,6 +340,8 @@ export function compileGraphToIr(graph: BuilderGraph, meta: CompileMeta): Compil
         code: 'empty_sieve',
         severity: 'warning',
         message: `${blockLabel(n.kind)} has no Rules and no Tie-break, so it plays a random move.`,
+        key: 'builder.issues.emptySieve',
+        params: { block: { block: n.kind } },
         nodeId: n.id,
       });
     }
@@ -331,7 +365,7 @@ export function compileGraphToIr(graph: BuilderGraph, meta: CompileMeta): Compil
   // Rust validator enforces this on read, so guard it here too rather than only on paper.
   for (const n of nodes) {
     if (irNodeMinVersion(n.type) > version) {
-      fail('unsupported_node_kind', `${blockLabel(n.type)} needs a newer version of the AI Builder than this model uses.`, n.id);
+      fail('unsupported_node_kind', { message: `${blockLabel(n.type)} needs a newer version of the AI Builder than this model uses.`, key: 'builder.issues.needsNewer', params: { block: { block: n.type } } }, n.id);
     }
   }
   if (errors.length > 0) return { ok: false, errors };

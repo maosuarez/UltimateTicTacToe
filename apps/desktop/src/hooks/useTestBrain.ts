@@ -9,6 +9,7 @@
 // testable here too.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { GameState } from '@ultimate-tricki/types';
 import { initGame } from '@ultimate-tricki/game-core';
 import { agentService } from '@/services/native/agent.service';
@@ -16,6 +17,8 @@ import { useAiBuilderStore } from '@/stores/aiBuilderStore';
 import { compileForTestPlay } from '@/hooks/useTestPlay';
 import { serializeIr } from '@/utils/aiModelHash';
 import { runTestMatch } from '@/utils/testBrainMatch';
+import { errorKeyOf } from '@/utils/errorMessage';
+import { issueText } from '@/utils/aiBuilderIssues';
 import type { LabMatchStatus } from '@/components/builder/LabMiniMatch';
 
 /** Delay between moves, so the match is watchable rather than instant. */
@@ -37,6 +40,7 @@ export interface TestBrain {
 }
 
 export function useTestBrain(): TestBrain {
+  const { t } = useTranslation();
   const nodes = useAiBuilderStore((s) => s.nodes);
   const edges = useAiBuilderStore((s) => s.edges);
   const modelName = useAiBuilderStore((s) => s.modelName);
@@ -55,16 +59,16 @@ export function useTestBrain(): TestBrain {
   const compiled = useMemo(() => compileForTestPlay({ nodes, edges }, modelName), [nodes, edges, modelName]);
   const disabledReason = compiled.ok
     ? null
-    : (compiled.errors[0]?.message ?? 'Fix the issues below to test this brain.');
+    : (compiled.errors[0] ? issueText(t, compiled.errors[0]) : t('builder.issues.fixToTest'));
 
   const stop = useCallback(() => {
     runIdRef.current += 1;
     setStatus((current) => {
       if (current !== 'running') return current;
-      setResult('Stopped.');
+      setResult(t('builder.lab.stopped'));
       return 'finished';
     });
-  }, []);
+  }, [t]);
 
   const start = useCallback(() => {
     if (!compiled.ok) return;
@@ -97,17 +101,18 @@ export function useTestBrain(): TestBrain {
           },
         );
         if (outcome.kind === 'cancelled') return;
-        setResult(outcome.message);
+        setResult(t(outcome.key));
         setStatus('finished');
       } catch (err: unknown) {
         if (cancelled()) return;
-        setResult(err instanceof Error ? err.message : String(err));
+        console.error('[useTestBrain] match failed:', err);
+        setResult(t(errorKeyOf(err)));
         setStatus('finished');
       } finally {
         if (sessionId !== null) void agentService.stopSession(sessionId);
       }
     })();
-  }, [compiled]);
+  }, [compiled, t]);
 
   return { game, status, moveNumber, result, disabledReason, start, stop };
 }

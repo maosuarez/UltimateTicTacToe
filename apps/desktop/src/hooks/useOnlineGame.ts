@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { wsService } from '@/services/transport/ws.service';
 import { supabaseService } from '@/services/supabase.service';
+import i18n from '@/services/i18n';
+import { formatTime } from '@/utils/format';
 import { useNetworkStore } from '@/stores/network.store';
 import { useGameStore } from '@/stores/gameStore';
 import { useMatchStore } from '@/stores/matchStore';
@@ -13,8 +15,9 @@ import type { ScreenName, TimeControl } from '@ultimate-tricki/types';
 /** How long a joiner waits for the host to answer. */
 export const JOIN_REPLY_TIMEOUT_MS = 10_000;
 
+/** Wire timestamp of a chat message; receivers show their own arrival time in their language. */
 function nowTime(): string {
-  return new Date().toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
+  return formatTime(Date.now(), i18n.language);
 }
 
 /**
@@ -77,8 +80,8 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
   const applyGameStarted = (timeControl: TimeControl): void => {
     const { myName, myPlayerId, myUserId, opponentUserId, players, mySide, isHost } = useNetworkStore.getState();
     const opponent = players.find((p) => p.playerId !== myPlayerId);
-    const nameX = mySide === 'X' ? myName : (opponent?.name ?? 'Oponente');
-    const nameO = mySide === 'O' ? myName : (opponent?.name ?? 'Oponente');
+    const nameX = mySide === 'X' ? myName : (opponent?.name ?? i18n.t('game.opponent'));
+    const nameO = mySide === 'O' ? myName : (opponent?.name ?? i18n.t('game.opponent'));
     playMatchFound();
     setPhase('playing');
     moveInboxRef.current.reset();
@@ -138,7 +141,7 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
       switch (msg.type) {
         case 'host_joined':
           addPlayer({ playerId: msg.playerId, name: msg.name, side: msg.side, isHost: true, ready: false, elo: 0, ping: 0 });
-          addChatItem('sistema', `${msg.name} creó la sala`, nowTime(), 'sys');
+          addChatItem('system', '', Date.now(), 'sys', { key: 'lobby.sys.created', name: msg.name });
           if (msg.userId) useNetworkStore.getState().setOpponentUserId(msg.userId);
           useNetworkStore.getState().setOpponentIsGuest(guestFromWire(msg.guest));
           break;
@@ -147,7 +150,7 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
           // Received by host — add joiner and broadcast full room state
           const joiner = { playerId: msg.playerId, name: msg.name, side: 'O' as const, isHost: false, ready: false, elo: 0, ping: 0 };
           addPlayer(joiner);
-          addChatItem('sistema', `${msg.name} se unió`, nowTime(), 'sys');
+          addChatItem('system', '', Date.now(), 'sys', { key: 'lobby.sys.joined', name: msg.name });
           if (msg.userId) useNetworkStore.getState().setOpponentUserId(msg.userId);
           useNetworkStore.getState().setOpponentIsGuest(guestFromWire(msg.guest));
           if (isHost) {
@@ -173,7 +176,7 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
             useNetworkStore.getState().setRated(ratedFromWire(msg.rated));
             learnHostAccount(msg.players);
           }
-          addChatItem('sistema', 'Sala sincronizada', nowTime(), 'sys');
+          addChatItem('system', '', Date.now(), 'sys', { key: 'lobby.sys.synced' });
           break;
 
         case 'ready':
@@ -223,7 +226,7 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
           break;
 
         case 'chat':
-          if (seenChatRef.current.isNew(msg.id)) addChatItem(msg.from, msg.text, msg.t);
+          if (seenChatRef.current.isNew(msg.id)) addChatItem(msg.from, msg.text, Date.now());
           break;
       }
     });

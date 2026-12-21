@@ -3,6 +3,7 @@
 // delete it from this device. Must run under <ReactFlowProvider> (fitView).
 
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useReactFlow } from '@xyflow/react';
 import { UNLIMITED } from '@ultimate-tricki/game-core';
 import type { ScreenName } from '@ultimate-tricki/types';
@@ -23,6 +24,7 @@ export interface ModelLibrary {
 }
 
 export function useModelLibrary(navigate: (screen: ScreenName) => void): ModelLibrary {
+  const { t } = useTranslation();
   const { models: all, remove } = useLocalModels();
   const currentUserId = useUserStore((s) => s.session?.userId ?? null);
   const models = useMemo(() => ownSavedModels(all, currentUserId), [all, currentUserId]);
@@ -42,7 +44,7 @@ export function useModelLibrary(navigate: (screen: ScreenName) => void): ModelLi
     const { profile, guestName } = useUserStore.getState();
     useGameStore
       .getState()
-      .startCustomModelGame(profile?.username ?? guestName ?? 'You', model.name, model.irJson, UNLIMITED);
+      .startCustomModelGame(profile?.username ?? guestName ?? t('game.youName'), model.name, model.irJson, UNLIMITED);
     navigate('game');
     return true;
   };

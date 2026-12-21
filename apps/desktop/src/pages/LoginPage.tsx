@@ -4,6 +4,7 @@ import { DialogFrame, Icon, Switch, TabList, TabPanel } from '../components/ui';
 import { OAuthButtons } from '../components/auth/OAuthButtons';
 import { supabaseService } from '../services/supabase.service';
 import type { ScreenName } from '@ultimate-tricki/types';
+import { errorKeyOf, type ErrorKey } from '@/utils/errorMessage';
 
 interface ViewLoginProps {
   navigate: (screen: ScreenName) => void;
@@ -42,7 +43,7 @@ export function ViewLogin({ navigate: _navigate, blueColor: _blueColor, onSignIn
   const [password, setPassword] = React.useState('');
   const [username, setUsername] = React.useState('');
   const [isSubmitting, setIsSubmitting] = React.useState(false);
-  const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = React.useState<ErrorKey | null>(null);
   const [infoMsg, setInfoMsg] = React.useState<string | null>(null);
   const [rememberMe, setRememberMe] = React.useState(true);
 
@@ -91,19 +92,16 @@ export function ViewLogin({ navigate: _navigate, blueColor: _blueColor, onSignIn
     // username to its account email.
     const identifier = email.trim();
     if (identifier.includes('@') ? !identifier.includes('.') : identifier.length < 3) {
-      setErrorMsg('Enter a valid email address or username'); setIsSubmitting(false); return;
+      setErrorMsg('errors.auth.identifierInvalid'); setIsSubmitting(false); return;
     }
     if (password.length < 6) {
-      setErrorMsg('Password must be at least 6 characters'); setIsSubmitting(false); return;
+      setErrorMsg('errors.auth.passwordShort6'); setIsSubmitting(false); return;
     }
 
     try {
       await onSignIn(identifier, password, rememberMe);
     } catch (err) {
-      const msg = err !== null && typeof err === 'object' && 'message' in err
-        ? (err as { message: string }).message
-        : String(err);
-      setErrorMsg(msg);
+      setErrorMsg(errorKeyOf(err));
     } finally {
       setIsSubmitting(false);
     }
@@ -116,33 +114,30 @@ export function ViewLogin({ navigate: _navigate, blueColor: _blueColor, onSignIn
     setIsSubmitting(true);
 
     if (!email.includes('@') || !email.includes('.')) {
-      setErrorMsg('Invalid email address'); setIsSubmitting(false); return;
+      setErrorMsg('errors.auth.emailInvalid'); setIsSubmitting(false); return;
     }
     if (username.length < 3 || username.length > 20) {
-      setErrorMsg('Username must be between 3 and 20 characters'); setIsSubmitting(false); return;
+      setErrorMsg('errors.username.length'); setIsSubmitting(false); return;
     }
     if (!/^[a-zA-Z][a-zA-Z0-9_]*$/.test(username)) {
-      setErrorMsg('Username can only contain letters, numbers, and underscores, and must start with a letter'); setIsSubmitting(false); return;
+      setErrorMsg('errors.username.chars'); setIsSubmitting(false); return;
     }
     if (password.length < 8) {
-      setErrorMsg('Password must be at least 8 characters'); setIsSubmitting(false); return;
+      setErrorMsg('errors.auth.passwordShort8'); setIsSubmitting(false); return;
     }
 
     try {
       // Re-check at submit time — the debounced check may be stale or pending.
       if (!(await supabaseService.profile.checkUsernameAvailable(username))) {
         setUsernameAvailable(false);
-        setErrorMsg('Username is already taken'); return;
+        setErrorMsg('errors.auth.usernameTaken'); return;
       }
       const signedIn = await onSignUp(email, password, username);
       if (!signedIn) {
-        setInfoMsg('Account created. Check your email to confirm it before signing in.');
+        setInfoMsg(t('auth.accountCreated'));
       }
     } catch (err) {
-      const msg = err !== null && typeof err === 'object' && 'message' in err
-        ? (err as { message: string }).message
-        : String(err);
-      setErrorMsg(msg);
+      setErrorMsg(errorKeyOf(err));
     } finally {
       setIsSubmitting(false);
     }
@@ -155,10 +150,7 @@ export function ViewLogin({ navigate: _navigate, blueColor: _blueColor, onSignIn
     try {
       await onGuest();
     } catch (err) {
-      const msg = err !== null && typeof err === 'object' && 'message' in err
-        ? (err as { message: string }).message
-        : String(err);
-      setErrorMsg(msg);
+      setErrorMsg(errorKeyOf(err));
     } finally {
       setIsSubmitting(false);
     }
@@ -167,7 +159,7 @@ export function ViewLogin({ navigate: _navigate, blueColor: _blueColor, onSignIn
   const handleForgotPassword = async (): Promise<void> => {
     setErrorMsg(null);
     if (!email.includes('@') || !email.includes('.')) {
-      setErrorMsg('Invalid email address');
+      setErrorMsg('errors.auth.emailInvalid');
       return;
     }
     setIsSubmitting(true);
@@ -175,10 +167,7 @@ export function ViewLogin({ navigate: _navigate, blueColor: _blueColor, onSignIn
       await onForgotPassword(email);
       setForgotSent(true);
     } catch (err) {
-      const msg = err !== null && typeof err === 'object' && 'message' in err
-        ? (err as { message: string }).message
-        : String(err);
-      setErrorMsg(msg);
+      setErrorMsg(errorKeyOf(err));
     } finally {
       setIsSubmitting(false);
     }
@@ -238,15 +227,15 @@ export function ViewLogin({ navigate: _navigate, blueColor: _blueColor, onSignIn
         <TabPanel id="login" value={tab}>
         {tab === 'guest' ? (
           <form onSubmit={(e) => void handleGuest(e)}>
-            <div className="t-tag" style={{ marginBottom: 8 }}>Guest Mode</div>
+            <div className="t-tag" style={{ marginBottom: 8 }}>{t('auth.guestMode')}</div>
             <div className="muted" style={{ fontSize: 13, marginBottom: 18 }}>
-              Play without an account. Your progress will not be saved and you cannot play ranked matches.
+              {t('auth.guestIntro')}
             </div>
             <div className="muted" style={{ fontSize: 13, marginBottom: 18 }}>
-              A guest name will be generated for you automatically.
+              {t('auth.guestName')}
             </div>
             {errorMsg && (
-              <div role="alert" style={{ color: 'var(--danger-text)', fontSize: 12, marginBottom: 10 }}>{errorMsg}</div>
+              <div role="alert" style={{ color: 'var(--danger-text)', fontSize: 12, marginBottom: 10 }}>{t(errorMsg)}</div>
             )}
             <button
               type="submit"
@@ -254,40 +243,40 @@ export function ViewLogin({ navigate: _navigate, blueColor: _blueColor, onSignIn
               style={{ width: '100%' }}
               disabled={isSubmitting}
             >
-              {isSubmitting ? 'Loading...' : <>Continue as Guest <Icon name="arrow-r" size={14}/></>}
+              {isSubmitting ? t('common.loading') : <>{t('auth.continueGuest')} <Icon name="arrow-r" size={14}/></>}
             </button>
           </form>
         ) : (
           <form onSubmit={tab === 'login' ? handleSignIn : handleSignUp}>
             <div style={{ marginBottom: 12 }}>
               <label htmlFor="login-email" className="t-cap" style={{ marginBottom: 4, display: 'block' }}>
-                {tab === 'login' && !forgotPasswordMode ? 'Email or username' : 'Email address'}
+                {tab === 'login' && !forgotPasswordMode ? t('auth.emailOrUsername') : t('auth.emailAddress')}
               </label>
               <input
                 id="login-email"
                 className="input"
-                placeholder={tab === 'login' && !forgotPasswordMode ? 'player@example.com or player' : 'player@example.com'}
+                placeholder={tab === 'login' && !forgotPasswordMode ? t('auth.emailOrUsernamePlaceholder') : t('auth.emailPlaceholder')}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
             </div>
             {tab === 'register' && (
               <div style={{ marginBottom: 12 }}>
-                <label htmlFor="login-username" className="t-cap" style={{ marginBottom: 4, display: 'block' }}>Username</label>
+                <label htmlFor="login-username" className="t-cap" style={{ marginBottom: 4, display: 'block' }}>{t('auth.username')}</label>
                 <input
                   id="login-username"
                   className="input"
-                  placeholder="@player"
+                  placeholder={t('auth.usernamePlaceholder')}
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                 />
                 <div className="row" style={{ marginTop: 4, gap: 6 }}>
-                  {checkingUsername && <span style={{ fontSize: 11, color: 'var(--text-3)' }}>Checking...</span>}
+                  {checkingUsername && <span style={{ fontSize: 11, color: 'var(--text-3)' }}>{t('auth.checking')}</span>}
                   {!checkingUsername && usernameAvailable === true && (
-                    <><Icon name="check" size={12} style={{ color: 'var(--green-text)' }}/><span style={{ fontSize: 11, color: 'var(--green-text)' }}>Username available</span></>
+                    <><Icon name="check" size={12} style={{ color: 'var(--green-text)' }}/><span style={{ fontSize: 11, color: 'var(--green-text)' }}>{t('auth.usernameAvailable')}</span></>
                   )}
                   {!checkingUsername && usernameAvailable === false && (
-                    <><Icon name="x" size={12} style={{ color: 'var(--danger-text)' }}/><span style={{ fontSize: 11, color: 'var(--danger-text)' }}>Username taken</span></>
+                    <><Icon name="x" size={12} style={{ color: 'var(--danger-text)' }}/><span style={{ fontSize: 11, color: 'var(--danger-text)' }}>{t('auth.usernameTaken')}</span></>
                   )}
                 </div>
               </div>
@@ -296,15 +285,15 @@ export function ViewLogin({ navigate: _navigate, blueColor: _blueColor, onSignIn
               <>
                 {forgotSent ? (
                   <div style={{ color: 'var(--green-text)', fontSize: 13, marginBottom: 16 }}>
-                    If that email exists, we&apos;ve sent a reset link.
+                    {t('auth.resetSent')}
                   </div>
                 ) : (
                   <>
                     <div className="muted" style={{ fontSize: 13, marginBottom: 16 }}>
-                      Enter your email above and we&apos;ll send you a link to reset your password.
+                      {t('auth.resetHint')}
                     </div>
                     {errorMsg && (
-                      <div role="alert" style={{ color: 'var(--danger-text)', fontSize: 12, marginBottom: 10 }}>{errorMsg}</div>
+                      <div role="alert" style={{ color: 'var(--danger-text)', fontSize: 12, marginBottom: 10 }}>{t(errorMsg)}</div>
                     )}
                     <button
                       type="button"
@@ -313,18 +302,18 @@ export function ViewLogin({ navigate: _navigate, blueColor: _blueColor, onSignIn
                       disabled={isSubmitting}
                       onClick={() => void handleForgotPassword()}
                     >
-                      {isSubmitting ? 'Sending...' : 'Send reset link'}
+                      {isSubmitting ? t('common.sending') : t('auth.sendResetLink')}
                     </button>
                   </>
                 )}
                 <button type="button" className="btn ghost" style={{ width: '100%' }} onClick={handleBackToSignIn}>
-                  Back to sign in
+                  {t('auth.oauth.backToLogin')}
                 </button>
               </>
             ) : (
               <>
                 <div style={{ marginBottom: 16 }}>
-                  <label htmlFor="login-password" className="t-cap" style={{ marginBottom: 4, display: 'block' }}>Password</label>
+                  <label htmlFor="login-password" className="t-cap" style={{ marginBottom: 4, display: 'block' }}>{t('auth.password')}</label>
                   <input
                     id="login-password"
                     className="input"
@@ -349,11 +338,11 @@ export function ViewLogin({ navigate: _navigate, blueColor: _blueColor, onSignIn
                 {tab === 'login' && (
                   <div className="row" style={{ marginBottom: 18 }}>
                     <label className="row" style={{ gap: 6, fontSize: 12, color: 'var(--text-2)' }}>
-                      <Switch on={rememberMe} onChange={setRememberMe} label="Remember me" />Remember me
+                      <Switch on={rememberMe} onChange={setRememberMe} label={t('auth.rememberMe')} />{t('auth.rememberMe')}
                     </label>
                     <div className="spacer" />
                     <button type="button" className="link-btn" style={{ fontSize: 12 }} onClick={() => setForgotPasswordMode(true)}>
-                      Forgot?
+                      {t('auth.forgot')}
                     </button>
                   </div>
                 )}
@@ -361,7 +350,7 @@ export function ViewLogin({ navigate: _navigate, blueColor: _blueColor, onSignIn
                   <div style={{ color: 'var(--green-text)', fontSize: 12, marginBottom: 10 }}>{infoMsg}</div>
                 )}
                 {errorMsg && (
-                  <div role="alert" style={{ color: 'var(--danger-text)', fontSize: 12, marginBottom: 10 }}>{errorMsg}</div>
+                  <div role="alert" style={{ color: 'var(--danger-text)', fontSize: 12, marginBottom: 10 }}>{t(errorMsg)}</div>
                 )}
                 <button
                   type="submit"
@@ -369,7 +358,7 @@ export function ViewLogin({ navigate: _navigate, blueColor: _blueColor, onSignIn
                   style={{ width: '100%', marginBottom: 14 }}
                   disabled={isSubmitting}
                 >
-                  {isSubmitting ? 'Loading...' : <>{tab === 'login' ? 'Sign In' : 'Create Account'} <Icon name="arrow-r" size={14}/></>}
+                  {isSubmitting ? t('common.loading') : <>{tab === 'login' ? t('auth.signIn') : t('auth.createAccount')} <Icon name="arrow-r" size={14}/></>}
                 </button>
                 <div className="row" style={{ marginBottom: 14, gap: 10 }}>
                   <div style={{ flex: 1, height: 1, background: 'var(--border)' }}/>

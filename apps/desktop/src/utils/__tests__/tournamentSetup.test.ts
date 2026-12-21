@@ -42,9 +42,10 @@ describe('describeTournamentError', () => {
     expect(describeTournamentError('model abc is invalid: root must output a selector')).toMatch(/AI Builder/);
   });
 
-  it('keeps the reason for other rejections, string or Error', () => {
-    expect(describeTournamentError('database is unavailable')).toMatch(/database is unavailable/);
-    expect(describeTournamentError(new Error('boom'))).toMatch(/boom/);
+  it('never shows the engine\'s English detail: a known cause is translated, the rest is generic', () => {
+    expect(describeTournamentError('database error: no such table')).toMatch(/database is not available/);
+    expect(describeTournamentError('database is unavailable')).toBe('The tournament could not be completed.');
+    expect(describeTournamentError(new Error('boom'))).toBe('The tournament could not be completed.');
   });
 });
 

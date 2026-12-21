@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Dialog, Icon } from '@/components/ui';
 import type { ScreenName } from '@ultimate-tricki/types';
 
@@ -17,6 +18,7 @@ export const ActiveMatchBlockedModal: FC<ActiveMatchBlockedModalProps> = ({
   onClose,
   navigate,
 }) => {
+  const { t } = useTranslation();
   if (!isOpen) return null;
 
   function handleGoToActiveMatch(): void {
@@ -30,14 +32,14 @@ export const ActiveMatchBlockedModal: FC<ActiveMatchBlockedModalProps> = ({
         <Icon name="play" size={24} />
       </div>
       <div>
-        <h2 id="active-match-title" style={{ margin: 0, fontWeight: 700, fontSize: 16 }}>Match in Progress</h2>
+        <h2 id="active-match-title" style={{ margin: 0, fontWeight: 700, fontSize: 16 }}>{t('blocked.title')}</h2>
         <div id="active-match-body" className="t-cap" style={{ marginTop: 6, maxWidth: 280, lineHeight: 1.4 }}>
-          You must finish or leave the active match before starting another.
+          {t('blocked.body')}
         </div>
       </div>
       <div style={{ display: 'flex', gap: 8, width: '100%' }}>
-        <button className="btn ghost" style={{ flex: 1 }} onClick={onClose}>Cancel</button>
-        <button className="btn primary" style={{ flex: 1 }} onClick={handleGoToActiveMatch}>Return to Match</button>
+        <button className="btn ghost" style={{ flex: 1 }} onClick={onClose}>{t('common.cancel')}</button>
+        <button className="btn primary" style={{ flex: 1 }} onClick={handleGoToActiveMatch}>{t('blocked.return')}</button>
       </div>
     </Dialog>
   );

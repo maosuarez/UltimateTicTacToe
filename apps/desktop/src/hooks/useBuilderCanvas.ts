@@ -9,6 +9,7 @@ import { PORT_INFO } from '@/config/aiBlocks';
 import { useAiBuilderStore } from '@/stores/aiBuilderStore';
 import { checkConnection } from '@/utils/aiBuilderConnection';
 import { getOutputType } from '@/utils/aiBuilderGraph';
+import type { IssueLike } from '@/utils/aiBuilderIssues';
 
 const NOTICE_MS = 5000;
 
@@ -17,7 +18,7 @@ export function useBuilderCanvas(invalidNodeIds: ReadonlySet<string>) {
   const edges = useAiBuilderStore((s) => s.edges);
   // Read once: xyflow owns the viewport while mounted; the store only remembers it.
   const [initialViewport] = useState(() => useAiBuilderStore.getState().viewport);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<IssueLike | null>(null);
 
   useEffect(() => {
     if (notice === null) return;
@@ -88,7 +89,7 @@ export function useBuilderCanvas(invalidNodeIds: ReadonlySet<string>) {
       target: c.target,
       targetHandle: c.targetHandle ?? '',
     });
-    if (!check.ok) setNotice(check.message);
+    if (!check.ok) setNotice(check);
   }, []);
 
   // A connection dropped on an input that rejected it: tell the user why.
@@ -101,7 +102,7 @@ export function useBuilderCanvas(invalidNodeIds: ReadonlySet<string>) {
       target: fromOutput ? toNode.id : fromNode.id,
       targetHandle: (fromOutput ? toHandle.id : fromHandle.id) ?? '',
     });
-    if (!check.ok) setNotice(check.message);
+    if (!check.ok) setNotice(check);
   }, []);
 
   const onMoveEnd = useCallback((_event: unknown, viewport: Viewport) => {

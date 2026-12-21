@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import '@/services/i18n';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';

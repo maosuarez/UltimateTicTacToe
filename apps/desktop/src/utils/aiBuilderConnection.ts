@@ -9,11 +9,12 @@ import type {
   ConnectionCheck,
   ConnectionRejection,
   ConnectionRequest,
+  IssueParams,
 } from '@/types/aiBuilder.types';
 import { INPUT_PORT_LABELS, OUTPUT_NODE_INFO, PORT_INFO, blockLabel } from '@/config/aiBlocks';
 import { getInputPorts, getOutputType } from './aiBuilderGraph';
 
-const reject = (reason: ConnectionRejection, message: string): ConnectionCheck => ({ ok: false, reason, message });
+const reject = (reason: ConnectionRejection, message: string, key: string, params?: IssueParams): ConnectionCheck => ({ ok: false, reason, message, key, ...(params === undefined ? {} : { params }) });
 
 /** True if `from` can already reach `to` following edges forward. */
 function reaches(edges: readonly BuilderEdge[], from: string, to: string): boolean {
@@ -30,32 +31,34 @@ function reaches(edges: readonly BuilderEdge[], from: string, to: string): boole
 }
 
 export function checkConnection(graph: BuilderGraph, req: ConnectionRequest): ConnectionCheck {
-  if (req.source === req.target) return reject('self_loop', 'A block cannot be plugged into itself.');
+  if (req.source === req.target) return reject('self_loop', 'A block cannot be plugged into itself.', 'builder.issues.selfLoop');
 
   const source = graph.nodes.find((n) => n.id === req.source);
   const target = graph.nodes.find((n) => n.id === req.target);
-  if (!source || !target) return reject('unknown_node', 'That block no longer exists.');
+  if (!source || !target) return reject('unknown_node', 'That block no longer exists.', 'builder.issues.blockGone');
 
   const sourceType = getOutputType(source.kind);
-  if (sourceType === null) return reject('type_mismatch', `${OUTPUT_NODE_INFO.label} has nothing to plug into another block.`);
+  if (sourceType === null) return reject('type_mismatch', `${OUTPUT_NODE_INFO.label} has nothing to plug into another block.`, 'builder.issues.outputNothing', { output: { block: 'model_output' } });
 
   const port = getInputPorts(target.kind).find((p) => p.name === req.targetHandle);
-  if (!port) return reject('unknown_port', 'That block has no such input.');
+  if (!port) return reject('unknown_port', 'That block has no such input.', 'builder.issues.noSuchPort');
 
   if (sourceType !== port.type) {
     return reject(
       'type_mismatch',
       `A ${PORT_INFO[sourceType].label} cannot be plugged into a ${PORT_INFO[port.type].label} input. ` +
         `"${INPUT_PORT_LABELS[port.name] ?? OUTPUT_NODE_INFO.portLabel}" needs a ${PORT_INFO[port.type].label}.`,
+      'builder.issues.connMismatch',
+      { source: { portType: sourceType }, wanted: { portType: port.type }, port: { input: port.name } },
     );
   }
 
   const existing = graph.edges.filter((e) => e.target === req.target && e.targetHandle === req.targetHandle);
   if (existing.some((e) => e.source === req.source)) {
-    return reject('duplicate', 'Those two blocks are already connected.');
+    return reject('duplicate', 'Those two blocks are already connected.', 'builder.issues.alreadyConnected');
   }
   if (reaches(graph.edges, req.target, req.source)) {
-    return reject('cycle', 'That would create a loop. Blocks cannot depend on themselves.');
+    return reject('cycle', 'That would create a loop. Blocks cannot depend on themselves.', 'builder.issues.wouldLoop');
   }
   const capacity = port.multi ? IR_LIMITS.maxMultiInputs : 1;
   if (existing.length >= capacity) {
@@ -65,6 +68,8 @@ export function checkConnection(graph: BuilderGraph, req: ConnectionRequest): Co
       port.multi
         ? `${targetName} accepts at most ${capacity} connections here.`
         : `${targetName} already has something plugged in here. Remove that connection first.`,
+      port.multi ? 'builder.issues.portFullMulti' : 'builder.issues.portFull',
+      { block: { block: target.kind }, max: capacity },
     );
   }
   return { ok: true };

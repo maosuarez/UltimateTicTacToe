@@ -26,6 +26,7 @@ import { useSaveRelayedOnlineMatch } from '../hooks/useSaveRelayedOnlineMatch';
 import { useStoredMatchRefresh } from '../hooks/useStoredMatchRefresh';
 import { useMatchRating } from '../hooks/useMatchRating';
 import { RatedMismatch } from '../components/game/RatedMismatch';
+import { usePlayerName } from '../hooks/usePlayerName';
 import { pythonAgentService } from '@/services/native/python-agent.service';
 
 interface ViewGameProps {
@@ -50,7 +51,10 @@ export function ViewGame({
   visible = true,
 }: ViewGameProps): React.ReactElement {
   const { t } = useTranslation();
-  const { game, makeMove, playerX, playerO, gameWinner, isActive, timeX, timeO, timeControl, tickTimer, aiAgentId, customModelIr, botSide, mode } = useGameStore();
+  const displayName = usePlayerName();
+  const { game, makeMove, playerX: storedX, playerO: storedO, gameWinner, isActive, timeX, timeO, timeControl, tickTimer, aiAgentId, customModelIr, botSide, mode } = useGameStore();
+  const playerX = displayName(storedX);
+  const playerO = displayName(storedO);
   // Custom Python agents have no fixed difficulty id, so they always map to the
   // 'custom' (Neural Master) avatar; built-in agents resolve their tier from `aiAgentId`.
   const botTier: BotTier | undefined = mode === 'custom_agent' ? 'custom' : mode === 'ai' ? agentTierFromId(aiAgentId) : undefined;
@@ -140,12 +144,12 @@ export function ViewGame({
       // Local hotseat: the modal announces the winning side, no viewer framing.
       openModal?.('victory');
     }
-    console.log('[Game] Result:', { winner: gameWinner, mode, playerX, playerO, moves: game.history.length });
-  }, [gameWinner, openModal, mode, playerX, playerO, game.history.length, mySide, botSide, visible]);
+    console.log('[Game] Result:', { winner: gameWinner, mode, playerX: storedX, playerO: storedO, moves: game.history.length });
+  }, [gameWinner, openModal, mode, storedX, storedO, game.history.length, mySide, botSide, visible]);
 
   if (!isActive) return <GameIdle navigate={navigate} />;
 
-  const placeLabel = mode === 'online' ? 'Online' : mode === 'local' ? 'Local' : 'This device';
+  const placeLabel = mode === 'online' ? t('game.modeOnline') : mode === 'local' ? t('game.modeLocal') : t('game.thisDevice');
   return (
     <div className="fade-in game-grid" style={{ gap: 14, padding: 14, height: '100%', overflow: 'hidden' }}>
       <h1 className="sr-only">{t('a11y.screens.game')}</h1>
@@ -157,14 +161,14 @@ export function ViewGame({
           <div className="row" style={{ marginBottom: 10 }}>
             <span className="chip blue">
               <Icon name={mode === 'ai' || mode === 'custom_agent' ? 'cpu' : mode === 'online' ? 'globe' : 'bolt'} size={11}/>
-              {mode === 'ai' ? 'vs AI · ' + opponentName : mode === 'custom_agent' ? 'vs ' + opponentName : mode === 'online' ? 'Online' : 'Local'}
+              {mode === 'ai' ? t('game.vsAi', { name: opponentName }) : mode === 'custom_agent' ? t('game.vsName', { name: opponentName }) : mode === 'online' ? t('game.modeOnline') : t('game.modeLocal')}
             </span>
             <div className="spacer" />
-            <span className="t-cap t-mono">{mode === 'online' ? 'ONLINE' : mode === 'ai' || mode === 'custom_agent' ? 'AI' : 'LOCAL'}</span>
+            <span className="t-cap t-mono">{mode === 'online' ? t('game.modeBadgeOnline') : mode === 'ai' || mode === 'custom_agent' ? t('game.modeBadgeAi') : t('game.modeBadgeLocal')}</span>
           </div>
-          <div className="t-tag" style={{ marginBottom: 4 }}>Mode</div>
+          <div className="t-tag" style={{ marginBottom: 4 }}>{t('game.modeLabel')}</div>
           <div style={{ fontSize: 14, fontWeight: 600 }}>
-            {mode === 'ai' ? playerX + ' vs ' + playerO : mode === 'custom_agent' ? playerX + ' vs ' + playerO : mode === 'online' ? `Online · ${rating === 'rated' ? 'Rated' : 'Casual'}` : playerX + ' vs ' + playerO}
+            {mode === 'online' ? t(rating === 'rated' ? 'game.onlineRated' : 'game.onlineCasual') : t('game.versus', { x: playerX, o: playerO })}
           </div>
           {mode === 'online' && <RatedMismatch />}
         </div>
@@ -206,32 +210,32 @@ export function ViewGame({
                 background: game.turn === 'X' ? blueColor : redColor,
                 boxShadow: `0 0 8px ${game.turn === 'X' ? blueColor : redColor}`,
               }}/>
-              {game.turn === 'X' ? `${playerX}'s Turn` : `${playerO}'s Turn`}
+              {t('game.turnOf', { name: game.turn === 'X' ? playerX : playerO })}
               {isThinking && (
                 <span className="t-cap" style={{ color: 'var(--text-3)', marginLeft: 8 }}>
-                  Thinking...
+                  {t('game.thinking')}
                 </span>
               )}
               {aiStartError && (
                 <span className="t-cap" style={{ color: 'var(--danger-text)', marginLeft: 8 }}>
-                  The AI could not start: {aiStartError}
+                  {t('game.aiStartFailed')} {t(aiStartError)}
                 </span>
               )}
             </div>
             <div className="t-cap" style={{ marginTop: 2 }}>
               {game.activeSb !== null
-                ? `You must play in sub-board ${['↖','↑','↗','←','●','→','↙','↓','↘'][game.activeSb]}`
-                : 'You may play in any open sub-board'}
+                ? t('game.mustPlayIn', { board: ['↖','↑','↗','←','●','→','↙','↓','↘'][game.activeSb] })
+                : t('game.playAnywhere')}
             </div>
           </div>
           <div className="spacer" />
           <button className="btn ghost sm" aria-label={t('a11y.quickSettings')} onClick={() => openModal?.('settings')}><Icon name="settings" size={14}/></button>
           {customModelIr !== null && (
             <button className="btn ghost sm" onClick={() => { resetGame(); navigate('ai-builder'); }}>
-              <Icon name="arrow-l" size={13}/> Back to Builder
+              <Icon name="arrow-l" size={13}/> {t('result.backToBuilder')}
             </button>
           )}
-          <button className="btn danger sm" onClick={() => (onResign ? onResign() : openModal?.('flag'))}><Icon name="flag" size={13}/> Resign</button>
+          <button className="btn danger sm" onClick={() => (onResign ? onResign() : openModal?.('flag'))}><Icon name="flag" size={13}/> {t('game.resign')}</button>
         </div>
 
         {/* Board */}

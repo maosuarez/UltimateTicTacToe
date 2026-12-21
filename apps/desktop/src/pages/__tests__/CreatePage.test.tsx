@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import '@/services/i18n';
 import '@testing-library/jest-dom/vitest';
 import { TIME_PRESETS, timed } from '@ultimate-tricki/game-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

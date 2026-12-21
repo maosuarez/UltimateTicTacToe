@@ -3,17 +3,8 @@ import en from '../en.json';
 import es from '../es.json';
 import { BLOCK_INFO, INPUT_PORT_LABELS, PALETTE_GROUPS } from '@/config/aiBlocks';
 
-/** Every dotted key path of a nested locale object. */
-function keyPaths(value: unknown, prefix = ''): string[] {
-  if (typeof value !== 'object' || value === null) return [prefix];
-  return Object.entries(value).flatMap(([k, v]) => keyPaths(v, prefix === '' ? k : `${prefix}.${k}`));
-}
-
 describe('locale parity', () => {
-  it('en and es define exactly the same keys', () => {
-    expect(keyPaths(es).sort()).toEqual(keyPaths(en).sort());
-  });
-
+  // Same keys, variables and plural forms in both languages: see the i18n guard (src/__tests__/i18nGuard.test.ts).
   it.each([['en', en], ['es', es]] as const)('%s localizes every AI Builder block, category and input port', (_, locale) => {
     const builder = locale.builder;
     for (const kind of Object.keys(BLOCK_INFO)) {

@@ -74,7 +74,7 @@ describe('UpdateBanner', () => {
   });
 
   it('offers a retry after a failed install', () => {
-    setAvailable({ status: 'error', error: 'bad signature' });
+    setAvailable({ status: 'error', error: 'errors.generic' });
     render(<UpdateBanner />);
     expect(screen.getByText('updateBanner.failed')).toBeInTheDocument();
     fireEvent.click(screen.getByText('updateBanner.retry'));

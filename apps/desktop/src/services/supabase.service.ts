@@ -1620,7 +1620,6 @@ export const supabaseService = {
             friendship,
             profile,
             onlineStatus: 'offline', // real-time presence not implemented yet
-            statusText:   'Sin conexión',
           };
         });
       } catch (err) {

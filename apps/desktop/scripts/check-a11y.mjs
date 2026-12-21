@@ -3,7 +3,7 @@
 // desktop screens, dialogs and Settings sections in the dark and light themes,
 // and requires one <h1> per screen.
 //
-//   node apps/desktop/scripts/check-a11y.mjs [--only login,settings] [--shots dir]
+//   node apps/desktop/scripts/check-a11y.mjs [--only login,settings] [--shots dir] [--lang en|es]
 //
 // The desktop app runs in a browser against the Vite dev server (`pnpm dev` in
 // apps/desktop, with any VITE_SUPABASE_* values), with a faked Supabase and a
@@ -22,10 +22,16 @@ const axeSource = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 const BASE = process.env.DESKTOP_URL ?? 'http://localhost:1420';
 const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined; };
 const only = arg('--only')?.split(',');
+const lang = arg('--lang') ?? 'en';
 const shots = arg('--shots');
+const locale = JSON.parse(readFileSync(new URL(`../src/locales/${lang}.json`, import.meta.url), 'utf8'));
+/** Interface text of the language under test, by locale key. */
+const L = (key) => key.split('.').reduce((node, part) => node?.[part], locale);
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const rx = (key, exact = false) => new RegExp(exact ? `^${esc(L(key))}$` : esc(L(key)), 'i');
 if (shots) mkdirSync(shots, { recursive: true });
 
-const SETTINGS = ['Appearance', 'Audio', 'Gameplay', 'Accessibility', 'Account', 'Application', 'Developer'];
+const SETTINGS = ['appearance', 'audio', 'gameplay', 'a11y', 'account', 'application', 'developer'];
 
 /** Replaces the Tauri bridge: commands answer with an empty list, `null` or a fixed value. */
 const tauriStub = () => {
@@ -38,14 +44,14 @@ const tauriStub = () => {
   window.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener() {} };
 };
 
-const nav = (page, label) => page.locator('.nav-item', { hasText: label }).first().click();
+const nav = (page, key) => page.locator('.nav-item', { hasText: L(key) }).first().click();
 const main = (page) => page.locator('.main');
 const idle = (page) => page.waitForTimeout(500);
-const open = async (page, label) => { await nav(page, label); await idle(page); };
+const open = async (page, key) => { await nav(page, key); await idle(page); };
 const click = (page, name, scope = page) => scope.getByRole('button', { name }).first().click();
-const pickCreate = async (page, mode) => { await open(page, 'Create Game'); await page.getByText(mode, { exact: true }).first().click(); };
+const pickCreate = async (page, mode) => { await open(page, 'nav.createGame'); await page.getByText(L(`create.modes.${mode}`), { exact: true }).first().click(); };
 const startLocal = async (page) => {
-  await open(page, 'Create Game');
+  await open(page, 'nav.createGame');
   await page.locator('button.btn.primary.lg').click();
   await page.getByTestId('cell-4-4').waitFor();
 };
@@ -59,77 +65,77 @@ const closeDialog = (page) => page.keyboard.press('Escape');
 
 /** Screens and dialogs, in the order they are reached; each leaves the app ready for the next. */
 const SCENES = [
-  ['home', async (page) => open(page, 'Home')],
-  ...['Local', 'Against AI', 'Online', 'Private Room'].map((mode) => [`create-${mode.toLowerCase().replace(/ /g, '-')}`, async (page) => pickCreate(page, mode)]),
-  ['join', async (page) => open(page, 'Join Game')],
-  ['friends', async (page) => open(page, 'Friends')],
-  ['history', async (page) => { await open(page, 'Home'); await click(page, /view all/i, main(page)); await idle(page); }],
-  ['replays', async (page) => open(page, 'Saved Replays')],
-  ['ranking', async (page) => open(page, 'Global Ranking')],
-  ['profile', async (page) => { await open(page, 'Friends'); await page.getByTitle('View profile').first().click(); await idle(page); }],
-  ['achievements', async (page) => open(page, 'Achievements')],
-  ['tournament', async (page) => open(page, 'Tournament')],
-  ['tournament-local', async (page) => { await main(page).getByRole('tab', { name: 'Local Test Mode' }).click(); await idle(page); }],
+  ['home', async (page) => open(page, 'nav.home')],
+  ...[['local', 'local'], ['ai', 'against-ai'], ['online', 'online'], ['private', 'private-room']].map(([mode, name]) => [`create-${name}`, async (page) => pickCreate(page, mode)]),
+  ['join', async (page) => open(page, 'nav.joinGame')],
+  ['friends', async (page) => open(page, 'nav.friends')],
+  ['history', async (page) => { await open(page, 'nav.home'); await click(page, rx('home.viewAll'), main(page)); await idle(page); }],
+  ['replays', async (page) => open(page, 'nav.replays')],
+  ['ranking', async (page) => open(page, 'nav.ranking')],
+  ['profile', async (page) => { await open(page, 'nav.friends'); await page.getByTitle(L('friends.viewProfile')).first().click(); await idle(page); }],
+  ['achievements', async (page) => open(page, 'nav.achievements')],
+  ['tournament', async (page) => open(page, 'nav.tournament')],
+  ['tournament-local', async (page) => { await main(page).getByRole('tab', { name: L('tournament.modes.local') }).click(); await idle(page); }],
   ['dialog-tournament-create', async (page) => {
-    await main(page).getByRole('tab', { name: 'Online Tournaments' }).click();
-    await click(page, /create tournament/i, main(page));
+    await main(page).getByRole('tab', { name: L('tournament.modes.online') }).click();
+    await click(page, rx('tournament.lobby.create'), main(page));
     await idle(page);
   }],
-  ['ai-builder', async (page) => { await closeDialog(page); await open(page, 'AI Builder'); }],
-  ['dialog-builder-guide', async (page) => { await click(page, /model guide/i, main(page)); await idle(page); }],
-  ['dialog-builder-library', async (page) => { await closeDialog(page); await click(page, /my models/i, main(page)); await idle(page); }],
-  ['builder-lab', async (page) => { await closeDialog(page); await click(page, /open test lab/i, main(page)); await idle(page); }],
-  ...SETTINGS.map((tab) => [`settings-${tab.toLowerCase()}`, async (page) => {
+  ['ai-builder', async (page) => { await closeDialog(page); await open(page, 'nav.aiBuilder'); }],
+  ['dialog-builder-guide', async (page) => { await click(page, rx('builder.guide.open'), main(page)); await idle(page); }],
+  ['dialog-builder-library', async (page) => { await closeDialog(page); await click(page, rx('builder.library.title'), main(page)); await idle(page); }],
+  ['builder-lab', async (page) => { await closeDialog(page); await click(page, rx('builder.lab.open'), main(page)); await idle(page); }],
+  ...SETTINGS.map((tab) => [`settings-${tab === 'a11y' ? 'accessibility' : tab}`, async (page) => {
     await page.keyboard.press('s');
     await idle(page);
-    await main(page).getByText(tab, { exact: true }).first().click();
+    await main(page).getByText(L(`settings.sections.${tab}`), { exact: true }).first().click();
     await idle(page);
   }]),
   ['developer-agents', async (page) => {
     await page.keyboard.press('s');
-    await main(page).getByText('Developer', { exact: true }).first().click();
+    await main(page).getByText(L('settings.sections.developer'), { exact: true }).first().click();
     await main(page).getByRole('switch').first().click();
-    await click(page, /^open$/i, main(page));
+    await click(page, rx('common.open', true), main(page));
     await idle(page);
   }],
   ['game', async (page) => { await startLocal(page); await play(page, 3); }],
   ['dialog-quick-settings', async (page) => { await click(page, /settings|ajustes/i, main(page)); await idle(page); }],
-  ['dialog-resign', async (page) => { await closeDialog(page); await click(page, /resign/i, main(page)); await idle(page); }],
+  ['dialog-resign', async (page) => { await closeDialog(page); await click(page, rx('game.resign'), main(page)); await idle(page); }],
   ['dialog-shortcuts', async (page) => { await closeDialog(page); await page.keyboard.press('Shift+?'); await idle(page); }],
   ['dialog-active-match', async (page) => { await closeDialog(page); await page.keyboard.press('c'); await idle(page); }],
   ['dialog-signout', async (page) => {
     await closeDialog(page);
     await page.keyboard.press('s');
-    await main(page).getByText('Account', { exact: true }).first().click();
-    await click(page, /sign out/i, main(page));
+    await main(page).getByText(L('settings.sections.account'), { exact: true }).first().click();
+    await click(page, rx('nav.signOut'), main(page));
     await idle(page);
   }],
   ['result', async (page) => {
     await closeDialog(page);
-    await open(page, 'Play');
+    await open(page, 'nav.play');
     // Always the first cell that can be played: a game that ends in at most 81 moves.
     for (let n = 0; n < 90 && !(await page.getByRole('dialog').count()); n++) await play(page, 1);
     await page.getByRole('dialog').waitFor();
     await idle(page);
   }],
-  ['replay', async (page) => { await click(page, /replay/i, page.getByRole('dialog')); await idle(page); }],
-  ['stored-replay', async (page) => { await open(page, 'Saved Replays'); await page.locator('.main').getByRole('button', { name: /open|view|watch/i }).first().click(); await idle(page); }],
+  ['replay', async (page) => { await click(page, rx('result.viewReplay'), page.getByRole('dialog')); await idle(page); }],
+  ['stored-replay', async (page) => { await open(page, 'nav.replays'); await page.locator('.main').getByRole('button', { name: rx('replays.viewReplay') }).first().click(); await idle(page); }],
   ['dialog-login', async (page) => {
     await page.keyboard.press('s');
-    await main(page).getByText('Account', { exact: true }).first().click();
-    await click(page, /sign out/i, main(page));
-    await page.getByRole('dialog').getByRole('button', { name: /^sign out$/i }).click();
+    await main(page).getByText(L('settings.sections.account'), { exact: true }).first().click();
+    await click(page, rx('nav.signOut'), main(page));
+    await page.getByRole('dialog').getByRole('button', { name: rx('nav.signOut', true) }).click();
     await idle(page);
-    await page.getByText('Guest', { exact: true }).first().click();
-    await page.getByRole('button', { name: /continue as guest/i }).click();
+    await page.getByText(L('auth.guest'), { exact: true }).first().click();
+    await page.getByRole('button', { name: rx('auth.continueGuest') }).click();
     await page.locator('.nav-item').first().waitFor();
     await idle(page);
     await page.keyboard.press('s');
-    await main(page).getByText('Account', { exact: true }).first().click();
-    await click(page, /sign in/i, main(page));
+    await main(page).getByText(L('settings.sections.account'), { exact: true }).first().click();
+    await click(page, rx('auth.signIn'), main(page));
     await idle(page);
   }],
-  ['lobby', async (page) => { await closeDialog(page); await pickCreate(page, 'Private Room'); await page.locator('button.btn.primary.lg').click(); await idle(page); }],
+  ['lobby', async (page) => { await closeDialog(page); await pickCreate(page, 'private'); await page.locator('button.btn.primary.lg').click(); await idle(page); }],
 ];
 
 async function audit(page, theme) {
@@ -161,6 +167,8 @@ async function inspect(page, name) {
 async function newPage(browser) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce' });
   await context.addInitScript(tauriStub);
+  // The language is the saved preference, as for an existing user.
+  await context.addInitScript((language) => localStorage.setItem('tricki-settings', JSON.stringify({ state: { language }, version: 0 })), lang);
   await context.route(/\/(auth|rest|realtime)\/v1\//, handleSupabase);
   await fakeBroker(context);
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
@@ -191,8 +199,8 @@ const attempt = async (name, run, page) => {
 // Signed out: the three tabs of the login screen.
 {
   const page = await newPage(browser);
-  await page.getByText('Sign In', { exact: true }).first().waitFor();
-  for (const [name, tab] of [['login', 'Sign In'], ['login-signup', 'Create Account'], ['login-guest', 'Guest']]) {
+  await page.getByText(L('auth.signIn'), { exact: true }).first().waitFor();
+  for (const [name, tab] of [['login', L('auth.signIn')], ['login-signup', L('auth.createAccount')], ['login-guest', L('auth.guest')]]) {
     if (!wanted(name)) continue;
     await attempt(name, async () => { await page.getByText(tab, { exact: true }).first().click(); await idle(page); return inspect(page, name); }, page);
   }
@@ -202,8 +210,8 @@ const attempt = async (name, run, page) => {
 // Signed in with an email account.
 {
   const page = await newPage(browser);
-  await page.getByText('Sign In', { exact: true }).first().waitFor();
-  await page.locator('input[placeholder*="player@"]').first().fill('ada@example.com');
+  await page.getByText(L('auth.signIn'), { exact: true }).first().waitFor();
+  await page.locator('#login-email').fill('ada@example.com');
   await page.locator('input[type="password"]').first().fill('secret-pass-1');
   await page.locator('form button[type="submit"]').first().click();
   await page.locator('.nav-item').first().waitFor();

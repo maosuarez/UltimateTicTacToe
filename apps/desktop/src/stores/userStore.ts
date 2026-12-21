@@ -11,7 +11,7 @@ import { supabaseService } from '@/services/supabase.service';
 import { isUniqueViolation, validateUsername } from '@/utils/username';
 import { toOAuthErrorCode } from '@/utils/oauthCallback';
 import { cancelOAuthCallbackWait } from '@/services/native/deepLink.service';
-import { errorKeyOf, type ErrorKey } from '@/utils/errorMessage';
+import { appError, errorKeyOf, type ErrorKey } from '@/utils/errorMessage';
 
 interface UserStoreState {
   // Auth state
@@ -72,9 +72,9 @@ interface UserStoreState {
   fetchRecentMatches: (userId: string) => Promise<void>;
   /** Re-fetches profile/stats, recent matches, and ranking after a match is persisted. */
   refreshAfterMatch: (userId: string) => Promise<void>;
-  /** Rejects with a user-facing message when the name is invalid or taken. */
+  /** Rejects with an error that `errorKeyOf` maps when the name is invalid or taken. */
   updateUsername: (username: string) => Promise<void>;
-  /** Rejects with a user-facing message on failure. `null` resets to sanitized-initials fallback. */
+  /** Rejects on failure; map it with `errorKeyOf`. `null` resets to sanitized-initials fallback. */
   updateAvatarUrl: (avatarUrl: string | null) => Promise<void>;
   clearUser: () => void;
 }
@@ -305,35 +305,35 @@ export const useUserStore = create<UserStoreState>()(
 
       updateUsername: async (raw) => {
         const { profile } = get();
-        if (!profile) throw new Error('Not signed in');
+        if (!profile) throw appError('session_expired');
         const username = raw.trim();
         if (username === profile.username) return;
         const invalid = validateUsername(username);
-        if (invalid) throw new Error(invalid);
+        if (invalid) throw appError(invalid === 'errors.username.length' ? 'username_length' : 'username_chars');
         if (!(await supabaseService.profile.checkUsernameAvailable(username))) {
-          throw new Error('Username is already taken');
+          throw appError('username_taken');
         }
         try {
           const updated = await supabaseService.profile.updateProfile(profile.id, { username, displayName: username });
           set({ profile: { ...updated, username, displayName: username } });
         } catch (err) {
           // The UNIQUE constraint still wins a race against the check above.
-          if (isUniqueViolation(err)) throw new Error('Username is already taken');
+          if (isUniqueViolation(err)) throw appError('username_taken');
           console.error('[userStore] updateUsername failed:', err);
-          throw new Error(errorKeyOf(err));
+          throw err;
         }
       },
 
       updateAvatarUrl: async (avatarUrl) => {
         const { profile } = get();
-        if (!profile) throw new Error('Not signed in');
+        if (!profile) throw appError('session_expired');
         if (avatarUrl === profile.avatarUrl) return;
         try {
           const updated = await supabaseService.profile.updateProfile(profile.id, { avatarUrl });
           set({ profile: { ...updated, avatarUrl } });
         } catch (err) {
           console.error('[userStore] updateAvatarUrl failed:', err);
-          throw new Error(errorKeyOf(err));
+          throw err;
         }
       },
 

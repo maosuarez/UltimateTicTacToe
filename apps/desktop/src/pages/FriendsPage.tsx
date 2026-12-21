@@ -17,13 +17,10 @@ interface ViewFriendsProps {
   navigateToProfile?: (userId: string) => void;
 }
 
-/** The not-found message is specific and safe; anything else becomes a readable key. */
+/** Not-found and repeated requests have their own message; anything else becomes a readable key. */
 function friendRequestError(err: unknown, t: TFunction): string {
-  const code = typeof err === 'object' && err !== null && 'code' in err ? String(err.code) : '';
-  if (code === 'USER_NOT_FOUND' && err instanceof Object && 'message' in err) return String(err.message);
-  if (code === '23505') return t('friends.alreadyRequested');
   console.error('[FriendsPage] friend request failed:', err);
-  return t(errorKeyOf(err));
+  return t(errorKeyOf(err, { friends: true }));
 }
 
 export function ViewFriends({ navigate, blueColor: _blueColor, redColor: _redColor, navigateToProfile }: ViewFriendsProps): React.ReactElement {
@@ -97,9 +94,9 @@ export function ViewFriends({ navigate, blueColor: _blueColor, redColor: _redCol
         <div className="row" style={{ marginBottom: 16, alignItems: 'flex-start' }}>
           <div>
             <button className="btn ghost sm" onClick={() => navigate('home')} style={{ marginBottom: 10 }}>
-              <Icon name="arrow-l" size={14}/> Home
+              <Icon name="arrow-l" size={14}/> {t('nav.home')}
             </button>
-            <h1 className="t-h1">My Friends</h1>
+            <h1 className="t-h1">{t('friends.title')}</h1>
           </div>
           <div className="spacer"/>
           <button
@@ -107,27 +104,27 @@ export function ViewFriends({ navigate, blueColor: _blueColor, redColor: _redCol
             style={{ alignSelf: 'flex-end', marginBottom: 2 }}
             onClick={() => { setShowAdd(v => !v); setSendError(null); }}
           >
-            <Icon name="plus" size={14}/> Add Friend
+            <Icon name="plus" size={14}/> {t('friends.add')}
           </button>
         </div>
 
         {/* Add friend panel */}
         {showAdd && (
           <div className="card" style={{ padding: 14, marginBottom: 14 }}>
-            <div className="t-h3" style={{ marginBottom: 10 }}>Add Friend</div>
+            <div className="t-h3" style={{ marginBottom: 10 }}>{t('friends.add')}</div>
             <div className="row" style={{ gap: 8 }}>
               <input
                 ref={addRef}
                 className="input"
-                aria-label="Username"
-                placeholder="Username..."
+                aria-label={t('auth.username')}
+                placeholder={t('friends.usernamePlaceholder')}
                 value={addInput}
                 onChange={e => setAddInput(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter') void handleSendRequest(); }}
                 style={{ flex: 1, padding: '8px 12px', fontSize: 13 }}
               />
               <button className="btn primary sm" onClick={() => void handleSendRequest()}>
-                <Icon name="send" size={13}/> Send Request
+                <Icon name="send" size={13}/> {t('friends.sendRequest')}
               </button>
               <button className="btn ghost sm" onClick={() => { setShowAdd(false); setSendError(null); }}>
                 <Icon name="x" size={13}/>
@@ -147,8 +144,8 @@ export function ViewFriends({ navigate, blueColor: _blueColor, redColor: _redCol
           <Icon name="search" size={14} style={{ color: 'var(--text-3)' }}/>
           <input
             style={{ background: 'transparent', border: 'none', outline: 'none', color: 'var(--text)', fontSize: 13, width: '100%' }}
-            placeholder="Search friends..."
-            aria-label="Search friends"
+            placeholder={t('friends.searchPlaceholder')}
+            aria-label={t('friends.searchLabel')}
             value={search}
             onChange={e => setSearch(e.target.value)}
           />
@@ -156,23 +153,23 @@ export function ViewFriends({ navigate, blueColor: _blueColor, redColor: _redCol
 
         {error && <LoadFailed error={error} onRetry={refresh} compact={friends.length > 0} />}
         {loading && friends.length === 0 && (
-          <div className="t-cap" role="status" style={{ textAlign: 'center', padding: 32 }}>Loading…</div>
+          <div className="t-cap" role="status" style={{ textAlign: 'center', padding: 32 }}>{t('common.loading')}</div>
         )}
 
         {friends.length > 0 && (
           <>
             {filtOnline.length > 0 && (
-              <Section title="Online Now" count={filtOnline.length}>
+              <Section title={t('friends.sectionOnline')} count={filtOnline.length}>
                 {filtOnline.map(f => <FriendRow key={f.friendship.id} friend={f} onViewProfile={navigateToProfile} />)}
               </Section>
             )}
             {filtAway.length > 0 && (
-              <Section title="Away" count={filtAway.length}>
+              <Section title={t('friends.sectionAway')} count={filtAway.length}>
                 {filtAway.map(f => <FriendRow key={f.friendship.id} friend={f} onViewProfile={navigateToProfile} />)}
               </Section>
             )}
             {filtOffline.length > 0 && (
-              <Section title="Offline" count={filtOffline.length}>
+              <Section title={t('friends.sectionOffline')} count={filtOffline.length}>
                 {filtOffline.map(f => <FriendRow key={f.friendship.id} friend={f} onViewProfile={navigateToProfile} />)}
               </Section>
             )}
@@ -192,7 +189,7 @@ export function ViewFriends({ navigate, blueColor: _blueColor, redColor: _redCol
 
         {friends.length > 0 && (
           <div className="t-cap" style={{ color: 'var(--text-3)', marginTop: 'auto', paddingTop: 8 }}>
-            {onlineCount} online · {awayCount} away · {offlineCount} offline — {friends.length} friends total
+            {t('friends.summary', { online: onlineCount, away: awayCount, offline: offlineCount, total: friends.length })}
           </div>
         )}
       </div>
@@ -202,13 +199,13 @@ export function ViewFriends({ navigate, blueColor: _blueColor, redColor: _redCol
         {/* Requests */}
         <div className="card" style={{ padding: 16 }}>
           <div className="row" style={{ marginBottom: 12 }}>
-            <div className="t-h3">Requests</div>
+            <div className="t-h3">{t('friends.requests')}</div>
             {requests.length > 0 && (
               <span className="chip amber" style={{ marginLeft: 8 }}>{requests.length}</span>
             )}
           </div>
           {requests.length === 0 ? (
-            <div className="t-cap" style={{ color: 'var(--text-3)', fontSize: 13 }}>No pending requests</div>
+            <div className="t-cap" style={{ color: 'var(--text-3)', fontSize: 13 }}>{t('friends.noRequests')}</div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {requests.map((r, i) => (
@@ -220,7 +217,7 @@ export function ViewFriends({ navigate, blueColor: _blueColor, redColor: _redCol
                     <Avatar name={r.profile.username} size={32} />
                     <div style={{ flex: 1 }}>
                       <div style={{ fontWeight: 600, fontSize: 13 }}>{r.profile.username}</div>
-                      <div className="t-cap">ELO {r.profile.rating}</div>
+                      <div className="t-cap">{t('friends.elo', { rating: r.profile.rating })}</div>
                     </div>
                   </div>
                   <div className="row" style={{ gap: 6 }}>
@@ -229,14 +226,14 @@ export function ViewFriends({ navigate, blueColor: _blueColor, redColor: _redCol
                       style={{ flex: 1 }}
                       onClick={() => void acceptRequest(r.friendship.id)}
                     >
-                      <Icon name="check" size={12}/> Accept
+                      <Icon name="check" size={12}/> {t('friends.accept')}
                     </button>
                     <button
                       className="btn ghost sm"
                       style={{ flex: 1 }}
                       onClick={() => void rejectRequest(r.friendship.id)}
                     >
-                      <Icon name="x" size={12}/> Decline
+                      <Icon name="x" size={12}/> {t('friends.decline')}
                     </button>
                   </div>
                 </div>
@@ -248,9 +245,9 @@ export function ViewFriends({ navigate, blueColor: _blueColor, redColor: _redCol
         {/* Suggested */}
         {!suggestedInMain && (
           <div className="card" style={{ padding: 16 }}>
-            <div className="t-h3" style={{ marginBottom: 12 }}>Suggested</div>
+            <div className="t-h3" style={{ marginBottom: 12 }}>{t('friends.suggested')}</div>
             {suggested.length === 0 ? (
-              <div className="t-cap" style={{ color: 'var(--text-3)', fontSize: 13 }}>No suggestions available</div>
+              <div className="t-cap" style={{ color: 'var(--text-3)', fontSize: 13 }}>{t('friends.noSuggestions')}</div>
             ) : (
               <SuggestedList suggested={suggested} onAdd={(name) => { void handleAddSuggested(name); }} />
             )}

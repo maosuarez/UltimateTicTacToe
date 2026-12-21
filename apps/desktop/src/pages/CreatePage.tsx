@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Icon, RadioCard } from '../components/ui';
 import { TIME_PRESETS, customTimeControl, formatTimeControl } from '@ultimate-tricki/game-core';
 import type { ScreenName, TimeControl, TimeControlKey } from '@ultimate-tricki/types';
@@ -11,6 +12,7 @@ import { RatedChoice } from '@/components/create/RatedChoice';
 import { ProfileNameNotice } from '@/components/create/ProfileNameNotice';
 import { useOnlineIdentity } from '@/hooks/useOnlineIdentity';
 import { AI_AGENTS } from '@/config/aiAgents';
+import { DEFAULT_PLAYER_NAME, SECOND_PLAYER_NAME } from '@/utils/playerName';
 
 interface ViewCreateProps {
   navigate: (screen: ScreenName) => void;
@@ -114,7 +116,8 @@ function SummaryRow({ k, v }: SummaryRowProps): React.ReactElement {
   );
 }
 
-export function ViewCreate({ navigate, blueColor: _blueColor, playerName = 'Player', onCreateRoom }: ViewCreateProps): React.ReactElement {
+export function ViewCreate({ navigate, blueColor: _blueColor, playerName = DEFAULT_PLAYER_NAME, onCreateRoom }: ViewCreateProps): React.ReactElement {
+  const { t } = useTranslation();
   const { isBlocked, closeBlockedModal } = useActiveMatchGuard('create');
   const [mode, setMode] = React.useState<GameMode>('local');
   const [diff, setDiff] = React.useState<AIDiff>('easy');
@@ -146,9 +149,9 @@ export function ViewCreate({ navigate, blueColor: _blueColor, playerName = 'Play
   const timeControl = time === 'custom' ? customTimeControl(customMinutes, customIncrement) : TIME_PRESETS[time];
 
   const handleCreate = async (): Promise<void> => {
-    const myName = playerName.trim() || 'Player 1';
+    const myName = playerName.trim() || DEFAULT_PLAYER_NAME;
     if (mode === 'local') {
-      startLocalGame(myName, 'Player 2', timeControl);
+      startLocalGame(myName, SECOND_PLAYER_NAME, timeControl);
       navigate('game');
     } else if (mode === 'ai') {
       const agent = diff === 'expert' ? AI_AGENTS.hard : AI_AGENTS[diff];
@@ -171,9 +174,9 @@ export function ViewCreate({ navigate, blueColor: _blueColor, playerName = 'Play
     }
   };
 
-  const modeLabel = mode === 'online' ? 'Online · Rated' : mode === 'ai' ? 'vs AI' : mode === 'local' ? 'Local' : rated ? 'Private · Rated' : 'Private · Casual';
-  const diffLabel = diff === 'easy' ? 'Easy' : diff === 'med' ? 'Medium' : diff === 'hard' ? 'Hard' : 'Expert';
-  const timeLabel = timeControl.unlimited ? 'No limit' : formatTimeControl(timeControl);
+  const modeLabel = t(mode === 'online' ? 'create.modeLabels.onlineRated' : mode === 'ai' ? 'create.modeLabels.ai' : mode === 'local' ? 'create.modeLabels.local' : rated ? 'create.modeLabels.privateRated' : 'create.modeLabels.privateCasual');
+  const diffLabel = t(`create.diff.${diff}`);
+  const timeLabel = timeControl.unlimited ? t('create.noLimit') : formatTimeControl(timeControl);
 
   const online = mode === 'online' || mode === 'private';
   // Online rooms carry the username to strangers, so they wait for the profile.
@@ -212,51 +215,51 @@ export function ViewCreate({ navigate, blueColor: _blueColor, playerName = 'Play
       />
       <div style={{ maxWidth: 1080, margin: '0 auto' }}>
       <div style={{ marginBottom: 24 }}>
-        <button className="btn ghost sm" onClick={() => navigate('home')}><Icon name="arrow-l" size={14}/> Home</button>
-        <h1 className="t-h1" style={{ marginTop: 12 }}>Create Game</h1>
-        <div className="muted" style={{ fontSize: 13, marginTop: 4 }}>Configure your match parameters.</div>
+        <button className="btn ghost sm" onClick={() => navigate('home')}><Icon name="arrow-l" size={14}/> {t('nav.home')}</button>
+        <h1 className="t-h1" style={{ marginTop: 12 }}>{t('create.title')}</h1>
+        <div className="muted" style={{ fontSize: 13, marginTop: 4 }}>{t('create.subtitle')}</div>
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 320px', gap: 18 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           {/* MODE */}
-          <Section title="Game Mode" step={1}>
-            <Grid4 label="Game Mode">
-              <Card2 group="mode" active={mode === 'local'} onClick={() => setMode('local')} icon="users" title="Local" desc="2 players on the same device" />
-              <Card2 group="mode" active={mode === 'ai'} onClick={() => setMode('ai')} icon="cpu" title="Against AI" desc="Challenge the engine" badge="Beta" />
-              <Card2 group="mode" active={mode === 'online'} onClick={() => setMode('online')} icon="globe" title="Online" desc="Online multiplayer" badge="Beta" />
-              <Card2 group="mode" active={mode === 'private'} onClick={() => setMode('private')} icon="lock" title="Private Room" desc="With invite code" />
+          <Section title={t('create.gameMode')} step={1}>
+            <Grid4 label={t('create.gameMode')}>
+              <Card2 group="mode" active={mode === 'local'} onClick={() => setMode('local')} icon="users" title={t('create.modes.local')} desc={t('create.modes.localDesc')} />
+              <Card2 group="mode" active={mode === 'ai'} onClick={() => setMode('ai')} icon="cpu" title={t('create.modes.ai')} desc={t('create.modes.aiDesc')} badge={t('create.badgeBeta')} />
+              <Card2 group="mode" active={mode === 'online'} onClick={() => setMode('online')} icon="globe" title={t('create.modes.online')} desc={t('create.modes.onlineDesc')} badge={t('create.badgeBeta')} />
+              <Card2 group="mode" active={mode === 'private'} onClick={() => setMode('private')} icon="lock" title={t('create.modes.private')} desc={t('create.modes.privateDesc')} />
             </Grid4>
           </Section>
 
           {/* DIFFICULTY (AI only) */}
           {mode === 'ai' && (
-            <Section title="AI Difficulty" step={2}>
-              <Grid4 label="AI Difficulty">
-                <Card2 group="difficulty" active={diff === 'easy'} onClick={() => setDiff('easy')} icon="star" title="Easy" desc={AI_AGENTS.easy.desc} />
-                <Card2 group="difficulty" active={diff === 'med'} onClick={() => setDiff('med')} icon="star" title="Medium" desc={AI_AGENTS.med.desc} />
-                <Card2 group="difficulty" active={diff === 'hard'} onClick={() => setDiff('hard')} icon="star" title="Hard" desc={AI_AGENTS.hard.desc} />
-                <Card2 group="difficulty" active={diff === 'expert'} disabled onClick={() => setDiff('expert')} icon="sparkle" title="Expert" desc="Monte Carlo Tree Search" badge="Coming Soon" />
+            <Section title={t('create.aiDifficulty')} step={2}>
+              <Grid4 label={t('create.aiDifficulty')}>
+                <Card2 group="difficulty" active={diff === 'easy'} onClick={() => setDiff('easy')} icon="star" title={t('create.diff.easy')} desc={t('create.diff.easyDesc')} />
+                <Card2 group="difficulty" active={diff === 'med'} onClick={() => setDiff('med')} icon="star" title={t('create.diff.med')} desc={t('create.diff.medDesc')} />
+                <Card2 group="difficulty" active={diff === 'hard'} onClick={() => setDiff('hard')} icon="star" title={t('create.diff.hard')} desc={t('create.diff.hardDesc')} />
+                <Card2 group="difficulty" active={diff === 'expert'} disabled onClick={() => setDiff('expert')} icon="sparkle" title={t('create.diff.expert')} desc={t('create.diff.expertDesc')} badge={t('create.badgeSoon')} />
               </Grid4>
             </Section>
           )}
 
           {/* TIME */}
-          <Section title="Time Control" step={timeStep}>
-            <Grid4 label="Time Control">
-              <Card2 group="time" active={time === 'none'} onClick={() => setTime('none')} icon="clock" title="No Limit" desc="Casual / analysis" />
-              <Card2 group="time" active={time === 'blitz'} onClick={() => setTime('blitz')} icon="bolt" title="Blitz" desc="5 min + 3 s/move" />
-              <Card2 group="time" active={time === 'rapid'} onClick={() => setTime('rapid')} icon="clock" title="Rapid" desc="10 min + 5 s/move" />
-              <Card2 group="time" active={time === 'custom'} onClick={() => setTime('custom')} icon="settings" title="Custom" desc="Define parameters" />
+          <Section title={t('create.timeControl')} step={timeStep}>
+            <Grid4 label={t('create.timeControl')}>
+              <Card2 group="time" active={time === 'none'} onClick={() => setTime('none')} icon="clock" title={t('create.times.none')} desc={t('create.times.noneDesc')} />
+              <Card2 group="time" active={time === 'blitz'} onClick={() => setTime('blitz')} icon="bolt" title={t('create.times.blitz')} desc={t('create.times.blitzDesc')} />
+              <Card2 group="time" active={time === 'rapid'} onClick={() => setTime('rapid')} icon="clock" title={t('create.times.rapid')} desc={t('create.times.rapidDesc')} />
+              <Card2 group="time" active={time === 'custom'} onClick={() => setTime('custom')} icon="settings" title={t('create.times.custom')} desc={t('create.times.customDesc')} />
             </Grid4>
             {time === 'custom' && (
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 12 }}>
                 <div>
-                  <label htmlFor="create-minutes" className="t-cap" style={{ marginBottom: 4, display: 'block' }}>Base minutes</label>
+                  <label htmlFor="create-minutes" className="t-cap" style={{ marginBottom: 4, display: 'block' }}>{t('create.baseMinutes')}</label>
                   <input id="create-minutes" className="input mono" value={customMinutes} onChange={e => setCustomMinutes(Math.min(60, Math.max(1, parseInt(e.target.value) || 1)))} type="number" min="1" max="60" />
                 </div>
                 <div>
-                  <label htmlFor="create-increment" className="t-cap" style={{ marginBottom: 4, display: 'block' }}>Increment per move (s)</label>
+                  <label htmlFor="create-increment" className="t-cap" style={{ marginBottom: 4, display: 'block' }}>{t('create.incrementPerMove')}</label>
                   <input id="create-increment" className="input mono" value={customIncrement} onChange={e => setCustomIncrement(Math.min(60, Math.max(0, parseInt(e.target.value) || 0)))} type="number" min="0" max="60" />
                 </div>
               </div>
@@ -270,13 +273,13 @@ export function ViewCreate({ navigate, blueColor: _blueColor, playerName = 'Play
         <div style={{ position: 'sticky', top: 0 }}>
           {/* Summary */}
           <div className="card" style={{ padding: 18 }}>
-            <div className="t-tag" style={{ marginBottom: 10 }}>Summary</div>
+            <div className="t-tag" style={{ marginBottom: 10 }}>{t('create.summary')}</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 16 }}>
-              <SummaryRow k="Mode" v={modeLabel} />
-              {mode === 'ai' && <SummaryRow k="Difficulty" v={diffLabel} />}
-              <SummaryRow k="Time" v={timeLabel} />
-              <SummaryRow k="Rating Impact" v={mode === 'online' || (mode === 'private' && rated) ? 'Yes, depends on both ratings' : mode === 'private' ? 'No, ratings stay the same' : 'No'} />
-              <SummaryRow k="Spectators" v="Allowed" />
+              <SummaryRow k={t('create.summaryMode')} v={modeLabel} />
+              {mode === 'ai' && <SummaryRow k={t('create.summaryDifficulty')} v={diffLabel} />}
+              <SummaryRow k={t('create.summaryTime')} v={timeLabel} />
+              <SummaryRow k={t('create.summaryRatingImpact')} v={mode === 'online' || (mode === 'private' && rated) ? t('create.yesRatingImpact') : mode === 'private' ? t('create.noRatingImpact') : t('common.no')} />
+              <SummaryRow k={t('create.summarySpectators')} v={t('create.allowed')} />
             </div>
             <button
               className="btn primary lg"
@@ -285,7 +288,7 @@ export function ViewCreate({ navigate, blueColor: _blueColor, playerName = 'Play
               disabled={isDisabled}
             >
               <Icon name="play" size={14}/>
-              {mode === 'online' ? 'Create Public Room' : mode === 'private' ? 'Create Private Room' : mode === 'ai' ? `Play against ${diff === 'expert' ? AI_AGENTS.hard.name : AI_AGENTS[diff].name}` : 'Start Local Game'}
+              {mode === 'online' ? t('create.createPublicRoom') : mode === 'private' ? t('create.createPrivateRoom') : mode === 'ai' ? t('create.playAgainst', { name: diff === 'expert' ? AI_AGENTS.hard.name : AI_AGENTS[diff].name }) : t('create.startLocalGame')}
             </button>
             {online && <ProfileNameNotice identity={identity} />}
           </div>

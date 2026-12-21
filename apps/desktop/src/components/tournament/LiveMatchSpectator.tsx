@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+import { useTranslation } from 'react-i18next';
 import { UltimateBoard } from '@/components/game/UltimateBoard';
 import { useLiveMatchSpectator } from '@/hooks/useLiveMatchSpectator';
 
@@ -14,18 +15,19 @@ export interface LiveMatchSpectatorProps {
  * mini-match viewer. Without live events it replays the latest recorded game.
  */
 export const LiveMatchSpectator: FC<LiveMatchSpectatorProps> = ({ blueColor, redColor }) => {
+  const { t } = useTranslation();
   const { board, moveCount, xName, xAuthor, oName, oAuthor, status, resultLine, replay, pairings, followedKey, follow } =
     useLiveMatchSpectator();
 
   return (
     <div className="ff-viewer" data-testid="live-match-spectator">
       <div className="ff-players">
-        {status === 'replay' && <span className="chip">Replay</span>}
+        {status === 'replay' && <span className="chip">{t('tournament.spectator.replay')}</span>}
         <span className="ff-player" style={{ color: 'var(--blue-text)' }}>
           X {xName || '-'}
           {xAuthor !== '' ? ` (${xAuthor})` : ''}
         </span>
-        <span className="muted">vs</span>
+        <span className="muted">{t('common.vs')}</span>
         <span className="ff-player" style={{ color: 'var(--red-text)' }}>
           O {oName || '-'}
           {oAuthor !== '' ? ` (${oAuthor})` : ''}
@@ -43,31 +45,33 @@ export const LiveMatchSpectator: FC<LiveMatchSpectatorProps> = ({ blueColor, red
         />
       </div>
       <div className="ff-status t-mono" data-testid="spectator-status">
-        {status === 'none' && 'No match to watch yet'}
-        {status === 'running' && `Move ${moveCount} - ${board.turn === 'X' ? xName : oName} to move`}
-        {status === 'finished' && (resultLine ?? 'Match finished')}
-        {status === 'replay' && replay !== null && `Replay - move ${replay.step} / ${replay.total}${resultLine !== null ? ` - ${resultLine}` : ''}`}
+        {status === 'none' && t('tournament.spectator.none')}
+        {status === 'running' && t('play.moveToMove', { move: moveCount, name: board.turn === 'X' ? xName : oName })}
+        {status === 'finished' && (resultLine ?? t('tournament.spectator.finished'))}
+        {status === 'replay' && replay !== null && (resultLine !== null
+          ? t('tournament.spectator.replayStepResult', { step: replay.step, total: replay.total, result: resultLine })
+          : t('tournament.spectator.replayStep', { step: replay.step, total: replay.total }))}
       </div>
 
       {status === 'replay' && replay !== null && (
         <div className="row replay-controls">
-          <button type="button" className="btn ghost sm" aria-label="First move" disabled={replay.step === 0} onClick={() => replay.setStep(0)}>
+          <button type="button" className="btn ghost sm" aria-label={t('tournament.spectator.firstMove')} disabled={replay.step === 0} onClick={() => replay.setStep(0)}>
             |&lt;
           </button>
-          <button type="button" className="btn ghost sm" aria-label="Previous move" disabled={replay.step === 0} onClick={() => replay.setStep(replay.step - 1)}>
+          <button type="button" className="btn ghost sm" aria-label={t('tournament.spectator.previousMove')} disabled={replay.step === 0} onClick={() => replay.setStep(replay.step - 1)}>
             &lt;
           </button>
-          <button type="button" className="btn ghost sm" aria-label="Next move" disabled={replay.step === replay.total} onClick={() => replay.setStep(replay.step + 1)}>
+          <button type="button" className="btn ghost sm" aria-label={t('tournament.spectator.nextMove')} disabled={replay.step === replay.total} onClick={() => replay.setStep(replay.step + 1)}>
             &gt;
           </button>
-          <button type="button" className="btn ghost sm" aria-label="Last move" disabled={replay.step === replay.total} onClick={() => replay.setStep(replay.total)}>
+          <button type="button" className="btn ghost sm" aria-label={t('tournament.spectator.lastMove')} disabled={replay.step === replay.total} onClick={() => replay.setStep(replay.total)}>
             &gt;|
           </button>
         </div>
       )}
 
       {pairings.length > 1 && (
-        <div className="card match-list" aria-label="Live games">
+        <div className="card match-list" aria-label={t('tournament.spectator.liveGames')}>
           {pairings.map((p) => (
             <button
               key={p.key}
@@ -76,9 +80,9 @@ export const LiveMatchSpectator: FC<LiveMatchSpectatorProps> = ({ blueColor, red
               onClick={() => follow(p.key)}
             >
               <span className="match-names">
-                {p.xName} vs {p.oName} <span className="muted">game {p.game}</span>
+                {t('game.versus', { x: p.xName, o: p.oName })} <span className="muted">{t('tournament.spectator.game', { n: p.game })}</span>
               </span>
-              <span className={p.status === 'running' ? 'chip blue' : 'chip'}>{p.status === 'running' ? 'Live' : 'Finished'}</span>
+              <span className={p.status === 'running' ? 'chip blue' : 'chip'}>{p.status === 'running' ? t('tournament.spectator.live') : t('tournament.spectator.finishedChip')}</span>
             </button>
           ))}
         </div>

@@ -4,7 +4,7 @@ import { PLAYER_AVATAR_IDS, presetAvatarUrl, parsePresetAvatarId, isHttpUrl } fr
 import { DialogFrame } from './Dialog';
 import { AvatarPresetButton } from './AvatarPresetButton';
 import Icon from './Icon';
-import { isErrorKey } from '@/utils/errorMessage';
+import { errorKeyOf } from '@/utils/errorMessage';
 
 interface AvatarPickerModalProps {
   isOpen: boolean;
@@ -35,8 +35,7 @@ function AvatarPicker({ avatarUrl, displayName, onClose, onSave }: Omit<AvatarPi
       await onSave(nextUrl);
       onClose();
     } catch (err) {
-      const message = err instanceof Error ? err.message : '';
-      setSaveError(isErrorKey(message) ? t(message) : message || t('errors.generic'));
+      setSaveError(t(errorKeyOf(err)));
     } finally {
       setBusyKey(null);
     }

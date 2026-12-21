@@ -5,6 +5,8 @@ import type { ScreenName } from '@ultimate-tricki/types';
 import { useReplays } from '@/hooks/useReplays';
 import type { RemoteMatch, MatchResult } from '@/types/match.types';
 import { useUserStore } from '@/stores/userStore';
+import { useFormat } from '@/hooks/useFormat';
+import { usePlayerName } from '@/hooks/usePlayerName';
 import { ReplayThumbnail } from '@/components/replay/ReplayThumbnail';
 
 interface ViewReplaysProps {
@@ -22,10 +24,10 @@ const RESULT_CHIP: Record<LocalResult, string> = {
   draw: 'chip',
 };
 
-const RESULT_LABEL: Record<LocalResult, string> = {
-  win:  'Victory',
-  loss: 'Defeat',
-  draw: 'Draw',
+const RESULT_KEY: Record<LocalResult, string> = {
+  win:  'game.victory',
+  loss: 'game.defeat',
+  draw: 'game.draw',
 };
 
 function toLocalResult(result: MatchResult, userId: string, match: RemoteMatch): LocalResult {
@@ -34,16 +36,6 @@ function toLocalResult(result: MatchResult, userId: string, match: RemoteMatch):
   if (result === 'x_wins') return userIsX ? 'win' : 'loss';
   if (result === 'o_wins') return userIsX ? 'loss' : 'win';
   return 'draw';
-}
-
-function formatDuration(seconds: number): string {
-  const m = Math.floor(seconds / 60);
-  const s = seconds % 60;
-  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-}
-
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 interface ReplayCardProps {
@@ -55,9 +47,12 @@ interface ReplayCardProps {
 }
 
 function ReplayCard({ match, userId, onView, blueColor, redColor }: ReplayCardProps): React.ReactElement {
-  const opponentName = match.playerXId === userId ? match.playerOName : match.playerXName;
+  const { t } = useTranslation();
+  const format = useFormat();
+  const playerName = usePlayerName();
+  const opponentName = playerName(match.playerXId === userId ? match.playerOName : match.playerXName);
   const localResult = toLocalResult(match.result, userId, match);
-  const title = `vs ${opponentName}`;
+  const title = t('replays.vs', { name: opponentName });
 
   return (
     <div className="card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -70,24 +65,24 @@ function ReplayCard({ match, userId, onView, blueColor, redColor }: ReplayCardPr
           </div>
           <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
             <span className={RESULT_CHIP[localResult]} style={{ fontSize: 11 }}>
-              {RESULT_LABEL[localResult]}
+              {t(RESULT_KEY[localResult])}
             </span>
-            <span className="chip" style={{ fontSize: 11 }}>vs {opponentName}</span>
+            <span className="chip" style={{ fontSize: 11 }}>{title}</span>
           </div>
         </div>
       </div>
 
       {/* Meta */}
       <div className="row" style={{ gap: 14, color: 'var(--text-3)' }}>
-        <span className="t-cap t-mono"><Icon name="clock" size={11}/> {formatDuration(match.durationSeconds)}</span>
-        <span className="t-cap t-mono">{match.totalMoves} moves</span>
-        <span className="t-cap">{formatDate(match.endedAt)}</span>
+        <span className="t-cap t-mono"><Icon name="clock" size={11}/> {format.duration(match.durationSeconds)}</span>
+        <span className="t-cap t-mono">{t('home.movesCount', { count: match.totalMoves })}</span>
+        <span className="t-cap">{format.date(match.endedAt)}</span>
       </div>
 
       {/* Actions */}
       <div className="row" style={{ gap: 6, borderTop: '1px solid var(--border)', paddingTop: 10 }}>
         <button className="btn primary sm" style={{ flex: 1 }} onClick={() => onView(match)}>
-          <Icon name="play" size={13}/> View Replay
+          <Icon name="play" size={13}/> {t('replays.viewReplay')}
         </button>
       </div>
     </div>
@@ -106,18 +101,18 @@ export function ViewReplays({ navigate, blueColor, redColor, onSelectReplay }: V
       <div className="row" style={{ marginBottom: 20, alignItems: 'flex-start' }}>
         <div>
           <button className="btn ghost sm" onClick={() => navigate('home')} style={{ marginBottom: 10 }}>
-            <Icon name="arrow-l" size={14}/> Home
+            <Icon name="arrow-l" size={14}/> {t('nav.home')}
           </button>
-          <h1 className="t-h1" style={{ marginBottom: 6 }}>Saved Replays</h1>
+          <h1 className="t-h1" style={{ marginBottom: 6 }}>{t('replays.title')}</h1>
           <div className="row" style={{ gap: 8 }}>
-            <span className="chip"><Icon name="history" size={11}/> {replays.length} saved</span>
+            <span className="chip"><Icon name="history" size={11}/> {t('replays.saved', { count: replays.length })}</span>
           </div>
         </div>
       </div>
 
       {error && <LoadFailed error={error} onRetry={refresh} compact={replays.length > 0} />}
       {loading && replays.length === 0 && (
-        <div className="t-cap" role="status" style={{ textAlign: 'center', padding: 32 }}>Loading…</div>
+        <div className="t-cap" role="status" style={{ textAlign: 'center', padding: 32 }}>{t('common.loading')}</div>
       )}
 
       {!loading && !error && replays.length === 0 && (
@@ -146,7 +141,7 @@ export function ViewReplays({ navigate, blueColor, redColor, onSelectReplay }: V
             ))}
           </div>
           <div style={{ textAlign: 'center', color: 'var(--text-3)', padding: '24px 0', fontSize: 12 }}>
-            No more saved replays
+            {t('replays.noMore')}
           </div>
         </>
       )}

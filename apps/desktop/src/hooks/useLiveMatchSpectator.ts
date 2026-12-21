@@ -6,6 +6,7 @@
 // tournament-series-and-host-console, design.md Decision 5).
 
 import { useCallback, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { GameState, OnlineTournamentMatch } from '@ultimate-tricki/types';
 import { useOnlineTournamentStore } from '@/stores/tournamentStore';
 import type { OnlineLiveMatch } from '@/stores/tournamentStore';
@@ -52,6 +53,7 @@ export function useLiveMatchSpectator(): {
   followedKey: string | null;
   follow: (key: string) => void;
 } {
+  const { t } = useTranslation();
   const live = useOnlineTournamentStore((s) => s.live);
   const followedKey = useOnlineTournamentStore((s) => s.followedKey);
   const participants = useOnlineTournamentStore((s) => s.participants);
@@ -60,8 +62,8 @@ export function useLiveMatchSpectator(): {
   const [replayStep, setReplayStep] = useState<{ matchId: string; step: number } | null>(null);
 
   const nameOf = useCallback(
-    (id: string) => participants.find((p) => p.participantId === id)?.modelName ?? 'Unknown',
-    [participants],
+    (id: string) => participants.find((p) => p.participantId === id)?.modelName ?? t('tournament.explorer.unknown'),
+    [participants, t],
   );
   const authorOf = useCallback(
     (id: string) => participants.find((p) => p.participantId === id)?.signedBy.display_name ?? '',
@@ -92,8 +94,8 @@ export function useLiveMatchSpectator(): {
     shown === null || winner === null
       ? null
       : winner === 'draw'
-        ? 'Draw'
-        : `${winner === 'X' ? nameOf(shown.playerXId) : nameOf(shown.playerOId)} wins`;
+        ? t('game.draw')
+        : t('tournament.spectator.wins', { name: winner === 'X' ? nameOf(shown.playerXId) : nameOf(shown.playerOId) });
 
   const recordedId = recorded?.matchId ?? null;
   const setStep = useCallback(

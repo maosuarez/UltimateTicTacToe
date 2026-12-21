@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import type { FC } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { TournamentSummary } from '@ultimate-tricki/types';
 import { Icon } from '@/components/ui';
 import { useLocalModels } from '@/hooks/useLocalModels';
@@ -12,6 +13,7 @@ import { buildResultsUpload, describeBuildError } from '@/utils/tournamentResult
  * server verifies authorship for the whole upload or rejects all of it.
  */
 export const UploadPanel: FC<{ summary: TournamentSummary }> = ({ summary }) => {
+  const { t } = useTranslation();
   const { models } = useLocalModels();
   const { status, error, upload } = useUploadTournamentResults();
   const attempted = useRef<string | null>(null);
@@ -20,7 +22,7 @@ export const UploadPanel: FC<{ summary: TournamentSummary }> = ({ summary }) => 
     const registered = new Set(models.filter((m) => m.registeredRemotely).map((m) => m.id));
     const built = buildResultsUpload(summary, registered);
     return built.ok ? null : describeBuildError(built.error);
-  }, [summary, models]);
+  }, [summary, models, t]);
 
   useEffect(() => {
     if (blockedReason !== null || attempted.current === summary.tournamentId) return;
@@ -31,18 +33,18 @@ export const UploadPanel: FC<{ summary: TournamentSummary }> = ({ summary }) => 
   if (blockedReason !== null && status === 'idle') {
     return (
       <div className="tournament-alert warn" role="status" data-testid="upload-blocked">
-        <Icon name="flag" size={14} /> Results were not uploaded. {blockedReason}
+        <Icon name="flag" size={14} /> {t('tournament.upload.blocked', { reason: blockedReason })}
       </div>
     );
   }
   if (status === 'uploading' || status === 'idle') {
-    return <div className="tournament-alert" role="status">Uploading results...</div>;
+    return <div className="tournament-alert" role="status">{t('tournament.upload.uploading')}</div>;
   }
   if (status === 'error') {
     return (
       <div className="tournament-alert err" role="alert" data-testid="upload-error">
-        <Icon name="x" size={14} /> <span>Upload failed: {error}</span>
-        <button className="btn sm" onClick={() => void upload(summary)}>Retry upload</button>
+        <Icon name="x" size={14} /> <span>{t('tournament.upload.failed', { reason: error })}</span>
+        <button className="btn sm" onClick={() => void upload(summary)}>{t('tournament.upload.retry')}</button>
       </div>
     );
   }
@@ -50,8 +52,9 @@ export const UploadPanel: FC<{ summary: TournamentSummary }> = ({ summary }) => 
     <div className="tournament-alert ok" role="status" data-testid="upload-done">
       <Icon name="check" size={14} />
       <span>
-        Results uploaded. The server verified authorship of every model:{' '}
-        {summary.standings.map((s) => `${s.name} (by ${s.signedBy?.display_name ?? 'unknown'})`).join(', ')}.
+        {t('tournament.upload.done', {
+          list: summary.standings.map((s) => t('tournament.upload.by', { name: s.name, author: s.signedBy?.display_name ?? t('tournament.upload.unknownAuthor') })).join(', '),
+        })}
       </span>
     </div>
   );

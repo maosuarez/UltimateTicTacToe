@@ -8,6 +8,7 @@
 // and the outcome says why; `retryRegistration` tries again. A model is only
 // ever flagged registered after the server returned the identical hash.
 
+import i18n from '@/services/i18n';
 import { readableError } from '@/utils/readableError';
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
@@ -22,27 +23,25 @@ export type SaveModelOutcome =
   | { status: 'registered'; model: LocalModel }
   | { status: 'local_only'; model: LocalModel; reason: string };
 
-const RETIRED_TEXT = 'This model was retired, so it cannot be registered.';
-
-const REGISTER_ERROR_TEXT: Record<RegisterModelErrorCode, string> = {
-  NOT_AUTHENTICATED: 'You are not signed in.',
-  SIGNER_MISMATCH: 'This model was signed by a different account than the one you are using now.',
-  MODEL_ALREADY_REGISTERED: 'Another account already registered this exact model.',
-  MODEL_TOO_LARGE: 'The model is too large to register.',
-  INVALID_MODEL: 'The server rejected the model as invalid.',
-  UNSUPPORTED_BLOCK: 'This model uses a block that was removed (a black box), so it cannot be registered. Rebuild it from glass-box blocks.',
-  MODEL_RETIRED: RETIRED_TEXT,
+const REGISTER_ERROR_CODES: Record<RegisterModelErrorCode, true> = {
+  NOT_AUTHENTICATED: true,
+  SIGNER_MISMATCH: true,
+  MODEL_ALREADY_REGISTERED: true,
+  MODEL_TOO_LARGE: true,
+  INVALID_MODEL: true,
+  UNSUPPORTED_BLOCK: true,
+  MODEL_RETIRED: true,
 };
 
 function isRegisterErrorCode(message: string): message is RegisterModelErrorCode {
-  return Object.prototype.hasOwnProperty.call(REGISTER_ERROR_TEXT, message);
+  return Object.prototype.hasOwnProperty.call(REGISTER_ERROR_CODES, message);
 }
 
 function describeRegisterError(err: unknown): string {
   const message = err !== null && typeof err === 'object' && 'message' in err && typeof err.message === 'string'
     ? err.message
     : String(err);
-  return isRegisterErrorCode(message) ? REGISTER_ERROR_TEXT[message] : readableError(err);
+  return isRegisterErrorCode(message) ? i18n.t(`modelRegister.${message}`) : readableError(err);
 }
 
 interface LocalModelsState {
@@ -63,14 +62,14 @@ export const useLocalModelsStore = create<LocalModelsState>()(
       const refresh = (): void => set({ models: localModelsService.list() });
 
       async function register(model: LocalModel): Promise<SaveModelOutcome> {
-        if (retirementOf(model.irJson) !== null) return { status: 'local_only', model, reason: RETIRED_TEXT };
+        if (retirementOf(model.irJson) !== null) return { status: 'local_only', model, reason: i18n.t('modelRegister.retired') };
         try {
           const result = await supabaseService.models.registerModel(model.irJson, model.name);
           if (result.modelHash !== model.hash) {
             return {
               status: 'local_only',
               model,
-              reason: 'The server computed a different hash for this model, so it was not registered.',
+              reason: i18n.t('modelRegister.hashMismatch'),
             };
           }
           const registered: LocalModel = { ...model, registeredRemotely: true };

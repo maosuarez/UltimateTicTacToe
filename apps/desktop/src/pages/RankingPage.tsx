@@ -4,6 +4,7 @@ import { Icon, Avatar, LoadFailed, EmptyState } from '../components/ui';
 import type { ScreenName } from '@ultimate-tricki/types';
 import { useRanking } from '@/hooks/useRanking';
 import type { RankingEntry } from '@/types/api.types';
+import { useFormat } from '@/hooks/useFormat';
 
 interface ViewRankingProps {
   navigate: (screen: ScreenName) => void;
@@ -28,6 +29,8 @@ interface PodiumCardProps {
 }
 
 function PodiumCard({ entry, isMe }: PodiumCardProps): React.ReactElement {
+  const { t } = useTranslation();
+  const format = useFormat();
   const s = PODIUM_STYLE[entry.rank];
   const wr = winRate(entry);
   return (
@@ -40,20 +43,21 @@ function PodiumCard({ entry, isMe }: PodiumCardProps): React.ReactElement {
       position: 'relative',
     }}>
       <Icon name={s.iconName} size={18} style={{ color: s.iconColor, position: 'absolute', top: 12, right: 12 }} />
-      {isMe && <span className="chip blue" style={{ position: 'absolute', top: 10, left: 10, fontSize: 10 }}>YOU</span>}
+      {isMe && <span className="chip blue" style={{ position: 'absolute', top: 10, left: 10, fontSize: 10 }}>{t('ranking.you')}</span>}
       <div className="t-mono" style={{ fontSize: 11, color: s.iconColor, fontWeight: 700 }}>#{entry.rank}</div>
       <Avatar name={entry.profile.username} size={52} />
       <div style={{ textAlign: 'center' }}>
         <div style={{ fontWeight: 700, fontSize: 14 }}>{entry.profile.username}</div>
-        <div className="t-mono" style={{ fontSize: 13, color: 'var(--text-2)', marginTop: 2 }}>{entry.profile.rating}</div>
+        <div className="t-mono" style={{ fontSize: 13, color: 'var(--text-2)', marginTop: 2 }}>{format.number(entry.profile.rating)}</div>
       </div>
-      <span className="chip green" style={{ fontSize: 11 }}>{wr}% WR</span>
+      <span className="chip green" style={{ fontSize: 11 }}>{t('ranking.winRate', { percent: format.percent(wr / 100) })}</span>
     </div>
   );
 }
 
 export function ViewRanking({ navigate, blueColor: _blueColor, redColor: _redColor }: ViewRankingProps): React.ReactElement {
   const { t } = useTranslation();
+  const format = useFormat();
   const { entries, myEntry, loading, error, refresh } = useRanking();
 
   const podium = entries.slice(0, 3);
@@ -65,19 +69,19 @@ export function ViewRanking({ navigate, blueColor: _blueColor, redColor: _redCol
       <div className="row" style={{ marginBottom: 20, alignItems: 'flex-start' }}>
         <div>
           <button className="btn ghost sm" onClick={() => navigate('home')} style={{ marginBottom: 10 }}>
-            <Icon name="arrow-l" size={14}/> Home
+            <Icon name="arrow-l" size={14}/> {t('nav.home')}
           </button>
-          <h1 className="t-h1" style={{ marginBottom: 6 }}>Global Ranking</h1>
+          <h1 className="t-h1" style={{ marginBottom: 6 }}>{t('ranking.title')}</h1>
         </div>
         <div className="spacer"/>
         <span className="chip amber" style={{ alignSelf: 'flex-end', marginBottom: 2, fontSize: 11 }}>
-          Current Season
+          {t('ranking.currentSeason')}
         </span>
       </div>
 
       {error && <LoadFailed error={error} onRetry={refresh} compact={entries.length > 0} />}
       {loading && entries.length === 0 && (
-        <div className="t-cap" role="status" style={{ textAlign: 'center', padding: 32 }}>Loading…</div>
+        <div className="t-cap" role="status" style={{ textAlign: 'center', padding: 32 }}>{t('common.loading')}</div>
       )}
       {!loading && !error && entries.length === 0 && (
         <EmptyState
@@ -117,10 +121,10 @@ export function ViewRanking({ navigate, blueColor: _blueColor, redColor: _redCol
                     </div>
                     <Avatar name={name} size={28} />
                     <div style={{ fontWeight: 600 }}>{name}</div>
-                    <div className="t-mono" style={{ fontSize: 12 }}>{e.profile.rating}</div>
-                    <div className="t-cap">{e.stats.totalMatches} matches</div>
+                    <div className="t-mono" style={{ fontSize: 12 }}>{format.number(e.profile.rating)}</div>
+                    <div className="t-cap">{t('ranking.matches', { count: e.stats.totalMatches })}</div>
                     <span className={`chip ${wr >= 60 ? 'green' : wr < 50 ? 'red' : ''}`} style={{ fontSize: 11 }}>
-                      {wr}% WR
+                      {t('ranking.winRate', { percent: format.percent(wr / 100) })}
                     </span>
                   </div>
                 );
@@ -142,11 +146,11 @@ export function ViewRanking({ navigate, blueColor: _blueColor, redColor: _redCol
               <Avatar name={myEntry.profile.username} size={28} />
               <div>
                 <span style={{ fontWeight: 600 }}>{myEntry.profile.username}</span>
-                <span className="chip" style={{ marginLeft: 8, fontSize: 10 }}>YOU</span>
+                <span className="chip" style={{ marginLeft: 8, fontSize: 10 }}>{t('ranking.you')}</span>
               </div>
-              <div className="t-mono" style={{ fontSize: 12 }}>{myEntry.profile.rating}</div>
-              <div className="t-cap">{myEntry.stats.totalMatches} matches</div>
-              <span className="chip" style={{ fontSize: 11 }}>{winRate(myEntry)}% WR</span>
+              <div className="t-mono" style={{ fontSize: 12 }}>{format.number(myEntry.profile.rating)}</div>
+              <div className="t-cap">{t('ranking.matches', { count: myEntry.stats.totalMatches })}</div>
+              <span className="chip" style={{ fontSize: 11 }}>{t('ranking.winRate', { percent: format.percent(winRate(myEntry) / 100) })}</span>
             </div>
           )}
         </>

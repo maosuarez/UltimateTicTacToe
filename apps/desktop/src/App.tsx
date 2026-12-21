@@ -57,6 +57,7 @@ import { useThemeSync } from './hooks/useThemeSync';
 import { useDeveloperMode } from './config/features';
 import { agentTierFromId } from './config/aiAgents';
 import { matchSeconds } from './utils/matchDuration';
+import { DEFAULT_PLAYER_NAME } from './utils/playerName';
 import { shouldConfirmLeavingTournament, shouldTeardownFinishedMatch, visibleGameNavKeys } from './utils/gameNav';
 
 const NAV = [
@@ -78,28 +79,6 @@ const NAV_SUB_BASE: Array<{ k: string; icon: string; labelKey: string; screen: S
   { k: 'tournament', icon: 'trophy', labelKey: 'nav.tournament', screen: 'tournament' },
 ];
 
-
-function getScreenTitle(s: ScreenName): string {
-  const map: Record<ScreenName, string> = {
-    home: 'Home',
-    game: 'Game in Progress',
-    lobby: 'Lobby',
-    create: 'Create Game',
-    join: 'Join Game',
-    profile: 'Profile',
-    history: 'History',
-    replay: 'Replay',
-    settings: 'Settings',
-    achievements: 'Achievements',
-    ranking: 'Global Ranking',
-    friends: 'Friends',
-    replays: 'Saved Replays',
-    'developer-agents': 'Python Agents',
-    'ai-builder': 'AI Builder',
-    tournament: 'Tournament',
-  };
-  return map[s];
-}
 
 function getScreenIcon(s: ScreenName): string {
   const map: Record<ScreenName, string> = {
@@ -123,10 +102,12 @@ function getScreenIcon(s: ScreenName): string {
   return map[s];
 }
 
-export const UnderConstruction: FC<{ label: string; icon: string; navigate: (s: ScreenName) => void }> = ({ label, icon, navigate }) => (
+export const UnderConstruction: FC<{ label: string; icon: string; navigate: (s: ScreenName) => void }> = ({ label, icon, navigate }) => {
+  const { t } = useTranslation();
+  return (
   <div className="fade-in" style={{ padding: 28, overflow: 'auto', height: '100%' }}>
     <div style={{ marginBottom: 24 }}>
-      <button className="btn ghost sm" onClick={() => navigate('home')}><Icon name="arrow-l" size={14}/> Home</button>
+      <button className="btn ghost sm" onClick={() => navigate('home')}><Icon name="arrow-l" size={14}/> {t('nav.home')}</button>
     </div>
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: 'calc(100% - 80px)', gap: 20, textAlign: 'center' }}>
       <div style={{ width: 72, height: 72, borderRadius: 16, background: 'var(--surface-2)', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -134,13 +115,14 @@ export const UnderConstruction: FC<{ label: string; icon: string; navigate: (s: 
       </div>
       <div>
         <div className="t-h1" style={{ marginBottom: 8 }}>{label}</div>
-        <div className="muted" style={{ fontSize: 14 }}>This section is under construction.</div>
-        <div className="muted" style={{ fontSize: 13, marginTop: 4 }}>We are working on it — check back soon.</div>
+        <div className="muted" style={{ fontSize: 14 }}>{t('underConstruction.title')}</div>
+        <div className="muted" style={{ fontSize: 13, marginTop: 4 }}>{t('underConstruction.body')}</div>
       </div>
-      <span className="chip amber">Coming Soon</span>
+      <span className="chip amber">{t('profile.comingSoon')}</span>
     </div>
   </div>
-);
+  );
+};
 
 const SAMPLE_GAME = buildSampleGame();
 
@@ -307,6 +289,10 @@ function App() {
     onToggleGuide: () => setShowShortcuts((open) => !open),
   });
 
+  useEffect(() => {
+    document.title = t('pageTitle.template', { page: t(`pageTitle.${screen}`) });
+  }, [t, screen]);
+
   if (!authChecked || resuming) {
     return (
       <main className="app is-fullscreen" style={{ display: 'grid', placeItems: 'center' }}>
@@ -319,7 +305,7 @@ function App() {
           }}>
             <span style={{ fontWeight: 800, color: '#fff', fontSize: 22 }}>U</span>
           </div>
-          <div className="t-cap" role="status">Verifying session...</div>
+          <div className="t-cap" role="status">{t('auth.verifyingSession')}</div>
         </div>
       </main>
     );
@@ -353,8 +339,8 @@ function App() {
   }
 
   const displayInitial = isGuest ? (guestName?.[0] ?? 'G') : (profile?.username?.[0] ?? '?');
-  const displayName = isGuest ? (guestName ?? 'Guest') : (profile?.username ?? '...');
-  const eloLine = isGuest ? 'Guest Mode' : (profile ? `${profile.rating} · ELO` : '...');
+  const displayName = isGuest ? (guestName ?? t('auth.guest')) : (profile?.username ?? '...');
+  const eloLine = isGuest ? t('auth.guestMode') : (profile ? `${profile.rating} · ELO` : '...');
 
   return (
     <div className={`app${sidebarOpen ? '' : ' is-collapsed'}`}>
@@ -415,7 +401,7 @@ function App() {
                 badge = '...';
               } else {
                 const onlineCount = friends.filter((f) => f.onlineStatus === 'online').length;
-                badge = onlineCount > 0 ? `${onlineCount} online` : undefined;
+                badge = onlineCount > 0 ? t('nav.onlineBadge', { count: onlineCount }) : undefined;
               }
             } else if (n.k === 'achievements') {
               if (achievementsLoading) {
@@ -474,7 +460,7 @@ function App() {
           <div className="view-tabs">
             <div className="view-tab active">
               <Icon name={getScreenIcon(screen)} size={13} />
-              {getScreenTitle(screen)}
+              {t(`pageTitle.${screen}`)}
             </div>
             <div className="spacer" />
           </div>
@@ -510,7 +496,7 @@ function App() {
             <ViewCreate
               navigate={navigate}
               blueColor={accentColor}
-              playerName={profile || isGuest ? displayName : 'Player'}
+              playerName={profile || isGuest ? displayName : DEFAULT_PLAYER_NAME}
               onCreateRoom={createRoom}
             />
           )}
@@ -519,7 +505,7 @@ function App() {
               navigate={navigate}
               blueColor={accentColor}
               redColor={oColor}
-              playerName={profile || isGuest ? displayName : 'Player'}
+              playerName={profile || isGuest ? displayName : DEFAULT_PLAYER_NAME}
               onJoinRoom={joinRoom}
             />
           )}
@@ -587,7 +573,7 @@ function App() {
               durationSeconds={startedAtMs === null ? null : matchSeconds({ startedAtMs, endedAtMs }, Date.now())}
               mode={mode}
               rating={ratingResult}
-              ratedLabel={mode === 'online' ? (matchKind === 'rated' ? 'Rated' : 'Casual') : undefined}
+              ratedLabel={mode === 'online' ? (matchKind === 'rated' ? t('game.matchRated') : t('game.matchCasual')) : undefined}
               botSide={botSide}
               botTier={resultBotTier}
               onClose={() => setModal(null)}
@@ -629,7 +615,7 @@ function App() {
         <StatusBarConnection signedIn={!!session && !isGuest} guest={isGuest} />
         <div className="spacer" />
         <div className="pill">
-          <span>{replaysLoading ? '...' : `${replays.length} matches`}</span>
+          <span>{replaysLoading ? '...' : t('history.count', { count: replays.length })}</span>
         </div>
         <div className="pill">
           <span>ELO {profile?.rating ?? '—'}</span>
@@ -643,10 +629,10 @@ function App() {
         >
           <Icon name="kbd" size={11} />
           <Kbd>?</Kbd>
-          <span style={{ marginLeft: 4 }}>{t('shortcuts.pill', { defaultValue: 'shortcuts' })}</span>
+          <span style={{ marginLeft: 4 }}>{t('shortcuts.pill')}</span>
         </button>
         <div className="pill">
-          <span>v{appVersion}</span>
+          <span>{t('common.version', { version: appVersion })}</span>
         </div>
       </footer>
       {showShortcuts && <ShortcutsGuideOverlay onClose={closeShortcuts} />}

@@ -1,7 +1,9 @@
 // tournamentSetup.ts — pure helpers for choosing tournament participants and
 // wording tournament errors.
 
+import i18n from '@/services/i18n';
 import { readableError } from './readableError';
+import { errorKeyOf } from './errorMessage';
 import { ONLINE_TOURNAMENT_LIMITS, SERIES_LIMITS, TOURNAMENT_LIMITS } from '@ultimate-tricki/types';
 import type { OnlineTournamentErrorCode } from '@ultimate-tricki/types';
 import type { LocalModel } from '@/types/localModel.types';
@@ -30,8 +32,8 @@ export function uploadEligibility(model: LocalModel): UploadEligibility {
 /** null when `count` is a legal number of participants, otherwise what the user should do. */
 export function validateModelCount(count: number): string | null {
   const { minModels, maxModels } = TOURNAMENT_LIMITS;
-  if (count < minModels) return `Select at least ${minModels} models (${count} selected).`;
-  if (count > maxModels) return `Select at most ${maxModels} models (${count} selected).`;
+  if (count < minModels) return i18n.t('tournamentErrors.atLeast', { min: minModels, count });
+  if (count > maxModels) return i18n.t('tournamentErrors.atMost', { max: maxModels, count });
   return null;
 }
 
@@ -44,52 +46,50 @@ export function parseWholeNumber(raw: string): number | null {
 export function validateGamesPerPairing(raw: string): string | null {
   const n = parseWholeNumber(raw);
   const { min, max } = SERIES_LIMITS;
-  return n === null || n < min || n > max ? `Games per pairing must be a whole number from ${min} to ${max}.` : null;
+  return n === null || n < min || n > max ? i18n.t('tournamentErrors.gamesRange', { min, max }) : null;
 }
 
 /** null when `raw` is a legal absence timeout in minutes, otherwise what the user should do. */
 export function validateAbsenceTimeout(raw: string): string | null {
   const n = parseWholeNumber(raw);
   const { min, max } = ONLINE_TOURNAMENT_LIMITS.absenceTimeoutMinutes;
-  return n === null || n < min || n > max ? `The absence timeout must be a whole number of minutes from ${min} to ${max}.` : null;
+  return n === null || n < min || n > max ? i18n.t('tournamentErrors.timeoutRange', { min, max }) : null;
 }
 
 /** Friendly wording for whatever `run_local_tournament` (or the transport) rejected with. */
 export function describeTournamentError(err: unknown): string {
   const raw = typeof err === 'string' ? err : err instanceof Error ? err.message : String(err);
-  const invalid = /^model (.+) is invalid: (.+)$/.exec(raw);
-  if (invalid !== null) {
-    return `One of the selected models cannot be run (${invalid[2]}). Open it in the AI Builder, fix it and save it again.`;
-  }
-  if (raw.includes('between')) return `${raw}.`;
-  return `The tournament could not be completed: ${raw}`;
+  console.error('[tournament] run failed:', err);
+  // The engine words its details in English: the screen only names the cause it can translate.
+  const key = errorKeyOf(raw);
+  return i18n.t(key === 'errors.generic' ? 'tournamentErrors.failed' : key);
 }
 
-const ONLINE_ERROR_TEXT: Record<OnlineTournamentErrorCode, string> = {
-  NOT_AUTHENTICATED: 'Sign in to take part in online tournaments.',
-  INVALID_TOURNAMENT: 'Check the tournament name, the participant limit, the games per pairing and the absence timeout.',
-  TOURNAMENT_NOT_FOUND: 'This tournament no longer exists or is private.',
-  TOURNAMENT_NOT_OPEN: 'Registration for this tournament is closed.',
-  TOURNAMENT_FULL: 'This tournament is full.',
-  DUPLICATE_PARTICIPANT: 'You already entered an agent in this tournament (one agent per person).',
-  UNREGISTERED_MODEL: 'This model is not registered online. Register it first.',
-  MODEL_NOT_OWNED: 'You can only enter models registered by your own account.',
-  MODEL_RETIRED: 'This model was retired and can no longer play. Enter another one.',
-  NOT_HOST: 'Only the host can start this tournament.',
-  NOT_ENOUGH_PARTICIPANTS: 'At least 2 agents are needed to start.',
-  TOURNAMENT_NOT_IN_PROGRESS: 'The tournament is not running.',
-  INVALID_PAIRING: 'That game is not part of this tournament.',
-  SIGNATURE_MISMATCH: 'A model does not match its signed tournament entry.',
-  NOT_AUTHORIZED_REPORTER: 'This device is not allowed to report that game.',
-  INVALID_REPORT: 'The server rejected the match report.',
-  MATCH_ALREADY_REPORTED: 'That match was already reported with a different result.',
-  TOURNAMENT_FINISHED: 'This tournament has already ended.',
-  MATCH_NOT_FOUND: 'That game is no longer recorded.',
-  NOT_AUTHORIZED_VERIFIER: 'This account is not allowed to verify that game.',
+const ONLINE_ERROR_CODES: Record<OnlineTournamentErrorCode, true> = {
+  NOT_AUTHENTICATED: true,
+  INVALID_TOURNAMENT: true,
+  TOURNAMENT_NOT_FOUND: true,
+  TOURNAMENT_NOT_OPEN: true,
+  TOURNAMENT_FULL: true,
+  DUPLICATE_PARTICIPANT: true,
+  UNREGISTERED_MODEL: true,
+  MODEL_NOT_OWNED: true,
+  MODEL_RETIRED: true,
+  NOT_HOST: true,
+  NOT_ENOUGH_PARTICIPANTS: true,
+  TOURNAMENT_NOT_IN_PROGRESS: true,
+  INVALID_PAIRING: true,
+  SIGNATURE_MISMATCH: true,
+  NOT_AUTHORIZED_REPORTER: true,
+  INVALID_REPORT: true,
+  MATCH_ALREADY_REPORTED: true,
+  TOURNAMENT_FINISHED: true,
+  MATCH_NOT_FOUND: true,
+  NOT_AUTHORIZED_VERIFIER: true,
 };
 
 function isOnlineErrorCode(v: string): v is OnlineTournamentErrorCode {
-  return v in ONLINE_ERROR_TEXT;
+  return v in ONLINE_ERROR_CODES;
 }
 
 /** Friendly wording for an online tournament RPC failure (SupabaseError, Error or string). */
@@ -99,7 +99,7 @@ export function describeOnlineTournamentError(err: unknown): string {
     : err !== null && typeof err === 'object' && 'message' in err && typeof err.message === 'string'
       ? err.message
       : String(err);
-  return isOnlineErrorCode(raw) ? ONLINE_ERROR_TEXT[raw] : readableError(err);
+  return isOnlineErrorCode(raw) ? i18n.t(`tournamentErrors.online.${raw}`) : readableError(err);
 }
 
 /** The raw error code of an online tournament RPC failure, if it is one. */

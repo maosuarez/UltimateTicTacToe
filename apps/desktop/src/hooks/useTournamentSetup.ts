@@ -3,6 +3,7 @@
 // actions the setup screen needs. Selection is per-mount; the run itself lives
 // in tournamentStore.
 
+import i18n from '@/services/i18n';
 import { readableError } from '@/utils/readableError';
 import { useCallback, useMemo, useState } from 'react';
 import { SERIES_LIMITS } from '@ultimate-tricki/types';
@@ -65,7 +66,7 @@ export function useTournamentSetup(): TournamentSetupModel {
   const series = seriesError === null ? parseWholeNumber(gamesPerPairing) : null;
   const countError = validateModelCount(selectedModels.length);
   const totalGames = series !== null && countError === null ? seriesTotalGames(selectedModels.length, series) : null;
-  const blockedReason = !isTauri() ? 'Tournaments run on the desktop application.' : (countError ?? seriesError);
+  const blockedReason = !isTauri() ? i18n.t('tournamentErrors.desktopOnly') : (countError ?? seriesError);
 
   const toggle = useCallback((id: string) => {
     setSelection((prev) => {

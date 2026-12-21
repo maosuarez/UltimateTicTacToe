@@ -48,7 +48,7 @@ export function ProfileHeader({ profile, isSelf, friendRequestButton, avatarEdit
             {joinedYear && (
               <>
                 {profile.countryCode && <span>·</span>}
-                <span>Member since {joinedYear}</span>
+                <span>{t('profile.memberSince', { year: joinedYear })}</span>
               </>
             )}
           </div>
@@ -58,8 +58,8 @@ export function ProfileHeader({ profile, isSelf, friendRequestButton, avatarEdit
         </div>
         <div className="row" style={{ paddingBottom: 6, gap: 8 }}>
           {isSelf ? (
-            <button className="btn" disabled title="Coming soon">
-              <Icon name="settings" size={14}/> Edit Profile
+            <button className="btn" disabled title={t('profile.comingSoon')}>
+              <Icon name="settings" size={14}/> {t('profile.editProfile')}
             </button>
           ) : (
             friendRequestButton

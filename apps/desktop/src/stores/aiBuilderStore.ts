@@ -7,6 +7,7 @@
 
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
+import i18n from '@/services/i18n';
 import { IR_LIMITS } from '@ultimate-tricki/types';
 import type { IrModel, IrNodeType } from '@ultimate-tricki/types';
 import type {
@@ -21,7 +22,6 @@ import type {
 import { BLOCK_INFO } from '@/config/aiBlocks';
 import { checkConnection } from '@/utils/aiBuilderConnection';
 import {
-  DEFAULT_MODEL_NAME,
   OUTPUT_NODE_ID,
   clampParam,
   createInitialGraph,
@@ -108,7 +108,7 @@ export type AiBuilderStore = AiBuilderState & AiBuilderActions;
 const INITIAL_VIEWPORT: BuilderViewport = { x: 40, y: 40, zoom: 0.9 };
 
 function initialState(): AiBuilderState {
-  return { modelName: DEFAULT_MODEL_NAME, ...createInitialGraph(), viewport: INITIAL_VIEWPORT, nextNodeSeq: 1 };
+  return { modelName: i18n.t('builder.defaultModelName'), ...createInitialGraph(), viewport: INITIAL_VIEWPORT, nextNodeSeq: 1 };
 }
 
 const patchNode = (nodes: BuilderNode[], id: string, patch: Partial<BuilderNode>): BuilderNode[] =>
@@ -181,3 +181,9 @@ export const useAiBuilderStore = create<AiBuilderStore>()(
     { name: 'AiBuilderStore' }
   )
 );
+
+// A model name nobody typed follows the language; a name the user typed never changes.
+i18n.on('languageChanged', () => {
+  const untouched = ['en', 'es'].some((lng) => useAiBuilderStore.getState().modelName === i18n.t('builder.defaultModelName', { lng }));
+  if (untouched) useAiBuilderStore.setState({ modelName: i18n.t('builder.defaultModelName') });
+});

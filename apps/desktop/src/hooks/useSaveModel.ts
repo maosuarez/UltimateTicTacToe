@@ -9,19 +9,20 @@ import { useAiBuilderStore } from '@/stores/aiBuilderStore';
 import { useLocalModelsStore } from '@/stores/localModelsStore';
 import type { SaveModelOutcome } from '@/stores/localModelsStore';
 import { useUserStore } from '@/stores/userStore';
-import type { BuilderEdge, BuilderNode } from '@/types/aiBuilder.types';
+import type { BuilderEdge, BuilderNode, IssueParams } from '@/types/aiBuilder.types';
+import { errorKeyOf, type ErrorKey } from '@/utils/errorMessage';
 import { compileGraphToIr } from '@/utils/aiBuilderCompile';
 import { resolveSigner } from '@/utils/aiModelSigner';
 
 export type SaveStatus =
   | { kind: 'idle' }
   | { kind: 'saving' }
-  /** Nothing was saved; `message` says what the user must do. */
-  | { kind: 'blocked'; message: string }
+  /** Nothing was saved; `message` says what the user must do (English; screens translate `key`). */
+  | { kind: 'blocked'; message: string; key: string; params?: IssueParams }
   | { kind: 'registered'; modelName: string }
   /** Saved on this device but NOT registered with the server; `retry` with `modelId`. */
   | { kind: 'local_only'; modelId: string; modelName: string; reason: string }
-  | { kind: 'failed'; message: string };
+  | { kind: 'failed'; message: string; error: ErrorKey };
 
 const IDLE: SaveStatus = { kind: 'idle' };
 
@@ -56,7 +57,8 @@ function toStatus(outcome: SaveModelOutcome): SaveStatus {
 }
 
 function failure(err: unknown): SaveStatus {
-  return { kind: 'failed', message: err instanceof Error ? err.message : String(err) };
+  console.error('[useSaveModel] save failed:', err);
+  return { kind: 'failed', message: err instanceof Error ? err.message : String(err), error: errorKeyOf(err) };
 }
 
 /** Signs and saves the model currently on the canvas. */
@@ -64,18 +66,18 @@ export async function saveCurrentModel(): Promise<SaveStatus> {
   const { session, profile, guestName } = useUserStore.getState();
   const signer = resolveSigner(session, profile, guestName);
   if (signer === null) {
-    return {
-      kind: 'blocked',
-      message: session
-        ? 'Your profile is still loading. Try saving again in a moment.'
-        : 'Sign in to save your model. You can still play against it without an account.',
-    };
+    return session
+      ? { kind: 'blocked', message: 'Your profile is still loading. Try saving again in a moment.', key: 'builder.actions.profileLoading' }
+      : { kind: 'blocked', message: 'Sign in to save your model. You can still play against it without an account.', key: 'builder.actions.signInToSave' };
   }
 
   const { nodes, edges, modelName } = useAiBuilderStore.getState();
   const result = compileGraphToIr({ nodes, edges }, { name: modelName, signedBy: signer });
   if (!result.ok) {
-    return { kind: 'blocked', message: result.errors[0]?.message ?? 'Fix the issues below to save.' };
+    const first = result.errors[0];
+    return first
+      ? { kind: 'blocked', message: first.message, key: first.key ?? 'builder.issues.fixToSave', ...(first.params === undefined ? {} : { params: first.params }) }
+      : { kind: 'blocked', message: 'Fix the issues below to save.', key: 'builder.issues.fixToSave' };
   }
 
   try {

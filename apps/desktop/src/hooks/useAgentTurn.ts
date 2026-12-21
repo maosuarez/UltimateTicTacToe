@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { GameState } from '@ultimate-tricki/types';
 import type { AgentFailure } from '@/types/agent.types';
+import i18n from '@/services/i18n';
 import { useGameStore } from '@/stores/gameStore';
 import { toAgentFailure } from '@/utils/pythonAgentError';
 
@@ -45,7 +46,7 @@ export function useAgentTurn(requestMove: RequestAgentMove | null): {
         if (!result.ok && result.reason === 'invalid_move') {
           forfeitByAgent({
             kind: 'invalid_move',
-            message: `The agent played an illegal move (sub-board ${sb + 1}, cell ${cell + 1}).`,
+            message: i18n.t('agentFailure.illegalMove', { board: sb + 1, cell: cell + 1 }),
             stderrTail: null,
           });
         }

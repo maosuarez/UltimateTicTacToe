@@ -7,6 +7,7 @@ import type { TFunction } from 'i18next';
 import { Icon } from '@/components/ui';
 import { ReplayThumbnail } from '@/components/replay/ReplayThumbnail';
 import { useFormat } from '@/hooks/useFormat';
+import { useBotName } from '@/hooks/useBotName';
 import type { RemoteMatch } from '@/types/match.types';
 
 type LocalResult = 'win' | 'loss' | 'draw';
@@ -45,7 +46,8 @@ export interface ReplayCardProps {
 export function ReplayCard({ match, userId, onView }: ReplayCardProps): React.ReactElement {
   const { t } = useTranslation();
   const format = useFormat();
-  const opponentName = match.playerXId === userId ? match.playerOName : match.playerXName;
+  const playerName = useBotName();
+  const opponentName = playerName(match.playerXId === userId ? match.playerOName : match.playerXName);
   const localResult = toLocalResult(match.result, userId, match);
   const title = t('replays.vs', { name: opponentName });
 

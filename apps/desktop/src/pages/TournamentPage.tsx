@@ -20,9 +20,9 @@ export interface TournamentPageProps {
 
 type PageTab = 'online' | 'local';
 
-const TABS: ReadonlyArray<{ id: PageTab; label: string }> = [
-  { id: 'online', label: 'Online Tournaments' },
-  { id: 'local', label: 'Local Test Mode' },
+const TABS: ReadonlyArray<{ id: PageTab; labelKey: string }> = [
+  { id: 'online', labelKey: 'tournament.modes.online' },
+  { id: 'local', labelKey: 'tournament.modes.local' },
 ];
 
 // Both the local run and any open online tournament live in module-level
@@ -54,15 +54,15 @@ export const TournamentPage: FC<TournamentPageProps> = ({ navigate, blueColor, r
     <div className="fade-in tournament-page">
       <div className="row">
         <button className="btn ghost sm" onClick={() => navigate('home')}>
-          <Icon name="arrow-l" size={14} /> Home
+          <Icon name="arrow-l" size={14} /> {t('nav.home')}
         </button>
-        <h1 className="t-h1">Tournament</h1>
+        <h1 className="t-h1">{t('nav.tournament')}</h1>
       </div>
 
       <TabList
         id="tournament"
         label={t('a11y.tournamentSections')}
-        tabs={TABS.map(({ id, label }) => ({ key: id, label }))}
+        tabs={TABS.map(({ id, labelKey }) => ({ key: id, label: t(labelKey) }))}
         value={tab}
         onChange={setTab}
         className="row tournament-tabs"

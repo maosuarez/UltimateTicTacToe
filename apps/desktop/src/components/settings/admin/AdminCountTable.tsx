@@ -1,4 +1,5 @@
 import React from 'react';
+import type { ErrorKey } from '@/utils/errorMessage';
 import { useTranslation } from 'react-i18next';
 import type { AdminCount } from '@ultimate-tricki/types';
 
@@ -39,7 +40,7 @@ export const AdminCountTable: React.FC<AdminCountTableProps> = ({ rows, labelHea
 };
 
 interface AdminErrorNoticeProps {
-  error: string;
+  error: ErrorKey;
 }
 
 /** Load error of an admin panel; NOT_ADMIN gets its own wording. */
@@ -47,7 +48,7 @@ export const AdminErrorNotice: React.FC<AdminErrorNoticeProps> = ({ error }) => 
   const { t } = useTranslation();
   return (
     <div className="chip red" role="alert" style={{ marginBottom: 12 }}>
-      {error === 'NOT_ADMIN' ? t('settings.admin.notAdmin') : t('settings.admin.loadError', { message: error })}
+      {error === 'errors.admin.notAdmin' ? t('settings.admin.notAdmin') : t('settings.admin.loadError', { message: t(error) })}
     </div>
   );
 };

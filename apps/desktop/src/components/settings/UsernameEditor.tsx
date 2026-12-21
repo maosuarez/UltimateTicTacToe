@@ -1,10 +1,10 @@
 // UsernameEditor.tsx — Inline view/edit control for the account username.
 // Presentational: validation, uniqueness, and persistence live behind `onSave`,
-// which rejects with an Error whose message is shown inline.
+// which rejects with an error that `errorKeyOf` turns into the message shown inline.
 
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { isErrorKey } from '@/utils/errorMessage';
+import { errorKeyOf } from '@/utils/errorMessage';
 
 interface UsernameEditorProps {
   username: string;
@@ -32,9 +32,7 @@ export function UsernameEditor({ username, onSave }: UsernameEditorProps): React
       await onSave(draft);
       setEditing(false);
     } catch (err) {
-      const message = err instanceof Error ? err.message : '';
-      // Validated messages (taken, too short) are shown as they are; failures arrive as a key.
-      setError(isErrorKey(message) ? t(message) : message || t('errors.generic'));
+      setError(t(errorKeyOf(err)));
     } finally {
       setSaving(false);
     }
@@ -44,7 +42,7 @@ export function UsernameEditor({ username, onSave }: UsernameEditorProps): React
     return (
       <div className="row" style={{ gap: 10 }}>
         <span className="t-mono">@{username}</span>
-        <button className="btn sm" onClick={startEdit}>Edit</button>
+        <button className="btn sm" onClick={startEdit}>{t('common.edit')}</button>
       </div>
     );
   }
@@ -59,13 +57,13 @@ export function UsernameEditor({ username, onSave }: UsernameEditorProps): React
           autoFocus
           disabled={saving}
           onChange={(e) => setDraft(e.target.value)}
-          aria-label="Username"
+          aria-label={t('auth.username')}
         />
         <button type="submit" className="btn sm primary" disabled={saving}>
-          {saving ? 'Saving…' : 'Save'}
+          {saving ? t('common.saving') : t('common.save')}
         </button>
         <button type="button" className="btn sm" disabled={saving} onClick={() => setEditing(false)}>
-          Cancel
+          {t('common.cancel')}
         </button>
       </div>
       {error && <span style={{ fontSize: 11, color: 'var(--danger-text)', maxWidth: 320, textAlign: 'right' }}>{error}</span>}

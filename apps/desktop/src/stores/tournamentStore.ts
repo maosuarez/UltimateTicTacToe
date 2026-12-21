@@ -27,6 +27,7 @@ import type {
   TournamentProgressEvent,
   TournamentSummary,
 } from '@ultimate-tricki/types';
+import i18n from '@/services/i18n';
 import { useMetricsStore } from '@/stores/metricsStore';
 import { agentService } from '@/services/native/agent.service';
 import { tournamentService } from '@/services/native/tournament.service';
@@ -534,7 +535,7 @@ export const useOnlineTournamentStore = create<OnlineTournamentState>()(
         if (get().resolving.includes(match.matchId)) {
           set((s) => ({
             resolving: s.resolving.filter((id) => id !== match.matchId),
-            actionError: settled ? s.actionError : 'The replay on this device did not settle the disputed game. It stays out of the standings.',
+            actionError: settled ? s.actionError : i18n.t('tournamentErrors.notSettled'),
           }));
         }
         await refreshTournament(tournament.id, mine);
@@ -750,7 +751,7 @@ export const useOnlineTournamentStore = create<OnlineTournamentState>()(
           if (runnerSession === mine) return;
           if (!isTauri()) {
             if (get().tournament?.status === 'in_progress') {
-              set({ runnerStatus: 'error', runnerError: 'Online tournament matches run on the desktop application.' });
+              set({ runnerStatus: 'error', runnerError: i18n.t('tournamentErrors.desktopOnlyOnline') });
             }
             return;
           }

@@ -1,10 +1,12 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import type { ScreenName } from '@ultimate-tricki/types';
 
 const GRID_LINES = [[32, 4, 32, 92], [64, 4, 64, 92], [4, 32, 92, 32], [4, 64, 92, 64]] as const;
 
 /** Shown when no game is in progress. */
 export function GameIdle({ navigate }: { navigate: (screen: ScreenName) => void }): React.ReactElement {
+  const { t } = useTranslation();
   const idleKeyframes = `
     @keyframes idle-float {
       0%, 100% { transform: translateY(0px); }
@@ -109,13 +111,13 @@ export function GameIdle({ navigate }: { navigate: (screen: ScreenName) => void 
             </svg>
           </div>
 
-          <h1 className="t-h2" style={{ marginBottom: 8 }}>No Active Game</h1>
+          <h1 className="t-h2" style={{ marginBottom: 8 }}>{t('play.idleTitle')}</h1>
           <div className="t-cap" style={{ marginBottom: 24 }}>
-            Create a new game or join an existing room to start playing.
+            {t('play.idleBody')}
           </div>
           <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
-            <button className="btn primary" onClick={() => navigate('create')}>Create Game</button>
-            <button className="btn ghost" onClick={() => navigate('join')}>Join Game</button>
+            <button className="btn primary" onClick={() => navigate('create')}>{t('nav.createGame')}</button>
+            <button className="btn ghost" onClick={() => navigate('join')}>{t('nav.joinGame')}</button>
           </div>
         </div>
       </div>

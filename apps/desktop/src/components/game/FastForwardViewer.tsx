@@ -1,4 +1,5 @@
 import { type FC, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { TournamentMoveEvent } from '@ultimate-tricki/types';
 import { initGame } from '@ultimate-tricki/game-core';
 import { UltimateBoard } from './UltimateBoard';
@@ -34,6 +35,7 @@ export const FastForwardViewer: FC<FastForwardViewerProps> = ({
   blueColor,
   redColor,
 }) => {
+  const { t } = useTranslation();
   const [frame, setFrame] = useState<TournamentMoveEvent | null>(null);
   // Always call the newest reader without restarting the loop when its identity changes.
   const readRef = useRef(readFrame);
@@ -63,7 +65,7 @@ export const FastForwardViewer: FC<FastForwardViewerProps> = ({
     <div className="ff-viewer" data-testid="fast-forward-viewer">
       <div className="ff-players">
         <span className="ff-player" style={{ color: 'var(--blue-text)' }}>X {modelXName || '-'}</span>
-        <span className="muted">vs</span>
+        <span className="muted">{t('common.vs')}</span>
         <span className="ff-player" style={{ color: 'var(--red-text)' }}>O {modelOName || '-'}</span>
       </div>
       <div className="ff-board">
@@ -79,10 +81,10 @@ export const FastForwardViewer: FC<FastForwardViewerProps> = ({
       </div>
       <div className="ff-status t-mono" data-testid="ff-status">
         {matchId === null
-          ? 'No match running'
+          ? t('play.noMatch')
           : frame === null
-            ? 'Waiting for the first move...'
-            : `Move ${frame.moveNumber} - ${nextName} to move`}
+            ? t('play.waitingFirst')
+            : t('play.moveToMove', { move: frame.moveNumber, name: nextName })}
       </div>
     </div>
   );

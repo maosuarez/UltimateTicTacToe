@@ -11,13 +11,12 @@ export type AIDifficulty = 'easy' | 'med' | 'hard' | 'expert';
 export interface AIAgentInfo {
   id: string;
   name: string;
-  desc: string;
 }
 
 export const AI_AGENTS: Record<Exclude<AIDifficulty, 'expert'>, AIAgentInfo> = {
-  easy: { id: 'builtin.flat_mc.easy', name: 'Flattie', desc: 'Flat Monte Carlo · ideal for learning' },
-  med: { id: 'builtin.minimax.medium', name: 'Tactician', desc: 'Minimax, 3 moves ahead' },
-  hard: { id: 'builtin.minimax.hard', name: 'Strategist', desc: 'Minimax + alpha-beta, 5 moves ahead' },
+  easy: { id: 'builtin.flat_mc.easy', name: 'Flattie' },
+  med: { id: 'builtin.minimax.medium', name: 'Tactician' },
+  hard: { id: 'builtin.minimax.hard', name: 'Strategist' },
 };
 
 /** Resolves a built-in agent id (e.g. `builtin.minimax.hard`) to its display name. */

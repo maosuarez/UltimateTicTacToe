@@ -64,6 +64,7 @@ describe('runTestMatch', () => {
     expect(outcome).toEqual({
       kind: 'finished',
       message: expect.stringMatching(/wins|draw/),
+      key: expect.stringMatching(/^builder\.lab\.(brainWins|opponentWins|draw)$/),
     });
     // Replaying the recorded history from scratch must reproduce the final board.
     const final = rec.states[rec.states.length - 1];
@@ -102,7 +103,7 @@ describe('runTestMatch', () => {
     );
 
     // Blue takes (0,0) legally; Red is then forced to sub-board 0 and repeats it.
-    expect(outcome).toEqual({ kind: 'finished', message: 'That move was not legal, so the match stopped.' });
+    expect(outcome).toEqual({ kind: 'finished', message: 'That move was not legal, so the match stopped.', key: 'builder.lab.illegalMove' });
     expect(rec.states.length).toBe(1);
   });
 

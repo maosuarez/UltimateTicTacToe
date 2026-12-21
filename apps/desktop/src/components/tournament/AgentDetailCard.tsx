@@ -1,6 +1,7 @@
 import type { FC } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/ui';
-import type { ModelIrSummary } from '@/utils/modelIrSummary';
+import { rootBlockLabel, type ModelIrSummary } from '@/utils/modelIrSummary';
 
 export interface AgentDetailCardProps {
   name: string;
@@ -31,7 +32,9 @@ export const AgentDetailCard: FC<AgentDetailCardProps> = ({
   selected,
   disabledReason,
   onSelect,
-}) => (
+}) => {
+  const { t } = useTranslation();
+  return (
   <div className="card agent-detail" data-testid="agent-detail-card">
     <div className="row" style={{ justifyContent: 'space-between' }}>
       <div className="t-h3">{name}</div>
@@ -39,29 +42,29 @@ export const AgentDetailCard: FC<AgentDetailCardProps> = ({
         #{hashFull.slice(0, 8)}
       </span>
     </div>
-    <div className="muted t-cap">By {authorName}</div>
+    <div className="muted t-cap">{t('tournament.detail.by', { name: authorName })}</div>
 
-    {loading && <div className="muted">Loading architecture...</div>}
+    {loading && <div className="muted">{t('tournament.detail.loading')}</div>}
     {error !== null && (
       <div className="tournament-alert err" role="alert">
         <Icon name="x" size={14} /> {error}
-        {onRetry && <button className="btn ghost sm" onClick={onRetry} style={{ marginLeft: 8 }}>Retry</button>}
+        {onRetry && <button className="btn ghost sm" onClick={onRetry} style={{ marginLeft: 8 }}>{t('common.retry')}</button>}
       </div>
     )}
     {!loading && error === null && summary !== null && (
       <div className="muted">
-        Version {summary.version} · {summary.nodeCount} node{summary.nodeCount === 1 ? '' : 's'} · Decider:{' '}
-        {summary.rootLabel}
+        {t('tournament.detail.summary', { version: summary.version, count: summary.nodeCount, root: rootBlockLabel(t, summary.rootKind) })}
       </div>
     )}
-    {!loading && error === null && summary === null && <div className="muted">Architecture summary unavailable.</div>}
+    {!loading && error === null && summary === null && <div className="muted">{t('tournament.detail.unavailable')}</div>}
 
     {selectable && onSelect !== null ? (
       <button className="btn primary sm" disabled={selected} onClick={onSelect}>
-        <Icon name="check" size={12} /> {selected ? 'Selected' : 'Select for Tournament'}
+        <Icon name="check" size={12} /> {selected ? t('tournament.detail.selected') : t('tournament.detail.select')}
       </button>
     ) : (
       disabledReason !== null && <div className="t-cap muted">{disabledReason}</div>
     )}
   </div>
-);
+  );
+};

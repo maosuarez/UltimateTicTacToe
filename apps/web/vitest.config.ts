@@ -10,5 +10,6 @@ const execArgv = process.allowedNodeEnvironmentFlags.has('--experimental-webstor
 export default defineConfig({
   esbuild: { jsx: 'automatic' },
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
-  test: { environment: 'jsdom', include: ['src/**/*.test.{ts,tsx}'], execArgv },
+  // Screen tests with many role queries pass 5 s on a busy machine.
+  test: { testTimeout: 15_000, environment: 'jsdom', include: ['src/**/*.test.{ts,tsx}'], execArgv },
 });

@@ -5,9 +5,20 @@ export type GameMode = 'local' | 'ai' | 'online' | 'custom_agent';
 /** The link to the opponent in an online match; null for games played on this device. */
 export type LinkState = 'connected' | 'connecting' | 'reconnecting' | 'lost' | 'opponent_away';
 
+const LINK_KEY: Record<LinkState, string> = {
+  connected: 'matchStatus.link.connected',
+  connecting: 'matchStatus.link.connecting',
+  reconnecting: 'matchStatus.link.reconnecting',
+  lost: 'matchStatus.link.lost',
+  opponent_away: 'matchStatus.link.opponent_away',
+};
+
 export interface MatchStatus {
-  title: string;
-  detail: string;
+  /** i18n key of the match kind. */
+  titleKey: string;
+  detailKey: string;
+  /** Values for the detail text, when it has any. */
+  detailValues?: { opponent: string };
   link: LinkState | null;
 }
 
@@ -18,14 +29,6 @@ export interface MatchStatusInput {
   failure: ConnectionFailure | null;
   opponentAway: boolean;
 }
-
-const LINK_DETAIL: Record<LinkState, string> = {
-  connected: 'Connected',
-  connecting: 'Connecting…',
-  reconnecting: 'Reconnecting…',
-  lost: 'Connection lost. Trying to reconnect',
-  opponent_away: 'Opponent disconnected',
-};
 
 export function linkState({ status, failure, opponentAway }: Pick<MatchStatusInput, 'status' | 'failure' | 'opponentAway'>): LinkState {
   if (failure !== null || status === 'error') return 'lost';
@@ -39,14 +42,14 @@ export function matchStatus(input: MatchStatusInput): MatchStatus {
   switch (input.mode) {
     case 'online': {
       const link = linkState(input);
-      return { title: 'Online match', detail: LINK_DETAIL[link], link };
+      return { titleKey: 'matchStatus.online', detailKey: LINK_KEY[link], link };
     }
     case 'ai':
-      return { title: 'Against the AI', detail: `${input.opponent} plays on this device`, link: null };
+      return { titleKey: 'matchStatus.ai', detailKey: 'matchStatus.opponentHere', detailValues: { opponent: input.opponent }, link: null };
     case 'custom_agent':
-      return { title: 'Against a custom agent', detail: `${input.opponent} plays on this device`, link: null };
+      return { titleKey: 'matchStatus.customAgent', detailKey: 'matchStatus.opponentHere', detailValues: { opponent: input.opponent }, link: null };
     default:
-      return { title: 'Local match', detail: 'Two players on this device', link: null };
+      return { titleKey: 'matchStatus.local', detailKey: 'matchStatus.twoHere', link: null };
   }
 }
 

@@ -1,6 +1,7 @@
 // useAdminUsers.ts — Admin → Users panel data: username-prefix search,
 // "include guests" and 50-per-page paging over admin_list_users.
 
+import type { ErrorKey } from '@/utils/errorMessage';
 import { useCallback, useEffect, useState } from 'react';
 import type { AdminUserPage } from '@ultimate-tricki/types';
 import { ADMIN_USERS_PAGE_SIZE } from '@ultimate-tricki/types';
@@ -9,7 +10,7 @@ import { useAdminStore } from '@/stores/adminStore';
 export interface UseAdminUsersResult {
   page: AdminUserPage | null;
   loading: boolean;
-  error: string | null;
+  error: ErrorKey | null;
   search: string;
   includeGuests: boolean;
   /** 0-based. */

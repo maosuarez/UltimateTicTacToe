@@ -25,7 +25,7 @@ export class LocalTransport implements IGameTransport {
   sendChat(text: string): void {
     const event: GameEvent = {
       type: 'chat',
-      payload: { who: 'Tú', text, timestamp: new Date().toLocaleTimeString() },
+      payload: { who: 'local', text, timestamp: new Date().toISOString() },
     };
     this.emit(event);
   }

@@ -9,3 +9,4 @@ export * from './messageDedupe';
 export * from './storedMatch';
 export * from './ratingResult';
 export * from './ratedChoice';
+export * from './botName';

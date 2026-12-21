@@ -5,6 +5,7 @@
 // the tournament runs so the takeover action appears once the timeout passes.
 
 import { useCallback, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { OnlineTournamentMatch } from '@ultimate-tricki/types';
 import { useNow } from '@/hooks/useNow';
 import { useOnlineTournamentStore, runningGameKeys } from '@/stores/tournamentStore';
@@ -35,6 +36,7 @@ export interface HostConsoleView {
 }
 
 export function useHostConsole(): HostConsoleView {
+  const { t } = useTranslation();
   const tournament = useOnlineTournamentStore((s) => s.tournament);
   const participants = useOnlineTournamentStore((s) => s.participants);
   const matches = useOnlineTournamentStore((s) => s.matches);
@@ -68,16 +70,16 @@ export function useHostConsole(): HostConsoleView {
   );
 
   const entryName = useCallback(
-    (participantId: string) => participants.find((p) => p.participantId === participantId)?.modelName ?? 'Unknown',
-    [participants],
+    (participantId: string) => participants.find((p) => p.participantId === participantId)?.modelName ?? t('tournament.explorer.unknown'),
+    [participants, t],
   );
   const accountName = useCallback(
     (userId: string) => {
       const entrant = participants.find((p) => p.userId === userId);
       if (entrant !== undefined) return entrant.signedBy.display_name;
-      return tournament?.hostId === userId ? 'Host' : 'Unknown';
+      return tournament?.hostId === userId ? t('tournament.console.hostName') : t('tournament.explorer.unknown');
     },
-    [participants, tournament],
+    [participants, tournament, t],
   );
 
   return {

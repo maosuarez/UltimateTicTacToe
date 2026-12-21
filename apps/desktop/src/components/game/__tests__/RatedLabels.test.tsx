@@ -2,6 +2,7 @@
 import '@testing-library/jest-dom/vitest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
+import i18n from '@/services/i18n';
 import { useNetworkStore } from '@/stores/network.store';
 import { LobbyRated } from '@/components/lobby/LobbyRated';
 import { RatedChip } from '../RatedChip';
@@ -65,7 +66,7 @@ describe('Rated and Casual labels', () => {
   });
 
   it('adds the label to the result header', () => {
-    expect(resultHeader('victory', 'X', 'online', 'resignation', 'Casual').subtitle).toBe('Resignation · Online · Casual');
-    expect(resultHeader('victory', 'X', 'online', 'resignation').subtitle).toBe('Resignation · Online');
+    expect(resultHeader(i18n.t, 'victory', 'X', 'online', 'resignation', 'Casual').subtitle).toBe('Resignation · Online · Casual');
+    expect(resultHeader(i18n.t, 'victory', 'X', 'online', 'resignation').subtitle).toBe('Resignation · Online');
   });
 });

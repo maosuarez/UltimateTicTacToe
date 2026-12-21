@@ -15,11 +15,11 @@ export const OnlineStandingsTable: FC<OnlineStandingsTableProps> = ({ standings 
         <thead>
           <tr>
             <th>#</th>
-            <th>Agent</th>
-            <th>Author</th>
-            <th>W</th>
-            <th>L</th>
-            <th>D</th>
+            <th>{t('tournament.table.agent')}</th>
+            <th>{t('tournament.table.author')}</th>
+            <th>{t('tournament.table.w')}</th>
+            <th>{t('tournament.table.l')}</th>
+            <th>{t('tournament.table.d')}</th>
             <th title={t('onlineVerification.columnHint')}>{t('onlineVerification.column')}</th>
           </tr>
         </thead>

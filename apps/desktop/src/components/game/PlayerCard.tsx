@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import type { BotTier } from '@ultimate-tricki/ui/avatars';
 import { Avatar } from '../ui';
 
@@ -20,7 +21,8 @@ interface PlayerCardProps {
   status?: 'online' | 'away' | 'offline';
 }
 
-export function PlayerCard({ name, elo, country, color, textColor = color, timeLabel, active, captures, isYou, botTier, place = 'Local', status }: PlayerCardProps): React.ReactElement {
+export function PlayerCard({ name, elo, country, color, textColor = color, timeLabel, active, captures, isYou, botTier, place, status }: PlayerCardProps): React.ReactElement {
+  const { t } = useTranslation();
   return (
     <div className="card" style={{
       padding: 10,
@@ -40,9 +42,9 @@ export function PlayerCard({ name, elo, country, color, textColor = color, timeL
           <div title={name} style={{ fontWeight: 700, fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
             <span className="t-cap t-mono" style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {elo !== undefined ? `ELO ${elo} · ${country}` : `— ${place}`}
+              {elo !== undefined ? `ELO ${elo} · ${country}` : `— ${place ?? t('game.modeLocal')}`}
             </span>
-            {isYou && <span className="chip" style={{ padding: '1px 6px', fontSize: 9, flexShrink: 0 }}>YOU</span>}
+            {isYou && <span className="chip" style={{ padding: '1px 6px', fontSize: 9, flexShrink: 0 }}>{t('game.you')}</span>}
           </div>
         </div>
         <div style={{ textAlign: 'right', flexShrink: 0 }}>
@@ -50,7 +52,7 @@ export function PlayerCard({ name, elo, country, color, textColor = color, timeL
             fontSize: 18, fontWeight: 700, letterSpacing: '-.01em',
             color: active ? textColor : 'var(--text-2)',
           }}>{timeLabel}</div>
-          <div className="t-cap" style={{ textAlign: 'right' }}>{captures} boards</div>
+          <div className="t-cap" style={{ textAlign: 'right' }}>{t('play.boards', { count: captures })}</div>
         </div>
       </div>
       {active && (

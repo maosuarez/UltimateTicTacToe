@@ -5,6 +5,7 @@
 
 import { useEffect, useRef } from 'react';
 import type { Player, MoveHistory } from '@ultimate-tricki/types';
+import { botStoredName, type BotDifficulty } from '@ultimate-tricki/game-core';
 import type { MatchResult } from '@/types/match.types';
 import { useGameStore } from '@/stores/gameStore';
 import { useUserStore } from '@/stores/userStore';
@@ -13,20 +14,17 @@ import { supabaseService } from '@/services/supabase.service';
 import { matchSeconds } from '@/utils/matchDuration';
 import { agentNameFromId } from '@/config/aiAgents';
 
-// Maps the last segment of a builtin agent ID to a readable Spanish label.
-// Format: 'builtin.flat_mc.<difficulty>' or any '<scope>.<name>.<difficulty>'
-const DIFFICULTY_LABELS: Record<string, string> = {
-  easy:   'Fácil',
-  medium: 'Medio',
-  hard:   'Difícil',
-  expert: 'Experto',
-};
+const TIERS: Record<string, BotDifficulty> = { easy: 'easy', medium: 'medium', hard: 'hard', expert: 'expert' };
 
-function agentIdToDisplayName(agentId: string): string {
-  const segments = agentId.split('.');
-  const difficulty = segments[segments.length - 1] ?? '';
-  const label = DIFFICULTY_LABELS[difficulty] ?? difficulty;
-  return `${agentNameFromId(agentId)} (${label})`;
+/**
+ * The name a built-in agent is stored under: "Flattie (Easy)", whatever the language on screen.
+ * Screens translate the difficulty when they show it (utils/playerName).
+ * Format of the id: 'builtin.flat_mc.<difficulty>' or any '<scope>.<name>.<difficulty>'.
+ */
+export function agentIdToStoredName(agentId: string): string {
+  const name = agentNameFromId(agentId);
+  const tier = TIERS[agentId.split('.').pop() ?? ''];
+  return tier ? botStoredName(name, tier) : name;
 }
 
 function resolveResult(winner: Player | 'draw'): MatchResult {
@@ -71,7 +69,7 @@ export function useSaveCompletedMatch(gameWinner: Player | 'draw' | null): void 
 
     const playerOName =
       mode === 'ai' && aiAgentId
-        ? agentIdToDisplayName(aiAgentId)
+        ? agentIdToStoredName(aiAgentId)
         : mode === 'custom_agent' && agentName
           ? agentName
           : playerO;

@@ -4,6 +4,8 @@ import { Icon, Avatar, LoadFailed, EmptyState } from '../components/ui';
 import type { ScreenName } from '@ultimate-tricki/types';
 import { useMatchHistory } from '@/hooks/useMatchHistory';
 import { useUserStore } from '@/stores/userStore';
+import { useFormat } from '@/hooks/useFormat';
+import { usePlayerName } from '@/hooks/usePlayerName';
 import type { RemoteMatch, MatchResult, MatchMode } from '@/types/match.types';
 
 interface ViewHistoryProps {
@@ -28,37 +30,28 @@ const RESULT_CHIP: Record<LocalResult, string> = {
   draw: 'chip',
 };
 
-const RESULT_LABEL: Record<LocalResult, string> = {
-  win:  'Victory',
-  loss: 'Defeat',
-  draw: 'Draw',
+const RESULT_KEY: Record<LocalResult, string> = {
+  win:  'game.victory',
+  loss: 'game.defeat',
+  draw: 'game.draw',
 };
 
-const MODE_LABEL: Record<MatchMode, string> = {
-  online: 'Online',
-  ai:     'vs AI',
-  local:  'Local',
+const MODE_KEY: Record<MatchMode, string> = {
+  online: 'history.modes.online',
+  ai:     'history.modes.ai',
+  local:  'history.modes.local',
 };
 
-function formatDuration(seconds: number): string {
-  const m = Math.floor(seconds / 60);
-  const s = seconds % 60;
-  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-}
-
-function formatDateGroup(iso: string): string {
+/** Which group of the list a date belongs to: a key for the recent ones, the date otherwise. */
+function dateGroup(iso: string, format: ReturnType<typeof useFormat>): string {
   const date  = new Date(iso);
   const today = new Date();
   const diff  = today.setHours(0, 0, 0, 0) - date.setHours(0, 0, 0, 0);
   const days  = Math.floor(diff / 86_400_000);
-  if (days === 0) return 'today';
-  if (days === 1) return 'yesterday';
-  if (days < 7)  return 'this week';
-  return new Date(iso).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' });
-}
-
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
+  if (days === 0) return 'history.groups.today';
+  if (days === 1) return 'history.groups.yesterday';
+  if (days < 7)  return 'history.groups.thisWeek';
+  return format.date(iso, 'long');
 }
 
 interface MatchRowProps {
@@ -69,18 +62,19 @@ interface MatchRowProps {
 
 function MatchRow({ match, userId, onReplay }: MatchRowProps): React.ReactElement {
   const { t } = useTranslation();
+  const format = useFormat();
+  const playerName = usePlayerName();
   const isAI        = match.mode === 'ai';
-  const opponentName = match.playerXId === userId ? match.playerOName : match.playerXName;
+  const opponentName = playerName(match.playerXId === userId ? match.playerOName : match.playerXName);
   const localResult  = toLocalResult(match.result, userId, match);
   const eloChange    = match.playerXId === userId ? match.ratingChangeX : match.ratingChangeO;
-  const eloSign      = eloChange > 0 ? '+' : '';
   const eloColor     =
     eloChange > 0 ? 'var(--green-text)' : eloChange < 0 ? 'var(--danger-text)' : 'var(--text-3)';
 
   return (
     <div style={{
       display: 'grid',
-      gridTemplateColumns: '8px 32px 1fr 120px 100px 80px 80px 90px',
+      gridTemplateColumns: '8px 32px 1fr 110px 90px 120px 100px 90px',
       gap: 12,
       padding: '11px 14px 11px 0',
       alignItems: 'center',
@@ -102,24 +96,24 @@ function MatchRow({ match, userId, onReplay }: MatchRowProps): React.ReactElemen
       />
 
       <div>
-        <div style={{ fontWeight: 600 }}>vs {opponentName}</div>
-        <div className="t-cap t-mono">{formatDate(match.endedAt)}</div>
+        <div style={{ fontWeight: 600 }}>{t('replays.vs', { name: opponentName })}</div>
+        <div className="t-cap t-mono">{format.date(match.endedAt)}</div>
       </div>
 
       <span className={RESULT_CHIP[localResult]}>
-        {RESULT_LABEL[localResult]}
+        {t(RESULT_KEY[localResult])}
       </span>
 
-      <div className="t-cap t-mono">{MODE_LABEL[match.mode]}</div>
+      <div className="t-cap t-mono">{t(MODE_KEY[match.mode])}</div>
 
-      <div className="t-cap t-mono">{match.totalMoves} moves</div>
+      <div className="t-cap t-mono" style={{ whiteSpace: 'nowrap' }}>{t('home.movesCount', { count: match.totalMoves })}</div>
 
-      <div className="t-cap t-mono">{formatDuration(match.durationSeconds)}</div>
+      <div className="t-cap t-mono" style={{ whiteSpace: 'nowrap' }}>{format.duration(match.durationSeconds)}</div>
 
       <div className="row" style={{ gap: 4, justifyContent: 'flex-end' }}>
-        {!isAI && (
+        {!isAI && typeof eloChange === 'number' && (
           <div className="t-mono" style={{ fontSize: 12, color: eloColor, fontWeight: 600, marginRight: 6 }}>
-            {eloSign}{eloChange}
+            {eloChange > 0 ? '+' : ''}{format.number(eloChange)}
           </div>
         )}
         <button className="btn sm ghost" aria-label={t('a11y.viewReplay', { opponent: opponentName })} onClick={onReplay}>
@@ -132,12 +126,13 @@ function MatchRow({ match, userId, onReplay }: MatchRowProps): React.ReactElemen
 
 export function ViewHistory({ navigate, blueColor: _blueColor, redColor: _redColor, onSelectReplay }: ViewHistoryProps): React.ReactElement {
   const { t } = useTranslation();
+  const format = useFormat();
   const { matches, loading, error, refresh } = useMatchHistory();
   const session = useUserStore((s) => s.session);
   const userId  = session?.userId ?? '';
 
   const grouped: Array<{ label: string; match: RemoteMatch }> = matches.map((m) => ({
-    label: formatDateGroup(m.endedAt),
+    label: dateGroup(m.endedAt, format),
     match: m,
   }));
 
@@ -146,18 +141,18 @@ export function ViewHistory({ navigate, blueColor: _blueColor, redColor: _redCol
       <div className="row" style={{ marginBottom: 16 }}>
         <div style={{ marginBottom: 24 }}>
           <button className="btn ghost sm" onClick={() => navigate('home')}>
-            <Icon name="arrow-l" size={14} /> Home
+            <Icon name="arrow-l" size={14} /> {t('nav.home')}
           </button>
-          <h1 className="t-h1" style={{ marginTop: 12 }}>History</h1>
+          <h1 className="t-h1" style={{ marginTop: 12 }}>{t('history.title')}</h1>
           <div className="muted" style={{ fontSize: 13 }}>
             {loading
-              ? 'Loading matches…'
+              ? t('history.loadingMatches')
               : t('history.count', { count: matches.length })}
           </div>
         </div>
         <div className="spacer" />
-        <button className="btn" disabled title="Coming soon" style={{ opacity: 0.5, cursor: 'not-allowed' }}>
-          <Icon name="database" size={14} /> Export PGN
+        <button className="btn" disabled title={t('profile.comingSoon')} style={{ opacity: 0.5, cursor: 'not-allowed' }}>
+          <Icon name="database" size={14} /> {t('history.exportPgn')}
         </button>
       </div>
 
@@ -165,7 +160,7 @@ export function ViewHistory({ navigate, blueColor: _blueColor, redColor: _redCol
 
       {loading && matches.length === 0 && (
         <div className="t-cap" role="status" style={{ textAlign: 'center', padding: 48 }}>
-          Loading history…
+          {t('history.loading')}
         </div>
       )}
 
@@ -191,7 +186,7 @@ export function ViewHistory({ navigate, blueColor: _blueColor, redColor: _redCol
                     background: 'var(--surface-2)',
                     borderBottom: '1px solid var(--border)',
                   }}>
-                    <span className="t-tag">{item.label}</span>
+                    <span className="t-tag">{item.label.startsWith('history.') ? t(item.label) : item.label}</span>
                   </div>
                 )}
                 <MatchRow

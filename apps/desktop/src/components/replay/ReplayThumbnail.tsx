@@ -3,6 +3,7 @@
 // dimmed in the same footprint so the card layout never shifts.
 
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { initGame } from '@ultimate-tricki/game-core';
 import { MetaBoard } from '@/components/game';
 import { useReplayThumbnail } from '@/hooks/useReplayThumbnail';
@@ -19,9 +20,10 @@ const EMPTY_BOARD = initGame();
 export const ReplayThumbnail = React.memo(function ReplayThumbnail({
   matchId, size = 64, blueColor, redColor,
 }: ReplayThumbnailProps): React.ReactElement {
+  const { t } = useTranslation();
   const board = useReplayThumbnail(matchId);
   const ready = board !== null && board !== 'unavailable';
-  const label = board === null ? 'Loading final board' : ready ? 'Final board' : 'Final board unavailable';
+  const label = board === null ? t('replay.thumbLoading') : ready ? t('replay.thumbReady') : t('replay.thumbUnavailable');
 
   return (
     <div

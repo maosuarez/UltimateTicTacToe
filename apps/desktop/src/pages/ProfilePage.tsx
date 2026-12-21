@@ -76,7 +76,7 @@ function ProfileBody({
               background: 'var(--surface-2)',
               border: '1px dashed var(--border)',
             }}>
-              Rating history graph will be available soon
+              {t('profile.ratingSoon')}
             </div>
           </div>
         </div>
@@ -85,12 +85,12 @@ function ProfileBody({
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div className="card" style={{ padding: 18 }}>
             <div className="row" style={{ marginBottom: 14 }}>
-              <div className="t-h3">Playstyle Insights</div>
+              <div className="t-h3">{t('profile.playstyle')}</div>
               <div className="spacer"/>
               <span className="chip amber" style={{ fontSize: 11 }}>{t('profile.comingSoon')}</span>
             </div>
             <div style={{ fontSize: 12, color: 'var(--text-3)', textAlign: 'center', padding: '16px 0' }}>
-              Playstyle insights will be available soon
+              {t('profile.playstyleSoon')}
             </div>
           </div>
           <div style={{ textAlign: 'center' as const }}>
@@ -183,7 +183,7 @@ function PublicProfileView({ userId, navigate, blueColor, redColor }: PublicProf
         disabled={requestSent || requestLoading}
       >
         <Icon name="plus" size={14}/>
-        {requestSent ? 'Request Sent' : requestLoading ? 'Sending…' : 'Add Friend'}
+        {requestSent ? t('profile.requestSent') : requestLoading ? t('common.sending') : t('friends.add')}
       </button>
       {requestError && (
         <span className="t-cap" style={{ color: 'var(--danger-text)', fontSize: 11 }}>{t(requestError)}</span>

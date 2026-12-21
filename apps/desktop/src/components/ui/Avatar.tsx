@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   AVATAR_PRESETS,
   BOT_AVATAR_IDS,
@@ -61,6 +62,7 @@ export default function Avatar({
   avatarUrl,
   botTier,
 }: AvatarProps): React.ReactElement {
+  const { t } = useTranslation();
   const [imageFailed, setImageFailed] = useState(false);
 
   const initials = getCleanInitials(name);
@@ -85,7 +87,7 @@ export default function Avatar({
     content = (
       <img
         src={externalUrl}
-        alt={name ?? 'Avatar'}
+        alt={name ?? t('common.avatar')}
         onError={() => setImageFailed(true)}
         style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: radius }}
       />

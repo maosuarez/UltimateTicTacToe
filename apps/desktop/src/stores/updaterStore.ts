@@ -3,6 +3,7 @@
 // Settings > Application so both see the same check/download lifecycle.
 // Not persisted: every launch re-checks the manifest.
 
+import { errorKeyOf, type ErrorKey } from '@/utils/errorMessage';
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 import * as updaterService from '@/services/updater.service';
@@ -17,7 +18,7 @@ interface UpdaterState {
   notes: string | null;
   /** 0–100 while downloading; null when not downloading or the size is unknown. */
   progress: number | null;
-  error: string | null;
+  error: ErrorKey | null;
   /** Hides the startup banner for the rest of the session only. */
   bannerDismissed: boolean;
 }
@@ -37,8 +38,9 @@ interface UpdaterActions {
 // The plugin's Update handle is not serializable, so it lives outside the store state.
 let pendingUpdate: AvailableUpdate | null = null;
 
-function errorMessage(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
+function failureKey(err: unknown): ErrorKey {
+  console.error('[updater] failed:', err);
+  return errorKeyOf(err);
 }
 
 const initialState: UpdaterState = {
@@ -82,7 +84,7 @@ export const useUpdaterStore = create<UpdaterState & UpdaterActions>()(
             console.debug('[updater] startup check failed:', err);
             set({ status: 'idle', latestVersion: null, notes: null });
           } else {
-            set({ status: 'error', error: errorMessage(err), latestVersion: null, notes: null });
+            set({ status: 'error', error: failureKey(err), latestVersion: null, notes: null });
           }
         }
       },
@@ -97,7 +99,7 @@ export const useUpdaterStore = create<UpdaterState & UpdaterActions>()(
           await updaterService.relaunchApp();
         } catch (err) {
           // Keep the handle so the user can retry the same update.
-          set({ status: 'error', progress: null, error: errorMessage(err) });
+          set({ status: 'error', progress: null, error: failureKey(err) });
         }
       },
 

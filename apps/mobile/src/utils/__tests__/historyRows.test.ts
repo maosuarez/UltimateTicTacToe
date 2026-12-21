@@ -69,4 +69,13 @@ describe('buildHistoryRows', () => {
     const rows = buildHistoryRows([remote({ id: 'c2', endedAt: '2026-12-02T10:00:00Z' })], [local({ playedAt: '2026-12-03T10:00:00Z' })], 'me');
     expect(rows.map((r) => r.at)).toEqual(['2026-12-03T10:00:00Z', '2026-12-02T10:00:00Z']);
   });
+
+  it('shows a built-in AI opponent the same way whichever words an older build stored, and leaves other names alone', () => {
+    const rows = buildHistoryRows([
+      remote({ id: 'a', playerOName: 'Flattie (Difícil)' }),
+      remote({ id: 'b', playerOName: 'Strategist (Hard)' }),
+      remote({ id: 'c', playerOName: 'Alex (Difícil)' }),
+    ], [], 'me');
+    expect(rows.map((r) => r.o)).toEqual(['Flattie (Hard)', 'Strategist (Hard)', 'Alex (Difícil)']);
+  });
 });

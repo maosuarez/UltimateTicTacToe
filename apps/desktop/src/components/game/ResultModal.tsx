@@ -1,9 +1,12 @@
 import type { FC } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import type { BotTier } from '@ultimate-tricki/ui/avatars';
 import { type RatingResult } from '@ultimate-tricki/game-core';
 import type { Player, TerminationReason } from '@ultimate-tricki/types';
 import type { AgentFailure } from '@/types/agent.types';
 import { Dialog } from '@/components/ui';
+import { usePlayerName } from '@/hooks/usePlayerName';
 import { AgentFailureDetails } from './AgentFailureDetails';
 import { ResultPlayerCard, ResultStat } from './ResultPlayerCard';
 import { ResultRating } from './ResultRating';
@@ -46,23 +49,25 @@ const GLOW: Record<ResultKind, string> = {
   draw: 'radial-gradient(ellipse at top, rgba(161,161,170,0.15) 0%, transparent 70%)',
 };
 const ICON: Record<ResultKind, string> = { victory: '🏆', defeat: '💀', draw: '🤝' };
-const TITLE: Record<ResultKind, string> = { victory: 'Victory', defeat: 'Defeat', draw: 'Draw' };
-const TERMINATION_LABEL: Record<TerminationReason, string> = {
-  grid_victory: 'Grid Victory',
-  resignation: 'Resignation',
-  timeout: 'Timeout',
-  abandonment: 'Disconnected',
-  agent_failure: 'Agent Failure',
+const TITLE_KEY: Record<ResultKind, string> = { victory: 'game.victory', defeat: 'game.defeat', draw: 'game.draw' };
+const MODE_KEY: Record<ResultModalProps['mode'], string> = {
+  online: 'game.modeOnline',
+  local: 'result.modeLocal',
+  ai: 'result.modeAgent',
+  custom_agent: 'result.modeAgent',
 };
 
 const fmt = (s: number): string => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 
 /** Pure presentation of the header copy for a finished match. */
-export function resultHeader(kind: ResultKind, winner: Player | 'draw', mode: ResultModalProps['mode'], terminationReason: TerminationReason | null, ratedLabel?: string): { title: string; subtitle: string } {
-  const modeLabel = mode === 'online' ? 'Online' : mode === 'local' ? 'Local Match' : 'vs Agent';
+export function resultHeader(t: TFunction, kind: ResultKind, winner: Player | 'draw', mode: ResultModalProps['mode'], terminationReason: TerminationReason | null, ratedLabel?: string): { title: string; subtitle: string } {
   // Local hotseat has no single viewer: announce the winning side instead.
-  const title = mode === 'local' && winner !== 'draw' ? `Player ${winner} Won` : TITLE[kind];
-  const subtitle = `${terminationReason ? TERMINATION_LABEL[terminationReason] : 'Match Finished'} · ${modeLabel}${ratedLabel ? ` · ${ratedLabel}` : ''}`;
+  const title = mode === 'local' && winner !== 'draw' ? t('result.playerWon', { side: winner }) : t(TITLE_KEY[kind]);
+  const subtitle = t(ratedLabel ? 'result.subtitleRated' : 'result.subtitle', {
+    status: t(terminationReason ? `result.termination.${terminationReason}` : 'result.finished'),
+    mode: t(MODE_KEY[mode]),
+    rated: ratedLabel,
+  });
   return { title, subtitle };
 }
 
@@ -71,12 +76,14 @@ export const ResultModal: FC<ResultModalProps> = ({
   durationSeconds, mode, rating = null, ratedLabel, botSide, botTier, onClose, onRematch, onBackToBuilder, blueColor, redColor,
   onNavigateHome, onNavigateReplay,
 }) => {
-  const { title, subtitle } = resultHeader(kind, winner, mode, terminationReason, ratedLabel);
+  const { t } = useTranslation();
+  const playerName = usePlayerName();
+  const { title, subtitle } = resultHeader(t, kind, winner, mode, terminationReason, ratedLabel);
   const stats = [
-    { label: 'Moves', value: String(movesCount) },
-    { label: 'Boards X', value: String(xCaptures) },
-    { label: 'Boards O', value: String(oCaptures) },
-    { label: 'Duration', value: durationSeconds !== null ? fmt(durationSeconds) : '--:--' },
+    { label: t('result.moves'), value: String(movesCount) },
+    { label: t('result.boardsX'), value: String(xCaptures) },
+    { label: t('result.boardsO'), value: String(oCaptures) },
+    { label: t('result.duration'), value: durationSeconds !== null ? fmt(durationSeconds) : '--:--' },
   ];
 
   return (
@@ -104,9 +111,9 @@ export const ResultModal: FC<ResultModalProps> = ({
       {agentFailure && <AgentFailureDetails failure={agentFailure} />}
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: 8, alignItems: 'center' }}>
-        <ResultPlayerCard name={playerX} captures={xCaptures} side="X" win={winner === 'X'} blueColor={blueColor} redColor={redColor} botTier={botSide === 'X' ? botTier : undefined} />
-        <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-3)' }}>vs</div>
-        <ResultPlayerCard name={playerO} captures={oCaptures} side="O" win={winner === 'O'} blueColor={blueColor} redColor={redColor} botTier={botSide === 'O' ? botTier : undefined} />
+        <ResultPlayerCard name={playerName(playerX)} captures={xCaptures} side="X" win={winner === 'X'} blueColor={blueColor} redColor={redColor} botTier={botSide === 'X' ? botTier : undefined} />
+        <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-3)' }}>{t('common.vs')}</div>
+        <ResultPlayerCard name={playerName(playerO)} captures={oCaptures} side="O" win={winner === 'O'} blueColor={blueColor} redColor={redColor} botTier={botSide === 'O' ? botTier : undefined} />
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(80px, 1fr))', gap: 8 }}>
@@ -115,15 +122,15 @@ export const ResultModal: FC<ResultModalProps> = ({
       <ResultRating result={rating} />
 
       <div style={{ display: 'flex', gap: 8 }}>
-        <button className="btn ghost" style={{ flex: 1 }} onClick={() => { onNavigateHome(); onClose(); }}>Home</button>
+        <button className="btn ghost" style={{ flex: 1 }} onClick={() => { onNavigateHome(); onClose(); }}>{t('nav.home')}</button>
         {onNavigateReplay && (
-          <button className="btn ghost" style={{ flex: 1 }} onClick={() => { onNavigateReplay(); onClose(); }}>View Replay</button>
+          <button className="btn ghost" style={{ flex: 1 }} onClick={() => { onNavigateReplay(); onClose(); }}>{t('result.viewReplay')}</button>
         )}
         {onBackToBuilder && (
-          <button className="btn ghost" style={{ flex: 1 }} onClick={onBackToBuilder}>Back to Builder</button>
+          <button className="btn ghost" style={{ flex: 1 }} onClick={onBackToBuilder}>{t('result.backToBuilder')}</button>
         )}
         {onRematch && (
-          <button className="btn primary" style={{ flex: 1 }} onClick={onRematch}>Rematch</button>
+          <button className="btn primary" style={{ flex: 1 }} onClick={onRematch}>{t('result.rematch')}</button>
         )}
       </div>
     </Dialog>

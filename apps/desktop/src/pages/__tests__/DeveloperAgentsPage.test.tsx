@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import '@/services/i18n';
 import '@testing-library/jest-dom/vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -8,7 +9,7 @@ import { ViewDeveloperAgents } from '../DeveloperAgentsPage';
 
 vi.mock('react-i18next', async (original) => ({
   ...(await original<typeof import('react-i18next')>()),
-  useTranslation: () => ({ t: (key: string) => key }),
+  useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'es' } }),
 }));
 vi.mock('@/services/transport/localTransport', async (original) => ({
   ...(await original<typeof import('@/services/transport/localTransport')>()),
@@ -26,7 +27,7 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-const clickPlay = async () => fireEvent.click(await screen.findByRole('button', { name: /play/i }));
+const clickPlay = async () => fireEvent.click(await screen.findByRole('button', { name: /agents.play/ }));
 
 describe('Python agent trust warning', () => {
   it('declining starts nothing and asks again next time', async () => {
@@ -56,9 +57,9 @@ describe('Python agent trust warning', () => {
   it('every import shows it, even when agents are already trusted', async () => {
     useSettingsStore.setState({ pythonAgentsTrusted: true });
     render(<ViewDeveloperAgents navigate={vi.fn()} />);
-    fireEvent.click(screen.getByRole('button', { name: /load agent/i }));
+    fireEvent.click(screen.getByRole('button', { name: /agents.loadAgent/ }));
     expect(importAgent).not.toHaveBeenCalled();
     fireEvent.click(screen.getByText('pythonTrust.accept.import'));
-    await waitFor(() => expect(importAgent).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(importAgent).toHaveBeenCalledExactlyOnceWith('es'));
   });
 });

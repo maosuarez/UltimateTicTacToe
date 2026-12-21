@@ -1,6 +1,7 @@
 // tournamentLabels.ts — pure display wording for tournament participants and results.
 
 import type { TournamentMatchResult } from '@ultimate-tricki/types';
+import type { TFunction } from 'i18next';
 import type { TournamentParticipantInfo } from '@/utils/tournamentLive';
 
 /** Display names; two models sharing a name get a short hash suffix so they stay distinguishable. */
@@ -13,11 +14,12 @@ export function buildModelLabels(models: readonly TournamentParticipantInfo[]): 
 }
 
 export function describeMatchResult(
+  t: TFunction,
   result: TournamentMatchResult | null,
   xLabel: string,
   oLabel: string,
 ): string {
-  if (result === null) return 'In progress';
-  if (result === 'draw') return 'Draw';
-  return `${result === 'x_wins' ? xLabel : oLabel} won`;
+  if (result === null) return t('tournament.matches.inProgress');
+  if (result === 'draw') return t('game.draw');
+  return t('tournament.matches.won', { name: result === 'x_wins' ? xLabel : oLabel });
 }

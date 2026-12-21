@@ -1,5 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { useFormat } from '@/hooks/useFormat';
 import { Icon, Avatar, LoadFailed, EmptyState } from '../ui';
 import type { RankingEntry } from '@/types/api.types';
 import type { ErrorKey } from '@/utils/errorMessage';
@@ -25,14 +26,15 @@ function Placeholders(): React.ReactElement {
 /** Home's ranking card: loading, failed (with Retry) and empty are three different states. */
 export function HomeRanking({ entries, status, error, myId, onRetry }: HomeRankingProps): React.ReactElement {
   const { t } = useTranslation();
+  const format = useFormat();
   const loading = status === 'idle' || status === 'loading';
 
   return (
     <div className="card" style={{ padding: 20 }}>
       <div className="row" style={{ marginBottom: 14 }}>
-        <div className="t-h2">Global Ranking</div>
+        <div className="t-h2">{t('home.globalRanking')}</div>
         <div className="spacer" />
-        <span className="chip"><Icon name="globe" size={11}/> Global</span>
+        <span className="chip"><Icon name="globe" size={11}/> {t('home.global')}</span>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
         {loading && entries.length === 0 && <Placeholders />}
@@ -52,8 +54,8 @@ export function HomeRanking({ entries, status, error, myId, onRetry }: HomeRanki
               <div className="t-mono dim" style={{ fontSize: 12, textAlign: 'center' }}>#{entry.rank}</div>
               <Avatar name={entry.profile.username} size={24} />
               <div style={{ fontWeight: isMe ? 700 : 500, fontSize: 13 }}>{entry.profile.username}</div>
-              <div className="t-mono" style={{ fontSize: 12, color: 'var(--text-2)' }}>{entry.profile.rating}</div>
-              <div className="t-mono" style={{ fontSize: 11, color: 'var(--green-text)' }}>+{entry.stats.wins}W</div>
+              <div className="t-mono" style={{ fontSize: 12, color: 'var(--text-2)' }}>{format.number(entry.profile.rating)}</div>
+              <div className="t-mono" style={{ fontSize: 11, color: 'var(--green-text)' }}>{t('home.rankWins', { count: entry.stats.wins })}</div>
             </div>
           );
         })}

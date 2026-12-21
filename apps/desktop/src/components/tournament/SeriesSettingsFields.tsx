@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ONLINE_TOURNAMENT_LIMITS } from '@ultimate-tricki/types';
 import { seriesTotalGames } from '@/utils/onlineTournamentSchedule';
 import { parseWholeNumber, validateAbsenceTimeout, validateGamesPerPairing } from '@/utils/tournamentSetup';
@@ -17,13 +18,13 @@ export interface SeriesSettingsFieldsProps {
 export const SeriesSettingsFields: FC<SeriesSettingsFieldsProps> = ({
   gamesPerPairing, onGamesPerPairing, absenceTimeout, onAbsenceTimeout, maxParticipants,
 }) => {
+  const { t } = useTranslation();
   const seriesError = validateGamesPerPairing(gamesPerPairing);
   const timeoutError = validateAbsenceTimeout(absenceTimeout);
   const series = parseWholeNumber(gamesPerPairing);
   const preview =
     seriesError === null && series !== null
-      ? `With ${maxParticipants} participants: up to ${seriesTotalGames(maxParticipants, series)} games, ` +
-        `${(series * (maxParticipants - 1)) / 2} on each device.`
+      ? t('tournament.series.preview', { participants: maxParticipants, games: seriesTotalGames(maxParticipants, series), perDevice: (series * (maxParticipants - 1)) / 2 })
       : null;
   const { min, max } = ONLINE_TOURNAMENT_LIMITS.absenceTimeoutMinutes;
 
@@ -32,7 +33,7 @@ export const SeriesSettingsFields: FC<SeriesSettingsFieldsProps> = ({
       <SeriesLengthField value={gamesPerPairing} onChange={onGamesPerPairing} error={seriesError} preview={preview} />
       <div className="tournament-field">
         <label className="t-cap" htmlFor="absence-timeout">
-          Absence timeout (minutes)
+          {t('tournament.series.absenceTimeout')}
         </label>
         <input
           id="absence-timeout"
@@ -45,7 +46,7 @@ export const SeriesSettingsFields: FC<SeriesSettingsFieldsProps> = ({
           onChange={(e) => onAbsenceTimeout(e.target.value)}
         />
         <div className={`t-cap ${timeoutError === null ? 'muted' : 'tournament-field-error'}`}>
-          {timeoutError ?? 'After this long without activity, you can run a participant\'s pending games on your device.'}
+          {timeoutError ?? t('tournament.series.absenceHint')}
         </div>
       </div>
     </>

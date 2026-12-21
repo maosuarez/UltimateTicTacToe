@@ -4,6 +4,8 @@ import { Icon, ProgressBar, LoadFailed } from '../components/ui';
 import type { ScreenName } from '@ultimate-tricki/types';
 import { useAchievements } from '@/hooks/useAchievements';
 import type { AchievementWithStatus } from '@/types/achievement.types';
+import type { TFunction } from 'i18next';
+import { useFormat } from '@/hooks/useFormat';
 
 interface ViewAchievementsProps {
   navigate: (screen: ScreenName) => void;
@@ -11,7 +13,7 @@ interface ViewAchievementsProps {
   redColor: string;
 }
 
-function formatUnlockedAt(iso: string, t: (key: string, options?: Record<string, unknown>) => string): string {
+function formatUnlockedAt(iso: string, t: TFunction, formatDate: (iso: string) => string): string {
   const date = new Date(iso);
   const now = new Date();
   const diffMs = now.getTime() - date.getTime();
@@ -21,7 +23,7 @@ function formatUnlockedAt(iso: string, t: (key: string, options?: Record<string,
   if (diffDays < 7) return t('achievements.time.daysAgo', { count: diffDays });
   if (diffDays < 14) return t('achievements.time.weekAgo');
   if (diffDays < 30) return t('achievements.time.weeksAgo', { count: Math.floor(diffDays / 7) });
-  return date.toLocaleDateString('en-US');
+  return formatDate(iso);
 }
 
 interface AchievementCardProps {
@@ -30,6 +32,7 @@ interface AchievementCardProps {
 
 function AchievementCard({ achievement: a }: AchievementCardProps): React.ReactElement {
   const { t } = useTranslation();
+  const format = useFormat();
   const name = t(`achievements.items.${a.id}.name`, { defaultValue: a.name });
   const description = t(`achievements.items.${a.id}.description`, { defaultValue: a.description });
 
@@ -52,7 +55,7 @@ function AchievementCard({ achievement: a }: AchievementCardProps): React.ReactE
           }
           {a.unlocked && a.unlockedAt && (
             <div className="t-cap" style={{ marginTop: 5, color: 'var(--text-3)', fontSize: 10 }}>
-              {formatUnlockedAt(a.unlockedAt, t)}
+              {formatUnlockedAt(a.unlockedAt, t, (iso) => format.date(iso))}
             </div>
           )}
         </div>
@@ -63,6 +66,7 @@ function AchievementCard({ achievement: a }: AchievementCardProps): React.ReactE
 
 export function ViewAchievements({ navigate, blueColor: _blueColor, redColor: _redColor }: ViewAchievementsProps): React.ReactElement {
   const { t } = useTranslation();
+  const format = useFormat();
   const { achievements, unlocked, total, progress, loading, error, retry } = useAchievements();
 
   return (
@@ -86,7 +90,7 @@ export function ViewAchievements({ navigate, blueColor: _blueColor, redColor: _r
           <span style={{ fontSize: 13, color: 'var(--text-2)' }}>{t('achievements.totalProgress')}</span>
           <div className="spacer"/>
           <span className="t-mono" style={{ fontSize: 12, color: 'var(--text-3)' }}>
-            {progress}%
+            {format.percent(progress / 100)}
           </span>
         </div>
         <ProgressBar value={progress} color="var(--green)" label={t('achievements.totalProgress')} />

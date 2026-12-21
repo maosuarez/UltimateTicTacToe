@@ -10,6 +10,7 @@
 // other nodes' samples of an online tournament arrive through the result bus.
 // Nothing is persisted.
 
+import { errorKeyOf, type ErrorKey } from '@/utils/errorMessage';
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 import type { TournamentBusMetricsSample } from '@ultimate-tricki/types';
@@ -38,8 +39,8 @@ interface MetricsState {
   engine: EngineMetrics;
   /** False in the web build: device metrics cannot be sampled. */
   deviceAvailable: boolean;
-  /** Last sampling failure, worded for display. */
-  deviceError: string | null;
+  /** Last sampling failure, as a key the screen translates. */
+  deviceError: ErrorKey | null;
 
   /** Starts a new scope; a no-op when `scope` is already current. */
   reset(scope: MetricsScope): void;
@@ -118,7 +119,7 @@ export const useMetricsStore = create<MetricsState>()(
             set((s) => ({ device: pushBounded(s.device, point), engine: pending, deviceError: null }));
             return point;
           } catch (err) {
-            set({ engine: pending, deviceError: err instanceof Error ? err.message : String(err) });
+            set({ engine: pending, deviceError: errorKeyOf(err) });
             return null;
           }
         },

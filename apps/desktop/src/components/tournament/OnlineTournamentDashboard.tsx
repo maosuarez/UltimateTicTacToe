@@ -1,4 +1,5 @@
 import { type FC, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/ui';
 import { useOnlineTournament } from '@/hooks/useOnlineTournament';
 import { useTournamentMetrics } from '@/hooks/useTournamentMetrics';
@@ -10,11 +11,11 @@ import { OnlineTournamentActions } from './OnlineTournamentActions';
 import { TournamentHostConsole } from './TournamentHostConsole';
 import { TournamentInfoPanel } from './TournamentInfoPanel';
 
-const STATUS_LABEL: Record<string, string> = {
-  registering: 'Open for registration',
-  in_progress: 'Running',
-  completed: 'Finished',
-  cancelled: 'Cancelled',
+const STATUS_KEYS: Record<string, string> = {
+  registering: 'tournament.dashboardStatus.registering',
+  in_progress: 'tournament.dashboardStatus.in_progress',
+  completed: 'tournament.dashboardStatus.completed',
+  cancelled: 'tournament.dashboardStatus.cancelled',
 };
 
 export interface OnlineTournamentDashboardProps {
@@ -24,6 +25,7 @@ export interface OnlineTournamentDashboardProps {
 
 /** Live view of the open online tournament: header/actions, standings, spectator board, host console and "View info". */
 export const OnlineTournamentDashboard: FC<OnlineTournamentDashboardProps> = ({ blueColor, redColor }) => {
+  const { t } = useTranslation();
   const {
     tournament, participants, matches, standings, runnerStatus, runnerError, actionError, busy, myUserId, isHost,
     myParticipant, totalGames, startTournament, cancelTournament, close, clearActionError,
@@ -39,10 +41,10 @@ export const OnlineTournamentDashboard: FC<OnlineTournamentDashboardProps> = ({ 
       .map((p) => ({ id: p.participantId, label: `${p.signedBy.display_name} (${p.modelName})`, points: metrics.remote[p.participantId] }));
     const mine = myParticipant?.participantId;
     if (metrics.device.length > 0 && (mine === undefined || metrics.remote[mine] === undefined)) {
-      out.unshift({ id: 'local', label: 'This device', points: metrics.device });
+      out.unshift({ id: 'local', label: t('tournament.device.thisDevice'), points: metrics.device });
     }
     return out;
-  }, [participants, metrics.remote, metrics.device, myParticipant]);
+  }, [participants, metrics.remote, metrics.device, myParticipant, t]);
 
   if (tournament === null || myUserId === null) return null;
 
@@ -54,10 +56,10 @@ export const OnlineTournamentDashboard: FC<OnlineTournamentDashboardProps> = ({ 
       <div className="row" style={{ justifyContent: 'space-between' }}>
         <div>
           <div className="t-h2">{tournament.title}</div>
-          <span className="t-cap muted">{STATUS_LABEL[tournament.status] ?? tournament.status}</span>
+          <span className="t-cap muted">{t(STATUS_KEYS[tournament.status] ?? 'errors.generic')}</span>
         </div>
         <button type="button" className="btn ghost sm" onClick={close}>
-          <Icon name="arrow-l" size={14} /> Back to lobby
+          <Icon name="arrow-l" size={14} /> {t('tournament.dashboard.back')}
         </button>
       </div>
 
@@ -65,7 +67,7 @@ export const OnlineTournamentDashboard: FC<OnlineTournamentDashboardProps> = ({ 
         <div className="tournament-alert err" role="alert">
           <Icon name="x" size={14} /> {actionError}
           <button type="button" className="btn ghost sm" onClick={clearActionError}>
-            Dismiss
+            {t('tournament.dashboard.dismiss')}
           </button>
         </div>
       )}
@@ -77,7 +79,7 @@ export const OnlineTournamentDashboard: FC<OnlineTournamentDashboardProps> = ({ 
 
       {tournament.status === 'completed' && champion !== null && (
         <div className="tournament-alert ok" role="status">
-          <Icon name="trophy" size={14} /> Champion: {champion.modelName} ({champion.signedBy.display_name})
+          <Icon name="trophy" size={14} /> {t('tournament.dashboard.champion', { model: champion.modelName, author: champion.signedBy.display_name })}
         </div>
       )}
 

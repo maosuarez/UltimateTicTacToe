@@ -2,6 +2,7 @@
 // clicks (Supabase) and GitHub release download counts. Loaded when the panel
 // opens; a GitHub failure only marks the GitHub counts unavailable.
 
+import type { ErrorKey } from '@/utils/errorMessage';
 import { useCallback, useEffect } from 'react';
 import type { DownloadMetrics, GithubReleaseDownloads } from '@ultimate-tricki/types';
 import { useAdminStore } from '@/stores/adminStore';
@@ -14,7 +15,7 @@ export interface UseAdminDownloadsResult {
   githubTotal: number | null;
   githubUnavailable: boolean;
   loading: boolean;
-  error: string | null;
+  error: ErrorKey | null;
   refresh: () => void;
 }
 

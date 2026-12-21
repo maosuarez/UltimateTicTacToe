@@ -98,12 +98,12 @@ describe('adminStore.refreshIsAdmin', () => {
 });
 
 describe('adminStore loaders', () => {
-  it('stores the NOT_ADMIN message as usageError', async () => {
+  it('stores the NOT_ADMIN key as usageError', async () => {
     usageMetrics.mockRejectedValue(NOT_ADMIN);
 
     await store().loadUsage();
 
-    expect(store().usageError).toBe('NOT_ADMIN');
+    expect(store().usageError).toBe('errors.admin.notAdmin');
     expect(store().usage).toBeNull();
   });
 

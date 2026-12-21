@@ -2,7 +2,7 @@
 import '@testing-library/jest-dom/vitest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import '@/services/i18n';
+import i18n from '@/services/i18n';
 import { ResultModal, resultHeader, type ResultModalProps } from '../ResultModal';
 
 function renderModal(overrides: Partial<ResultModalProps> = {}) {
@@ -76,7 +76,7 @@ describe('ResultModal', () => {
     expect(screen.getByText('42')).toBeInTheDocument();
     expect(screen.getByText('02:30')).toBeInTheDocument();
     expect(screen.getByText('3 boards')).toBeInTheDocument();
-    expect(screen.getByText('1 boards')).toBeInTheDocument();
+    expect(screen.getByText('1 board')).toBeInTheDocument();
   });
 
   it('shows --:-- when the duration is unknown', () => {
@@ -124,13 +124,13 @@ describe('ResultModal', () => {
 
 describe('resultHeader', () => {
   it('does not claim the rating stays put after an online draw', () => {
-    expect(resultHeader('draw', 'draw', 'online', null).subtitle).toBe('Match Finished · Online');
+    expect(resultHeader(i18n.t, 'draw', 'draw', 'online', null).subtitle).toBe('Match Finished · Online');
   });
 
 
   it('maps online termination reasons', () => {
-    expect(resultHeader('defeat', 'O', 'online', 'resignation')).toEqual({ title: 'Defeat', subtitle: 'Resignation · Online' });
-    expect(resultHeader('victory', 'X', 'online', 'abandonment').subtitle).toBe('Disconnected · Online');
+    expect(resultHeader(i18n.t, 'defeat', 'O', 'online', 'resignation')).toEqual({ title: 'Defeat', subtitle: 'Resignation · Online' });
+    expect(resultHeader(i18n.t, 'victory', 'X', 'online', 'abandonment').subtitle).toBe('Disconnected · Online');
   });
 
   it('explains why the agent lost, with its output collapsed', () => {

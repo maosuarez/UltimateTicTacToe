@@ -37,7 +37,7 @@ describe('TournamentInfoPanel', () => {
     );
     const hana = within(screen.getByTestId('device-p1'));
     expect(hana.getByText('CPU 40%')).toBeInTheDocument();
-    expect(hana.getByText('RAM 4.0 / 16.0 GB')).toBeInTheDocument();
+    expect(hana.getByText('RAM 4.0 GB / 16.0 GB')).toBeInTheDocument();
     expect(hana.getByRole('img', { name: 'Hana (Alpha) CPU usage' })).toBeInTheDocument();
     expect(hana.getByRole('img', { name: 'Hana (Alpha) memory usage' })).toBeInTheDocument();
     expect(within(screen.getByTestId('device-p2')).getByText('CPU 90%')).toBeInTheDocument();

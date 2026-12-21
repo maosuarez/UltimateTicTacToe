@@ -167,20 +167,34 @@ pub fn open_agents_folder() -> Result<(), String> {
     Ok(())
 }
 
+/// Texts of the "replace this agent?" dialog: title, question, confirm and cancel.
+/// They live here, and not in the interface, so the page can only choose the language.
+fn replace_prompt(language: &str, filename: &str) -> (&'static str, String, &'static str, &'static str) {
+    if language == "es" {
+        let question = format!("Ya existe un agente llamado {filename}. ¿Quieres reemplazarlo?");
+        ("Reemplazar agente", question, "Reemplazar", "Cancelar")
+    } else {
+        let question = format!("An agent called {filename} already exists. Replace it?");
+        ("Replace agent", question, "Replace", "Cancel")
+    }
+}
+
 /// Copies a `.py` file picked by the user in a native dialog into
-/// `~/.tricki/agents/`. Asks before replacing an agent with the same name.
+/// `~/.tricki/agents/`. Asks, in the interface language, before replacing an
+/// agent with the same name.
 #[tauri::command]
-pub async fn import_python_agent(app: AppHandle) -> Result<FileOutcome, String> {
+pub async fn import_python_agent(app: AppHandle, language: String) -> Result<FileOutcome, String> {
     run_blocking(move || {
         let picked = app.dialog().file().add_filter("Python", &["py"]).blocking_pick_file();
         let Some(source) = picked else { return Ok(FileOutcome::Cancelled) };
         let source = source.into_path().map_err(|e| e.to_string())?;
         loader::import_agent(&source, |filename| {
+            let (title, question, confirm, cancel) = replace_prompt(&language, filename);
             app.dialog()
-                .message(format!("An agent called {filename} already exists. Replace it?"))
-                .title("Replace agent")
+                .message(question)
+                .title(title)
                 .kind(MessageDialogKind::Warning)
-                .buttons(MessageDialogButtons::OkCancelCustom("Replace".into(), "Cancel".into()))
+                .buttons(MessageDialogButtons::OkCancelCustom(confirm.into(), cancel.into()))
                 .blocking_show()
         })
     })
@@ -223,6 +237,15 @@ mod tests {
     use std::time::Instant;
 
     use super::*;
+
+    #[test]
+    fn replace_prompt_follows_the_language_and_falls_back_to_english() {
+        let (title, question, confirm, cancel) = replace_prompt("es", "bot.py");
+        assert_eq!((title, confirm, cancel), ("Reemplazar agente", "Reemplazar", "Cancelar"));
+        assert!(question.contains("bot.py"));
+        assert_eq!(replace_prompt("en", "bot.py").0, "Replace agent");
+        assert_eq!(replace_prompt("fr", "bot.py").0, "Replace agent");
+    }
 
     fn opening() -> GameStatePayload {
         GameStatePayload {

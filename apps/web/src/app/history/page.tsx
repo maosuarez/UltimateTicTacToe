@@ -13,6 +13,7 @@ import { usePlayNow } from '@/hooks/usePlayNow';
 import { useMatchHistory } from '@/hooks/useMatchHistory';
 import { useAuthSession } from '@/hooks/useAuthSession';
 import { useFormat } from '@/hooks/useFormat';
+import { useBotName } from '@/hooks/useBotName';
 import type { RemoteMatch } from '@/types/match.types';
 import type { TFunction } from 'i18next';
 
@@ -68,7 +69,8 @@ interface MatchRowProps {
 function MatchRow({ match, userId, onReplay }: MatchRowProps): React.ReactElement {
   const { t } = useTranslation();
   const format = useFormat();
-  const opponentName = match.playerXId === userId ? match.playerOName : match.playerXName;
+  const playerName = useBotName();
+  const opponentName = playerName(match.playerXId === userId ? match.playerOName : match.playerXName);
   const localResult = toLocalResult(match.result, userId, match);
 
   return (

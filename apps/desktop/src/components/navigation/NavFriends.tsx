@@ -31,7 +31,7 @@ export function NavFriends({ friends, loading, error, onRetry, navigate }: NavFr
       </div>
       {error && <LoadFailed error={error} onRetry={onRetry} compact />}
       {loading && friends.length === 0 && (
-        <div role="status" style={{ padding: '8px 10px', color: 'var(--text-2)', fontSize: 11.5 }}>Loading...</div>
+        <div role="status" style={{ padding: '8px 10px', color: 'var(--text-2)', fontSize: 11.5 }}>{t('common.loading')}</div>
       )}
       {!loading && !error && friends.length === 0 && (
         <div style={{ padding: '12px 8px' }}>
@@ -54,14 +54,14 @@ export function NavFriends({ friends, loading, error, onRetry, navigate }: NavFr
             <div style={{ fontSize: 12.5, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {f.profile.username}
             </div>
-            <div className="t-cap" style={{ fontSize: 10.5 }}>{f.statusText}</div>
+            <div className="t-cap" style={{ fontSize: 10.5 }}>{t(`friends.status.${f.onlineStatus}`)}</div>
           </div>
         </div>
       ))}
       {friends.length > 3 && (
         <button className="nav-item" style={{ padding: '5px 10px', color: 'var(--text-2)', fontSize: 11.5 }} onClick={() => navigate('friends')}>
           <Icon name="users" size={12} />
-          <span>View more ({friends.length - 3} more)</span>
+          <span>{t('nav.viewMore', { count: friends.length - 3 })}</span>
         </button>
       )}
     </div>

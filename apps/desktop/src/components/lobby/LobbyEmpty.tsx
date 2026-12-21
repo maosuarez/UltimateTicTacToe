@@ -93,11 +93,11 @@ export function LobbyEmpty({ navigate }: LobbyEmptyProps): React.ReactElement {
 
         <h1 className="t-h2" style={{ marginBottom: 8 }}>{t('lobby.noRoomTitle')}</h1>
         <div className="t-cap" style={{ marginBottom: 24, color: 'var(--text-2, #A1A1AA)', maxWidth: 320, marginInline: 'auto' }}>
-          Create a room and share the code with your opponent, or join an existing match to begin.
+          {t('lobby.createOrJoinHint')}
         </div>
         <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
-          <button className="btn primary" onClick={() => navigate('create')}>Create Game</button>
-          <button className="btn ghost" onClick={() => navigate('join')}>Enter Code</button>
+          <button className="btn primary" onClick={() => navigate('create')}>{t('nav.createGame')}</button>
+          <button className="btn ghost" onClick={() => navigate('join')}>{t('lobby.enterCode')}</button>
         </div>
       </div>
     </div>

@@ -62,7 +62,9 @@ describe('AvatarPickerModal', () => {
 
     fireEvent.click(screen.getByLabelText('cyber-1'));
 
-    expect(await screen.findByText('Network error')).toBeInTheDocument();
+    // A raw message never reaches the screen: it becomes the generic key (t echoes keys here).
+    expect(await screen.findByText('errors.generic')).toBeInTheDocument();
+    expect(screen.queryByText('Network error')).toBeNull();
   });
 
   it('offers to remove an existing avatar', async () => {
@@ -77,7 +79,7 @@ describe('AvatarPickerModal', () => {
 
 describe('AvatarPickerModal failures', () => {
   it('translates a failure key from the store instead of showing it raw', async () => {
-    const onSave = vi.fn().mockRejectedValue(new Error('errors.offline'));
+    const onSave = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'));
     render(<AvatarPickerModal isOpen avatarUrl={null} displayName="Jordan" onClose={vi.fn()} onSave={onSave} />);
 
     fireEvent.click(screen.getByLabelText('cyber-1'));

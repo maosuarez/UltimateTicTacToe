@@ -14,7 +14,7 @@ export interface ProgressHeaderProps {
 export const ProgressHeader: FC<ProgressHeaderProps> = ({ status, completed, total, cancelled = false }) => {
   const { t } = useTranslation();
   const finished = status === 'finished';
-  const title = finished ? 'Tournament finished' : 'Tournament running';
+  const title = t(finished ? 'tournament.progress.finishedTitle' : 'tournament.progress.runningTitle');
   return (
     <div className="card tournament-progress">
       <div className="row">
@@ -22,11 +22,11 @@ export const ProgressHeader: FC<ProgressHeaderProps> = ({ status, completed, tot
         {cancelled ? (
           <span className="chip red">{t('tournamentCancel.cancelledChip')}</span>
         ) : (
-          <span className={finished ? 'chip green' : 'chip blue'}>{finished ? 'Done' : 'Live'}</span>
+          <span className={finished ? 'chip green' : 'chip blue'}>{finished ? t('tournament.progress.done') : t('tournament.progress.live')}</span>
         )}
         <div className="spacer" />
         <span className="t-mono" data-testid="progress-count">
-          {completed} / {total || '?'} matches
+          {t('tournament.progress.matches', { done: completed, total: total || '?' })}
         </span>
       </div>
       <ProgressBar value={completed} max={Math.max(total, 1)} height={8} />

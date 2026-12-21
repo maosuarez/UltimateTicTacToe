@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { GameState } from '@ultimate-tricki/types';
 import { UltimateBoard } from '@/components/game/UltimateBoard';
 import { Icon } from '@/components/ui';
@@ -36,29 +37,30 @@ export const LabMiniMatch: FC<LabMiniMatchProps> = ({
   blueColor,
   redColor,
 }) => {
-  const turnLabel = `${game.turn === 'X' ? 'Blue' : 'Red'} to move`;
+  const { t } = useTranslation();
+  const turnLabel = t(game.turn === 'X' ? 'builder.lab.blueToMove' : 'builder.lab.redToMove');
 
   return (
-    <section className="lab-match" aria-label="Test Brain mini-match">
+    <section className="lab-match" aria-label={t('builder.lab.matchLabel')}>
       <div className="row" style={{ justifyContent: 'space-between' }}>
-        <span className="t-h3">Test Brain</span>
+        <span className="t-h3">{t('builder.lab.testBrain')}</span>
         <div className="row" style={{ gap: 6 }}>
           {status === 'running' ? (
             <button className="btn ghost sm" onClick={onStop}>
-              <Icon name="pause" size={12} /> Stop
+              <Icon name="pause" size={12} /> {t('builder.lab.stop')}
             </button>
           ) : (
             <button
               className="btn primary sm"
               disabled={disabledReason !== null}
-              title={disabledReason ?? 'Run a quick match using the logic on the canvas'}
+              title={disabledReason ?? t('builder.lab.runHint')}
               onClick={onStart}
             >
-              <Icon name="play" size={12} /> Test Brain
+              <Icon name="play" size={12} /> {t('builder.lab.testBrain')}
             </button>
           )}
           {onClose && (
-            <button className="btn ghost icon lab-close" style={{ width: 28, height: 28, padding: 0 }} aria-label="Close test lab" title="Close test lab" onClick={onClose}>
+            <button className="btn ghost icon lab-close" style={{ width: 28, height: 28, padding: 0 }} aria-label={t('builder.lab.close')} title={t('builder.lab.close')} onClick={onClose}>
               <Icon name="x" size={14} />
             </button>
           )}
@@ -76,9 +78,9 @@ export const LabMiniMatch: FC<LabMiniMatchProps> = ({
         />
       </div>
       <div className="t-cap lab-match-status">
-        {status === 'idle' && 'Click Test Brain to run a quick match against a built-in opponent.'}
-        {status === 'running' && `Move ${moveNumber} — ${turnLabel}`}
-        {status === 'finished' && (result ?? 'Match finished')}
+        {status === 'idle' && t('builder.lab.idle')}
+        {status === 'running' && t('builder.lab.moveTurn', { move: moveNumber, turn: turnLabel })}
+        {status === 'finished' && (result ?? t('builder.lab.finished'))}
       </div>
     </section>
   );

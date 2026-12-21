@@ -15,7 +15,7 @@ describe('ProfileStats', () => {
     const onRetryStats = vi.fn();
     render(<ProfileStats profile={profile} stats={null} statsError="errors.offline" onRetryStats={onRetryStats} blueColor="#00f" />);
 
-    expect(screen.getByText('1337')).toBeInTheDocument();
+    expect(screen.getByText('1,337')).toBeInTheDocument();
     expect(screen.queryByText('0%')).toBeNull();
     expect(screen.queryByText('0')).toBeNull();
     expect(screen.getByText('No connection. Check your network and try again.')).toBeInTheDocument();

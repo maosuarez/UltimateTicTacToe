@@ -11,11 +11,6 @@ interface MovePair {
 
 type PanelTab = 'Events' | 'Moves';
 
-const TABS: { key: PanelTab; label: string }[] = [
-  { key: 'Events', label: 'Events' },
-  { key: 'Moves', label: 'Moves' },
-];
-
 function pairMoves(history: MoveHistory[]): MovePair[] {
   const pairs: MovePair[] = [];
   let i = 0;
@@ -55,7 +50,7 @@ export function GameSidePanel({ history, mode }: GameSidePanelProps): React.Reac
       <TabList
         id="match"
         label={t('a11y.matchPanel')}
-        tabs={TABS}
+        tabs={[{ key: 'Events', label: t('play.tabEvents') }, { key: 'Moves', label: t('play.tabMoves') }]}
         value={activeTab}
         onChange={setActiveTab}
         className="card"
@@ -67,9 +62,9 @@ export function GameSidePanel({ history, mode }: GameSidePanelProps): React.Reac
         {activeTab === 'Moves' && (
           <>
             <div className="row" style={{ padding: '10px 14px 8px', borderBottom: '1px solid var(--border)' }}>
-              <div className="t-tag">Moves · {history.length}</div>
+              <div className="t-tag">{t('play.movesTitle', { count: history.length })}</div>
               <div className="spacer" />
-              <span className="chip">turn {history.length}</span>
+              <span className="chip">{t('play.turnCount', { count: history.length })}</span>
             </div>
             <div style={{
               flex: 1, overflow: 'auto', padding: '10px 14px',
@@ -91,7 +86,7 @@ export function GameSidePanel({ history, mode }: GameSidePanelProps): React.Reac
         {activeTab === 'Events' && (
           <div style={{ flex: 1, overflow: 'auto', padding: 14, display: 'flex', flexDirection: 'column', gap: 8, minHeight: 0 }}>
             <div className="t-cap" style={{ textAlign: 'center', padding: '4px 0' }}>
-              {mode === 'online' ? 'Game started · Online' : mode === 'local' ? 'Game started · Local' : 'Game started · Against the AI'}
+              {t(mode === 'online' ? 'play.startedOnline' : mode === 'local' ? 'play.startedLocal' : 'play.startedAi')}
             </div>
           </div>
         )}

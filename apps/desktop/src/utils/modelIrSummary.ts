@@ -5,16 +5,23 @@
 
 import { BLOCK_INFO, blockLabel } from '@/config/aiBlocks';
 import type { IrNodeType } from '@ultimate-tricki/types';
+import type { TFunction } from 'i18next';
 
 export interface ModelIrSummary {
   version: number;
   nodeCount: number;
-  /** Friendly label of the root node's block kind, or the raw kind/id if unknown. */
-  rootLabel: string;
+  /** The root node's block kind (known or not); null when the root cannot be found. */
+  rootKind: string | null;
 }
 
 function isKnownNodeType(kind: string): kind is IrNodeType {
   return kind in BLOCK_INFO;
+}
+
+/** Friendly label of the root block in the language on screen; an unknown kind shows as it is written. */
+export function rootBlockLabel(t: TFunction, kind: string | null): string {
+  if (kind === null) return t('tournament.explorer.unknown');
+  return isKnownNodeType(kind) ? t(`builder.blocks.${kind}.label`, { defaultValue: blockLabel(kind) }) : kind;
 }
 
 interface RawIrNode {
@@ -39,7 +46,6 @@ export function summarizeModelIr(irJson: string): ModelIrSummary | null {
     (n): n is RawIrNode => typeof n === 'object' && n !== null && (n as RawIrNode).id === root,
   );
   const rootType = rootNode !== undefined && typeof rootNode.type === 'string' ? rootNode.type : null;
-  const rootLabel = rootType === null ? 'Unknown' : isKnownNodeType(rootType) ? blockLabel(rootType) : rootType;
 
-  return { version, nodeCount: nodes.length, rootLabel };
+  return { version, nodeCount: nodes.length, rootKind: rootType };
 }

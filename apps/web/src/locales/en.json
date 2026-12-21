@@ -335,6 +335,12 @@
     }
   },
   "game": {
+    "botDifficulty": {
+      "easy": "Easy",
+      "medium": "Medium",
+      "hard": "Hard",
+      "expert": "Expert"
+    },
     "xTurn": "X's Turn",
     "oTurn": "O's Turn",
     "draw": "Draw",

@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { StandingRow } from '@/utils/tournamentLive';
 
 export interface StandingsTableProps {
@@ -7,11 +8,13 @@ export interface StandingsTableProps {
 }
 
 /** Wins/losses/draws per model, most wins first. Rows come from ended matches only. */
-export const StandingsTable: FC<StandingsTableProps> = ({ standings, labels }) => (
+export const StandingsTable: FC<StandingsTableProps> = ({ standings, labels }) => {
+  const { t } = useTranslation();
+  return (
   <div className="card">
     <table className="tournament-table" data-testid="standings">
       <thead>
-        <tr><th>#</th><th>Model</th><th>W</th><th>L</th><th>D</th></tr>
+        <tr><th>#</th><th>{t('tournament.table.model')}</th><th>{t('tournament.table.w')}</th><th>{t('tournament.table.l')}</th><th>{t('tournament.table.d')}</th></tr>
       </thead>
       <tbody>
         {standings.map((row, i) => (
@@ -26,4 +29,5 @@ export const StandingsTable: FC<StandingsTableProps> = ({ standings, labels }) =
       </tbody>
     </table>
   </div>
-);
+  );
+};

@@ -2,7 +2,7 @@
 // visual AI Builder. The IR itself lives in @ultimate-tricki/types (ir.ts).
 
 import type { Node } from '@xyflow/react';
-import type { IrComparison, IrCounter, IrModel, IrNodeType, IrSignedBy, IrSpot } from '@ultimate-tricki/types';
+import type { IrComparison, IrCounter, IrModel, IrNodeType, IrPortType, IrSignedBy, IrSpot } from '@ultimate-tricki/types';
 
 /** The IR block types plus the "Model Output" terminal node, which exists only on the canvas. */
 export type BuilderNodeKind = IrNodeType | 'model_output';
@@ -72,6 +72,10 @@ export interface BuilderViewport {
 
 // ─── Validation ──────────────────────────────────────────────────────────────
 
+/** A value of an issue: plain, or a block / port type / input port that must be named in the language on screen. */
+export type IssueValue = string | number | { block: string } | { portType: IrPortType } | { input: string } | { param: string };
+export type IssueParams = Record<string, IssueValue>;
+
 /** Mirrors the Rust `IrError` variants, plus builder-only rules (name). */
 export type BuilderIssueCode =
   | 'invalid_name'
@@ -96,7 +100,11 @@ export type BuilderIssueCode =
 export interface BuilderIssue {
   code: BuilderIssueCode;
   severity: 'error' | 'warning';
+  /** English text for logs and tests; screens show `issueText(issue)` instead. */
   message: string;
+  /** i18n key and values of the text screens show. */
+  key?: string;
+  params?: IssueParams;
   /** Node the issue is about, when there is one. */
   nodeId?: string;
 }
@@ -128,7 +136,7 @@ export type ConnectionRejection =
   | 'cycle'
   | 'port_full';
 
-export type ConnectionCheck = { ok: true } | { ok: false; reason: ConnectionRejection; message: string };
+export type ConnectionCheck = { ok: true } | { ok: false; reason: ConnectionRejection; message: string; key: string; params?: IssueParams };
 
 // ─── xyflow node shapes ──────────────────────────────────────────────────────
 

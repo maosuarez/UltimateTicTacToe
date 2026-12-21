@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useHostConsole } from '@/hooks/useHostConsole';
 import { DisputedGames } from './DisputedGames';
 import { HostConsoleParticipant } from './HostConsoleParticipant';
@@ -9,12 +10,13 @@ import { HostConsoleParticipant } from './HostConsoleParticipant';
  * participants (never automatic).
  */
 export const TournamentHostConsole: FC = () => {
+  const { t } = useTranslation();
   const { rows, isHost, myUserId, adopted, now, entryName, accountName, takeOver, disputes, resolving, resolveDispute } = useHostConsole();
   if (rows.length === 0) return null;
 
   return (
-    <section className="card console" aria-label="Participants progress">
-      <div className="t-h3">{isHost ? 'Host console' : 'Participants'}</div>
+    <section className="card console" aria-label={t('tournament.console.label')}>
+      <div className="t-h3">{isHost ? t('tournament.console.host') : t('tournament.console.participants')}</div>
       <DisputedGames disputes={disputes} resolving={resolving} entryName={entryName} accountName={accountName} onResolve={resolveDispute} />
       <ul className="console-list">
         {rows.map((row) => (

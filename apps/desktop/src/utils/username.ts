@@ -5,13 +5,13 @@
 
 const USERNAME_PATTERN = /^[a-zA-Z][a-zA-Z0-9_]*$/;
 
-/** Returns an error message, or `null` when `username` is valid. */
-export function validateUsername(username: string): string | null {
+/** Returns the error key, or `null` when `username` is valid. */
+export function validateUsername(username: string): 'errors.username.length' | 'errors.username.chars' | null {
   if (username.length < 3 || username.length > 20) {
-    return 'Username must be between 3 and 20 characters';
+    return 'errors.username.length';
   }
   if (!USERNAME_PATTERN.test(username)) {
-    return 'Username can only contain letters, numbers, and underscores, and must start with a letter';
+    return 'errors.username.chars';
   }
   return null;
 }

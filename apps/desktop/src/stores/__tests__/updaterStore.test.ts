@@ -49,9 +49,9 @@ describe('updaterStore', () => {
   });
 
   it('surfaces errors on a manual check', async () => {
-    checkForUpdate.mockRejectedValue(new Error('offline'));
+    checkForUpdate.mockRejectedValue(new TypeError('Failed to fetch'));
     await store().checkForUpdate();
-    expect(store()).toMatchObject({ status: 'error', error: 'offline' });
+    expect(store()).toMatchObject({ status: 'error', error: 'errors.offline' });
   });
 
   it('fails silently on a startup check', async () => {
@@ -91,7 +91,7 @@ describe('updaterStore', () => {
     await store().checkForUpdate();
 
     await store().installUpdate();
-    expect(store()).toMatchObject({ status: 'error', error: 'bad signature', latestVersion: '1.4.0' });
+    expect(store()).toMatchObject({ status: 'error', error: 'errors.generic', latestVersion: '1.4.0' });
 
     await store().installUpdate();
     expect(install).toHaveBeenCalledTimes(2);

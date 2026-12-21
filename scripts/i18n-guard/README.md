@@ -14,3 +14,5 @@ What it checks (`guard.ts`):
 Using it in an app: copy `apps/web/src/__tests__/i18nGuard.config.ts` and `i18nGuard.test.ts`, point `srcDir` and `localeFiles`
 at the app, and list that app's exceptions (`allowedTexts`, `allowedFiles`, `unusedAllowed`), each with a reason.
 The checks fail on a new hardcoded text, so keep the exception lists short.
+
+An app can also list `extraTextAttrs` and `extraTextKeys`: props and object keys of its own components that carry visible text (desktop: `desc`, `sub`, `emptyMessage`, …), so they are checked like `aria-label`.

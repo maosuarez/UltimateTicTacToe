@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { TournamentMatchReplay } from '@ultimate-tricki/types';
 import { tournamentService } from '@/services/native/tournament.service';
 import { buildReplayFrames } from '@/utils/replayFrames';
+import { errorKeyOf, type ErrorKey } from '@/utils/errorMessage';
 import type { ReplayFrame } from '@/utils/replayFrames';
 
 export interface ReplaySpeed {
@@ -25,12 +26,13 @@ export const REPLAY_SPEEDS: readonly ReplaySpeed[] = [
 
 type LoadState =
   | { kind: 'loading' }
-  | { kind: 'error'; message: string }
+  | { kind: 'error'; error: ErrorKey }
   | { kind: 'ready'; replay: TournamentMatchReplay; frames: ReplayFrame[] };
 
-function describeLoadError(err: unknown): string {
+/** Replays live on this device; a missing one has its own message, anything else a generic key. */
+function loadErrorKey(err: unknown): ErrorKey {
   console.error('[useMatchReplay] load failed:', err);
-  return 'This replay could not be loaded. Replays are stored on this device, so they are not available on another computer or after the data was cleared.';
+  return errorKeyOf(err);
 }
 
 export function useMatchReplay(matchId: string): {
@@ -66,7 +68,7 @@ export function useMatchReplay(matchId: string): {
         if (!cancelled) setLoad({ kind: 'ready', replay, frames: buildReplayFrames(replay.moves) });
       })
       .catch((err: unknown) => {
-        if (!cancelled) setLoad({ kind: 'error', message: describeLoadError(err) });
+        if (!cancelled) setLoad({ kind: 'error', error: loadErrorKey(err) });
       });
     return () => {
       cancelled = true;

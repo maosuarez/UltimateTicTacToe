@@ -66,7 +66,7 @@ describe('AdminDownloadsPanel', () => {
   });
 
   it('shows the NOT_ADMIN notice', () => {
-    downloads = { ...base, clicks: null, error: 'NOT_ADMIN' };
+    downloads = { ...base, clicks: null, error: 'errors.admin.notAdmin' };
     render(<AdminDownloadsPanel />);
 
     expect(screen.getByRole('alert')).toHaveTextContent('settings.admin.notAdmin');

@@ -15,6 +15,7 @@ import { ReplayStatus } from '@/components/replay/ReplayStatus';
 import { useReplay } from '@/hooks/useReplay';
 import { supabaseService } from '@/services/supabase.service';
 import { useFormat } from '@/hooks/useFormat';
+import { useBotName } from '@/hooks/useBotName';
 import { errorKeyOf, type ErrorKey } from '@/utils/errorMessage';
 import type { RemoteMatch } from '@/types/match.types';
 import type { MoveHistory } from '@ultimate-tricki/types';
@@ -74,6 +75,7 @@ function buildMovePairs(moves: MoveHistory[]): MovePair[] {
 export default function ReplayPage(): React.ReactElement {
   const { t } = useTranslation();
   const format = useFormat();
+  const playerName = useBotName();
   const router = useRouter();
   const params = useParams<{ matchId: string }>();
   const matchId = params.matchId;
@@ -133,7 +135,7 @@ export default function ReplayPage(): React.ReactElement {
 
   const totalMoves = moves.length;
   const sliderValue = currentMoveIndex + 1;
-  const title = t('game.versus', { x: matchMeta.playerXName, o: matchMeta.playerOName });
+  const title = t('game.versus', { x: playerName(matchMeta.playerXName), o: playerName(matchMeta.playerOName) });
   const dateLabel = format.date(matchMeta.endedAt);
   const durationLabel = formatDuration(matchMeta.durationSeconds);
 
@@ -167,7 +169,7 @@ export default function ReplayPage(): React.ReactElement {
                 <span className="muted">{t('replay.player')}</span>
                 <div className="spacer" />
                 <span className="chip" style={{ background: currentMove.by === 'X' ? 'var(--blue-fill)' : 'var(--red-fill)', color: '#fff' }}>
-                  {currentMove.by === 'X' ? matchMeta.playerXName : matchMeta.playerOName}
+                  {playerName(currentMove.by === 'X' ? matchMeta.playerXName : matchMeta.playerOName)}
                 </span>
               </div>
               <div className="row" style={{ gap: 8, fontSize: 12 }}>

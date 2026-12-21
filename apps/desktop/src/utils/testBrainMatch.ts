@@ -17,6 +17,12 @@ export function resultLabel(winner: Player | 'draw'): string {
   return winner === 'X' ? 'Your brain (Blue) wins!' : 'The built-in opponent (Red) wins.';
 }
 
+/** i18n key of the same sentence as `resultLabel`. */
+export function resultKey(winner: Player | 'draw'): string {
+  if (winner === 'draw') return 'builder.lab.draw';
+  return winner === 'X' ? 'builder.lab.brainWins' : 'builder.lab.opponentWins';
+}
+
 export interface MatchMovers {
   /** Picks Blue's (X) move — the logic on the canvas. */
   brain: (state: GameState) => Promise<AgentMove>;
@@ -35,7 +41,7 @@ export interface MatchHooks {
 
 export type MatchOutcome =
   /** The match ended on its own; `message` is ready to show. */
-  | { kind: 'finished'; message: string }
+  | { kind: 'finished'; message: string; key: string }
   /** A caller-requested stop (or an unmount): the caller owns the messaging. */
   | { kind: 'cancelled' };
 
@@ -56,19 +62,19 @@ export async function runTestMatch(movers: MatchMovers, hooks: MatchHooks): Prom
 
     const applied = gameEngineService.applyMove(state, move.sb, move.cell);
     if (!applied.isValid) {
-      return { kind: 'finished', message: 'That move was not legal, so the match stopped.' };
+      return { kind: 'finished', message: 'That move was not legal, so the match stopped.', key: 'builder.lab.illegalMove' };
     }
 
     state = applied.nextState;
     hooks.onMove(state, played + 1);
 
     if (applied.gameWinner !== null) {
-      return { kind: 'finished', message: resultLabel(applied.gameWinner) };
+      return { kind: 'finished', message: resultLabel(applied.gameWinner), key: resultKey(applied.gameWinner) };
     }
     if (gameEngineService.getLegalMoves(state).length === 0) {
-      return { kind: 'finished', message: resultLabel('draw') };
+      return { kind: 'finished', message: resultLabel('draw'), key: resultKey('draw') };
     }
   }
 
-  return { kind: 'finished', message: 'The match ran out of moves.' };
+  return { kind: 'finished', message: 'The match ran out of moves.', key: 'builder.lab.outOfMoves' };
 }

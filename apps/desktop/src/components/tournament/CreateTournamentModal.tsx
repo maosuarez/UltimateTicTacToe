@@ -31,9 +31,9 @@ export const CreateTournamentModal: FC<CreateTournamentModalProps> = ({ currentU
 
   const titleError =
     title.trim().length === 0
-      ? 'Title is required.'
+      ? t('tournament.create.titleRequired')
       : title.length > titleMaxLength
-        ? `Title must be at most ${titleMaxLength} characters.`
+        ? t('tournament.create.titleTooLong', { max: titleMaxLength })
         : null;
   const canSubmit = titleError === null && validateGamesPerPairing(gamesPerPairing) === null && validateAbsenceTimeout(absenceTimeout) === null;
 
@@ -60,9 +60,9 @@ export const CreateTournamentModal: FC<CreateTournamentModalProps> = ({ currentU
 
   return (
     <div className="modal-backdrop" role="presentation" onClick={onClose}>
-      <DialogFrame className="card tournament-modal" label="Create tournament" onClose={onClose}>
+      <DialogFrame className="card tournament-modal" label={t('tournament.create.label')} onClose={onClose}>
         <div className="row" style={{ justifyContent: 'space-between' }}>
-          <div className="t-h3">Create Tournament</div>
+          <div className="t-h3">{t('tournament.create.title')}</div>
           <button type="button" className="btn ghost sm" aria-label={t('common.close')} onClick={onClose}>
             <Icon name="x" size={14} />
           </button>
@@ -76,14 +76,14 @@ export const CreateTournamentModal: FC<CreateTournamentModalProps> = ({ currentU
 
         <div>
           <label htmlFor="tournament-title" className="t-cap" style={{ display: 'block', marginBottom: 4 }}>
-            Title
+            {t('tournament.create.titleLabel')}
           </label>
           <input
             id="tournament-title"
             className="input"
             value={title}
             maxLength={titleMaxLength}
-            placeholder="Weekend Showdown"
+            placeholder={t('tournament.create.titlePlaceholder')}
             onChange={(e) => {
               setTitle(e.target.value);
               clearActionError();
@@ -94,7 +94,7 @@ export const CreateTournamentModal: FC<CreateTournamentModalProps> = ({ currentU
 
         <div>
           <label htmlFor="tournament-max" className="t-cap" style={{ display: 'block', marginBottom: 4 }}>
-            Max participants ({minParticipants}-{maxParticipants})
+            {t('tournament.create.maxParticipants', { min: minParticipants, max: maxParticipants })}
           </label>
           <input
             id="tournament-max"
@@ -118,19 +118,19 @@ export const CreateTournamentModal: FC<CreateTournamentModalProps> = ({ currentU
         />
 
         <label className="row" style={{ gap: 6, fontSize: 12, color: 'var(--text-2)' }}>
-          <Switch on={isPublic} onChange={setIsPublic} label="Public (listed in the open lobby)" />
-          Public (listed in the open lobby)
+          <Switch on={isPublic} onChange={setIsPublic} label={t('tournament.create.public')} />
+          {t('tournament.create.public')}
         </label>
 
-        <div className="t-cap muted">Enter an agent now (optional):</div>
+        <div className="t-cap muted">{t('tournament.create.enterNow')}</div>
         <AgentExplorer currentUserId={currentUserId} onSelect={setModelHash} selectedHash={modelHash} />
 
         <div className="row" style={{ justifyContent: 'flex-end' }}>
           <button type="button" className="btn ghost sm" onClick={onClose}>
-            Cancel
+            {t('common.cancel')}
           </button>
           <button type="button" className="btn primary sm" disabled={!canSubmit || submitting} onClick={() => void submit()}>
-            {submitting ? 'Creating...' : 'Create'}
+            {submitting ? t('tournament.create.creating') : t('tournament.create.submit')}
           </button>
         </div>
       </DialogFrame>

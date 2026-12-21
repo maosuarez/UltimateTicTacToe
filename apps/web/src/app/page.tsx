@@ -13,6 +13,7 @@ import { DesktopInstallBanner } from '@/components/home/DesktopInstallBanner';
 import { useAuthSession } from '@/hooks/useAuthSession';
 import { usePlayNow } from '@/hooks/usePlayNow';
 import { useFormat } from '@/hooks/useFormat';
+import { useBotName } from '@/hooks/useBotName';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import type { RemoteMatch } from '@/types/match.types';
 
@@ -33,6 +34,7 @@ function resolveOpponent(match: RemoteMatch, myId: string | undefined): string {
 export default function HomePage(): React.ReactElement {
   const { t } = useTranslation();
   const format = useFormat();
+  const playerName = useBotName();
   const { session, configured } = useAuthSession();
   const playNow = usePlayNow();
   const { profile, stats, globalRanking, recentMatches, weeklyPlaySeconds, loading, error, rankingStatus } = useCurrentUser();
@@ -140,7 +142,7 @@ export default function HomePage(): React.ReactElement {
             ) : (
               recentMatches.map((match) => {
                 const result = resolveResult(match, profile?.id);
-                const opponent = resolveOpponent(match, profile?.id);
+                const opponent = playerName(resolveOpponent(match, profile?.id));
                 return (
                   <div
                     key={match.id}

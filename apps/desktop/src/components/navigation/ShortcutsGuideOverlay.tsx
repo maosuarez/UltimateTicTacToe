@@ -41,23 +41,23 @@ export const ShortcutsGuideOverlay: FC<ShortcutsGuideOverlayProps> = ({ onClose 
           boxShadow: 'var(--shadow-lg)', padding: 16, display: 'flex', flexDirection: 'column', gap: 10,
         }}
       >
-        <h2 id="shortcuts-guide-title" className="t-h3">{t('shortcuts.title', { defaultValue: 'Keyboard shortcuts' })}</h2>
+        <h2 id="shortcuts-guide-title" className="t-h3">{t('shortcuts.title')}</h2>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           {NAV_SHORTCUTS.map((b) => (
             <div key={b.screen} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               <span className="t-body" style={{ flex: 1 }}>{t(b.labelKey)}</span>
               <Kbd>{b.key.toUpperCase()}</Kbd>
-              <span className="t-cap">{t('shortcuts.or', { defaultValue: 'or' })}</span>
-              <Kbd>{b.altCode ? `Alt+${digitOf(b.altCode)}` : 'Ctrl+,'}</Kbd>
+              <span className="t-cap">{t('shortcuts.or')}</span>
+              <Kbd>{b.altCode ? `${t('shortcuts.alt')}+${digitOf(b.altCode)}` : `${t('shortcuts.ctrl')}+,`}</Kbd>
             </div>
           ))}
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <span className="t-body" style={{ flex: 1 }}>{t('shortcuts.toggleGuide', { defaultValue: 'Show / hide this guide' })}</span>
+            <span className="t-body" style={{ flex: 1 }}>{t('shortcuts.toggleGuide')}</span>
             <Kbd>?</Kbd>
           </div>
         </div>
         <div className="t-cap">
-          {t('shortcuts.autoClose', { defaultValue: 'Closes in {{seconds}}s · Esc to close', seconds: Math.ceil(remaining / 1000) })}
+          {t('shortcuts.autoClose', { seconds: Math.ceil(remaining / 1000) })}
         </div>
         <ProgressBar value={remaining} max={SHORTCUTS_GUIDE_TIMEOUT_MS} height={3} />
       </DialogFrame>

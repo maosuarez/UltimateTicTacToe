@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { ScreenName } from '@ultimate-tricki/types';
 import { Icon } from '@/components/ui';
 import type { SaveStatus } from '@/hooks/useSaveModel';
+import { issueText } from '@/utils/aiBuilderIssues';
 import { useTestPlay } from '@/hooks/useTestPlay';
 
 export interface BuilderActionsProps {
@@ -49,11 +50,8 @@ const StatusNote: FC<{ status: SaveStatus; onRetry: () => void }> = ({ status, o
         <span className="builder-status err">
           <Icon name="x" size={12} />{' '}
           {status.kind === 'failed'
-            ? t('builder.actions.couldNotSave', {
-                message: status.message,
-                defaultValue: `Could not save: ${status.message}`,
-              })
-            : status.message}
+            ? t('builder.actions.couldNotSave', { message: t(status.error) })
+            : issueText(t, status)}
         </span>
       );
   }

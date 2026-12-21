@@ -2,6 +2,7 @@ import React from 'react';
 import { agentService } from '@/services/native/agent.service';
 import type { AgentMove } from '../types/agent';
 import type { GameState } from '@ultimate-tricki/types';
+import { errorKeyOf, type ErrorKey } from '@/utils/errorMessage';
 
 const MOVE_DEADLINE_MS = 2000;
 
@@ -16,12 +17,12 @@ export function useAIAgent(
 ): {
   requestMove: ((game: GameState) => Promise<AgentMove>) | null;
   isReady: boolean;
-  /** Why the session could not be opened (e.g. Rust rejected the model); null otherwise. */
-  startError: string | null;
+  /** Why the session could not be opened (e.g. Rust rejected the model), as an error key; null otherwise. */
+  startError: ErrorKey | null;
 } {
   const sessionIdRef = React.useRef<string | null>(null);
   const [isReady, setIsReady] = React.useState(false);
-  const [startError, setStartError] = React.useState<string | null>(null);
+  const [startError, setStartError] = React.useState<ErrorKey | null>(null);
 
   React.useEffect(() => {
     const opening = customIrJson
@@ -46,9 +47,8 @@ export function useAIAgent(
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        const message = err instanceof Error ? err.message : String(err);
-        console.error('[AI] could not start session:', message);
-        setStartError(message);
+        console.error('[AI] could not start session:', err);
+        setStartError(errorKeyOf(err));
       });
 
     return () => {

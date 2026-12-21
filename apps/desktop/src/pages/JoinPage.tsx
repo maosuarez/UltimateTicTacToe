@@ -2,6 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '../components/ui';
 import type { ScreenName } from '@ultimate-tricki/types';
+import { DEFAULT_PLAYER_NAME } from '@/utils/playerName';
 import { PublicRooms } from '../components/join/PublicRooms';
 import { useActiveMatchGuard, resumeIfActiveMatchExists } from '@/hooks/useActiveMatchGuard';
 import { useOnlineIdentity } from '@/hooks/useOnlineIdentity';
@@ -158,7 +159,8 @@ interface ViewJoinProps {
   onJoinRoom?: (code: string, playerName: string) => void;
 }
 
-export function ViewJoin({ navigate, blueColor: _blueColor, redColor: _redColor, playerName = 'Player', onJoinRoom }: ViewJoinProps): React.ReactElement {
+export function ViewJoin({ navigate, blueColor: _blueColor, redColor: _redColor, playerName = DEFAULT_PLAYER_NAME, onJoinRoom }: ViewJoinProps): React.ReactElement {
+  const { t } = useTranslation();
   const { isBlocked, closeBlockedModal } = useActiveMatchGuard('join');
   const identity = useOnlineIdentity();
   const [joinCode, setJoinCode] = React.useState('');
@@ -191,16 +193,16 @@ export function ViewJoin({ navigate, blueColor: _blueColor, redColor: _redColor,
         navigate={navigate}
       />
       <div className="row" style={{ marginBottom: 18 }}>
-        <button className="btn ghost sm" onClick={() => navigate('home')}><Icon name="arrow-l" size={14}/> Home</button>
+        <button className="btn ghost sm" onClick={() => navigate('home')}><Icon name="arrow-l" size={14}/> {t('nav.home')}</button>
         <div className="spacer"/>
-        <button className="btn primary" onClick={() => navigate('create')}><Icon name="plus" size={14}/> Create Game</button>
+        <button className="btn primary" onClick={() => navigate('create')}><Icon name="plus" size={14}/> {t('nav.createGame')}</button>
       </div>
-      <h1 className="t-h1" style={{ marginBottom: 4 }}>Join Game</h1>
-      <div className="muted" style={{ fontSize: 13, marginBottom: 22 }}>Enter a room code or browse public games.</div>
+      <h1 className="t-h1" style={{ marginBottom: 4 }}>{t('join.title')}</h1>
+      <div className="muted" style={{ fontSize: 13, marginBottom: 22 }}>{t('join.subtitle')}</div>
 
       {/* Code joiner */}
       <div className="card" style={{ padding: 20, marginBottom: 18 }}>
-        <div className="t-tag" style={{ marginBottom: 12 }}>Private Room Code</div>
+        <div className="t-tag" style={{ marginBottom: 12 }}>{t('join.privateRoomCode')}</div>
         <CodeInput
           value={joinCode.replace(/-/g, '')}
           onChange={(raw) => {
@@ -214,9 +216,9 @@ export function ViewJoin({ navigate, blueColor: _blueColor, redColor: _redColor,
             disabled={joinCode.length < 7 || !onJoinRoom || !identity.ready}
             onClick={() => { void handleJoinCode(); }}
           >
-            Join <Icon name="arrow-r" size={14}/>
+            {t('join.join')} <Icon name="arrow-r" size={14}/>
           </button>
-          <span className="t-cap">Paste a shared code or browse available rooms below.</span>
+          <span className="t-cap">{t('join.pasteHint')}</span>
         </div>
         <ProfileNameNotice identity={identity} />
       </div>

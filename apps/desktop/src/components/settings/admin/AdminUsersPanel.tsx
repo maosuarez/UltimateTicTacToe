@@ -1,11 +1,13 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { useFormat } from '@/hooks/useFormat';
 import { AdminErrorNotice } from '@/components/settings/admin/AdminCountTable';
 import { useAdminUsers } from '@/hooks/useAdminUsers';
 
 /** Admin → Users: newest first, username-prefix search, optional guests, 50 per page. No email or auth data. */
 export const AdminUsersPanel: React.FC = () => {
   const { t } = useTranslation();
+  const format = useFormat();
   const { page, loading, error, search, includeGuests, pageIndex, pageCount, setSearch, setIncludeGuests, nextPage, prevPage } =
     useAdminUsers();
 
@@ -44,7 +46,7 @@ export const AdminUsersPanel: React.FC = () => {
               <tr key={u.userId}>
                 <td style={{ fontWeight: 600 }}>{u.username}</td>
                 <td>{u.displayName ?? '—'}</td>
-                <td className="t-mono">{new Date(u.createdAt).toLocaleDateString()}</td>
+                <td className="t-mono">{format.date(u.createdAt)}</td>
                 <td className="num t-mono">{u.rating}</td>
                 <td className="num t-mono">{u.matchesPlayed}</td>
                 <td className="num t-mono">{u.modelsRegistered}</td>

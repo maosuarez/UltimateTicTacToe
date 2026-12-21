@@ -132,7 +132,7 @@ describe('saveCurrentModel', () => {
 
     const status = await saveCurrentModel();
 
-    expect(status).toEqual({ kind: 'failed', message: 'QuotaExceededError' });
+    expect(status).toEqual({ kind: 'failed', message: 'QuotaExceededError', error: 'errors.generic' });
     expect(registerModel).not.toHaveBeenCalled();
   });
 });
