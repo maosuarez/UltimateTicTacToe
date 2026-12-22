@@ -1,0 +1,5 @@
+- [x] Port of the easy, medium and hard bots, pausing so the interface stays responsive
+- [x] Shared move vectors, checked in Rust and in mobile
+- [x] Rival choice, game, result, save and history of AI games
+- [x] Home screen with the self-playing board and mode cards, in English and Spanish
+- [ ] Play each bot on a real Android phone and check that the hard one stays fluid (tracked in `docs/google-play-release.md`)

@@ -5,7 +5,7 @@ import { colors, radii } from '@ultimate-tricki/ui';
 import { supabaseService } from '../services/supabase.service';
 import { useUserStore } from '../stores/userStore';
 import { useAsyncData } from '../hooks/useAsyncData';
-import { Avatar } from '../components/ui/Avatar';
+import { PlayerHero } from '../components/account/PlayerHero';
 import { StatTile } from '../components/ui/StatTile';
 import { ScreenHeader } from '../components/ui/ScreenHeader';
 import { LoadFailed } from '../components/ui/LoadFailed';
@@ -39,12 +39,7 @@ export const ProfileScreen: FC<ProfileScreenProps> = ({ onNavigate }) => {
     <View style={styles.page}>
       <ScreenHeader title={t('profile.title')} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 16, gap: 14 }}>
-        <View style={styles.hero}>
-          <Avatar name={name} size={72} />
-          <Text style={styles.name}>{name}</Text>
-          <Text style={styles.meta}>{session ? session.email : t('profile.playingAsGuest')}</Text>
-          {profile.data ? <Text style={styles.rating}>{t('profile.rating', { rating: profile.data.rating })}</Text> : null}
-        </View>
+        <PlayerHero name={name} meta={session ? session.email : t('profile.playingAsGuest')} rating={profile.data?.rating} loading={!!session && profile.loading && !profile.data} />
 
         {failed ? <LoadFailed compact message={t(failed)} onRetry={retryFailed} retrying={profile.loading || stats.loading} /> : null}
 
@@ -69,10 +64,6 @@ export const ProfileScreen: FC<ProfileScreenProps> = ({ onNavigate }) => {
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.bg },
-  hero: { alignItems: 'center', gap: 6, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radii.lg, padding: 20 },
-  name: { color: colors.text, fontSize: 22, fontWeight: '700', marginTop: 6 },
-  meta: { color: colors.text2, fontSize: 13 },
-  rating: { color: colors.blueHi, fontWeight: '700' },
   tiles: { flexDirection: 'row', gap: 8 },
   link: { ...touchBox, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, padding: 16 },
   linkText: { color: colors.text, flex: 1, fontSize: 15, fontWeight: '500' },

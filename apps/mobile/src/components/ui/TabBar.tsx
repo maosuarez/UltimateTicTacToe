@@ -11,7 +11,7 @@ import type { Screen } from '../../types/navigation.types';
 interface Tab { screen: Screen; labelKey: string; icon: IconName; match: Screen[] }
 
 const TABS: Tab[] = [
-  { screen: 'home', labelKey: 'tabs.play', icon: 'gamepad', match: ['home', 'local', 'online'] },
+  { screen: 'home', labelKey: 'tabs.play', icon: 'gamepad', match: ['home', 'local', 'ai', 'online'] },
   { screen: 'ranking', labelKey: 'tabs.ranking', icon: 'trophy', match: ['ranking'] },
   { screen: 'friends', labelKey: 'tabs.friends', icon: 'users', match: ['friends'] },
   { screen: 'history', labelKey: 'tabs.history', icon: 'history', match: ['history'] },

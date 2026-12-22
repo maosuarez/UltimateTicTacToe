@@ -1,5 +1,5 @@
-// The single Save of a finished local game. A signed-in account saves to the cloud
-// (like web and desktop: mode 'local', no rating or stats change); guests, anonymous
+// The single Save of a finished local game or game against a bot. A signed-in account saves to the cloud
+// (like web and desktop: no rating change, and only 'ai' games count in the stats); guests, anonymous
 // sessions and unconfigured builds save on the phone. The match keeps one id for
 // the whole game, so a second tap or a retry after a lost answer never stores it twice.
 import { useRef, useState } from 'react';
@@ -57,7 +57,8 @@ export function useLocalMatchSave(matchId: string | null, endedAtMs: number | nu
   const current = outcome.key === matchId ? outcome : IDLE;
 
   const run = async (cloud: boolean): Promise<void> => {
-    const { gameWinner, playerX, playerO, game, startedAt } = useGameStore.getState();
+    const { gameWinner, playerX, playerO, game, startedAt, mode: gameMode } = useGameStore.getState();
+    const mode = gameMode === 'ai' ? 'ai' : 'local';
     if (busy.current || matchId === null || endedAtMs === null || gameWinner === null) return;
     busy.current = true;
     setOutcome({ key: matchId, status: 'saving', savedTo: null, error: null });
@@ -66,7 +67,7 @@ export function useLocalMatchSave(matchId: string | null, endedAtMs: number | nu
       if (cloud && session) {
         const durationSeconds = matchSeconds(startedAt, endedAtMs);
         await storeOnce(() => supabaseService.matches.saveMatch({
-          id: matchId, mode: 'local', playerXId: session.userId, playerOId: null, playerXName: playerX, playerOName: playerO,
+          id: matchId, mode, playerXId: session.userId, playerOId: null, playerXName: playerX, playerOName: playerO,
           result: gameWinner === 'draw' ? 'draw' : gameWinner === 'X' ? 'x_wins' : 'o_wins',
           totalMoves: game.history.length, durationSeconds,
           startedAt: startedAt ?? endedAt, endedAt, createdAt: endedAt,
@@ -75,7 +76,9 @@ export function useLocalMatchSave(matchId: string | null, endedAtMs: number | nu
       } else {
         await storageService.appendMatchHistory({
           id: matchId, playerXName: playerX, playerOName: playerO, result: gameWinner === 'draw' ? 'draw' : gameWinner === 'X' ? 'x' : 'o',
-          totalMoves: game.history.length, playedAt: endedAt, mode: 'local', ownerId: session?.userId ?? null,
+          totalMoves: game.history.length, playedAt: endedAt, mode, ownerId: session?.userId ?? null,
+          // Against a bot the player is always X; two players on one phone have no "my side".
+          ...(mode === 'ai' ? { mySide: 'X' as const } : {}),
           // The cloud may have stored it before the answer was lost; History then lists it once.
           ...(toCloud ? { cloudId: matchId } : {}),
         });

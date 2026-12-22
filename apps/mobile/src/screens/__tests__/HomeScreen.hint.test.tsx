@@ -1,9 +1,9 @@
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 
 jest.mock('react-native', () => {
   const actual = jest.requireActual('react-native');
   const { createElement } = jest.requireActual('react');
-  return new Proxy(actual, { get: (t, k) => (k === 'Text' ? (p: Record<string, unknown>) => createElement('Text', p) : t[k as keyof typeof t]) });
+  return new Proxy(actual, { get: (t, k) => (k === 'Text' || k === 'ScrollView' ? (p: Record<string, unknown>) => createElement(k === 'Text' ? 'Text' : 'View', p) : t[k as keyof typeof t]) });
 });
 jest.mock('../../services/supabase.service', () => ({ supabaseService: {}, isSupabaseConfigured: () => false }));
 
@@ -37,5 +37,15 @@ describe('HomeScreen sign-in hint', () => {
   it('shows nothing while the session is still loading', async () => {
     await show({ authChecked: false });
     expect(screen.queryByTestId('account-hint')).toBeNull();
+  });
+});
+
+describe('HomeScreen ways to play', () => {
+  it.each([['Play vs AI', 'ai'], ['Online Multiplayer', 'online'], ['Local PvP', 'local'], ['Account', 'account']])('%s opens its screen', async (title, target) => {
+    useUserStore.setState({ authChecked: true, session: account });
+    const onNavigate = jest.fn();
+    await render(<HomeScreen onNavigate={onNavigate} />);
+    await fireEvent.press(screen.getByText(title));
+    expect(onNavigate).toHaveBeenCalledWith(target);
   });
 });

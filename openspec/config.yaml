@@ -3,10 +3,11 @@ schema: spec-driven
 # Project context
 # Injected into AI context when planning and creating artifacts.
 context: |
-  Project: Ultimate Tic Tac Toe (High-performance desktop & web application)
+  Project: Ultimate Tic Tac Toe (High-performance desktop, mobile & web application)
   Tech Stack:
     - Frontend: React 19, TypeScript 5.8, Vite 7, Zustand 5, Tailwind CSS
     - Native Core: Tauri v2, Rust (tokio, serde)
+    - Mobile: Expo, React Native; built-in AI bots run on the device in TypeScript (apps/mobile/src/services/ai)
     - Cloud Backend: Supabase (Auth, PostgreSQL, Realtime, RLS)
     - Multiplayer: MQTT over WebSocket
     - Package Manager: pnpm (strict requirement)

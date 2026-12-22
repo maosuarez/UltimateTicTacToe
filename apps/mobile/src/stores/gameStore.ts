@@ -1,13 +1,12 @@
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 import type { GameState, Player, TerminationReason, TimeControl } from '@ultimate-tricki/types';
-import { initGame, checkWin, checkMetaWin, reconcileClock, applyIncrement, startSeconds, TIME_PRESETS } from '@ultimate-tricki/game-core';
+import { initGame, checkWin, checkMetaWin, reconcileClock, applyIncrement, startSeconds, TIME_PRESETS, UNLIMITED } from '@ultimate-tricki/game-core';
 import { useNetworkStore } from './network.store';
 import { DEFAULT_NAME_O, DEFAULT_NAME_X } from '../utils/playerName';
+import { storedBotName, type BotLevel } from '../services/ai/bots';
 
-// Web has no AI opponent (see openspec ai-engine spec: "Desktop-Only Availability"),
-// so mode is limited to local hot-seat and online multiplayer.
-export type GameMode = 'local' | 'online';
+export type GameMode = 'local' | 'online' | 'ai';
 
 export interface MoveApplicationResult {
   nextState: GameState;
@@ -65,12 +64,16 @@ interface GameStore {
   terminationReason: TerminationReason | null;
   isActive: boolean;
   mode: GameMode;
+  /** The bot playing O in an 'ai' game; null in every other game. */
+  botLevel: BotLevel | null;
   startedAt: string | null;
   timeX: number;
   timeO: number;
   timeControl: TimeControl;
 
   startLocalGame: (nameX: string, nameO: string, timeControl: TimeControl) => void;
+  /** A game against a built-in bot: the player is X, the bot is O. */
+  startAiGame: (nameX: string, level: BotLevel) => void;
   startOnlineGame: (nameX: string, nameO: string, timeControl: TimeControl) => void;
   /** Overwrites the board directly — used to splice in a server-reconstructed state (see useResumeActiveMatch). */
   setGame: (game: GameState) => void;
@@ -92,6 +95,7 @@ export const useGameStore = create<GameStore>()(
       terminationReason: null,
       isActive: false,
       mode: 'local',
+      botLevel: null,
       startedAt: null,
       timeX: 300,
       timeO: 300,
@@ -106,10 +110,27 @@ export const useGameStore = create<GameStore>()(
           terminationReason: null,
           isActive: true,
           mode: 'local',
+          botLevel: null,
           startedAt: new Date().toISOString(),
           timeX: startSeconds(timeControl),
           timeO: startSeconds(timeControl),
           timeControl,
+        }),
+
+      startAiGame: (nameX, level) =>
+        set({
+          game: initGame(),
+          playerX: nameX,
+          playerO: storedBotName(level),
+          gameWinner: null,
+          terminationReason: null,
+          isActive: true,
+          mode: 'ai',
+          botLevel: level,
+          startedAt: new Date().toISOString(),
+          timeX: startSeconds(UNLIMITED),
+          timeO: startSeconds(UNLIMITED),
+          timeControl: UNLIMITED,
         }),
 
       startOnlineGame: (nameX, nameO, timeControl) =>
@@ -121,6 +142,7 @@ export const useGameStore = create<GameStore>()(
           terminationReason: null,
           isActive: true,
           mode: 'online',
+          botLevel: null,
           startedAt: new Date().toISOString(),
           timeX: startSeconds(timeControl),
           timeO: startSeconds(timeControl),
@@ -187,7 +209,11 @@ export const useGameStore = create<GameStore>()(
         set({ gameWinner: winner, terminationReason: reason }),
 
       resetGame: () =>
-        set({ game: initGame(), gameWinner: null, terminationReason: null, isActive: false, startedAt: null, timeX: 300, timeO: 300, timeControl: TIME_PRESETS.blitz }),
+        set((s) => ({
+          game: initGame(), gameWinner: null, terminationReason: null, isActive: false, startedAt: null, timeX: 300, timeO: 300, timeControl: TIME_PRESETS.blitz,
+          // The two-player form starts from the last names, and a bot's must not be one of them.
+          ...(s.mode === 'ai' ? { mode: 'local' as const, botLevel: null, playerX: DEFAULT_NAME_X, playerO: DEFAULT_NAME_O } : {}),
+        })),
     }),
     { name: 'MobileGameStore' }
   )

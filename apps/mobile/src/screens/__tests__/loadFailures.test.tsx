@@ -43,7 +43,7 @@ import { HistoryScreen } from '../HistoryScreen';
 import { ProfileScreen } from '../ProfileScreen';
 import { RankingScreen } from '../RankingScreen';
 import { AchievementsScreen } from '../AchievementsScreen';
-import { CloudMatchList } from '../../components/account/CloudMatchList';
+import { RecentMatches } from '../../components/account/RecentMatches';
 import { PublicRooms } from '../../components/online/PublicRooms';
 import { useUserStore } from '../../stores/userStore';
 import en from '../../locales/en.json';
@@ -235,14 +235,15 @@ describe('Ranking and Achievements', () => {
   });
 });
 
-describe('Account cloud matches and public rooms', () => {
-  it('cloud matches: failure, Retry, then data; empty only when loaded and empty', async () => {
+describe('Account matches and public rooms', () => {
+  it('recent matches: failure, Retry, then data; empty only when loaded and empty', async () => {
     mockApi.getUserMatches.mockRejectedValueOnce(RAW).mockResolvedValueOnce([]);
-    await render(<CloudMatchList userId="u1" />);
-    expect(screen.getByText(en.errors.generic)).toBeTruthy();
-    expect(screen.queryByText('No saved matches yet.')).toBeNull();
+    await render(<RecentMatches onNavigate={jest.fn()} />);
+    await flush();
+    expect(screen.getByText(`Cloud matches could not be loaded. ${en.errors.generic}`)).toBeTruthy();
+    expect(screen.queryByText(en.history.emptyTitle)).toBeNull();
     await press('Retry');
-    expect(screen.getByText('No saved matches yet.')).toBeTruthy();
+    expect(screen.getByText(en.history.emptyTitle)).toBeTruthy();
   });
 
   it('public rooms: loading, failure with Retry, then the list', async () => {

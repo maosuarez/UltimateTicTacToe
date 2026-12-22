@@ -17,7 +17,7 @@ export function sample(stops: Stops, p: number): number {
 const FRAME_MS = 33;
 
 /** False while the app is in the background, so nothing keeps drawing there. */
-function useAppForeground(): boolean {
+export function useAppForeground(): boolean {
   const [fg, setFg] = useState(AppState.currentState !== 'background');
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => setFg(s !== 'background'));

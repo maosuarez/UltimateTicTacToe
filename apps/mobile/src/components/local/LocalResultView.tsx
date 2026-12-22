@@ -15,6 +15,8 @@ interface Props {
   winner: Player | 'draw';
   playerX: string;
   playerO: string;
+  /** Against a bot the title says Victory or Defeat: only X is a person. */
+  vsBot?: boolean;
   stats: MatchStatsData;
   save: LocalSave;
   onRematch: () => void;
@@ -24,9 +26,9 @@ interface Props {
 }
 
 /** Summary of a finished local game: winner, figures, Save, Rematch and Home. */
-export const LocalResultView: FC<Props> = ({ winner, playerX, playerO, stats, save, onRematch, onHome, onViewBoard, onSignIn }) => {
+export const LocalResultView: FC<Props> = ({ winner, playerX, playerO, vsBot = false, stats, save, onRematch, onHome, onViewBoard, onSignIn }) => {
   const { t } = useTranslation();
-  const title = winnerText(winner, playerX, playerO, t);
+  const title = vsBot && winner !== 'draw' ? t(winner === 'X' ? 'result.victory' : 'result.defeat') : winnerText(winner, playerX, playerO, t);
   useAnnounce(t('result.gameOver', { title }));
   return (
     <View style={[s.page, s.center]} testID="local-result">

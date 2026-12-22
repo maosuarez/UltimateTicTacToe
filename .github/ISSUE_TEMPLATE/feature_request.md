@@ -15,7 +15,7 @@ A clear and concise description of what you want to happen.
 ## OpenSpec Capability / Domain
 Which domain or capability does this feature affect?
 - [ ] `game-engine` (Board rules, moves, validation)
-- [ ] `ai-engine` (Minimax, MCTS, Python sandbox)
+- [ ] `ai-engine` (built-in bots on desktop and mobile, custom models, Python sandbox)
 - [ ] `multiplayer` (WebSocket transport, room management)
 - [ ] `cloud-backend` (Supabase, Auth, Social, Replays)
 - [ ] `ui-design-system` (Themes, UI components, animations)

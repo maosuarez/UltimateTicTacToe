@@ -4,6 +4,7 @@
 export type Screen =
   | 'home'
   | 'local'
+  | 'ai'
   | 'online'
   | 'account'
   | 'ranking'

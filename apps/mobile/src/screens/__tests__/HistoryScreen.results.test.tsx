@@ -1,4 +1,4 @@
-// History and Account: each match once, from the signed-in player's side, with readable texts.
+// History: each match once, from the signed-in player's side, with readable texts.
 import { render, act, screen, fireEvent } from '@testing-library/react-native';
 
 jest.mock('react-native', () => {
@@ -20,7 +20,6 @@ jest.mock('../../services/supabase.service', () => ({
 jest.mock('../../services/storage.service', () => ({ storageService: { getMatchHistory: () => mockLocal() } }));
 
 import { HistoryScreen } from '../HistoryScreen';
-import { CloudMatchList } from '../../components/account/CloudMatchList';
 import { useUserStore } from '../../stores/userStore';
 import type { AuthSession } from '../../services/supabase.service';
 
@@ -65,16 +64,5 @@ describe('HistoryScreen', () => {
     await act(async () => {});
     expect(screen.queryAllByText(/won$|Victory|Defeat/)).toHaveLength(1);
     expect(screen.getByText('Victory')).toBeTruthy();
-  });
-});
-
-describe('CloudMatchList', () => {
-  it('uses the same texts, never X_WINS', async () => {
-    mockRemote.mockResolvedValue([remote({ id: 'a', result: 'o_wins' }), remote({ id: 'b', mode: 'local', playerOId: null })]);
-    await render(<CloudMatchList userId="me" />);
-    await act(async () => {});
-    expect(screen.getByText(/Defeat \(online/)).toBeTruthy();
-    expect(screen.getByText(/X \(Ana\) won \(local/)).toBeTruthy();
-    expect(screen.queryByText(/X_WINS|O_WINS/)).toBeNull();
   });
 });

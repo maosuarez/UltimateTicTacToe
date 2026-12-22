@@ -2,7 +2,7 @@
 
 // Match screen: idle card without a match, otherwise players and clocks, board
 // and history in three columns. Web has no AI opponent (see the ai-engine
-// spec's desktop-only non-goal); online moves go through useOnlineGame.
+// spec's "AI Availability by Platform"); online moves go through useOnlineGame.
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';

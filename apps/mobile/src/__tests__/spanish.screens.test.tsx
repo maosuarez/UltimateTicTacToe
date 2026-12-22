@@ -43,13 +43,14 @@ import { TabBar } from '../components/ui/TabBar';
 import { OnlineMenu } from '../components/online/OnlineMenu';
 import { RoomLobby } from '../components/online/RoomLobby';
 import { LocalSetupForm } from '../components/local/LocalSetupForm';
+import { BotSetup } from '../components/local/BotSetup';
 import { LocalResultView } from '../components/local/LocalResultView';
 import { Board } from '../components/game/Board';
 import { useUserStore } from '../stores/userStore';
 import type { AuthSession } from '../services/supabase.service';
 import { initGame } from '@ultimate-tricki/game-core';
 
-const KEY_LEAK = /"(common|tabs|format|home|login|auth|errors|result|matchMode|players|bot|board|settings|signOutDialog|account|history|ranking|friends|achievements|profile|local|save|online|lobby|rated|chat)\.[A-Za-z_]+/;
+const KEY_LEAK = /"(common|tabs|format|home|login|auth|errors|result|matchMode|players|bot|board|settings|signOutDialog|account|history|ranking|friends|achievements|profile|local|ai|save|online|lobby|rated|chat)\.[A-Za-z_]+/;
 const flush = (): Promise<void> => act(async () => {});
 const noKeys = (): void => { expect(JSON.stringify(screen.toJSON(), (k, v) => (k === 'ref' ? undefined : v))).not.toMatch(KEY_LEAK); };
 const account = { userId: 'u1', email: 'a@x.com', accessToken: 'a', refreshToken: 'r', expiresAt: 1, isAnonymous: false } as AuthSession;
@@ -138,6 +139,13 @@ describe.each([
     await render(<RoomLobby roomCode="ABC-123" status="connected" players={[{ playerId: 'p', name: 'Ana', side: 'X', isHost: true, ready: false, elo: 0, ping: 0 }]} myPlayerId="p" isHost chatItems={[{ from: 'system', text: '', at: 1, kind: 'sys', notice: { key: 'lobby.sys.joined', name: 'Ben' } }]} onReady={jest.fn()} onStart={jest.fn()} onChat={jest.fn()} onLeave={jest.fn()} />);
     expect(screen.getByText(words.lobby)).toBeTruthy();
     expect(screen.getByText(lng === 'es' ? 'Ben se unió' : 'Ben joined')).toBeTruthy();
+    noKeys();
+  });
+
+  it('choice of bot', async () => {
+    await render(<BotSetup onStart={jest.fn()} onHome={jest.fn()} />);
+    await flush();
+    expect(screen.getByText(lng === 'es' ? 'Difícil' : 'Hard')).toBeTruthy();
     noKeys();
   });
 

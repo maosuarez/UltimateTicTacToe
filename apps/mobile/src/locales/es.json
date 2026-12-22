@@ -27,6 +27,7 @@
   },
   "home": {
     "subtitle": "Elige cómo quieres jugar.",
+    "ai": { "title": "Jugar contra la IA", "body": "Reta a Flattie, Tactician o Strategist. Funciona sin conexión." },
     "local": { "title": "Partida local", "body": "Dos jugadores, un solo dispositivo: pásalo para turnarse." },
     "online": { "title": "Multijugador en línea", "body": "Crea una sala o únete a una y juega contra otro dispositivo." },
     "account": { "title": "Cuenta", "signedIn": "Consulta tu cuenta y tus partidas guardadas.", "signIn": "Inicia sesión para guardar tu historial en la nube." }
@@ -176,17 +177,12 @@
   "account": {
     "title": "Cuenta",
     "notConfigured": "Supabase no está configurado en este entorno. Define EXPO_PUBLIC_SUPABASE_URL y EXPO_PUBLIC_SUPABASE_ANON_KEY (consulta .env.example) para activar el inicio de sesión y el historial de partidas.",
-    "signedInAs": "Sesión iniciada como {{email}}",
     "signIn": "Iniciar sesión",
     "createAccount": "Crear cuenta",
     "needAccount": "¿No tienes cuenta? Regístrate",
     "haveAccount": "¿Ya tienes cuenta? Inicia sesión",
-    "matchHistory": "Historial de partidas",
-    "loadingMatches": "Cargando partidas",
-    "noMatches": "Aún no hay partidas guardadas.",
-    "matchLine_one": "{{x}} vs {{o}} — {{result}} ({{mode}}, {{count}} movimiento)",
-    "matchLine_many": "{{x}} vs {{o}} — {{result}} ({{mode}}, {{count}} movimientos)",
-    "matchLine_other": "{{x}} vs {{o}} — {{result}} ({{mode}}, {{count}} movimientos)"
+    "recentMatches": "Partidas recientes",
+    "seeAll": "Ver todas"
   },
   "history": {
     "title": "Historial",
@@ -343,6 +339,15 @@
     "leave": "Salir",
     "rematch": "Revancha",
     "viewBoard": "Ver el tablero final"
+  },
+  "ai": {
+    "title": "Jugar contra la IA",
+    "subtitle": "Elige a tu rival. Juegas con X y empiezas tú.",
+    "thinking": "{{name}} está pensando…",
+    "easy": "Juega por instinto y comete errores.",
+    "medium": "Ve 3 jugadas adelante y bloquea tus amenazas.",
+    "hard": "Ve 5 jugadas adelante. Difícil de vencer.",
+    "playLabel": "Jugar contra {{name}}, {{level}}. {{description}}"
   },
   "save": {
     "savedAccount": "Guardada en tu cuenta",

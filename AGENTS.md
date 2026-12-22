@@ -30,6 +30,7 @@ Before addressing any task, identify its domain and follow the corresponding gui
 | `state-agent` | Zustand stores, actions, selectors, and state synchronization | `src/stores/` | One store per domain, serializable state, `devtools` enabled, delegation of logic to services. |
 | `rust-agent` | Native Tauri v2 backend, IPC commands, local SQLite, Rust AI engine, Python agent runner | `src-tauri/` | `Result<T, AppError>` in commands, no `unwrap()`, async IO/AI tasks (`tokio`). |
 | `service-agent` | API integrations, Supabase client, MQTT over WebSocket, Web Audio API, Python agent bridge | `src/services/` | `supabase.service.ts` as single importer of `@supabase/supabase-js`, functional modules. |
+| `mobile-agent` | Expo app: screens, native storage, and the on-device bots | `apps/mobile/` | Bots live in `apps/mobile/src/services/ai/`, never in shared packages. Their search must pause (`Slicer`) so the UI keeps responding. |
 | `types-agent` | TypeScript contracts, DTOs, domain interfaces, and network/IPC types | `src/types/` | Types first before implementation. No type assertions (`as`) without explicit justification. |
 | `test-agent` | Unit, integration, and E2E testing | `src/**/__tests__/`, `src-tauri/tests/` | Clear describe/it blocks, avoiding fragile full-UI snapshots. |
 
@@ -46,7 +47,8 @@ ultimate-tricki-app/
 │       ├── game-engine/          # Rules, math, and board state
 │       ├── desktop-native/       # Tauri v2 IPC, SQLite, and runtime
 │       ├── cloud-backend/        # Supabase (Auth, DB, Realtime, Social)
-│       ├── ai-engine/            # Minimax, MCTS, and Python runtime bridge
+│       ├── ai-engine/            # Built-in bots (Rust + mobile TS), custom models, Python bridge
+│       ├── mobile-native/        # Mobile screens, on-device AI, storage
 │       ├── multiplayer/          # WebSocket transport and synchronization
 │       └── ui-design-system/     # Design tokens, components, and UX
 ├── src/                          # Frontend React 19 + TypeScript
@@ -84,6 +86,7 @@ ultimate-tricki-app/
 ### Rust (src-tauri)
 - Centralize errors in a serializable `AppError` type to cross the IPC boundary safely.
 - Computationally intensive tasks (AI MCTS / Minimax) must run in dedicated blocking threads via `tokio::task::spawn_blocking`.
+- The `medium` and `hard` bots also exist in TypeScript for mobile (`apps/mobile/src/services/ai/`). Change both engines together and update `test-vectors/ai-moves.json`, which both test suites run.
 - Python agent processes are managed with strict timeouts (5s per move).
 
 ### Supabase & Cloud

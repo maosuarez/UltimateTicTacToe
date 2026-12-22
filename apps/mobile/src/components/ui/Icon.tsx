@@ -25,6 +25,8 @@ const SHAPES = {
   'chev-r': [path('M9 6l6 6-6 6')],
   'chev-l': [path('M15 6l-6 6 6 6')],
   'arrow-l': [path('M19 12H5M12 19l-7-7 7-7')],
+  cpu: [{ kind: 'rect', x: 5, y: 5, w: 14, h: 14, rx: 2 }, { kind: 'rect', x: 9, y: 9, w: 6, h: 6, rx: 0 }, path('M9 1v4M15 1v4M9 19v4M15 19v4M1 9h4M1 15h4M19 9h4M19 15h4')],
+  globe: [{ kind: 'circle', cx: 12, cy: 12, r: 9 }, path('M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18')],
   x: [path('M6 6l12 12M18 6L6 18')],
 } satisfies Record<string, Shape[]>;
 

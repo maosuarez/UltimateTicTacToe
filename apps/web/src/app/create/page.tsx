@@ -2,8 +2,8 @@
 
 // Ported from apps/desktop/src/pages/CreatePage.tsx (ViewCreate) — same
 // step-based Game Mode / Time Control cards, sticky Summary panel and keyboard
-// shortcuts. AI is desktop-only (see the ai-engine spec's
-// non-goal), so that mode card is shown but disabled here instead of the
+// shortcuts. Web has no AI opponent (see the ai-engine spec's
+// "AI Availability by Platform"), so that mode card is shown but disabled here instead of the
 // difficulty step desktop renders for it. Online and Private Room are fully
 // wired to web's real room service, same as desktop's.
 

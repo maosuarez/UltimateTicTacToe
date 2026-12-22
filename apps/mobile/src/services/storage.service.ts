@@ -31,8 +31,8 @@ export interface LocalMatchRecord {
   // Added later: records saved before them lack all of these.
   /** Id of the same match in the cloud, so History lists it once. */
   cloudId?: string;
-  mode?: 'local' | 'online';
-  /** Online only: the side this phone's player had. */
+  mode?: 'local' | 'online' | 'ai';
+  /** Not in local games: the side this phone's player had. */
   mySide?: 'X' | 'O';
   /** Account that played it (null: a guest); lets History keep other accounts' matches neutral. */
   ownerId?: string | null;
@@ -52,7 +52,7 @@ export function parseLocalMatch(raw: unknown): LocalMatchRecord | null {
     id: r.id, playerXName: r.playerXName, playerOName: r.playerOName, result: r.result, totalMoves: r.totalMoves, playedAt: r.playedAt,
   };
   if (typeof r.cloudId === 'string') record.cloudId = r.cloudId;
-  if (r.mode === 'local' || r.mode === 'online') record.mode = r.mode;
+  if (r.mode === 'local' || r.mode === 'online' || r.mode === 'ai') record.mode = r.mode;
   if (r.mySide === 'X' || r.mySide === 'O') record.mySide = r.mySide;
   if (typeof r.ownerId === 'string' || r.ownerId === null) record.ownerId = r.ownerId;
   return record;

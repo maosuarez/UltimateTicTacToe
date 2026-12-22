@@ -41,7 +41,7 @@ Cada subida queda como borrador: publícala a los testers desde Play Console. Cu
 
 ## Antes de producción
 
-- [ ] Probar el APK en un teléfono: botón atrás, teclado, inicio de sesión con Google y GitHub, partida online.
+- [ ] Probar el APK en un teléfono: botón atrás, teclado, inicio de sesión con Google y GitHub, partida online y partida contra cada bot (Strategist debe jugar sin trabar la pantalla).
 - [x] Política de privacidad: `/privacy` en la web.
 - [x] Borrado de cuenta: Ajustes en la app y `/delete-account` en la web.
 - [ ] Borrar una cuenta de prueba real desde el teléfono y desde la web.

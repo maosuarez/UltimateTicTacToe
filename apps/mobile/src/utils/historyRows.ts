@@ -68,7 +68,7 @@ export function buildHistoryRows(remote: RemoteMatch[] | null, local: LocalMatch
         result: remoteResult(m.result),
         mode: m.mode ?? 'local',
         // Another account's match (or a guest's) on this phone is never the viewer's own.
-        side: m.mode === 'online' && m.ownerId !== undefined && m.ownerId === viewerId ? m.mySide ?? null : null,
+        side: (m.mode === 'online' || m.mode === 'ai') && m.ownerId !== undefined && m.ownerId === viewerId ? m.mySide ?? null : null,
         nameX: m.playerXName,
         nameO: m.playerOName,
       }),

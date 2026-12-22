@@ -59,7 +59,7 @@ describe('App safe areas', () => {
 
   it('applies the bottom inset itself where there is no tab bar', async () => {
     await render(<App />);
-    for (const target of ['local', 'online']) {
+    for (const target of ['local', 'ai', 'online']) {
       await act(async () => mockNavigate(target));
       expect(lastEdges()).toEqual(ALL);
       expect(screen.queryByTestId('tabbar')).toBeNull();

@@ -27,6 +27,7 @@
   },
   "home": {
     "subtitle": "Choose how you want to play.",
+    "ai": { "title": "Play vs AI", "body": "Take on Flattie, Tactician or Strategist. Works offline." },
     "local": { "title": "Local PvP", "body": "Two players, one device — pass it to take turns." },
     "online": { "title": "Online Multiplayer", "body": "Create or join a room and play against another device." },
     "account": { "title": "Account", "signedIn": "View your account and saved matches.", "signIn": "Sign in to save match history to the cloud." }
@@ -175,16 +176,12 @@
   "account": {
     "title": "Account",
     "notConfigured": "Supabase is not configured in this environment. Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY (see .env.example) to enable sign-in and match history.",
-    "signedInAs": "Signed in as {{email}}",
     "signIn": "Sign in",
     "createAccount": "Create account",
     "needAccount": "Need an account? Sign up",
     "haveAccount": "Have an account? Sign in",
-    "matchHistory": "Match history",
-    "loadingMatches": "Loading matches",
-    "noMatches": "No saved matches yet.",
-    "matchLine_one": "{{x}} vs {{o}} — {{result}} ({{mode}}, {{count}} move)",
-    "matchLine_other": "{{x}} vs {{o}} — {{result}} ({{mode}}, {{count}} moves)"
+    "recentMatches": "Recent matches",
+    "seeAll": "See all"
   },
   "history": {
     "title": "History",
@@ -337,6 +334,15 @@
     "leave": "Leave",
     "rematch": "Rematch",
     "viewBoard": "View final board"
+  },
+  "ai": {
+    "title": "Play vs AI",
+    "subtitle": "Pick your rival. You play X and go first.",
+    "thinking": "{{name}} is thinking…",
+    "easy": "Plays by instinct and makes mistakes.",
+    "medium": "Looks 3 moves ahead and blocks your threats.",
+    "hard": "Looks 5 moves ahead. Hard to beat.",
+    "playLabel": "Play against {{name}}, {{level}}. {{description}}"
   },
   "save": {
     "savedAccount": "Saved to your account",

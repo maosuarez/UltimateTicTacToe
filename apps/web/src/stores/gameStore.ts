@@ -6,7 +6,7 @@ import { applyMove } from '@/services/game-engine.service';
 import { clearLocalMatch, loadLocalMatch, saveLocalMatch } from '@/services/local-match.service';
 import { useNetworkStore } from '@/stores/network.store';
 
-// Web has no AI opponent (see openspec ai-engine spec: "Desktop-Only Availability"),
+// Web has no AI opponent (see openspec ai-engine spec: "AI Availability by Platform"),
 // so mode is limited to local hot-seat and online multiplayer.
 export type GameMode = 'local' | 'online';
 

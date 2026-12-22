@@ -75,7 +75,7 @@ function AppContent() {
     );
   }
 
-  const showTabBar = screen !== 'local' && screen !== 'online';
+  const showTabBar = screen !== 'local' && screen !== 'ai' && screen !== 'online';
   return (
     // With the tab bar, it pads the bottom inset itself so its background reaches the screen edge.
     <SafeAreaView style={styles.root} edges={showTabBar ? TOP_EDGES : ALL_EDGES}>
@@ -84,8 +84,9 @@ function AppContent() {
       <View testID="content-column" style={styles.column}>
         {screen === 'home' && <HomeScreen onNavigate={setScreen} />}
         {screen === 'local' && <LocalPlayScreen onNavigate={setScreen} />}
+        {screen === 'ai' && <LocalPlayScreen key="ai" vsBot onNavigate={setScreen} />}
         {screen === 'online' && <OnlineScreen onNavigate={setScreen} />}
-        {screen === 'account' && <AccountScreen onBack={goBack} />}
+        {screen === 'account' && <AccountScreen onBack={goBack} onNavigate={setScreen} />}
         {screen === 'ranking' && <RankingScreen onNavigate={setScreen} />}
         {screen === 'history' && <HistoryScreen onNavigate={setScreen} />}
         {screen === 'friends' && <FriendsScreen />}

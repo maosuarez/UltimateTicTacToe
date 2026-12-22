@@ -26,6 +26,7 @@ jest.mock('../../../services/supabase.service', () => ({
       getRequests: async () => [{ friendship: { id: 'r1' }, profile: { username: 'bob' } }],
     },
     profile: { getProfile: async () => null },
+    matches: { getUserMatches: async () => [] },
     stats: { getUserStats: async () => null },
     rooms: { listWaiting: async () => [{ id: '1', code: 'ABC-123', hostName: 'Zed', hostElo: 0, timeControl: 'blitz' }], subscribeToWaiting: () => () => undefined },
   },
@@ -43,6 +44,7 @@ import { SettingsScreen } from '../../../screens/SettingsScreen';
 import { ProfileScreen } from '../../../screens/ProfileScreen';
 import { FriendsScreen } from '../../../screens/FriendsScreen';
 import { AccountScreen } from '../../../screens/AccountScreen';
+import { SignedInAccount } from '../../account/SignedInAccount';
 import { TimeControlPicker, TIME_CONTROLS } from '../../online/TimeControlPicker';
 import { ChatPanel } from '../../online/ChatPanel';
 import { ProfileGate } from '../../online/ProfileGate';
@@ -50,6 +52,7 @@ import { PublicRooms } from '../../online/PublicRooms';
 import { OnlineMenu } from '../../online/OnlineMenu';
 import { RoomLobby } from '../../online/RoomLobby';
 import { OnlineResultView } from '../../online/OnlineResultView';
+import { BotSetup } from '../../local/BotSetup';
 import { useUserStore } from '../../../stores/userStore';
 
 const ROLES = new Set(['button', 'tab', 'radio', 'switch', 'link']);
@@ -86,9 +89,11 @@ const checks: Array<[string, () => React.ReactElement]> = [
   ['ConfirmDialog', () => <ConfirmDialog visible title="t" message="m" confirmLabel="Do" onConfirm={noop} onCancel={noop} />],
   ['LoginScreen', () => <LoginScreen onSignIn={async () => undefined} onSignUp={async () => undefined} onGuest={noop} />],
   ['HomeScreen', () => <HomeScreen onNavigate={noop} />],
+  ['BotSetup', () => <BotSetup onStart={noop} onHome={noop} />],
   ['SettingsScreen', () => <SettingsScreen onBack={noop} />],
   ['ProfileScreen', () => <ProfileScreen onNavigate={noop} />],
-  ['AccountScreen', () => <AccountScreen onBack={noop} />],
+  ['AccountScreen', () => <AccountScreen onBack={noop} onNavigate={noop} />],
+  ['SignedInAccount', () => <SignedInAccount session={useUserStore.getState().session!} onNavigate={noop} />],
   ['FriendsScreen', () => <FriendsScreen />],
   ['TimeControlPicker', () => <TimeControlPicker value="blitz" onChange={noop} />],
   ['ChatPanel', () => <ChatPanel items={[]} onSend={noop} />],

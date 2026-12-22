@@ -18,7 +18,7 @@ jest.mock('react-native', () => {
 let mockCurrent: unknown = null;
 const mockSignOut = jest.fn(() => Promise.resolve());
 jest.mock('../../services/supabase.service', () => ({
-  supabaseService: { auth: { signOut: () => mockSignOut(), getCurrentSession: async () => mockCurrent, onAuthStateChange: () => () => {} }, matches: { getUserMatches: async () => [] } },
+  supabaseService: { auth: { signOut: () => mockSignOut(), getCurrentSession: async () => mockCurrent, onAuthStateChange: () => () => {} }, matches: { getUserMatches: async () => [] }, profile: { getProfile: async () => ({ username: 'nova', rating: 1000 }) } },
   isSupabaseConfigured: () => true,
   isPasswordResetAvailable: () => true,
 }));
@@ -105,7 +105,7 @@ describe('Sign out', () => {
   it('Account: same question; cancel keeps, confirm signs out', async () => {
     mockCurrent = account;
     useUserStore.setState({ session: account, isGuest: false });
-    await render(<AccountScreen onBack={jest.fn()} />);
+    await render(<AccountScreen onBack={jest.fn()} onNavigate={jest.fn()} />);
     await act(async () => {});
     await press('Sign out');
     expect(screen.getByText('Sign out?')).toBeTruthy();

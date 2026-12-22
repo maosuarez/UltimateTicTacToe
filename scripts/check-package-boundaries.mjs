@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Fails if packages/game-core or packages/types import Tauri, src-tauri, or an app-specific module.
 // Enforces architecture spec: "Shared Package Boundaries" (openspec/specs/architecture/spec.md)
-// and ai-engine spec: "Desktop-Only Availability".
+// and ai-engine spec: "AI Availability by Platform".
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 

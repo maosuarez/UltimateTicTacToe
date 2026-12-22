@@ -5,7 +5,7 @@
 ## Guidelines for Claude Code
 
 Consult `@AGENTS.md` for:
-1. **Agent Roles & Delegation:** Specialized subagents (`game-agent`, `ui-agent`, `state-agent`, `rust-agent`, `service-agent`, `types-agent`, `test-agent`).
+1. **Agent Roles & Delegation:** Specialized subagents (`game-agent`, `ui-agent`, `state-agent`, `rust-agent`, `service-agent`, `mobile-agent`, `types-agent`, `test-agent`).
 2. **Architecture & Unidirectional Data Flow:** Strict layering `UI → Hook → Store → Service → IPC/Cloud → Rust/Supabase`.
 3. **Standards & Conventions:** Strict TypeScript (no `any`), `pnpm` exclusively, compact components, pure service functions.
 4. **Capability Specifications:** Formally available in `openspec/specs/`.

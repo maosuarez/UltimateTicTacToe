@@ -11,7 +11,14 @@
 
 ## What is Ultimate Tic Tac Toe?
 
-A high-performance implementation of **Ultimate Tic Tac Toe** designed for both native desktop and web browsers. It supports local pass-and-play, AI matches (with built-in algorithms and custom Python agents), and real-time multiplayer.
+A high-performance implementation of **Ultimate Tic Tac Toe** for native desktop, Android and web browsers. It supports local pass-and-play, AI matches and real-time multiplayer.
+
+| Ways to play | Desktop | Mobile | Web |
+|---|---|---|---|
+| Local pass-and-play | ✅ | ✅ | ✅ |
+| Online multiplayer | ✅ | ✅ | ✅ |
+| Built-in AI bots (easy, medium, hard), offline | ✅ | ✅ | — |
+| AI Builder models and Python agents | ✅ | — | — |
 
 The visual design is dark-first and focused: the board dominates the interface with clean, responsive feedback.
 
@@ -22,6 +29,7 @@ The visual design is dark-first and focused: the board dominates the interface w
 | Layer | Technology |
 |---|---|
 | Desktop Native | Tauri v2 (Rust) |
+| Mobile | Expo + React Native |
 | Frontend UI | React 19 + TypeScript |
 | Build & Bundler | Vite 7 |
 | State Management | Zustand 5 |
@@ -29,7 +37,7 @@ The visual design is dark-first and focused: the board dominates the interface w
 | Backend & Cloud | Supabase (Auth, PostgreSQL, Realtime) |
 | Multiplayer Transport | MQTT over WebSocket |
 | Package Manager | `pnpm` (Strictly required) |
-| Testing | Vitest |
+| Testing | Vitest (desktop, web, packages), Jest (mobile), `cargo test` (Rust) |
 
 ---
 
@@ -86,7 +94,8 @@ All architecture, game rules, contracts, and system capabilities reside formally
 | Game Engine | `openspec/specs/game-engine/spec.md` | 3×3 sub-board rules, validation, turns, and replays |
 | Desktop Native | `openspec/specs/desktop-native/spec.md` | Tauri v2 IPC, SQLite, and Python agent runner |
 | Cloud Backend | `openspec/specs/cloud-backend/spec.md` | Supabase Auth, PostgreSQL, Achievements, and Social |
-| AI Engine | `openspec/specs/ai-engine/spec.md` | Minimax, Alpha-Beta, MCTS, and Python runtime bridge |
+| AI Engine | `openspec/specs/ai-engine/spec.md` | Built-in bots on desktop (Rust) and mobile (TypeScript), custom models, and Python runtime bridge |
+| Mobile Native | `openspec/specs/mobile-native/spec.md` | Mobile screens, on-device AI opponents, storage, and touch layout |
 | Multiplayer | `openspec/specs/multiplayer/spec.md` | WebSocket transport, room lifecycle, and synchronization |
 | UI Design System | `openspec/specs/ui-design-system/spec.md` | Dark-first design tokens, layout, and Web Audio |
 | Web Distribution | `openspec/specs/web-distribution/spec.md` | Browser runtime adaptation and graceful native degradation |
@@ -106,9 +115,10 @@ All architecture, game rules, contracts, and system capabilities reside formally
 | Windows 10 / 11 | ✅ Native |
 | macOS 12+ | ✅ Native |
 | Linux (Ubuntu, Fedora, Arch) | ✅ Native |
+| Android | ✅ Native (Expo) |
 | Modern Web Browsers (Chrome, Firefox, Safari, Edge) | ✅ Web Mode |
 
-Supported screen resolutions: 1280×720 up to 4K / ultrawide displays.
+Supported desktop resolutions: 1280×720 up to 4K / ultrawide displays.
 
 ---
 

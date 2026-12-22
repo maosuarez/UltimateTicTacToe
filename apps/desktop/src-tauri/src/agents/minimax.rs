@@ -397,4 +397,35 @@ mod tests {
         let mv = agent.next_move(&state, Duration::from_millis(1)).unwrap();
         assert!(mv.sb < 9 && mv.cell < 9);
     }
+
+    #[derive(serde::Deserialize)]
+    struct Vectors {
+        cases: Vec<VectorCase>,
+    }
+
+    #[derive(serde::Deserialize)]
+    struct VectorCase {
+        played: Vec<[usize; 2]>,
+        medium: [usize; 2],
+        hard: [usize; 2],
+    }
+
+    /// Also run by apps/mobile (services/ai), whose bots must play like these.
+    #[test]
+    fn plays_the_vectors_shared_with_mobile() {
+        const RAW: &str = include_str!("../../../../../test-vectors/ai-moves.json");
+        let vectors: Vectors = serde_json::from_str(RAW).expect("valid ai-moves.json");
+        let no_limit = Duration::from_secs(3600);
+
+        for case in vectors.cases {
+            let state = case
+                .played
+                .iter()
+                .fold(empty_state(), |s, &[sb, cell]| apply_move(&s, Move { sb, cell }));
+            let medium = MinimaxAgent::medium().next_move(&state, no_limit).unwrap();
+            let hard = MinimaxAgent::hard().next_move(&state, no_limit).unwrap();
+            assert_eq!([medium.sb, medium.cell], case.medium, "medium after {:?}", case.played);
+            assert_eq!([hard.sb, hard.cell], case.hard, "hard after {:?}", case.played);
+        }
+    }
 }
