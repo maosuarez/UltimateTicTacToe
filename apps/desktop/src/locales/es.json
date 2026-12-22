@@ -363,9 +363,7 @@
       "muteAllDesc": "Desactivar todo el audio sin alterar niveles guardados",
       "masterVolume": "Volumen Principal",
       "sfxVolume": "Efectos de Sonido",
-      "sfxDesc": "Clic, captura, victoria, temporizador",
-      "musicVolume": "Música Ambiental",
-      "musicDesc": "Salas y menús"
+      "sfxDesc": "Clic, captura, victoria, temporizador"
     },
     "gameplay": {
       "title": "Juego",

@@ -195,7 +195,7 @@ function SettingsAppearance(): React.ReactElement {
 function SettingsAudio(): React.ReactElement {
   const { t } = useTranslation();
   const format = useFormat();
-  const { colorX, volumeMaster, volumeSfx, volumeMusic, mutedAll, setVolumeMaster, setVolumeSfx, setVolumeMusic, setMutedAll } =
+  const { colorX, volumeMaster, volumeSfx, mutedAll, setVolumeMaster, setVolumeSfx, setMutedAll } =
     useSettingsStore();
 
   return (
@@ -229,6 +229,7 @@ function SettingsAudio(): React.ReactElement {
         <SettingsRow
           label={t('settings.audio.sfxVolume')}
           desc={`${t('settings.audio.sfxDesc')} · ${volumeSfx}%`}
+          last
           control={
             <input
               type="range"
@@ -237,22 +238,6 @@ function SettingsAudio(): React.ReactElement {
               max={100}
               value={volumeSfx}
               onChange={(e) => setVolumeSfx(Number(e.target.value))}
-              style={{ width: 180, accentColor: colorX }}
-            />
-          }
-        />
-        <SettingsRow
-          label={t('settings.audio.musicVolume')}
-          desc={`${t('settings.audio.musicDesc')} · ${volumeMusic}%`}
-          last
-          control={
-            <input
-              type="range"
-              aria-label={t('settings.audio.musicVolume')}
-              min={0}
-              max={100}
-              value={volumeMusic}
-              onChange={(e) => setVolumeMusic(Number(e.target.value))}
               style={{ width: 180, accentColor: colorX }}
             />
           }

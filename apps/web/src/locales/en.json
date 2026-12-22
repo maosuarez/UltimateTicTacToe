@@ -208,8 +208,6 @@
       "masterVolume": "Master Volume",
       "sfxVolume": "Game Sound Effects",
       "sfxDesc": "Moves, captures, results · {{value}}",
-      "musicVolume": "Ambient Music",
-      "musicDesc": "While the tab is visible · {{value}}",
       "masterDesc": "Master · {{value}}"
     },
     "gameplay": {

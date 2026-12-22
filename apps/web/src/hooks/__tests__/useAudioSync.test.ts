@@ -3,8 +3,8 @@ import { act, cleanup, fireEvent, renderHook } from '@testing-library/react';
 import { TIME_PRESETS, initGame } from '@ultimate-tricki/game-core';
 
 vi.mock('@/services/audio.service', () => ({
-  unlock: vi.fn(), setVolumeMaster: vi.fn(), setVolumeSfx: vi.fn(), setVolumeMusic: vi.fn(),
-  playMove: vi.fn(), playSubBoardCapture: vi.fn(), playWin: vi.fn(), startMusic: vi.fn(), stopMusic: vi.fn(),
+  unlock: vi.fn(), setVolumeMaster: vi.fn(), setVolumeSfx: vi.fn(), 
+  playMove: vi.fn(), playSubBoardCapture: vi.fn(), playWin: vi.fn(),
 }));
 
 import * as audio from '@/services/audio.service';
@@ -16,17 +16,12 @@ import { useAudioSync } from '../useAudioSync';
 const store = useGameStore.getState;
 const sounds = (): number[] => [audio.playMove, audio.playSubBoardCapture, audio.playWin].map((f) => vi.mocked(f).mock.calls.length);
 
-function setHidden(hidden: boolean): void {
-  Object.defineProperty(document, 'hidden', { value: hidden, configurable: true });
-  act(() => { document.dispatchEvent(new Event('visibilitychange')); });
-}
-
 beforeEach(() => {
   store().resetGame();
-  useSettingsStore.setState({ volumeMaster: 70, volumeSfx: 80, volumeMusic: 35, mutedAll: false });
+  useSettingsStore.setState({ volumeMaster: 70, volumeSfx: 80, mutedAll: false });
   vi.clearAllMocks();
 });
-afterEach(() => { cleanup(); setHidden(false); });
+afterEach(cleanup);
 
 describe('useAudioSync settings', () => {
   it('sends the levels, and 0 while muted', () => {
@@ -36,7 +31,6 @@ describe('useAudioSync settings', () => {
     expect(audio.setVolumeSfx).toHaveBeenLastCalledWith(10);
     act(() => useSettingsStore.getState().setMutedAll(true));
     expect(audio.setVolumeMaster).toHaveBeenLastCalledWith(0);
-    expect(audio.stopMusic).toHaveBeenCalled();
     act(() => useSettingsStore.getState().setMutedAll(false));
     expect(audio.setVolumeMaster).toHaveBeenLastCalledWith(70);
   });
@@ -46,19 +40,6 @@ describe('useAudioSync settings', () => {
     expect(audio.unlock).not.toHaveBeenCalled();
     fireEvent.pointerUp(document.body);
     expect(audio.unlock).toHaveBeenCalledTimes(1);
-  });
-
-  it('plays the music only while the tab is visible and the level is not 0', () => {
-    renderHook(() => useAudioSync());
-    expect(audio.startMusic).toHaveBeenCalledTimes(1);
-    setHidden(true);
-    expect(audio.stopMusic).toHaveBeenCalledTimes(1);
-    setHidden(false);
-    expect(audio.startMusic).toHaveBeenCalledTimes(2);
-    act(() => useSettingsStore.getState().setVolumeMusic(0));
-    expect(audio.stopMusic).toHaveBeenCalledTimes(2);
-    setHidden(false);
-    expect(audio.startMusic).toHaveBeenCalledTimes(2);
   });
 });
 

@@ -1,0 +1,2 @@
+- [x] Remove the music oscillators, hooks, setting and texts (desktop, web)
+- [x] Update tests

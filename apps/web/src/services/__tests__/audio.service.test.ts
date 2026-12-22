@@ -44,31 +44,26 @@ afterEach(() => vi.unstubAllGlobals());
 describe('audio service', () => {
   it('creates nothing before the first interaction', () => {
     audio.setVolumeMaster(50);
-    audio.startMusic();
     audio.playMove();
     expect(FakeContext.instances).toHaveLength(0);
   });
 
-  it('applies the levels set earlier and starts the waiting music once unlocked', () => {
+  it('applies the levels set earlier once unlocked', () => {
     audio.setVolumeMaster(50);
     audio.setVolumeSfx(20);
-    audio.startMusic();
     audio.unlock();
     audio.unlock();
     expect(FakeContext.instances).toHaveLength(1);
-    expect(context().gains.slice(0, 3).map((g) => g.gain.value)).toEqual([0.5, 0.2, 0.35]);
-    expect(context().oscillators).toHaveLength(4);
+    expect(context().gains.slice(0, 2).map((g) => g.gain.value)).toEqual([0.5, 0.2]);
+    expect(context().oscillators).toHaveLength(0);
   });
 
-  it('plays each sound and stops the music', () => {
+  it('plays each sound', () => {
     audio.unlock();
     audio.playMove();
     expect(context().oscillators).toHaveLength(1);
     audio.playSubBoardCapture();
     expect(context().oscillators).toHaveLength(4);
-    audio.startMusic();
-    audio.stopMusic();
-    expect(context().oscillators.slice(4).every((o) => o.stop.mock.calls.length === 1)).toBe(true);
   });
 
   it('silences at once when the level is 0', () => {
@@ -86,7 +81,6 @@ describe('audio service', () => {
 
   it('does nothing without Web Audio', () => {
     vi.stubGlobal('AudioContext', undefined);
-    audio.startMusic();
-    expect(() => { audio.unlock(); audio.setVolumeMaster(10); audio.playMove(); audio.playWin(); audio.stopMusic(); }).not.toThrow();
+    expect(() => { audio.unlock(); audio.setVolumeMaster(10); audio.playMove(); audio.playWin(); }).not.toThrow();
   });
 });

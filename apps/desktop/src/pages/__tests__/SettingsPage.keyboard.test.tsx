@@ -67,6 +67,6 @@ describe('Settings with the keyboard', () => {
   it('volume sliders have names', () => {
     renderSettings();
     fireEvent.click(tab('Audio'));
-    expect(screen.getAllByRole('slider').map((s) => s.getAttribute('aria-label'))).toEqual(['Master Volume', 'Game Sound Effects', 'Ambient Music']);
+    expect(screen.getAllByRole('slider').map((s) => s.getAttribute('aria-label'))).toEqual(['Master Volume', 'Game Sound Effects']);
   });
 });

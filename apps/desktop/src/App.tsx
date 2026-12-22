@@ -23,7 +23,6 @@ import { useGlobalShortcuts } from './hooks/useGlobalShortcuts';
 import { ReconnectDialog, DisconnectedDialog, QuickSettingsDialog } from './components/navigation/AppDialogs';
 import { ShortcutsGuideOverlay } from './components/navigation/ShortcutsGuideOverlay';
 import { UpdateBanner } from './components/ui/UpdateBanner';
-import * as audioService from '@/services/audio.service';
 import type { ScreenName, ModalName } from '@ultimate-tricki/types';
 import { ViewDashboard } from './pages/HomePage';
 import { GameScreenHost } from './components/game/GameScreenHost';
@@ -191,11 +190,6 @@ function App() {
   useEffect(() => {
     document.documentElement.setAttribute('data-density', density);
   }, [density]);
-
-  useEffect(() => {
-    audioService.startMusic();
-    return () => audioService.stopMusic();
-  }, []);
 
   useEffect(() => {
     // Outside Tauri (browser dev/tests) the IPC call rejects; keep the package.json version.

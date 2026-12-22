@@ -208,8 +208,6 @@
       "masterVolume": "Volumen Principal",
       "sfxVolume": "Efectos de Sonido",
       "sfxDesc": "Movimientos, capturas y resultados · {{value}}",
-      "musicVolume": "Música Ambiental",
-      "musicDesc": "Mientras la pestaña está visible · {{value}}",
       "masterDesc": "Principal · {{value}}"
     },
     "gameplay": {

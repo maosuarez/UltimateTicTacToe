@@ -361,9 +361,7 @@
       "muteAllDesc": "Disable all audio without changing saved levels",
       "masterVolume": "Master Volume",
       "sfxVolume": "Game Sound Effects",
-      "sfxDesc": "Click, capture, victory, timer",
-      "musicVolume": "Ambient Music",
-      "musicDesc": "Lobby and menus"
+      "sfxDesc": "Click, capture, victory, timer"
     },
     "gameplay": {
       "title": "Gameplay",

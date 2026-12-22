@@ -1,5 +1,5 @@
 // useAudioSync.ts — Connects the sound to the rest of the app: first user
-// interaction, volume and mute settings, tab visibility and the match. Mount once.
+// interaction, volume and mute settings and the match. Mount once.
 
 import { useEffect } from 'react';
 import * as audio from '@/services/audio.service';
@@ -26,7 +26,7 @@ function playMatchSound(match: Match, before: Match): void {
 }
 
 export function useAudioSync(): void {
-  const { volumeMaster, volumeSfx, volumeMusic, mutedAll } = useSettingsStore();
+  const { volumeMaster, volumeSfx, mutedAll } = useSettingsStore();
 
   useEffect(() => {
     // `pointerup` and not `pointerdown`: on a touch screen only the former counts.
@@ -42,17 +42,4 @@ export function useAudioSync(): void {
 
   useEffect(() => audio.setVolumeMaster(mutedAll ? 0 : volumeMaster), [volumeMaster, mutedAll]);
   useEffect(() => audio.setVolumeSfx(volumeSfx), [volumeSfx]);
-  useEffect(() => audio.setVolumeMusic(volumeMusic), [volumeMusic]);
-
-  const musicAudible = !mutedAll && volumeMaster > 0 && volumeMusic > 0;
-  useEffect(() => {
-    if (!musicAudible) return;
-    const followVisibility = (): void => (document.hidden ? audio.stopMusic() : audio.startMusic());
-    followVisibility();
-    document.addEventListener('visibilitychange', followVisibility);
-    return () => {
-      document.removeEventListener('visibilitychange', followVisibility);
-      audio.stopMusic();
-    };
-  }, [musicAudible]);
 }

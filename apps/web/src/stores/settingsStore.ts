@@ -29,7 +29,6 @@ interface SettingsState {
   // Audio
   volumeMaster: number;
   volumeSfx: number;
-  volumeMusic: number;
   mutedAll: boolean;
 
   // Gameplay
@@ -54,7 +53,6 @@ interface SettingsState {
   setColorO: (v: string) => void;
   setVolumeMaster: (v: number) => void;
   setVolumeSfx: (v: number) => void;
-  setVolumeMusic: (v: number) => void;
   setMutedAll: (v: boolean) => void;
   setShowCoordinates: (v: boolean) => void;
   setHighlightLastMove: (v: boolean) => void;
@@ -77,7 +75,6 @@ export const useSettingsStore = create<SettingsState>()(
 
         volumeMaster: 70,
         volumeSfx: 80,
-        volumeMusic: 35,
         mutedAll: false,
 
         showCoordinates: true,
@@ -103,7 +100,6 @@ export const useSettingsStore = create<SettingsState>()(
         setColorO: (colorO) => set({ colorO }),
         setVolumeMaster: (volumeMaster) => set({ volumeMaster }),
         setVolumeSfx: (volumeSfx) => set({ volumeSfx }),
-        setVolumeMusic: (volumeMusic) => set({ volumeMusic }),
         setMutedAll: (mutedAll) => set({ mutedAll }),
         setShowCoordinates: (showCoordinates) => set({ showCoordinates }),
         setHighlightLastMove: (highlightLastMove) => set({ highlightLastMove }),
