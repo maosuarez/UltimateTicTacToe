@@ -1,7 +1,8 @@
 name: Mobile Android
 
-# Builds the signed Android app. A version tag, or a manual run with "production",
-# makes the .aab for Google Play; "preview" makes an .apk to install on a phone.
+# Builds the signed Android app. A version tag makes the .aab and uploads it to
+# Google Play's internal testing as a draft. A manual run makes the .aab
+# ("production", uploading it is optional) or an .apk for a phone ("preview").
 # Setup: docs/google-play-release.md
 on:
   push:
@@ -112,11 +113,15 @@ jobs:
           if-no-files-found: error
 
       - name: Submit to Google Play (internal track, draft)
-        if: ${{ inputs.submit && inputs.profile == 'production' }}
+        if: ${{ github.event_name == 'push' || (inputs.submit && inputs.profile == 'production') }}
         working-directory: apps/mobile
         env:
           GOOGLE_SERVICE_ACCOUNT_KEY: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_KEY }}
         run: |
+          if [ -z "$GOOGLE_SERVICE_ACCOUNT_KEY" ] && [ "$GITHUB_EVENT_NAME" = push ]; then
+            echo '::warning::Not uploaded: GOOGLE_SERVICE_ACCOUNT_KEY is empty. See docs/google-play-release.md'
+            exit 0
+          fi
           if [ -z "$GOOGLE_SERVICE_ACCOUNT_KEY" ]; then
             echo '::error::GOOGLE_SERVICE_ACCOUNT_KEY is empty. See docs/google-play-release.md'
             exit 1

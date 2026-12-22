@@ -7,7 +7,7 @@ El workflow **Mobile Android** (`.github/workflows/mobile-android.yml`) compila 
 | Manual, `preview` | `.apk` para instalar en un teléfono |
 | Manual, `production` | `.aab` para Google Play |
 | Manual, `production` + `submit` | `.aab` subido como borrador a prueba interna |
-| Tag `vX.Y.Z` | `.aab`, sin subirlo |
+| Tag `vX.Y.Z` | `.aab` subido como borrador a prueba interna |
 
 El archivo queda en *Artifacts* de la ejecución. EAS guarda la clave de firma y aumenta el `versionCode`; la compilación ocurre en GitHub.
 
@@ -25,14 +25,19 @@ El archivo queda en *Artifacts* de la ejecución. EAS guarda la clave de firma y
    ```
    Los valores de Supabase y de la web salen de los secrets `VITE_*` que ya usa desktop.
 
-## Subida automática (opcional)
+## Subida automática
+
+Sin el secret `GOOGLE_SERVICE_ACCOUNT_KEY`, un tag genera el `.aab` pero no lo sube.
 
 1. Crea la app en Play Console con el paquete `com.maosuarez.ultimate`. El paquete no se puede cambiar después de publicar.
-2. Crea una cuenta de servicio de Google ([guía de Expo](https://expo.fyi/creating-google-service-account)) y dale acceso a la app en Play Console.
-3. Guarda su clave JSON:
+2. En Google Cloud, crea una cuenta de servicio con una clave JSON y habilita **Google Play Android Developer API** ([guía con capturas](https://expo.fyi/creating-google-service-account)).
+3. En Play Console → Usuarios y permisos, invita el correo de la cuenta de servicio, solo para esta app, con: ver información de la app, editar y eliminar apps en borrador, publicar en segmentos de prueba y gestionar los segmentos de prueba.
+4. Guarda la clave JSON y borra el archivo:
    ```bash
    gh secret set GOOGLE_SERVICE_ACCOUNT_KEY < clave.json
    ```
+
+Cada subida queda como borrador: publícala a los testers desde Play Console. Cuando la app ya no esté en borrador, `"releaseStatus": "completed"` en `apps/mobile/eas.json` la publica sola en prueba interna.
 
 ## Antes de producción
 
