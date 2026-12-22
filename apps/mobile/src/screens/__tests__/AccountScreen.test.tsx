@@ -62,7 +62,7 @@ describe('AccountScreen, signed in', () => {
     expect(back).toHaveBeenCalledTimes(1);
   });
 
-  it('joins cloud and phone matches, shows the five latest and links to the rest', async () => {
+  it('joins cloud and phone matches, shows the latest and links to the rest', async () => {
     mockRemote.mockResolvedValue([1, 2, 3, 4, 5, 6].map(cloud));
     mockLocal.mockResolvedValue([
       { id: 'dup', cloudId: 'c6', mode: 'ai', mySide: 'X', ownerId: 'me', playerXName: 'nova', playerOName: 'Flattie (Easy)', result: 'x', totalMoves: 36, playedAt: '2026-12-06T10:00:01Z' },
@@ -72,7 +72,7 @@ describe('AccountScreen, signed in', () => {
     await render(<AccountScreen onBack={jest.fn()} onNavigate={navigate} />);
     await flush();
     const labels = screen.getAllByLabelText(/versus/).map((n) => String(n.props.accessibilityLabel));
-    expect(labels.map((l) => l.match(/(\d+) moves/)?.[1])).toEqual(['50', '36', '35', '34', '33']);
+    expect(labels.map((l) => l.match(/(\d+) moves/)?.[1])).toEqual(['50', '36', '35']);
     await act(async () => { fireEvent.press(screen.getByText('See all')); });
     expect(navigate).toHaveBeenCalledWith('history');
   });

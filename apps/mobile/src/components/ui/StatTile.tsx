@@ -18,5 +18,5 @@ export const StatTile: FC<StatTileProps> = ({ label, value, accent = colors.text
 const styles = StyleSheet.create({
   tile: { flex: 1, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, paddingVertical: 12, paddingHorizontal: 4, alignItems: 'center' },
   value: { fontSize: 22, fontWeight: '700' },
-  label: { color: colors.text3, fontSize: 10, textTransform: 'uppercase', marginTop: 2 },
+  label: { color: colors.text2, fontSize: 12, marginTop: 2 },
 });

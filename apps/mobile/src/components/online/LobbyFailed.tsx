@@ -1,9 +1,11 @@
 import type { FC } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { colors } from '@ultimate-tricki/ui';
 import type { ConnectionFailure } from '../../types/network.types';
+import { Button } from '../ui/Button';
 import { FormScreen } from '../ui/FormScreen';
+import { ScreenHeader } from '../ui/ScreenHeader';
 import { onlineStyles as s } from './styles';
 
 interface Props {
@@ -18,25 +20,27 @@ export const LobbyFailed: FC<Props> = ({ reason, roomCode, onRetry, onLeave }) =
   const { t } = useTranslation();
   const noHost = reason === 'no_host';
   return (
-    <FormScreen contentStyle={styles.content}>
+    <FormScreen
+      contentStyle={[s.content, { justifyContent: 'center' }]}
+      header={<ScreenHeader title={t('online.title')} onBack={onLeave} backLabel={t('lobby.leave')} />}
+      footer={
+        <>
+          <Button label={t('common.retry')} onPress={onRetry} />
+          <Button kind="secondary" label={noHost ? t('lobby.failed.backToJoin') : t('lobby.leave')} onPress={onLeave} />
+        </>
+      }
+    >
       <View style={s.card}>
         <Text style={s.h2} accessibilityRole="header">{noHost ? t('lobby.failed.noHostTitle') : t('lobby.failed.title')}</Text>
         <Text style={styles.reason} accessibilityRole="alert">{t(`lobby.failed.${reason}`)}</Text>
         <Text style={s.label}>{t('lobby.roomCode')}</Text>
         <Text style={styles.code} accessibilityLabel={`${t('lobby.roomCode')} ${roomCode}`}>{roomCode}</Text>
       </View>
-      <Pressable style={s.btn} onPress={onRetry} accessibilityRole="button">
-        <Text style={s.btnText}>{t('common.retry')}</Text>
-      </Pressable>
-      <Pressable style={s.btnSecondary} onPress={onLeave} accessibilityRole="button">
-        <Text style={s.btnSecondaryText}>{noHost ? t('lobby.failed.backToJoin') : t('lobby.leave')}</Text>
-      </Pressable>
     </FormScreen>
   );
 };
 
 const styles = StyleSheet.create({
-  content: { padding: 16, gap: 14 },
-  reason: { color: colors.redHi, fontSize: 14 },
+  reason: { color: colors.redHi, fontSize: 15, lineHeight: 22 },
   code: { color: colors.text, fontSize: 28, fontWeight: '800', letterSpacing: 2 },
 });

@@ -1,7 +1,7 @@
 import type { FC } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
-import { colors, radii } from '@ultimate-tricki/ui';
+import { View, ScrollView, StyleSheet } from 'react-native';
+import { colors } from '@ultimate-tricki/ui';
 import { supabaseService } from '../services/supabase.service';
 import { useUserStore } from '../stores/userStore';
 import { useAsyncData } from '../hooks/useAsyncData';
@@ -9,8 +9,9 @@ import { PlayerHero } from '../components/account/PlayerHero';
 import { StatTile } from '../components/ui/StatTile';
 import { ScreenHeader } from '../components/ui/ScreenHeader';
 import { LoadFailed } from '../components/ui/LoadFailed';
-import { touchBox } from '../theme/touch';
-import { Icon, type IconName } from '../components/ui/Icon';
+import { ListGroup, ListRow } from '../components/ui/ListGroup';
+import { GUTTER } from '../theme/layout';
+import type { IconName } from '../components/ui/Icon';
 import type { Screen } from '../types/navigation.types';
 
 interface ProfileScreenProps { onNavigate: (screen: Screen) => void }
@@ -38,7 +39,7 @@ export const ProfileScreen: FC<ProfileScreenProps> = ({ onNavigate }) => {
   return (
     <View style={styles.page}>
       <ScreenHeader title={t('profile.title')} />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 16, gap: 14 }}>
+      <ScrollView contentContainerStyle={styles.content} alwaysBounceVertical={false}>
         <PlayerHero name={name} meta={session ? session.email : t('profile.playingAsGuest')} rating={profile.data?.rating} loading={!!session && profile.loading && !profile.data} />
 
         {failed ? <LoadFailed compact message={t(failed)} onRetry={retryFailed} retrying={profile.loading || stats.loading} /> : null}
@@ -50,13 +51,9 @@ export const ProfileScreen: FC<ProfileScreenProps> = ({ onNavigate }) => {
           <StatTile label={t('profile.streak')} value={stat(s?.bestWinStreak)} accent={colors.amber} />
         </View>
 
-        {LINKS.map((l) => (
-          <Pressable key={l.screen} style={styles.link} onPress={() => onNavigate(l.screen)} accessibilityRole="button" accessibilityLabel={t(l.labelKey)}>
-            <Icon name={l.icon} color={colors.blueHi} />
-            <Text style={styles.linkText}>{t(l.labelKey)}</Text>
-            <Icon name="chev-r" color={colors.text3} />
-          </Pressable>
-        ))}
+        <ListGroup>
+          {LINKS.map((l) => <ListRow key={l.screen} icon={l.icon} label={t(l.labelKey)} onPress={() => onNavigate(l.screen)} opens />)}
+        </ListGroup>
       </ScrollView>
     </View>
   );
@@ -65,6 +62,5 @@ export const ProfileScreen: FC<ProfileScreenProps> = ({ onNavigate }) => {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.bg },
   tiles: { flexDirection: 'row', gap: 8 },
-  link: { ...touchBox, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, padding: 16 },
-  linkText: { color: colors.text, flex: 1, fontSize: 15, fontWeight: '500' },
+  content: { flexGrow: 1, paddingHorizontal: GUTTER, paddingBottom: 16, gap: 14 },
 });

@@ -1,0 +1,4 @@
+- [x] Mode and rival selectors, single Play button, account button in the header
+- [x] Board sized from the free height
+- [x] English and Spanish texts, tests
+- [ ] Check the screen on a real Android phone

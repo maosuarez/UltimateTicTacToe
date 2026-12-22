@@ -4,7 +4,10 @@ import { View, Text, Pressable, Share, Platform, StyleSheet } from 'react-native
 import { colors } from '@ultimate-tricki/ui';
 import type { ChatItem } from '../../stores/network.store';
 import type { ConnectionStatus, RoomPlayer } from '../../types/network.types';
+import { Button } from '../ui/Button';
 import { FormScreen } from '../ui/FormScreen';
+import { Icon } from '../ui/Icon';
+import { ScreenHeader } from '../ui/ScreenHeader';
 import { touchBox } from '../../theme/touch';
 import { ChatPanel } from './ChatPanel';
 import { RatedBadge, RatedNotice } from './RatedBadge';
@@ -42,54 +45,49 @@ export const RoomLobby: FC<Props> = ({ roomCode, status, players, myPlayerId, is
   const dot = status === 'connected' ? colors.green : status === 'connecting' ? colors.amber : colors.red;
 
   return (
-    <FormScreen contentStyle={styles.content}>
-      <View style={s.card}>
-        <Text style={s.label}>{t('lobby.roomCode')}</Text>
-        <Pressable style={styles.code} onPress={() => void copyCode(roomCode).then((ok) => setCopied(ok))} accessibilityRole="button" accessibilityLabel={t('lobby.copyCode', { code: roomCode })}>
-          <Text style={{ color: colors.text, fontSize: 32, fontWeight: '800', letterSpacing: 2 }}>{roomCode}</Text>
-        </Pressable>
-        <Text style={s.caption}>{copied ? t('lobby.copied') : t('lobby.copyHint')}</Text>
+    <FormScreen
+      contentStyle={s.content}
+      header={<ScreenHeader title={t('lobby.roomCode')} subtitle={t(`lobby.status.${status}`)} onBack={onLeave} backLabel={t('lobby.leave')} right={<><View style={[styles.dot, { backgroundColor: dot }]} /><RatedBadge /></>} />}
+      footer={
         <View style={s.row}>
-          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: dot }} />
-          <Text style={s.caption}>{t(`lobby.status.${status}`)}</Text>
-          <RatedBadge />
+          {players.length >= 2 && <Button kind={isHost && allReady ? 'secondary' : 'primary'} style={styles.action} label={me?.ready ? t('lobby.cancelReady') : t('lobby.imReady')} onPress={() => onReady(!me?.ready)} />}
+          {isHost && (allReady || players.length < 2) && <Button style={styles.action} label={t('lobby.start')} disabled={!allReady} onPress={onStart} />}
+          {!isHost && players.length < 2 && <Button kind="secondary" style={styles.action} label={t('lobby.leave')} onPress={onLeave} />}
         </View>
+      }
+    >
+      <View style={[s.card, styles.tight]}>
+        <Pressable style={({ pressed }) => [styles.code, pressed && { opacity: 0.7 }]} onPress={() => void copyCode(roomCode).then((ok) => setCopied(ok))} accessibilityRole="button" accessibilityLabel={t('lobby.copyCode', { code: roomCode })}>
+          <Text style={styles.codeText}>{roomCode}</Text>
+          <Icon name="share" color={colors.blueHi} />
+        </Pressable>
+        <Text style={s.caption} accessibilityLiveRegion="polite">{copied ? t('lobby.copied') : t('lobby.copyHint')}</Text>
         <RatedNotice />
         {listingFailed && <Text style={s.caption} accessibilityRole="alert">{t('lobby.notListed')}</Text>}
       </View>
 
-      <View style={s.card}>
-        <Text style={s.label}>{t('lobby.players')}</Text>
+      <View style={[s.card, styles.tight]}>
         {players.map((p) => (
           <View key={p.playerId} style={[s.row, { justifyContent: 'space-between' }]}>
-            <Text style={s.body}>
+            <Text style={[s.body, { flexShrink: 1 }]} numberOfLines={1}>
               {[`${p.name} (${p.side ?? '?'})`, p.playerId === myPlayerId ? t('lobby.you') : '', p.isHost ? t('lobby.host') : ''].filter(Boolean).join(' · ')}
             </Text>
-            <Text style={{ color: p.ready ? colors.green : colors.text3, fontSize: 12 }}>{p.ready ? t('lobby.ready') : t('lobby.notReady')}</Text>
+            <Text style={{ color: p.ready ? colors.green : colors.text2, fontSize: 14, fontWeight: '600' }}>{p.ready ? t('lobby.ready') : t('lobby.notReady')}</Text>
           </View>
         ))}
         {players.length === 0 && !isHost && <Text style={s.caption}>{t('lobby.lookingForRoom')}</Text>}
         {players.length < 2 && (players.length > 0 || isHost) && <Text style={s.caption}>{t('lobby.waiting')}</Text>}
       </View>
 
-      {players.length >= 2 && (
-        <Pressable style={s.btn} onPress={() => onReady(!me?.ready)} accessibilityRole="button">
-          <Text style={s.btnText}>{me?.ready ? t('lobby.cancelReady') : t('lobby.imReady')}</Text>
-        </Pressable>
-      )}
-      {isHost && (
-        <Pressable style={[s.btn, !allReady && s.disabled]} disabled={!allReady} onPress={onStart} accessibilityRole="button">
-          <Text style={s.btnText}>{t('lobby.start')}</Text>
-        </Pressable>
-      )}
-
       <ChatPanel items={chatItems} onSend={onChat} />
-
-      <Pressable style={s.btnSecondary} onPress={onLeave} accessibilityRole="button">
-        <Text style={s.btnSecondaryText}>{t('lobby.leave')}</Text>
-      </Pressable>
     </FormScreen>
   );
 };
 
-const styles = StyleSheet.create({ content: { padding: 16, gap: 14 }, code: touchBox });
+const styles = StyleSheet.create({
+  code: { ...touchBox, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  codeText: { color: colors.text, fontSize: 32, fontWeight: '800', letterSpacing: 2 },
+  tight: { paddingVertical: 10, gap: 6 },
+  dot: { width: 8, height: 8, borderRadius: 4, marginRight: 4 },
+  action: { flex: 1, minHeight: 56 },
+});

@@ -75,7 +75,7 @@ describe('Friends', () => {
   it('failure, then Retry loads the friends once', async () => {
     mockApi.getRequests.mockResolvedValue([]);
     mockApi.getFriends.mockRejectedValueOnce(RAW).mockResolvedValue([{ friendship: { id: 'f1' }, profile }]);
-    await render(<FriendsScreen />);
+    await render(<FriendsScreen onNavigate={jest.fn()} />);
     await flush();
     expect(screen.getByText(en.errors.generic)).toBeTruthy();
     expect(screen.queryByText('Every X needs an O')).toBeNull();
@@ -89,7 +89,7 @@ describe('Friends', () => {
   it('when both lists fail there is one Retry, and it reloads both', async () => {
     mockApi.getFriends.mockRejectedValueOnce(OFFLINE).mockResolvedValue([{ friendship: { id: 'f1' }, profile }]);
     mockApi.getRequests.mockRejectedValueOnce(OFFLINE).mockResolvedValue([]);
-    await render(<FriendsScreen />);
+    await render(<FriendsScreen onNavigate={jest.fn()} />);
     await flush();
     expect(screen.getAllByText('Retry')).toHaveLength(1);
     await press('Retry');
@@ -103,7 +103,7 @@ describe('Friends', () => {
     mockApi.getRequests.mockResolvedValue([]);
     let answer: (v: unknown[]) => void = () => {};
     mockApi.getFriends.mockReturnValue(new Promise((r) => { answer = r; }));
-    await render(<FriendsScreen />);
+    await render(<FriendsScreen onNavigate={jest.fn()} />);
     expect(screen.getByText('Loading…')).toBeTruthy();
     expect(screen.queryByText('Every X needs an O')).toBeNull();
     await act(async () => { answer([]); });
@@ -113,7 +113,7 @@ describe('Friends', () => {
   it('requests that fail do not hide the friends', async () => {
     mockApi.getFriends.mockResolvedValue([{ friendship: { id: 'f1' }, profile }]);
     mockApi.getRequests.mockRejectedValue(OFFLINE);
-    await render(<FriendsScreen />);
+    await render(<FriendsScreen onNavigate={jest.fn()} />);
     await flush();
     expect(screen.getByText('Nova Star')).toBeTruthy();
     expect(screen.getByText(en.errors.offline)).toBeTruthy();
@@ -123,7 +123,7 @@ describe('Friends', () => {
     mockApi.getFriends.mockResolvedValue([]);
     mockApi.getRequests.mockResolvedValue([]);
     mockApi.sendRequest.mockRejectedValueOnce(RAW).mockRejectedValueOnce({ code: 'USER_NOT_FOUND', message: 'No player named "zed"' });
-    await render(<FriendsScreen />);
+    await render(<FriendsScreen onNavigate={jest.fn()} />);
     await flush();
     await fireEvent.changeText(screen.getByLabelText('Username to add'), 'zed');
     await press('Add');
@@ -226,7 +226,7 @@ describe('Ranking and Achievements', () => {
 
   it('achievements: failure, Retry, then data', async () => {
     mockApi.getAll.mockRejectedValueOnce(OFFLINE).mockResolvedValue([{ id: 'a1', name: 'First win', description: 'Win once', emoji: '🏆', isHidden: false, unlocked: true }]);
-    await render(<AchievementsScreen onBack={jest.fn()} />);
+    await render(<AchievementsScreen onBack={jest.fn()} onNavigate={jest.fn()} />);
     await flush();
     expect(screen.getByText(en.errors.offline)).toBeTruthy();
     await press('Retry');

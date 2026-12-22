@@ -36,6 +36,7 @@ jest.mock('../../../services/supabase.service', () => ({
 
 import { MIN_TOUCH } from '../../../theme/touch';
 import { TabBar } from '../TabBar';
+import { MoreMenu } from '../MoreMenu';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { ScreenHeader } from '../ScreenHeader';
 import { LoginScreen } from '../../../screens/LoginScreen';
@@ -55,7 +56,7 @@ import { OnlineResultView } from '../../online/OnlineResultView';
 import { BotSetup } from '../../local/BotSetup';
 import { useUserStore } from '../../../stores/userStore';
 
-const ROLES = new Set(['button', 'tab', 'radio', 'switch', 'link']);
+const ROLES = new Set(['button', 'tab', 'radio', 'switch', 'link', 'menuitem']);
 const noop = (): void => undefined;
 
 interface Json { type: string; props: Record<string, unknown>; children: Array<Json | string> | null }
@@ -85,6 +86,7 @@ function undersized(): string[] {
 
 const checks: Array<[string, () => React.ReactElement]> = [
   ['TabBar', () => <TabBar current="home" onNavigate={noop} />],
+  ['MoreMenu', () => <MoreMenu items={[{ screen: 'friends', labelKey: 'tabs.friends', icon: 'users', match: ['friends'] }]} current="home" bottom={60} onSelect={noop} onClose={noop} />],
   ['ScreenHeader back', () => <ScreenHeader title="Settings" onBack={noop} />],
   ['ConfirmDialog', () => <ConfirmDialog visible title="t" message="m" confirmLabel="Do" onConfirm={noop} onCancel={noop} />],
   ['LoginScreen', () => <LoginScreen onSignIn={async () => undefined} onSignUp={async () => undefined} onGuest={noop} />],
@@ -94,7 +96,7 @@ const checks: Array<[string, () => React.ReactElement]> = [
   ['ProfileScreen', () => <ProfileScreen onNavigate={noop} />],
   ['AccountScreen', () => <AccountScreen onBack={noop} onNavigate={noop} />],
   ['SignedInAccount', () => <SignedInAccount session={useUserStore.getState().session!} onNavigate={noop} />],
-  ['FriendsScreen', () => <FriendsScreen />],
+  ['FriendsScreen', () => <FriendsScreen onNavigate={jest.fn()} />],
   ['TimeControlPicker', () => <TimeControlPicker value="blitz" onChange={noop} />],
   ['ChatPanel', () => <ChatPanel items={[]} onSend={noop} />],
   ['ProfileGate', () => <ProfileGate failed onRetry={noop} onBack={noop} />],

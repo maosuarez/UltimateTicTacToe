@@ -1,6 +1,6 @@
 import type { FC } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View, Text, Pressable } from 'react-native';
+import { View, Text } from 'react-native';
 import { colors } from '@ultimate-tricki/ui';
 import { formatRatingChange, type RatingResult } from '@ultimate-tricki/game-core';
 import type { Player, TerminationReason } from '@ultimate-tricki/types';
@@ -8,6 +8,8 @@ import { Mark } from '../game/Mark';
 import { MatchStats, type MatchStatsData } from '../result/MatchStats';
 import type { ResultSaveState } from '../../hooks/useOnlineResultSave';
 import { useAnnounce } from '../../hooks/useAnnounce';
+import { Button } from '../ui/Button';
+import { FormScreen } from '../ui/FormScreen';
 import { RatedBadge } from './RatedBadge';
 import { onlineStyles as s } from './styles';
 
@@ -54,8 +56,8 @@ export const OnlineResultView: FC<Props> = ({ winner, mySide, reason, winnerName
   const color = draw ? colors.text : won ? colors.green : colors.redHi;
   useAnnounce(winnerName && !draw ? t('online.announceWins', { title, name: winnerName }) : title);
   return (
-    <View style={[s.page, s.center]}>
-      {!draw && <Mark player={winner} size={56} />}
+    <FormScreen contentStyle={[s.content, s.center]} footer={<Button label={t('online.backHome')} onPress={onBack} />}>
+      {!draw && <Mark player={winner} size={72} />}
       <Text style={{ color, fontSize: 34, fontWeight: '800' }} accessibilityRole="header" accessibilityLiveRegion="polite">{title}</Text>
       {winnerName && !draw && <Text style={s.body}>{t('online.wins', { name: winnerName })}</Text>}
       <Text style={s.caption}>{t('online.reasonMoves', { reason: reason ? t(`result.reasons.${reason}`) : '', moves: t('history.moves', { count: moves }) })}</Text>
@@ -63,9 +65,6 @@ export const OnlineResultView: FC<Props> = ({ winner, mySide, reason, winnerName
       <RatedBadge />
       <RatingLine rating={rating} />
       <Text style={s.caption}>{SAVE_KEY[saveState] ? t(SAVE_KEY[saveState]) : ''}</Text>
-      <Pressable style={[s.btn, { alignSelf: 'stretch' }]} onPress={onBack} accessibilityRole="button">
-        <Text style={s.btnText}>{t('online.backHome')}</Text>
-      </Pressable>
-    </View>
+    </FormScreen>
   );
 };

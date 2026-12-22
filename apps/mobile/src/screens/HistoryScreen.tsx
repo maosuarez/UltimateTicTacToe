@@ -8,6 +8,7 @@ import { ScreenHeader } from '../components/ui/ScreenHeader';
 import { MatchRow } from '../components/history/MatchRow';
 import { EmptyState } from '../components/ui/EmptyState';
 import { LoadFailed } from '../components/ui/LoadFailed';
+import { GUTTER } from '../theme/layout';
 
 interface Props { onNavigate: (screen: Screen) => void }
 
@@ -21,7 +22,7 @@ export const HistoryScreen: FC<Props> = ({ onNavigate }) => {
       <FlatList
         data={rows}
         keyExtractor={(r) => r.key}
-        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 16, gap: 8 }}
+        contentContainerStyle={styles.list}
         // Local matches stay on screen whatever the cloud does; only the notice changes.
         ListHeaderComponent={error ? <LoadFailed compact message={t('history.cloudFailed', { reason: t(error) })} onRetry={retry} retrying={loading} /> : undefined}
         ListEmptyComponent={
@@ -36,4 +37,5 @@ export const HistoryScreen: FC<Props> = ({ onNavigate }) => {
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.bg },
+  list: { flexGrow: 1, paddingHorizontal: GUTTER, paddingBottom: 16, gap: 8 },
 });

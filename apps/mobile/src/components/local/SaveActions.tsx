@@ -1,8 +1,10 @@
 import type { FC } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View, Text, Pressable } from 'react-native';
+import { View, Text } from 'react-native';
 import type { LocalSave } from '../../hooks/useLocalMatchSave';
+import { Button } from '../ui/Button';
 import { LoadFailed } from '../ui/LoadFailed';
+import { MAX_FORM } from '../../theme/layout';
 import { onlineStyles as s } from '../online/styles';
 
 interface Props {
@@ -20,33 +22,24 @@ export const SaveActions: FC<Props> = ({ save, onSignIn }) => {
   }
   const saving = status === 'saving';
   return (
-    <View style={{ alignSelf: 'stretch', gap: 8 }}>
+    <View style={{ width: '100%', maxWidth: MAX_FORM, gap: 8 }}>
       {status === 'failed' && (
         <LoadFailed compact message={t(target === 'account' ? 'save.failedAccount' : 'save.failedDevice', { reason: error ? t(error) : '' }).trim()} onRetry={() => void save.save()} />
       )}
       {status === 'failed' && target === 'account' && (
-        <Pressable style={s.btnSecondary} onPress={() => void save.saveOnDevice()} accessibilityRole="button">
-          <Text style={s.btnSecondaryText}>{t('save.onDeviceInstead')}</Text>
-        </Pressable>
+        <Button kind="secondary" label={t('save.onDeviceInstead')} onPress={() => void save.saveOnDevice()} />
       )}
       {status !== 'failed' && (
         <>
-          <Pressable
-            style={[s.btnSecondary, saving && s.disabled]}
+          <Button
+            kind="secondary"
+            label={saving ? t('save.saving') : t('save.save')}
             onPress={() => void save.save()}
-            disabled={saving}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: saving, busy: saving }}
+            busy={saving}
             accessibilityHint={target === 'account' ? t('save.hintAccount') : t('save.hintDevice')}
-          >
-            <Text style={s.btnSecondaryText}>{saving ? t('save.saving') : t('save.save')}</Text>
-          </Pressable>
+          />
           <Text style={[s.caption, { textAlign: 'center' }]}>{target === 'account' ? t('save.captionAccount') : t('save.captionDevice')}</Text>
-          {target === 'device' && onSignIn && (
-            <Pressable style={s.link} onPress={onSignIn} accessibilityRole="link">
-              <Text style={s.linkText}>{t('save.signIn')}</Text>
-            </Pressable>
-          )}
+          {target === 'device' && onSignIn && <Button kind="quiet" role="link" label={t('save.signIn')} onPress={onSignIn} />}
         </>
       )}
     </View>

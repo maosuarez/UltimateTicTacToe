@@ -1,13 +1,15 @@
 import { useEffect, useState, type FC } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
-import { colors, radii } from '@ultimate-tricki/ui';
+import { View, Text, ScrollView, StyleSheet } from 'react-native';
+import { colors } from '@ultimate-tricki/ui';
 import { storageService } from '../services/storage.service';
 import { useUserStore } from '../stores/userStore';
 import { useSignOutConfirm } from '../hooks/useSignOutConfirm';
 import { useLanguage } from '../hooks/useLanguage';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
-import { touchBox } from '../theme/touch';
+import { ListGroup, ListRow } from '../components/ui/ListGroup';
+import { Segmented } from '../components/ui/Segmented';
+import { GUTTER } from '../theme/layout';
 import { ScreenHeader } from '../components/ui/ScreenHeader';
 import { PrivacyLink } from '../components/ui/PrivacyLink';
 import { useDeleteAccount } from '../hooks/useDeleteAccount';
@@ -37,59 +39,45 @@ export const SettingsScreen: FC<Props> = ({ onBack }) => {
   return (
     <View style={styles.page}>
       <ScreenHeader title={t('settings.title')} onBack={onBack} />
-      <ScrollView contentContainerStyle={styles.body}>
-        <Text style={styles.section}>{t('settings.language')}</Text>
-        <View style={styles.seg}>
-          {(['en', 'es'] as const).map((l) => (
-            <Pressable key={l} style={[styles.segItem, lang === l && styles.segOn]} onPress={() => void choose(l)} accessibilityRole="radio" accessibilityState={{ selected: lang === l }}>
-              <Text style={[styles.segText, lang === l && { color: colors.text }]}>{t(`settings.languages.${l}`)}</Text>
-            </Pressable>
-          ))}
+      <ScrollView contentContainerStyle={styles.body} alwaysBounceVertical={false}>
+        <View style={styles.group}>
+          <Text style={styles.section} accessibilityRole="header">{t('settings.language')}</Text>
+          <Segmented label={t('settings.language')} value={lang} onChange={(l) => void choose(l)} options={[{ value: 'en', label: t('settings.languages.en') }, { value: 'es', label: t('settings.languages.es') }]} />
         </View>
 
-        <Text style={styles.section}>{t('settings.data')}</Text>
-        <Pressable style={[styles.row, nothingToClear && styles.off]} accessibilityRole="button" disabled={nothingToClear} accessibilityState={{ disabled: nothingToClear }} onPress={() => setClearing(true)}>
-          <Text style={styles.rowText}>{nothingToClear ? t('settings.noHistory') : t('settings.clearHistory')}</Text>
-        </Pressable>
-        <ConfirmDialog
-          visible={clearing}
-          title={t('settings.clearTitle')}
-          message={localCount === null ? t('settings.clearBodyUnknown') : t('settings.clearBody', { count: localCount })}
-          confirmLabel={t('settings.clearConfirm')}
-          onConfirm={clearHistory}
-          onCancel={() => setClearing(false)}
-        />
+        <ListGroup title={t('settings.data')}>
+          <ListRow icon="trash" label={nothingToClear ? t('settings.noHistory') : t('settings.clearHistory')} onPress={() => setClearing(true)} disabled={nothingToClear} />
+        </ListGroup>
 
-        <Text style={styles.section}>{t('settings.session')}</Text>
-        <Pressable style={[styles.row, !(session || isGuest) && styles.off]} onPress={signOut.ask} disabled={!(session || isGuest)} accessibilityRole="button">
-          <Text style={[styles.rowText, { color: colors.redHi }]}>{session || isGuest ? t('settings.signOut') : t('settings.notSignedIn')}</Text>
-        </Pressable>
-        {signOut.dialog}
-        {session ? (
-          <Pressable style={styles.row} onPress={deletion.ask} accessibilityRole="button">
-            <Text style={[styles.rowText, { color: colors.redHi }]}>{t('deleteAccount.action')}</Text>
-          </Pressable>
-        ) : null}
-        {deletion.dialog}
+        <ListGroup title={t('settings.session')}>
+          <ListRow icon="log-out" label={session || isGuest ? t('settings.signOut') : t('settings.notSignedIn')} onPress={signOut.ask} disabled={!(session || isGuest)} danger />
+          {session ? <ListRow icon="trash" label={t('deleteAccount.action')} onPress={deletion.ask} danger /> : null}
+        </ListGroup>
 
-        <PrivacyLink />
-
-        <Text style={styles.version}>{t('settings.version', { version: APP_VERSION })}</Text>
+        <View style={styles.about}>
+          <PrivacyLink />
+          <Text style={styles.version}>{t('settings.version', { version: APP_VERSION })}</Text>
+        </View>
       </ScrollView>
+      <ConfirmDialog
+        visible={clearing}
+        title={t('settings.clearTitle')}
+        message={localCount === null ? t('settings.clearBodyUnknown') : t('settings.clearBody', { count: localCount })}
+        confirmLabel={t('settings.clearConfirm')}
+        onConfirm={clearHistory}
+        onCancel={() => setClearing(false)}
+      />
+      {signOut.dialog}
+      {deletion.dialog}
     </View>
   );
 };
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.bg },
-  body: { paddingHorizontal: 16, paddingBottom: 24, gap: 10 },
-  section: { color: colors.text3, fontSize: 12, textTransform: 'uppercase', marginTop: 10 },
-  seg: { flexDirection: 'row', backgroundColor: colors.surface2, borderRadius: radii.md, padding: 4 },
-  segItem: { ...touchBox, flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: radii.sm },
-  segOn: { backgroundColor: colors.cardHi },
-  segText: { color: colors.text3, fontWeight: '600' },
-  row: { ...touchBox, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, padding: 16 },
-  off: { opacity: 0.5 },
-  rowText: { color: colors.text, fontSize: 15 },
-  version: { color: colors.text3, fontSize: 12, textAlign: 'center', marginTop: 20 },
+  body: { flexGrow: 1, paddingHorizontal: GUTTER, paddingBottom: 16, gap: 18 },
+  group: { gap: 8 },
+  section: { color: colors.text2, fontSize: 13, fontWeight: '600' },
+  about: { flexGrow: 1, justifyContent: 'flex-end' },
+  version: { color: colors.text2, fontSize: 13, textAlign: 'center' },
 });

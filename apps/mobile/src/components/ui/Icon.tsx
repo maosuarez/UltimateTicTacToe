@@ -28,6 +28,12 @@ const SHAPES = {
   cpu: [{ kind: 'rect', x: 5, y: 5, w: 14, h: 14, rx: 2 }, { kind: 'rect', x: 9, y: 9, w: 6, h: 6, rx: 0 }, path('M9 1v4M15 1v4M9 19v4M15 19v4M1 9h4M1 15h4M19 9h4M19 15h4')],
   globe: [{ kind: 'circle', cx: 12, cy: 12, r: 9 }, path('M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18')],
   x: [path('M6 6l12 12M18 6L6 18')],
+  menu: [path('M4 6h16M4 12h16M4 18h16')],
+  share: [path('M4 12v8h16v-8M16 6l-4-4-4 4M12 2v13')],
+  trash: [path('M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5')],
+  'log-out': [path('M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9')],
+  eye: [path('M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z'), { kind: 'circle', cx: 12, cy: 12, r: 3 }],
+  'eye-off': [path('M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12zM3 3l18 18')],
 } satisfies Record<string, Shape[]>;
 
 export type IconName = keyof typeof SHAPES;

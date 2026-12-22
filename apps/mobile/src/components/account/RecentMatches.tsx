@@ -1,6 +1,6 @@
 import type { FC } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { View, Text, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import { colors, radii } from '@ultimate-tricki/ui';
 import { useMatchHistory } from '../../hooks/useMatchHistory';
 import { touchLink } from '../../theme/touch';
@@ -11,11 +11,14 @@ import { LoadFailed } from '../ui/LoadFailed';
 import { Reveal } from '../ui/Reveal';
 import { Skeleton } from '../ui/Skeleton';
 
-const SHOWN = 5;
+// What fits without scrolling on a small phone and on the others; History has the rest.
+const SHORT_WINDOW = 700;
+const shownFor = (height: number): number => (height < SHORT_WINDOW ? 2 : 3);
 
 /** The latest matches of History, with a way to the rest. */
 export const RecentMatches: FC<{ onNavigate: (screen: Screen) => void }> = ({ onNavigate }) => {
   const { t } = useTranslation();
+  const { height } = useWindowDimensions();
   const { rows, pending, loading, error, retry } = useMatchHistory();
   // Rows wait for both sources, so they come in together instead of pushing each other around.
   const waiting = pending && !error;
@@ -36,7 +39,7 @@ export const RecentMatches: FC<{ onNavigate: (screen: Screen) => void }> = ({ on
         </View>
       ) : rows.length > 0 ? (
         <View style={styles.list}>
-          {rows.slice(0, SHOWN).map((row, i) => <Reveal key={row.key} order={i}><MatchRow item={row} /></Reveal>)}
+          {rows.slice(0, shownFor(height)).map((row, i) => <Reveal key={row.key} order={i}><MatchRow item={row} /></Reveal>)}
         </View>
       ) : error ? null : (
         <Reveal><EmptyState compact kind="replays" title={t('history.emptyTitle')} body={t('history.emptyBody')} actions={[{ label: t('history.play'), onPress: () => onNavigate('home'), primary: true }]} /></Reveal>

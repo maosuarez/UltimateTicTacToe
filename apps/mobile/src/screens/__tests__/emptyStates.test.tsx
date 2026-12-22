@@ -60,7 +60,7 @@ describe('Friends', () => {
     mockApi.getFriends.mockResolvedValue([]);
     mockApi.getRequests.mockResolvedValue([]);
     const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction', activityType: undefined });
-    await render(<FriendsScreen />);
+    await render(<FriendsScreen onNavigate={jest.fn()} />);
     await flush();
     expect(screen.getByText('Every X needs an O')).toBeTruthy();
     await press('Share my username');
@@ -71,7 +71,7 @@ describe('Friends', () => {
     mockApi.getFriends.mockResolvedValue([]);
     mockApi.getRequests.mockResolvedValue([]);
     jest.spyOn(Share, 'share').mockRejectedValue(new Error('no'));
-    await render(<FriendsScreen />);
+    await render(<FriendsScreen onNavigate={jest.fn()} />);
     await flush();
     await press('Share my username');
     expect(screen.getByText('Could not share. Your username is nova.')).toBeTruthy();
@@ -81,7 +81,7 @@ describe('Friends', () => {
     useUserStore.setState({ isGuest: true });
     mockApi.getFriends.mockResolvedValue([]);
     mockApi.getRequests.mockResolvedValue([]);
-    await render(<FriendsScreen />);
+    await render(<FriendsScreen onNavigate={jest.fn()} />);
     await flush();
     expect(screen.getByText('Add friend')).toBeTruthy();
     expect(screen.queryByText('Share my username')).toBeNull();

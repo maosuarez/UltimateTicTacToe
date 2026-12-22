@@ -34,7 +34,7 @@ export const MatchStats: FC<MatchStatsData> = ({ moves, boardsX, boardsO, durati
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 8, alignSelf: 'stretch' },
-  tile: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 10, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md },
+  tile: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 10, paddingHorizontal: 1, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md },
   value: { color: colors.text, fontSize: 18, fontWeight: '700' },
-  label: { color: colors.text3, fontSize: 11 },
+  label: { color: colors.text2, fontSize: 12 },
 });

@@ -11,6 +11,7 @@ import type { Screen } from '../types/navigation.types';
 import { ScreenHeader } from '../components/ui/ScreenHeader';
 import { EmptyState } from '../components/ui/EmptyState';
 import { LoadFailed } from '../components/ui/LoadFailed';
+import { GUTTER } from '../theme/layout';
 import type { RankingEntry } from '../types/api.types';
 
 const MEDAL = ['#F59E0B', '#A1A1AA', '#B45309'];
@@ -51,7 +52,7 @@ export const RankingScreen: FC<Props> = ({ onNavigate }) => {
           data={data}
           keyExtractor={(e) => e.profile.id}
           renderItem={renderItem}
-          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 16, gap: 8 }}
+          contentContainerStyle={styles.list}
           // A failed refresh keeps the ladder on screen.
           ListHeaderComponent={error ? <LoadFailed compact message={t(error)} onRetry={retry} retrying={loading} /> : undefined}
           ListEmptyComponent={<EmptyState kind="friends" title={t('ranking.emptyTitle')} body={t('ranking.emptyBody')} actions={[{ label: t('ranking.playOnline'), onPress: () => onNavigate('online'), primary: true }]} />}
@@ -63,10 +64,11 @@ export const RankingScreen: FC<Props> = ({ onNavigate }) => {
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.bg },
+  list: { flexGrow: 1, paddingHorizontal: GUTTER, paddingBottom: 16, gap: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, padding: 12 },
   me: { borderColor: colors.blue, backgroundColor: colors.blueDim },
   rank: { width: 24, textAlign: 'center', color: colors.text2, fontWeight: '700', fontSize: 16 },
-  name: { color: colors.text, fontWeight: '600', fontSize: 15 },
-  meta: { color: colors.text3, fontSize: 12, marginTop: 2 },
+  name: { color: colors.text, fontWeight: '600', fontSize: 16 },
+  meta: { color: colors.text2, fontSize: 13, marginTop: 2 },
   rating: { color: colors.blueHi, fontWeight: '700', fontSize: 18 },
 });

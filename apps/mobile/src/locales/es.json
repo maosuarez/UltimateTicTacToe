@@ -15,7 +15,8 @@
     "ranking": "Ranking",
     "friends": "Amigos",
     "history": "Historial",
-    "profile": "Perfil"
+    "profile": "Perfil",
+    "more": "Más"
   },
   "format": {
     "monthsShort": ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"],
@@ -27,17 +28,22 @@
   },
   "home": {
     "subtitle": "Elige cómo quieres jugar.",
-    "ai": { "title": "Jugar contra la IA", "body": "Reta a Flattie, Tactician o Strategist. Funciona sin conexión." },
-    "local": { "title": "Partida local", "body": "Dos jugadores, un solo dispositivo: pásalo para turnarse." },
-    "online": { "title": "Multijugador en línea", "body": "Crea una sala o únete a una y juega contra otro dispositivo." },
+    "play": "Jugar",
+    "rival": "Elige a tu rival.",
+    "ai": { "title": "IA" },
+    "local": { "title": "Local", "body": "Dos jugadores, un solo dispositivo: pásalo para turnarse." },
+    "online": { "title": "En línea", "body": "Crea una sala o únete a una y juega contra otro dispositivo." },
     "account": { "title": "Cuenta", "signedIn": "Consulta tu cuenta y tus partidas guardadas.", "signIn": "Inicia sesión para guardar tu historial en la nube." }
   },
   "login": {
+    "choose": "Inicia sesión o crea una cuenta",
     "signIn": "Entrar",
     "signUp": "Registro",
     "guest": "Invitado"
   },
   "auth": {
+    "showPassword": "Mostrar contraseña",
+    "hidePassword": "Ocultar contraseña",
     "username": "Nombre de usuario",
     "emailOrUsername": "Correo o nombre de usuario",
     "emailAddress": "Correo electrónico",
@@ -178,9 +184,6 @@
     "title": "Cuenta",
     "notConfigured": "Supabase no está configurado en este entorno. Define EXPO_PUBLIC_SUPABASE_URL y EXPO_PUBLIC_SUPABASE_ANON_KEY (consulta .env.example) para activar el inicio de sesión y el historial de partidas.",
     "signIn": "Iniciar sesión",
-    "createAccount": "Crear cuenta",
-    "needAccount": "¿No tienes cuenta? Regístrate",
-    "haveAccount": "¿Ya tienes cuenta? Inicia sesión",
     "recentMatches": "Partidas recientes",
     "seeAll": "Ver todas"
   },
@@ -364,6 +367,7 @@
     "signIn": "Inicia sesión para guardar partidas en tu cuenta"
   },
   "online": {
+    "ways": { "label": "Cómo jugar en línea", "create": "Crear", "join": "Unirse", "rooms": "Salas" },
     "title": "Multijugador en línea",
     "yourName": "Tu nombre",
     "timeControl": "Control de tiempo",
@@ -376,11 +380,9 @@
     "ratedOn": "Cambia la clasificación de ambos.",
     "ratedOff": "Casual: las clasificaciones no cambian.",
     "create": "Crear sala",
-    "joinWithCode": "Unirse con un código",
     "codePlaceholder": "ABC-123",
     "roomCode": "Código de sala",
     "join": "Unirse",
-    "publicRooms": "Salas públicas",
     "notConfigured": "La nube no está configurada: únete con un código de sala.",
     "loadingRooms": "Cargando salas…",
     "classNone": "Sin reloj",
@@ -424,7 +426,6 @@
     "copied": "¡Copiado!",
     "copyHint": "Toca el código para copiarlo o compartirlo con tu rival.",
     "notListed": "Esta sala no se pudo publicar en la lista pública. Comparte el código para invitar a alguien.",
-    "players": "Jugadores",
     "you": "tú",
     "host": "anfitrión",
     "ready": "Listo",
@@ -465,7 +466,6 @@
     "casualNotice": "Las clasificaciones no cambian. La partida cuenta igual en tu historial."
   },
   "chat": {
-    "title": "Chat",
     "placeholder": "Mensaje…",
     "label": "Mensaje de chat",
     "sendLabel": "Enviar mensaje",

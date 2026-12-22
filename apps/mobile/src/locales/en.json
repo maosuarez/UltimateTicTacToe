@@ -15,7 +15,8 @@
     "ranking": "Ranking",
     "friends": "Friends",
     "history": "History",
-    "profile": "Profile"
+    "profile": "Profile",
+    "more": "More"
   },
   "format": {
     "monthsShort": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
@@ -27,17 +28,22 @@
   },
   "home": {
     "subtitle": "Choose how you want to play.",
-    "ai": { "title": "Play vs AI", "body": "Take on Flattie, Tactician or Strategist. Works offline." },
-    "local": { "title": "Local PvP", "body": "Two players, one device — pass it to take turns." },
-    "online": { "title": "Online Multiplayer", "body": "Create or join a room and play against another device." },
+    "play": "Play",
+    "rival": "Choose your rival.",
+    "ai": { "title": "AI" },
+    "local": { "title": "Local", "body": "Two players, one device — pass it to take turns." },
+    "online": { "title": "Online", "body": "Create or join a room and play against another device." },
     "account": { "title": "Account", "signedIn": "View your account and saved matches.", "signIn": "Sign in to save match history to the cloud." }
   },
   "login": {
+    "choose": "Sign in or create an account",
     "signIn": "Sign In",
     "signUp": "Sign Up",
     "guest": "Guest"
   },
   "auth": {
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
     "username": "Username",
     "emailOrUsername": "Email or username",
     "emailAddress": "Email address",
@@ -177,9 +183,6 @@
     "title": "Account",
     "notConfigured": "Supabase is not configured in this environment. Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY (see .env.example) to enable sign-in and match history.",
     "signIn": "Sign in",
-    "createAccount": "Create account",
-    "needAccount": "Need an account? Sign up",
-    "haveAccount": "Have an account? Sign in",
     "recentMatches": "Recent matches",
     "seeAll": "See all"
   },
@@ -359,6 +362,7 @@
     "signIn": "Sign in to save matches to your account"
   },
   "online": {
+    "ways": { "label": "How to play online", "create": "Create", "join": "Join", "rooms": "Rooms" },
     "title": "Online Multiplayer",
     "yourName": "Your name",
     "timeControl": "Time control",
@@ -371,11 +375,9 @@
     "ratedOn": "Changes both ratings.",
     "ratedOff": "Casual: ratings stay the same.",
     "create": "Create room",
-    "joinWithCode": "Join with a code",
     "codePlaceholder": "ABC-123",
     "roomCode": "Room code",
     "join": "Join",
-    "publicRooms": "Public rooms",
     "notConfigured": "Cloud not configured — join with a room code.",
     "loadingRooms": "Loading rooms…",
     "classNone": "No clock",
@@ -419,7 +421,6 @@
     "copied": "Copied!",
     "copyHint": "Tap the code to copy / share it with your opponent.",
     "notListed": "This room could not be listed publicly. Share the code to invite someone.",
-    "players": "Players",
     "you": "you",
     "host": "host",
     "ready": "Ready",
@@ -460,7 +461,6 @@
     "casualNotice": "Ratings stay the same. The match still counts in your history."
   },
   "chat": {
-    "title": "Chat",
     "placeholder": "Message…",
     "label": "Chat message",
     "sendLabel": "Send message",

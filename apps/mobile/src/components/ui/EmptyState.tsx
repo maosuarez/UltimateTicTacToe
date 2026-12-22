@@ -1,7 +1,8 @@
 import type { FC } from 'react';
-import { View, Text, ActivityIndicator, Pressable, StyleSheet } from 'react-native';
-import { colors, radii } from '@ultimate-tricki/ui';
-import { touchBox } from '../../theme/touch';
+import { View, Text, ActivityIndicator, StyleSheet } from 'react-native';
+import { colors } from '@ultimate-tricki/ui';
+import { MIN_TOUCH } from '../../theme/touch';
+import { Button } from './Button';
 import { EmptyIllustration, type EmptyKind } from './EmptyIllustration';
 
 export interface EmptyAction {
@@ -32,9 +33,7 @@ export const EmptyState: FC<EmptyStateProps> = ({ title, body, loading, kind, ac
     {actions.length > 0 ? (
       <View style={styles.actions}>
         {actions.map((a) => (
-          <Pressable key={a.label} style={[styles.btn, a.primary && styles.primary]} onPress={a.onPress} accessibilityRole="button">
-            <Text style={[styles.btnText, a.primary && styles.primaryText]}>{a.label}</Text>
-          </Pressable>
+          <Button key={a.label} label={a.label} onPress={a.onPress} kind={a.primary ? 'primary' : 'secondary'} style={styles.btn} />
         ))}
       </View>
     ) : null}
@@ -43,14 +42,12 @@ export const EmptyState: FC<EmptyStateProps> = ({ title, body, loading, kind, ac
 );
 
 const styles = StyleSheet.create({
-  box: { alignItems: 'center', gap: 8, padding: 32 },
-  compact: { padding: 12 },
-  title: { color: colors.text, fontSize: 16, fontWeight: '600', textAlign: 'center' },
-  body: { color: colors.text2, fontSize: 13, textAlign: 'center' },
+  // Alone on a screen it sits in the middle of it.
+  box: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 24 },
+  compact: { flexGrow: 0, padding: 12 },
+  title: { color: colors.text, fontSize: 18, fontWeight: '600', textAlign: 'center' },
+  body: { color: colors.text2, fontSize: 15, lineHeight: 22, textAlign: 'center', maxWidth: 340 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10, marginTop: 8 },
-  btn: { ...touchBox, alignItems: 'center', paddingHorizontal: 18, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md },
-  primary: { backgroundColor: colors.blueFill, borderColor: 'transparent' },
-  btnText: { color: colors.text, fontSize: 13.5, fontWeight: '600' },
-  primaryText: { color: '#fff' },
-  note: { color: colors.text2, fontSize: 12, textAlign: 'center' },
+  btn: { minHeight: MIN_TOUCH },
+  note: { color: colors.text2, fontSize: 13, textAlign: 'center' },
 });

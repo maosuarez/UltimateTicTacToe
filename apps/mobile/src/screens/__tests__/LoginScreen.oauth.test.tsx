@@ -39,11 +39,17 @@ describe('LoginScreen OAuth', () => {
   it('shows both providers and starts sign-in', async () => {
     await render(<LoginScreen {...props} />);
 
-    await fireEvent.press(screen.getByText('Continue with Google'));
-    await fireEvent.press(screen.getByText('Continue with GitHub'));
+    await fireEvent.press(screen.getByLabelText('Continue with Google'));
+    await fireEvent.press(screen.getByLabelText('Continue with GitHub'));
 
     expect(mockState.signIn).toHaveBeenNthCalledWith(1, 'google');
     expect(mockState.signIn).toHaveBeenNthCalledWith(2, 'github');
+  });
+
+  it.each(['Sign In', 'Sign Up'])('shows the logo of each provider on %s', async (tab) => {
+    await render(<LoginScreen {...props} />);
+    await fireEvent.press(screen.getByRole('tab', { name: tab }));
+    for (const id of ['logo-google', 'logo-github']) expect(screen.getByTestId(id, { includeHiddenElements: true })).toBeTruthy();
   });
 
   it('shows a recoverable error after cancelling', async () => {
@@ -51,7 +57,7 @@ describe('LoginScreen OAuth', () => {
     await render(<LoginScreen {...props} />);
 
     expect(screen.getByText('Sign-in was cancelled.')).toBeTruthy();
-    await fireEvent.press(screen.getByText('Continue with Google'));
+    await fireEvent.press(screen.getByLabelText('Continue with Google'));
     expect(mockState.signIn).toHaveBeenCalledWith('google');
   });
 
@@ -59,7 +65,7 @@ describe('LoginScreen OAuth', () => {
     mockState.pending = 'google';
     await render(<LoginScreen {...props} />);
 
-    await fireEvent.press(screen.getByText('Continue with GitHub'));
+    await fireEvent.press(screen.getByLabelText('Continue with GitHub'));
     expect(mockState.signIn).not.toHaveBeenCalled();
   });
 });

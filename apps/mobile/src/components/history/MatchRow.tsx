@@ -31,8 +31,9 @@ export const MatchRow: FC<{ item: HistoryRow }> = ({ item }) => {
 };
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, padding: 14 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, padding: 12 },
   players: { color: colors.text, fontSize: 15, fontWeight: '600' },
-  meta: { color: colors.text3, fontSize: 12, marginTop: 3 },
-  result: { fontWeight: '700', fontSize: 13 },
+  meta: { color: colors.text2, fontSize: 13, marginTop: 3 },
+  // A long result wraps in its own column instead of cutting the names.
+  result: { maxWidth: 92, textAlign: 'right', fontWeight: '700', fontSize: 14 },
 });

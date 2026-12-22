@@ -18,6 +18,6 @@ export const PrivacyLink: FC = () => {
 };
 
 const styles = StyleSheet.create({
-  link: { ...touchBox, alignItems: 'center', marginTop: 10 },
+  link: { ...touchBox, alignItems: 'center' },
   text: { color: colors.text2, fontSize: 13, textDecorationLine: 'underline' },
 });

@@ -1,12 +1,11 @@
 import type { FC } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
-import { colors, radii } from '@ultimate-tricki/ui';
+import { View, StyleSheet } from 'react-native';
 import { supabaseService, type AuthSession } from '../../services/supabase.service';
 import { useAsyncData } from '../../hooks/useAsyncData';
 import { useSignOutConfirm } from '../../hooks/useSignOutConfirm';
-import { touchBox } from '../../theme/touch';
 import type { Screen } from '../../types/navigation.types';
+import { ListGroup, ListRow } from '../ui/ListGroup';
 import { LoadFailed } from '../ui/LoadFailed';
 import { Reveal } from '../ui/Reveal';
 import { PlayerHero } from './PlayerHero';
@@ -31,9 +30,7 @@ export const SignedInAccount: FC<Props> = ({ session, onNavigate }) => {
       {profile.error ? <LoadFailed compact message={t(profile.error)} onRetry={profile.retry} retrying={profile.loading} /> : null}
       <Reveal order={1}><RecentMatches onNavigate={onNavigate} /></Reveal>
       <Reveal order={2}>
-        <Pressable style={({ pressed }) => [styles.signOut, pressed && styles.pressed]} onPress={signOut.ask} accessibilityRole="button">
-          <Text style={styles.signOutText}>{t('settings.signOut')}</Text>
-        </Pressable>
+        <ListGroup><ListRow icon="log-out" label={t('settings.signOut')} onPress={signOut.ask} danger /></ListGroup>
       </Reveal>
       {signOut.dialog}
     </View>
@@ -42,7 +39,4 @@ export const SignedInAccount: FC<Props> = ({ session, onNavigate }) => {
 
 const styles = StyleSheet.create({
   page: { gap: 14 },
-  signOut: { ...touchBox, alignItems: 'center', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radii.md, padding: 14 },
-  pressed: { backgroundColor: colors.cardHi },
-  signOutText: { color: colors.redHi, fontSize: 15, fontWeight: '500' },
 });

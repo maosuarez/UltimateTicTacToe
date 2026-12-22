@@ -1,9 +1,9 @@
 import type { FC } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View, Text, Pressable } from 'react-native';
-import { colors } from '@ultimate-tricki/ui';
-import { BackLink } from '../ui/BackLink';
-import { onlineStyles as s } from './styles';
+import { EmptyState } from '../ui/EmptyState';
+import { FormScreen } from '../ui/FormScreen';
+import { LoadFailed } from '../ui/LoadFailed';
+import { ScreenHeader } from '../ui/ScreenHeader';
 
 interface Props {
   failed: boolean;
@@ -15,19 +15,8 @@ interface Props {
 export const ProfileGate: FC<Props> = ({ failed, onRetry, onBack }) => {
   const { t } = useTranslation();
   return (
-  <View style={s.page}>
-    <Text style={s.h1}>{t('online.title')}</Text>
-    <View style={s.card}>
-      <Text style={[s.body, failed && { color: colors.redHi }]} accessibilityRole={failed ? 'alert' : undefined}>
-        {failed ? t('online.profileFailed') : t('online.profileLoading')}
-      </Text>
-      {failed && (
-        <Pressable style={s.btn} onPress={onRetry} accessibilityRole="button">
-          <Text style={s.btnText}>{t('common.retry')}</Text>
-        </Pressable>
-      )}
-    </View>
-    <BackLink label={t('common.home')} onPress={onBack} />
-  </View>
+    <FormScreen header={<ScreenHeader title={t('online.title')} onBack={onBack} backLabel={t('local.backHome')} />}>
+      {failed ? <LoadFailed message={t('online.profileFailed')} onRetry={onRetry} /> : <EmptyState title={t('online.profileLoading')} loading />}
+    </FormScreen>
   );
 };

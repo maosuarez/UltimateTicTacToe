@@ -1,7 +1,8 @@
 import { useEffect, useState, type FC } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View, Text, Pressable } from 'react-native';
+import { View, Text } from 'react-native';
 import { supabaseService, isSupabaseConfigured, type RoomListing } from '../../services/supabase.service';
+import { Button } from '../ui/Button';
 import { LoadFailed } from '../ui/LoadFailed';
 import { EmptyState } from '../ui/EmptyState';
 import { errorKeyOf, type ErrorKey } from '../../utils/errorMessage';
@@ -46,27 +47,24 @@ export const PublicRooms: FC<Props> = ({ onJoin, onCreatePublic, onPlayLocal }) 
   }, [configured]);
 
   return (
-    <View style={s.card}>
-      <Text style={s.h2}>{t('online.publicRooms')}</Text>
-      {!configured && <Text style={s.caption}>{t('online.notConfigured')}</Text>}
-      {status === 'loading' && configured && <Text style={s.caption} accessibilityRole="progressbar">{t('online.loadingRooms')}</Text>}
-      {status === 'failed' && <LoadFailed compact message={t(failure)} onRetry={() => setAttempt((n) => n + 1)} />}
+    <View style={{ flexGrow: 1, gap: 8 }}>
+      {!configured && <EmptyState title={t('online.notConfigured')} />}
+      {status === 'loading' && configured && <EmptyState title={t('online.loadingRooms')} loading />}
+      {status === 'failed' && <LoadFailed message={t(failure)} onRetry={() => setAttempt((n) => n + 1)} />}
       {configured && status === 'ready' && rooms.length === 0 && (
-        <EmptyState compact kind="rooms" title={t('online.emptyTitle')} body={t('online.emptyBody')}
+        <EmptyState kind="rooms" title={t('online.emptyTitle')} body={t('online.emptyBody')}
           actions={[
             ...(onCreatePublic ? [{ label: t('online.createPublic'), onPress: onCreatePublic, primary: true }] : []),
             ...(onPlayLocal ? [{ label: t('online.playLocally'), onPress: onPlayLocal }] : []),
           ]} />
       )}
       {rooms.map((r) => (
-        <View key={r.id} style={s.row}>
+        <View key={r.id} style={[s.card, s.row]}>
           <View style={{ flex: 1 }}>
-            <Text style={s.body}>{r.hostName}</Text>
+            <Text style={s.body} numberOfLines={1}>{r.hostName}</Text>
             <Text style={s.caption}>{r.code} · {r.exactTime ?? (TIME_CLASS_KEY[r.timeControl] ? t(TIME_CLASS_KEY[r.timeControl]) : r.timeControl)}{r.hostElo > 0 ? ` · ${t('online.elo', { elo: r.hostElo })}` : ''}</Text>
           </View>
-          <Pressable style={s.btn} onPress={() => onJoin(r.code)} accessibilityRole="button" accessibilityLabel={t('online.joinRoom', { code: r.code })}>
-            <Text style={s.btnText}>{t('online.join')}</Text>
-          </Pressable>
+          <Button kind="secondary" label={t('online.join')} accessibilityLabel={t('online.joinRoom', { code: r.code })} onPress={() => onJoin(r.code)} />
         </View>
       ))}
     </View>

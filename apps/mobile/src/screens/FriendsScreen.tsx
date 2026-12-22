@@ -1,13 +1,17 @@
 import { useRef, useState, type ComponentRef, type FC } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View, Text, TextInput, Pressable, Share, StyleSheet } from 'react-native';
+import { View, Text, Share, StyleSheet, type TextInput } from 'react-native';
 import { colors, radii } from '@ultimate-tricki/ui';
 import { supabaseService } from '../services/supabase.service';
+import type { Screen } from '../types/navigation.types';
 import { useUserStore } from '../stores/userStore';
 import { useAsyncData } from '../hooks/useAsyncData';
 import { FormScreen } from '../components/ui/FormScreen';
 import { ScreenHeader } from '../components/ui/ScreenHeader';
-import { touchBox, touchField } from '../theme/touch';
+import { Button } from '../components/ui/Button';
+import { Field } from '../components/ui/Field';
+import { GUTTER } from '../theme/layout';
+import { MIN_TOUCH } from '../theme/touch';
 import { EmptyState } from '../components/ui/EmptyState';
 import { LoadFailed } from '../components/ui/LoadFailed';
 import { FriendRow, RequestRow } from '../components/friends/FriendRows';
@@ -15,7 +19,9 @@ import { errorKeyOf } from '../utils/errorMessage';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useMyUsername } from '../hooks/useMyUsername';
 
-export const FriendsScreen: FC = () => {
+interface Props { onNavigate: (screen: Screen) => void }
+
+export const FriendsScreen: FC<Props> = ({ onNavigate }) => {
   const { t } = useTranslation();
   const session = useUserStore((s) => s.session);
   const uid = session?.userId ?? '';
@@ -38,6 +44,9 @@ export const FriendsScreen: FC = () => {
     }
   };
 
+  const add = (): void => {
+    if (username.trim()) void act(async () => { await supabaseService.friends.sendRequest(uid, username); setUsername(''); }, 'friends.requestSent');
+  };
   // One Retry covers both lists: when the server is down they fail together.
   const retryAll = (): void => { friends.retry(); if (requests.error) requests.retry(); };
 
@@ -64,24 +73,28 @@ export const FriendsScreen: FC = () => {
     return (
       <View style={styles.page}>
         <ScreenHeader title={t('friends.title')} />
-        <EmptyState title={t('friends.signInTitle')} body={t('friends.signInBody')} />
+        <EmptyState title={t('friends.signInTitle')} body={t('friends.signInBody')} actions={[{ label: t('account.signIn'), onPress: () => onNavigate('account'), primary: true }]} />
       </View>
     );
   }
 
   return (
     <View style={styles.page}>
-      <ScreenHeader title={t('friends.title')} subtitle={friends.data ? t('friends.count', { count: friends.data.length }) : undefined} />
-      <FormScreen contentStyle={{ paddingHorizontal: 16, paddingBottom: 16, gap: 8 }}>
-        <View style={styles.addRow}>
-          <TextInput ref={inputRef} style={styles.input} placeholder={t('friends.addPlaceholder')} placeholderTextColor={colors.text3} autoCapitalize="none" accessibilityLabel={t('friends.addLabel')} value={username} onChangeText={setUsername} />
-          <Pressable style={[styles.btn, !username.trim() && { opacity: 0.5 }]} disabled={!username.trim()} accessibilityRole="button"
-            onPress={() => void act(async () => { await supabaseService.friends.sendRequest(uid, username); setUsername(''); }, 'friends.requestSent')}>
-            <Text style={styles.btnText}>{t('friends.add')}</Text>
-          </Pressable>
-        </View>
-        {notice ? <Text style={[styles.notice, notice.failed && styles.noticeFailed]} accessibilityRole={notice.failed ? 'alert' : undefined}>{t(notice.key, { name: notice.name })}</Text> : null}
-
+      <FormScreen
+        contentStyle={styles.content}
+        header={
+          <>
+            <ScreenHeader title={t('friends.title')} subtitle={friends.data ? t('friends.count', { count: friends.data.length }) : undefined} />
+            <View style={styles.add}>
+              <View style={styles.addRow}>
+                <Field ref={inputRef} hideLabel label={t('friends.addLabel')} placeholder={t('friends.addPlaceholder')} autoCapitalize="none" autoCorrect={false} value={username} onChangeText={setUsername} onSubmitEditing={add} />
+                <Button label={t('friends.add')} disabled={!username.trim()} onPress={add} style={styles.addButton} />
+              </View>
+              {notice ? <Text style={[styles.notice, notice.failed && styles.noticeFailed]} accessibilityRole={notice.failed ? 'alert' : undefined} accessibilityLiveRegion="polite">{t(notice.key, { name: notice.name })}</Text> : null}
+            </View>
+          </>
+        }
+      >
         {requests.error && !friends.error ? <LoadFailed compact message={t(requests.error)} onRetry={requests.retry} retrying={requests.loading} /> : null}
         {(requests.data ?? []).length > 0 && <Text style={styles.section}>{t('friends.requests')}</Text>}
         {(requests.data ?? []).map((r) => (
@@ -90,7 +103,7 @@ export const FriendsScreen: FC = () => {
             onDecline={() => void act(() => supabaseService.friends.rejectRequest(r.friendship.id), 'friends.requestDeclined')} />
         ))}
 
-        <Text style={styles.section}>{t('friends.all')}</Text>
+        {(requests.data ?? []).length > 0 && <Text style={styles.section} accessibilityRole="header">{t('friends.all')}</Text>}
         {friends.error ? <LoadFailed compact={friends.data !== null} message={t(friends.error)} onRetry={retryAll} retrying={friends.loading || requests.loading} /> : null}
         {friends.data === null ? (
           friends.loading ? <EmptyState title={t('common.loading')} loading /> : null
@@ -114,11 +127,11 @@ export const FriendsScreen: FC = () => {
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.bg },
+  content: { paddingHorizontal: GUTTER, paddingBottom: 16, gap: 8 },
+  add: { gap: 6, paddingHorizontal: GUTTER, paddingBottom: 12 },
   addRow: { flexDirection: 'row', gap: 8 },
-  input: { flex: 1, minWidth: 0, backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.border, borderRadius: radii.sm, color: colors.text, paddingHorizontal: 12, paddingVertical: 10, ...touchField },
-  btn: { ...touchBox, backgroundColor: colors.blueFill, borderRadius: radii.sm, paddingHorizontal: 14, paddingVertical: 10, alignItems: 'center' },
-  btnText: { color: '#fff', fontWeight: '600' },
-  notice: { color: colors.text2, fontSize: 12 },
+  addButton: { minHeight: MIN_TOUCH, borderRadius: radii.md },
+  notice: { color: colors.text2, fontSize: 14 },
   noticeFailed: { color: colors.redHi },
-  section: { color: colors.text3, fontSize: 12, textTransform: 'uppercase', marginTop: 8 },
+  section: { color: colors.text2, fontSize: 13, fontWeight: '600', marginTop: 4 },
 });

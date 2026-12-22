@@ -1,0 +1,7 @@
+- [x] Shared button, selector, field, list, header and screen frame
+- [x] Tab bar with three actions and the More menu
+- [x] Login, account, profile, settings, friends, history, ranking and achievements
+- [x] Online menu, lobby, match and result; local setup, match and result; choice of rival
+- [x] English and Spanish texts, tests
+- [x] Checked in a browser at 360x568 (a 360x640 phone without its system bars) and 412x840
+- [ ] Check on a real Android phone, with the keyboard open and with large text

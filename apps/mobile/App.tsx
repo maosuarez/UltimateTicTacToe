@@ -89,8 +89,8 @@ function AppContent() {
         {screen === 'account' && <AccountScreen onBack={goBack} onNavigate={setScreen} />}
         {screen === 'ranking' && <RankingScreen onNavigate={setScreen} />}
         {screen === 'history' && <HistoryScreen onNavigate={setScreen} />}
-        {screen === 'friends' && <FriendsScreen />}
-        {screen === 'achievements' && <AchievementsScreen onBack={goBack} />}
+        {screen === 'friends' && <FriendsScreen onNavigate={setScreen} />}
+        {screen === 'achievements' && <AchievementsScreen onBack={goBack} onNavigate={setScreen} />}
         {screen === 'profile' && <ProfileScreen onNavigate={setScreen} />}
         {screen === 'settings' && <SettingsScreen onBack={goBack} />}
       </View>

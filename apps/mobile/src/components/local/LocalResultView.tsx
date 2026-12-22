@@ -1,12 +1,14 @@
 import type { FC } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View, Text, Pressable } from 'react-native';
+import { View, Text } from 'react-native';
 import { colors } from '@ultimate-tricki/ui';
 import type { Player } from '@ultimate-tricki/types';
 import type { LocalSave } from '../../hooks/useLocalMatchSave';
 import { useAnnounce } from '../../hooks/useAnnounce';
 import { winnerText } from '../../utils/matchSummary';
 import { Mark } from '../game/Mark';
+import { Button } from '../ui/Button';
+import { FormScreen } from '../ui/FormScreen';
 import { MatchStats, type MatchStatsData } from '../result/MatchStats';
 import { SaveActions } from './SaveActions';
 import { onlineStyles as s } from '../online/styles';
@@ -31,28 +33,30 @@ export const LocalResultView: FC<Props> = ({ winner, playerX, playerO, vsBot = f
   const title = vsBot && winner !== 'draw' ? t(winner === 'X' ? 'result.victory' : 'result.defeat') : winnerText(winner, playerX, playerO, t);
   useAnnounce(t('result.gameOver', { title }));
   return (
-    <View style={[s.page, s.center]} testID="local-result">
-      {winner !== 'draw' && <Mark player={winner} size={56} />}
-      <Text
-        style={{ color: winner === 'draw' ? colors.text : winner === 'X' ? colors.blueHi : colors.redHi, fontSize: 28, fontWeight: '800', textAlign: 'center' }}
-        accessibilityRole="header"
-        accessibilityLiveRegion="polite"
-      >
-        {title}
-      </Text>
-      <MatchStats {...stats} />
-      <SaveActions save={save} onSignIn={onSignIn} />
-      <Pressable style={[s.btn, { alignSelf: 'stretch' }]} onPress={onRematch} accessibilityRole="button">
-        <Text style={s.btnText}>{t('local.rematch')}</Text>
-      </Pressable>
-      <View style={s.row}>
-        <Pressable style={s.link} onPress={onViewBoard} accessibilityRole="button">
-          <Text style={s.linkText}>{t('local.viewBoard')}</Text>
-        </Pressable>
-        <Pressable style={s.link} onPress={onHome} accessibilityRole="button">
-          <Text style={s.linkText}>{t('common.home')}</Text>
-        </Pressable>
+    <FormScreen
+      contentStyle={[s.content, s.center]}
+      footer={
+        <>
+          <Button label={t('local.rematch')} onPress={onRematch} />
+          <View style={s.row}>
+            <Button kind="secondary" style={s.half} label={t('common.home')} onPress={onHome} />
+            <Button kind="secondary" style={s.half} label={t('local.viewBoard')} onPress={onViewBoard} />
+          </View>
+        </>
+      }
+    >
+      <View testID="local-result" style={{ alignSelf: 'stretch', alignItems: 'center', gap: 16 }}>
+        {winner !== 'draw' && <Mark player={winner} size={72} />}
+        <Text
+          style={{ color: winner === 'draw' ? colors.text : winner === 'X' ? colors.blueHi : colors.redHi, fontSize: 28, fontWeight: '800', textAlign: 'center' }}
+          accessibilityRole="header"
+          accessibilityLiveRegion="polite"
+        >
+          {title}
+        </Text>
+        <MatchStats {...stats} />
+        <SaveActions save={save} onSignIn={onSignIn} />
       </View>
-    </View>
+    </FormScreen>
   );
 };

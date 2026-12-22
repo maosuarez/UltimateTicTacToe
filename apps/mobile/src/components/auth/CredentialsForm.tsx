@@ -2,11 +2,12 @@
 // Account screen. Errors are shown here; the callers only run the request.
 import { useEffect, useRef, useState, type FC } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View, Text, TextInput, Pressable } from 'react-native';
-import { colors } from '@ultimate-tricki/ui';
+import { View, Text } from 'react-native';
 import { isPasswordResetAvailable } from '../../services/supabase.service';
 import { errorKeyOf, type ErrorKey } from '../../utils/errorMessage';
 import { AUTH_ERROR, isEmail, validateIdentifier, validateNewPassword, validatePassword, validateUsername } from '../../utils/authValidation';
+import { Button } from '../ui/Button';
+import { Field } from '../ui/Field';
 import { OAuthButtons } from './OAuthButtons';
 import { ForgotPasswordForm } from './ForgotPasswordForm';
 import { authStyles as s } from './styles';
@@ -57,48 +58,32 @@ export const CredentialsForm: FC<Props> = ({ mode, onSignIn, onSignUp, showOAuth
   if (forgot) return <ForgotPasswordForm initialEmail={email} onBack={() => setForgot(false)} />;
 
   return (
-    <View>
-      {!signIn && (
-        <>
-          <Text style={s.label}>{t('auth.username')}</Text>
-          <TextInput style={s.input} value={username} onChangeText={setUsername} placeholderTextColor={colors.text3} autoCapitalize="none" autoCorrect={false} autoComplete="username-new" textContentType="username" accessibilityLabel={t('auth.username')} />
-        </>
-      )}
-      <Text style={s.label}>{signIn ? t('auth.emailOrUsername') : t('auth.emailAddress')}</Text>
-      <TextInput
-        style={s.input}
+    <View style={s.form}>
+      {!signIn && <Field label={t('auth.username')} value={username} onChangeText={setUsername} autoCapitalize="none" autoCorrect={false} autoComplete="username-new" textContentType="username" />}
+      <Field
+        label={signIn ? t('auth.emailOrUsername') : t('auth.emailAddress')}
         value={email}
         onChangeText={setEmail}
         placeholder={signIn ? t('auth.emailOrUsernamePlaceholder') : t('auth.emailPlaceholder')}
-        placeholderTextColor={colors.text3}
         autoCapitalize="none"
         autoCorrect={false}
         keyboardType={signIn ? 'default' : 'email-address'}
         autoComplete={signIn ? 'username' : 'email'}
         textContentType={signIn ? 'username' : 'emailAddress'}
-        accessibilityLabel={signIn ? t('auth.emailOrUsername') : t('auth.emailAddress')}
       />
-      <Text style={s.label}>{t('auth.password')}</Text>
-      <TextInput
-        style={s.input}
+      <Field
+        label={t('auth.password')}
+        secret
         value={password}
         onChangeText={setPassword}
-        placeholder="••••••••"
-        placeholderTextColor={colors.text3}
-        secureTextEntry
+        onSubmitEditing={() => void submit()}
+        autoCapitalize="none"
         autoComplete={signIn ? 'current-password' : 'new-password'}
         textContentType={signIn ? 'password' : 'newPassword'}
-        accessibilityLabel={t('auth.password')}
       />
-      {signIn && isPasswordResetAvailable() ? (
-        <Pressable style={s.link} onPress={() => setForgot(true)} accessibilityRole="button">
-          <Text style={s.linkText}>{t('auth.forgot')}</Text>
-        </Pressable>
-      ) : null}
+      {signIn && isPasswordResetAvailable() ? <Button kind="quiet" label={t('auth.forgot')} onPress={() => setForgot(true)} style={s.link} /> : null}
       {errorMsg && <Text style={s.error} accessibilityRole="alert">{t(errorMsg)}</Text>}
-      <Pressable style={[s.btn, submitting && s.btnOff]} onPress={() => void submit()} disabled={submitting} accessibilityRole="button" accessibilityState={{ disabled: submitting, busy: submitting }}>
-        <Text style={s.btnText}>{submitting ? t('auth.submitting') : signIn ? t('auth.signIn') : t('auth.createAccount')}</Text>
-      </Pressable>
+      <Button label={submitting ? t('auth.submitting') : signIn ? t('auth.signIn') : t('auth.createAccount')} onPress={() => void submit()} busy={submitting} />
       {showOAuth ? <OAuthButtons /> : null}
     </View>
   );

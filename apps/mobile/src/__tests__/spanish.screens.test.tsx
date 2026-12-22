@@ -85,16 +85,18 @@ describe('choosing Español in Settings', () => {
 });
 
 describe.each([
-  ['en', { home: 'Choose how you want to play.', tabs: ['Play', 'Ranking', 'Friends', 'History', 'Profile'], login: 'Continue as Guest', settings: 'Clear local match history', friends: 'Every X needs an O', history: 'Your best games will live here', ranking: 'The board is empty', profile: 'Wins', menu: 'Create room', lobby: 'Waiting for an opponent to join…', local: 'Start game', result: 'Rematch' }],
-  ['es', { home: 'Elige cómo quieres jugar.', tabs: ['Jugar', 'Ranking', 'Amigos', 'Historial', 'Perfil'], login: 'Continuar como invitado', settings: 'Borrar el historial local', friends: 'Toda X necesita una O', history: 'Tus mejores partidas vivirán aquí', ranking: 'El tablero está vacío', profile: 'Victorias', menu: 'Crear sala', lobby: 'Esperando a que se una un rival…', local: 'Iniciar partida', result: 'Revancha' }],
+  ['en', { home: 'Choose how you want to play.', tabs: ['Play', 'Ranking', 'More'], more: ['Friends', 'History', 'Profile', 'Settings'], login: 'Continue as Guest', settings: 'Clear local match history', friends: 'Every X needs an O', history: 'Your best games will live here', ranking: 'The board is empty', profile: 'Wins', menu: 'Create room', lobby: 'Waiting for an opponent to join…', local: 'Start game', result: 'Rematch' }],
+  ['es', { home: 'Elige cómo quieres jugar.', tabs: ['Jugar', 'Ranking', 'Más'], more: ['Amigos', 'Historial', 'Perfil', 'Ajustes'], login: 'Continuar como invitado', settings: 'Borrar el historial local', friends: 'Toda X necesita una O', history: 'Tus mejores partidas vivirán aquí', ranking: 'El tablero está vacío', profile: 'Victorias', menu: 'Crear sala', lobby: 'Esperando a que se una un rival…', local: 'Iniciar partida', result: 'Revancha' }],
 ] as const)('screens in %s', (lng, words) => {
   beforeEach(async () => { await i18n.changeLanguage(lng); });
 
   it('Home and the tab bar', async () => {
     await render(<><HomeScreen onNavigate={jest.fn()} /><TabBar current="home" onNavigate={jest.fn()} /></>);
-    expect(screen.getByText(words.home)).toBeTruthy();
+    expect(screen.getByLabelText(words.home)).toBeTruthy();
     for (const label of words.tabs) expect(screen.getAllByText(label).length).toBeGreaterThan(0);
     for (const label of words.tabs) expect(screen.getByLabelText(label)).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText(words.tabs[2]));
+    for (const label of words.more) expect(screen.getByLabelText(label)).toBeTruthy();
     noKeys();
   });
 
@@ -116,7 +118,7 @@ describe.each([
   });
 
   it('Friends, History, Ranking and Profile', async () => {
-    for (const [ui, text] of [[<FriendsScreen key="f" />, words.friends], [<HistoryScreen key="h" onNavigate={jest.fn()} />, words.history], [<RankingScreen key="r" onNavigate={jest.fn()} />, words.ranking]] as const) {
+    for (const [ui, text] of [[<FriendsScreen key="f" onNavigate={jest.fn()} />, words.friends], [<HistoryScreen key="h" onNavigate={jest.fn()} />, words.history], [<RankingScreen key="r" onNavigate={jest.fn()} />, words.ranking]] as const) {
       const view = await render(ui);
       await flush();
       await flush();

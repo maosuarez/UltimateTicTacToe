@@ -34,7 +34,7 @@ import type { AuthSession } from '../../services/supabase.service';
 
 const press = async (text: string): Promise<void> => { await act(async () => { fireEvent.press(screen.getByText(text)); }); };
 const open = async (): Promise<void> => {
-  await render(<FriendsScreen />);
+  await render(<FriendsScreen onNavigate={jest.fn()} />);
   await act(async () => {});
   await act(async () => { fireEvent.press(screen.getByLabelText('Remove nova')); });
 };

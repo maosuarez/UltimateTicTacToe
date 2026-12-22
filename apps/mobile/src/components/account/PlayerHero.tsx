@@ -19,20 +19,20 @@ export const PlayerHero: FC<Props> = ({ name, meta, rating, loading = false }) =
   const { t } = useTranslation();
   return (
     <View style={styles.hero} accessibilityState={{ busy: loading }}>
-      {loading ? <Skeleton width={72} height={72} radius={36} /> : <Reveal kind="pop"><Avatar name={name} size={72} /></Reveal>}
-      <View style={styles.nameLine}>
+      {loading ? <Skeleton width={56} height={56} radius={28} /> : <Reveal kind="pop"><Avatar name={name} size={56} /></Reveal>}
+      <View style={styles.who}>
         {loading ? <Skeleton width={140} height={20} /> : <Text style={styles.name} numberOfLines={1}>{name}</Text>}
+        <Text style={styles.meta} numberOfLines={1}>{meta}</Text>
+        {loading ? <Skeleton width={80} height={17} /> : rating !== undefined ? <Text style={styles.rating}>{t('profile.rating', { rating })}</Text> : null}
       </View>
-      <Text style={styles.meta} numberOfLines={1}>{meta}</Text>
-      {loading ? <Skeleton width={80} height={17} /> : rating !== undefined ? <Text style={styles.rating}>{t('profile.rating', { rating })}</Text> : null}
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  hero: { alignItems: 'center', gap: 6, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radii.lg, padding: 20 },
-  nameLine: { minHeight: 30, marginTop: 6, justifyContent: 'center', maxWidth: '100%' },
-  name: { color: colors.text, fontSize: 22, fontWeight: '700' },
-  meta: { color: colors.text2, fontSize: 13 },
-  rating: { color: colors.blueHi, fontWeight: '700' },
+  hero: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 104, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radii.lg, padding: 16 },
+  who: { flex: 1, gap: 4 },
+  name: { color: colors.text, fontSize: 20, fontWeight: '700' },
+  meta: { color: colors.text2, fontSize: 14 },
+  rating: { color: colors.blueHi, fontSize: 14, fontWeight: '700' },
 });

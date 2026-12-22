@@ -60,11 +60,20 @@ The mobile application SHALL strictly use the design system color tokens (`@ulti
 - **THEN** they reference the unified color tokens from `@ultimate-tricki/ui` consistent with desktop and web.
 
 ### Requirement: Mobile Tab Navigation
-The mobile app SHALL provide a persistent bottom tab bar with Play, Ranking, Friends, History and Profile destinations, and SHALL hide it while a local, AI or online match screen is active.
+The mobile app SHALL provide a persistent bottom tab bar with at most three actions: Play, Ranking and More. More SHALL open a menu above its button with Friends, History, Profile and Settings. The bar SHALL be hidden while a local, AI or online match screen is active.
 
 #### Scenario: Navigating between sections
-- **WHEN** an authenticated or guest user taps a tab
+- **WHEN** an authenticated or guest user taps Play or Ranking
 - **THEN** the corresponding section is shown and the tab is highlighted as active.
+
+#### Scenario: Opening a section from More
+- **WHEN** the user taps More and then a section
+- **THEN** the menu closes, the section is shown, and More is highlighted as active.
+
+#### Scenario: Closing the menu
+- **GIVEN** the More menu is open
+- **WHEN** the user taps outside it or uses Android Back
+- **THEN** it closes and the screen underneath does not change.
 
 #### Scenario: Playing a match
 - **WHEN** a local, AI or online match screen is open
@@ -248,8 +257,8 @@ The language chosen in mobile Settings SHALL apply at once to all visible text a
 The mobile app SHALL let any player, guests included, play against the built-in `easy`, `medium` and `hard` bots without a connection. The player SHALL be X and move first. The search SHALL give the thread back regularly so the interface keeps responding.
 
 #### Scenario: Starting a game against a bot
-- **GIVEN** the player opens "Play vs AI"
-- **WHEN** they tap one of the three bots
+- **GIVEN** AI play is chosen on the home screen
+- **WHEN** the player chooses one of the three bots and taps Play
 - **THEN** a game against it starts, with no connection needed
 
 #### Scenario: The bot is thinking
@@ -268,9 +277,42 @@ The mobile app SHALL let any player, guests included, play against the built-in 
 - **THEN** it is stored with mode `ai` and the bot's canonical name, and History shows it as Victory, Defeat or Draw
 
 ### Requirement: Mobile Home Screen
-The mobile home screen SHALL offer AI, online and local play, and SHALL show a decorative board that plays a legal game by itself. The board SHALL stay still when the system asks for reduced motion and SHALL be hidden from screen readers.
+The mobile home screen SHALL offer AI, online and local play in a selector with a single Play button, and SHALL fit without scrolling at the default text size on phones of 360x640 dp or more. For AI play it SHALL also offer the choice of rival. It SHALL show a decorative board that plays a legal game by itself. The board SHALL stay still when the system asks for reduced motion and SHALL be hidden from screen readers.
 
 #### Scenario: Reduced motion
 - **GIVEN** the system asks for reduced motion
 - **WHEN** the home screen opens
 - **THEN** the board shows the finished game without moving
+
+#### Scenario: Playing against a bot from Home
+- **GIVEN** AI play is chosen on the home screen
+- **WHEN** the player chooses a rival and taps Play
+- **THEN** the game against it starts at once
+
+#### Scenario: Changing the way to play
+- **GIVEN** the home screen
+- **WHEN** the player chooses online or local play
+- **THEN** the rivals give way to a description, the Play button stays in place, and Play opens that way to play
+
+#### Scenario: Coming back
+- **GIVEN** a player who chose a way to play and opened it
+- **WHEN** they return to the home screen
+- **THEN** it is still chosen
+
+### Requirement: Mobile Screen Frame
+Every mobile screen SHALL keep its header and its main action in place while the content between them scrolls, and SHALL fit without scrolling at the default text size on phones of 360x640 dp or more, except lists.
+
+#### Scenario: Creating an online room on a small phone
+- **GIVEN** a 360x640 dp phone at the default text size
+- **WHEN** the player opens online play
+- **THEN** the room settings and the Create room button are visible without scrolling, and joining with a code and the public rooms are one tap away
+
+#### Scenario: Large system text
+- **GIVEN** a system text size at which a screen does not fit
+- **WHEN** the screen opens
+- **THEN** its content scrolls and nothing is cut off
+
+#### Scenario: Guest on a screen that needs an account
+- **GIVEN** a guest
+- **WHEN** they open Friends or Achievements
+- **THEN** the screen says an account is needed and offers a button to sign in
