@@ -70,6 +70,9 @@
     }
   },
   "errors": {
+    "account": {
+      "activeMatch": "Tienes una partida en curso. Termínala e inténtalo de nuevo."
+    },
     "timeout": "El servidor tardó demasiado en responder. Revisa tu conexión e inténtalo de nuevo.",
     "offline": "No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.",
     "generic": "Algo salió mal. Inténtalo de nuevo.",
@@ -154,6 +157,15 @@
     "signOut": "Cerrar sesión",
     "notSignedIn": "Sin sesión iniciada",
     "version": "Ultimate Tic Tac Toe · v{{version}}"
+  },
+  "deleteAccount": {
+    "action": "Eliminar cuenta",
+    "title": "¿Eliminar tu cuenta?",
+    "body": "Tu cuenta y sus datos se eliminarán para siempre. No se puede deshacer.",
+    "confirm": "Eliminar para siempre"
+  },
+  "legal": {
+    "privacy": "Política de privacidad"
   },
   "signOutDialog": {
     "title": "¿Cerrar sesión?",

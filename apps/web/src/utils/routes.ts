@@ -1,7 +1,7 @@
 // Routes the web app renders, shared by the auth gate and the page titles.
 
-/** Opened from an auth redirect or email: they render before, or without, a session. */
-export const PUBLIC_AUTH_ROUTES = ['/auth/callback', '/reset-password', '/confirmed'];
+/** Opened from an auth redirect or email, or by anyone (legal pages): they render before, or without, a session. */
+export const PUBLIC_AUTH_ROUTES = ['/auth/callback', '/reset-password', '/confirmed', '/privacy', '/delete-account'];
 
 const STATIC_TITLES: Record<string, string> = {
   '/': 'home',
@@ -20,6 +20,8 @@ const STATIC_TITLES: Record<string, string> = {
   '/reset-password': 'resetPassword',
   '/confirmed': 'confirmed',
   '/auth/callback': 'authCallback',
+  '/privacy': 'privacy',
+  '/delete-account': 'deleteAccount',
 };
 
 const DYNAMIC_TITLES: Array<[RegExp, string]> = [

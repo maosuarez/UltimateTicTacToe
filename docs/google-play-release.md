@@ -37,8 +37,9 @@ El archivo queda en *Artifacts* de la ejecución. EAS guarda la clave de firma y
 ## Antes de producción
 
 - [ ] Probar el APK en un teléfono: botón atrás, teclado, inicio de sesión con Google y GitHub, partida online.
-- [ ] Política de privacidad en una URL pública.
-- [ ] Borrado de cuenta desde la app y desde una página web.
+- [x] Política de privacidad: `/privacy` en la web.
+- [x] Borrado de cuenta: Ajustes en la app y `/delete-account` en la web.
+- [ ] Borrar una cuenta de prueba real desde el teléfono y desde la web.
 - [ ] Ficha: descripción, icono de 512×512, imagen de 1024×500 y capturas.
 - [ ] Formularios de seguridad de datos, clasificación de contenido y público objetivo.
 - [ ] Prueba cerrada, si Play Console la exige para tu cuenta.

@@ -25,6 +25,7 @@ export const ERROR_KEYS = [
   'errors.username.chars',
   'errors.friends.userNotFound',
   'errors.friends.duplicate',
+  'errors.account.activeMatch',
 ] as const;
 
 export type ErrorKey = (typeof ERROR_KEYS)[number];
@@ -64,6 +65,8 @@ const CODE_KEYS: Record<string, ErrorKey> = {
   username_length: 'errors.username.length',
   username_chars: 'errors.username.chars',
   USER_NOT_FOUND: 'errors.friends.userNotFound',
+  // Raised by the delete_my_account RPC.
+  AM001: 'errors.account.activeMatch',
 };
 
 // Older Supabase versions answer without a code, only with this text.

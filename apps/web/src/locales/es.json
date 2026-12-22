@@ -67,6 +67,9 @@
     }
   },
   "errors": {
+    "account": {
+      "activeMatch": "Tienes una partida en curso. Termínala e inténtalo de nuevo."
+    },
     "timeout": "La solicitud tardó demasiado. Inténtalo de nuevo.",
     "offline": "Sin conexión. Revisa tu red e inténtalo de nuevo.",
     "generic": "Algo salió mal. Inténtalo de nuevo.",
@@ -123,7 +126,71 @@
     "signOutConfirmTitle": "¿Cerrar sesión?",
     "signOutConfirmBody": "Necesitarás iniciar sesión de nuevo para acceder a tu cuenta e historial de partidas."
   },
+  "legal": {
+    "contact": "Preguntas o solicitudes:",
+    "email": "maosuarezbarrer@gmail.com"
+  },
+  "privacy": {
+    "updated": "Última actualización: 22 de diciembre de 2026",
+    "intro": "Esta política explica qué datos usa Ultimate Tic Tac Toe en sus versiones de Android, web y escritorio, y qué puedes hacer al respecto. La app no tiene anuncios, no te rastrea con fines publicitarios y no vende tus datos.",
+    "who": {
+      "title": "Responsable",
+      "body": "Mauricio Suárez Barrera, desarrollador de la app. El correo de contacto está al final de esta página."
+    },
+    "account": {
+      "title": "Datos de la cuenta",
+      "body": "Si creas una cuenta, guardamos tu correo, tu nombre de usuario y tu contraseña de forma cifrada (hash). Si entras con Google o GitHub, recibimos de ellos tu correo, nombre y foto de perfil, nunca tu contraseña. Un invitado recibe una cuenta temporal sin correo, que se elimina al cerrar sesión o unas 24 horas después de crearla."
+    },
+    "play": {
+      "title": "Datos de juego",
+      "body": "Guardamos tus partidas en línea y las que guardas en tu cuenta (jugadores, movimientos, resultado, fechas), tu clasificación, estadísticas y logros, tus amigos y solicitudes, y los modelos de IA y torneos que creas. Usamos estos datos para que el juego funcione, mostrar tu historial y calcular la clasificación. Los mensajes del chat se envían a tu rival y no se guardan en nuestra base de datos."
+    },
+    "device": {
+      "title": "Datos en tu dispositivo",
+      "body": "Tu sesión, idioma, ajustes y partidas locales se guardan en el dispositivo. Puedes eliminarlos borrando el historial local, borrando los datos de la app o del navegador, o desinstalando la app."
+    },
+    "providers": {
+      "title": "Servicios que usamos",
+      "body": "Supabase guarda las cuentas y los datos de juego. Vercel aloja el sitio web. Un servidor de mensajería entrega las jugadas en línea, el chat y la presencia de los amigos. Google y GitHub intervienen solo si entras con ellos. Estos servicios procesan datos técnicos, como tu dirección IP, para funcionar y evitar abusos, y pueden hacerlo fuera de tu país. Las conexiones van cifradas."
+    },
+    "public": {
+      "title": "Qué ven otros jugadores",
+      "body": "Otros jugadores pueden ver tu nombre de usuario, foto, clasificación, estadísticas y partidas. Tu correo no se muestra."
+    },
+    "retention": {
+      "title": "Cuánto tiempo los guardamos",
+      "body": "Guardamos los datos de la cuenta hasta que la elimines. Al eliminarla, tus datos se borran de nuestra base de datos de inmediato; las partidas contra otros jugadores registrados quedan en su historial sin tu nombre. Las copias de seguridad y los registros técnicos de los proveedores pueden tardar más en caducar."
+    },
+    "rights": {
+      "title": "Tus derechos",
+      "body": "Puedes cambiar tu nombre de usuario en la app y eliminar tu cuenta cuando quieras. Para obtener una copia de tus datos, corregirlos u oponerte a su uso, escribe al correo de contacto."
+    },
+    "children": {
+      "title": "Edad mínima",
+      "body": "La app es para personas de 13 años o más. No recopilamos a sabiendas datos de menores de esa edad; si crees que un menor ha creado una cuenta, escríbenos y la eliminaremos."
+    },
+    "changes": {
+      "title": "Cambios",
+      "body": "Si esta política cambia, la nueva versión y su fecha se publicarán en esta página."
+    }
+  },
+  "deleteAccount": {
+    "intro": "Puedes eliminar tu cuenta de Ultimate Tic Tac Toe cuando quieras. Es inmediato y no se puede deshacer.",
+    "removedTitle": "Qué se elimina",
+    "removedBody": "Tu correo, nombre de usuario, foto, clasificación, estadísticas, logros, amigos, modelos de IA, los torneos que organizaste con sus resultados y las partidas en las que no participó otro jugador registrado.",
+    "keptTitle": "Qué se conserva",
+    "keptBody": "Las partidas contra otros jugadores registrados quedan en su historial sin tu nombre. Las partidas guardadas en tu dispositivo siguen ahí hasta que las borres.",
+    "signedInAs": "Sesión iniciada como {{email}}.",
+    "howTo": "Inicia sesión y ve a Ajustes → Cuenta → Eliminar cuenta, o vuelve a esta página. Si no puedes entrar, escríbenos desde el correo de tu cuenta.",
+    "confirmTitle": "¿Eliminar tu cuenta?",
+    "confirmBody": "Tu cuenta y sus datos se eliminarán para siempre. No se puede deshacer.",
+    "confirm": "Eliminar para siempre",
+    "doneTitle": "Cuenta eliminada",
+    "doneBody": "Tu cuenta y sus datos se han eliminado."
+  },
   "pageTitle": {
+    "privacy": "Política de privacidad",
+    "deleteAccount": "Eliminar cuenta",
     "template": "{{page}} · Ultimate Tic Tac Toe",
     "app": "Ultimate Tic Tac Toe",
     "home": "Inicio",
@@ -227,6 +294,10 @@
       "reduceMotionDesc": "Desactivar animaciones y transiciones complejas"
     },
     "account": {
+      "privacy": "Privacidad",
+      "privacyDesc": "Qué datos usa la app y para qué",
+      "read": "Leer",
+      "deleteDesc": "Elimina tu cuenta y sus datos para siempre",
       "title": "Cuenta",
       "currentSession": "Sesión Actual",
       "guestMode": "Modo Invitado",

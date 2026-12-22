@@ -67,6 +67,9 @@
     }
   },
   "errors": {
+    "account": {
+      "activeMatch": "You have a match in progress. Finish it and try again."
+    },
     "timeout": "The request took too long. Try again.",
     "offline": "No connection. Check your network and try again.",
     "generic": "Something went wrong. Try again.",
@@ -123,7 +126,71 @@
     "signOutConfirmTitle": "Sign out?",
     "signOutConfirmBody": "You'll need to sign in again to access your account and match history."
   },
+  "legal": {
+    "contact": "Questions or requests:",
+    "email": "maosuarezbarrer@gmail.com"
+  },
+  "privacy": {
+    "updated": "Last updated: December 22, 2026",
+    "intro": "This policy explains what data Ultimate Tic Tac Toe uses in its Android, web and desktop versions, and what you can do about it. The app has no ads, does not track you for advertising and does not sell your data.",
+    "who": {
+      "title": "Who is responsible",
+      "body": "Mauricio Suárez Barrera, developer of the app. The contact address is at the end of this page."
+    },
+    "account": {
+      "title": "Account data",
+      "body": "If you create an account, we store your email, your username and your password in encrypted (hashed) form. If you sign in with Google or GitHub, we receive your email, name and profile picture from them, never your password. A guest gets a temporary account without an email; it is deleted on sign-out or about 24 hours after it was created."
+    },
+    "play": {
+      "title": "Game data",
+      "body": "We store your online matches and the ones you save to your account (players, moves, result, dates), your rating, statistics and achievements, your friends and requests, and the AI models and tournaments you create. We use this data to run the game, show your history and calculate the ranking. Chat messages are sent to your opponent and are not saved in our database."
+    },
+    "device": {
+      "title": "Data on your device",
+      "body": "Your session, language, settings and local matches are stored on the device. You can delete them by clearing the local history, clearing the app or browser data, or uninstalling the app."
+    },
+    "providers": {
+      "title": "Services we use",
+      "body": "Supabase stores accounts and game data. Vercel hosts the website. A messaging server delivers online moves, chat and friends' presence. Google and GitHub take part only if you sign in with them. These services process technical data such as your IP address to work and to prevent abuse, and may do so outside your country. Connections are encrypted."
+    },
+    "public": {
+      "title": "What other players see",
+      "body": "Your username, picture, rating, statistics and matches can be seen by other players. Your email is not shown."
+    },
+    "retention": {
+      "title": "How long we keep it",
+      "body": "We keep account data until you delete the account. Deletion removes your data from our database right away; matches against other registered players stay in their history without your name. The providers' backups and technical logs may take longer to expire."
+    },
+    "rights": {
+      "title": "Your rights",
+      "body": "You can change your username in the app and delete your account at any time. To get a copy of your data, correct it or object to its use, write to the contact address."
+    },
+    "children": {
+      "title": "Minimum age",
+      "body": "The app is for people aged 13 or over. We do not knowingly collect data from younger children; if you believe a child has created an account, write to us and we will delete it."
+    },
+    "changes": {
+      "title": "Changes",
+      "body": "If this policy changes, the new version and its date will be published on this page."
+    }
+  },
+  "deleteAccount": {
+    "intro": "You can delete your Ultimate Tic Tac Toe account at any time. It is immediate and cannot be undone.",
+    "removedTitle": "What is deleted",
+    "removedBody": "Your email, username, picture, rating, statistics, achievements, friends, AI models, the tournaments you organized with their results, and the matches no other registered player took part in.",
+    "keptTitle": "What is kept",
+    "keptBody": "Matches against other registered players stay in their history without your name. Matches saved on your device stay there until you clear them.",
+    "signedInAs": "Signed in as {{email}}.",
+    "howTo": "Sign in and go to Settings → Account → Delete account, or come back to this page. If you cannot sign in, write to us from your account's email address.",
+    "confirmTitle": "Delete your account?",
+    "confirmBody": "Your account and its data will be deleted for good. This cannot be undone.",
+    "confirm": "Delete for good",
+    "doneTitle": "Account deleted",
+    "doneBody": "Your account and its data have been deleted."
+  },
   "pageTitle": {
+    "privacy": "Privacy policy",
+    "deleteAccount": "Delete account",
     "template": "{{page}} · Ultimate Tic Tac Toe",
     "app": "Ultimate Tic Tac Toe",
     "home": "Home",
@@ -227,6 +294,10 @@
       "reduceMotionDesc": "Disable complex animations and transitions"
     },
     "account": {
+      "privacy": "Privacy",
+      "privacyDesc": "What data the app uses and why",
+      "read": "Read",
+      "deleteDesc": "Deletes your account and its data for good",
       "title": "Account",
       "currentSession": "Current Session",
       "guestMode": "Guest Mode",

@@ -18,7 +18,7 @@ import { AuthGuard } from '../AuthGuard';
 afterEach(cleanup);
 
 describe('AuthGuard without a session', () => {
-  it.each(['/auth/callback', '/reset-password', '/confirmed'])('renders %s without login form or sidebar', (route) => {
+  it.each(['/auth/callback', '/reset-password', '/confirmed', '/privacy', '/delete-account'])('renders %s without login form or sidebar', (route) => {
     pathname = route;
     render(<AuthGuard>page</AuthGuard>);
     expect(screen.getByText('page')).toBeInTheDocument();

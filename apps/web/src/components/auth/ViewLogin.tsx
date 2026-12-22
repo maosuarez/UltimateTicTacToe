@@ -6,6 +6,7 @@
 // auth UX exactly.
 
 import { useState, useEffect, type FormEvent } from 'react';
+import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { Icon, Switch, TabList, TabPanel } from '@/components/ui';
 import { OAuthButtons } from './OAuthButtons';
@@ -330,6 +331,9 @@ export function ViewLogin({ onSignIn, onSignUp, onGuest, onForgotPassword }: Vie
           </form>
         )}
         </TabPanel>
+        <div className="t-cap" style={{ textAlign: 'center', marginTop: 14 }}>
+          <Link href="/privacy" className="link-btn">{t('pageTitle.privacy')}</Link>
+        </div>
       </div>
     </div>
   );

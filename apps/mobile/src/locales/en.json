@@ -70,6 +70,9 @@
     }
   },
   "errors": {
+    "account": {
+      "activeMatch": "You have a match in progress. Finish it and try again."
+    },
     "timeout": "The server took too long to answer. Check your connection and try again.",
     "offline": "Could not reach the server. Check your connection and try again.",
     "generic": "Something went wrong. Try again.",
@@ -153,6 +156,15 @@
     "signOut": "Sign out",
     "notSignedIn": "Not signed in",
     "version": "Ultimate Tic Tac Toe · v{{version}}"
+  },
+  "deleteAccount": {
+    "action": "Delete account",
+    "title": "Delete your account?",
+    "body": "Your account and its data will be deleted for good. This cannot be undone.",
+    "confirm": "Delete for good"
+  },
+  "legal": {
+    "privacy": "Privacy policy"
   },
   "signOutDialog": {
     "title": "Sign out?",

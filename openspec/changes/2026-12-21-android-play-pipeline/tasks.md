@@ -4,4 +4,4 @@
 - [x] Create the signing key and the `EXPO_TOKEN` secret
 - [ ] Build the APK in CI and test it on an Android phone
 - [ ] Build the AAB in CI and upload it to internal testing
-- [ ] Before production: privacy policy and account deletion, in a separate change
+- [x] Before production: privacy policy and account deletion (`2026-12-22-account-deletion-and-privacy`)

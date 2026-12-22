@@ -25,6 +25,7 @@ export const ERROR_KEYS = [
   'errors.username.chars',
   'errors.friends.userNotFound',
   'errors.friends.duplicate',
+  'errors.account.activeMatch',
 ] as const;
 
 export type ErrorKey = (typeof ERROR_KEYS)[number];
@@ -58,6 +59,8 @@ const CODE_KEYS: Record<string, ErrorKey> = {
   refresh_token_not_found: 'errors.auth.sessionExpired',
   username_taken: 'errors.auth.usernameTaken',
   USER_NOT_FOUND: 'errors.friends.userNotFound',
+  // Raised by the delete_my_account RPC.
+  AM001: 'errors.account.activeMatch',
 };
 
 function field(err: unknown, key: string): unknown {

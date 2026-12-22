@@ -490,6 +490,18 @@ export const supabaseService = {
       }
     },
 
+    // Deletes the account and its data on the server for good, then the stored session.
+    async deleteAccount(): Promise<void> {
+      try {
+        const { error } = await getClient().rpc('delete_my_account');
+        if (error) throwAs(error);
+      } catch (err) {
+        throwAs(err);
+      }
+      // The user is already gone: a failure here must not look like a failed deletion.
+      await getClient().auth.signOut({ scope: 'local' }).catch(() => undefined);
+    },
+
     async signOut(): Promise<void> {
       try {
         // A guest account is throwaway: delete it while its session can still ask.

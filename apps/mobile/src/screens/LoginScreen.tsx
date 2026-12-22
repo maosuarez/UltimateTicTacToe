@@ -5,6 +5,7 @@ import { useState, type FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { colors, radii } from '@ultimate-tricki/ui';
+import { PrivacyLink } from '../components/ui/PrivacyLink';
 import { FormScreen } from '../components/ui/FormScreen';
 import { touchBox } from '../theme/touch';
 import { CredentialsForm } from '../components/auth/CredentialsForm';
@@ -44,6 +45,7 @@ export const LoginScreen: FC<LoginScreenProps> = ({ onSignIn, onSignUp, onGuest 
         </View>
 
         {tab === 'guest' ? <GuestForm onGuest={onGuest} /> : <CredentialsForm mode={tab} onSignIn={onSignIn} onSignUp={onSignUp} showOAuth />}
+        <PrivacyLink />
       </View>
     </FormScreen>
   );

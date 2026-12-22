@@ -24,6 +24,8 @@ interface UserStoreState {
   signIn: (identifier: string, password: string) => Promise<void>;
   signUp: (email: string, password: string, username: string) => Promise<void>;
   signOut: () => Promise<void>;
+  /** Deletes the account for good. Rejects on failure, keeping the session. */
+  deleteAccount: () => Promise<void>;
   enterAsGuest: (name: string) => void;
 
   /** Provider whose in-app browser session is open (buttons disabled while set). */
@@ -106,6 +108,11 @@ export const useUserStore = create<UserStoreState>()(
         } catch {
           // Ignore sign-out errors — clear local state regardless
         }
+        set({ session: null, isGuest: false, guestName: null });
+      },
+
+      deleteAccount: async () => {
+        await supabaseService.auth.deleteAccount();
         set({ session: null, isGuest: false, guestName: null });
       },
 

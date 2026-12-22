@@ -7,6 +7,7 @@
 // so web only exposes the Developer Mode toggle itself.
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { ColorChoice, Icon, Switch, TabList, TabPanel } from '@/components/ui';
@@ -278,6 +279,28 @@ function SettingsA11y(): React.ReactElement {
   );
 }
 
+function SettingsPrivacy({ canDelete = false }: { canDelete?: boolean }): React.ReactElement {
+  const { t } = useTranslation();
+  return (
+    <SettingsGroup title={t('settings.account.privacy')}>
+      <SettingsRow
+        label={t('pageTitle.privacy')}
+        desc={t('settings.account.privacyDesc')}
+        last={!canDelete}
+        control={<Link href="/privacy" className="btn sm">{t('settings.account.read')}</Link>}
+      />
+      {canDelete && (
+        <SettingsRow
+          label={t('pageTitle.deleteAccount')}
+          desc={t('settings.account.deleteDesc')}
+          last
+          control={<Link href="/delete-account" className="btn sm danger">{t('pageTitle.deleteAccount')}</Link>}
+        />
+      )}
+    </SettingsGroup>
+  );
+}
+
 function SettingsAccount(): React.ReactElement {
   const { t } = useTranslation();
   const router = useRouter();
@@ -315,6 +338,7 @@ function SettingsAccount(): React.ReactElement {
             </div>
           </SettingsGroup>
         )}
+        <SettingsPrivacy />
       </div>
     );
   }
@@ -352,6 +376,7 @@ function SettingsAccount(): React.ReactElement {
           }
         />
       </SettingsGroup>
+      <SettingsPrivacy canDelete />
     </div>
   );
 }

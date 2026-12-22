@@ -6,6 +6,16 @@ import { useNetworkStore } from '../stores/network.store';
 import { useGameStore } from '../stores/gameStore';
 import { wsService } from '../services/transport/ws.service';
 
+/** Drops a live room or match so the screen gone under it leaves no half-open connection. */
+export function leaveLiveMatch(): void {
+  const net = useNetworkStore.getState();
+  if (net.roomCode || net.phase === 'playing') {
+    wsService.disconnect();
+    net.reset();
+    useGameStore.getState().resetGame();
+  }
+}
+
 // One wording for every Sign out button. Local match history stays on the device
 // (sign-out never clears it), and a guest holds nothing but the chosen name.
 export function useSignOutConfirm(): { ask: () => void; dialog: ReactElement } {
@@ -14,13 +24,7 @@ export function useSignOutConfirm(): { ask: () => void; dialog: ReactElement } {
   const [open, setOpen] = useState(false);
 
   const confirm = async (): Promise<void> => {
-    // Drop a live room or match first so the screen gone under it leaves no half-open connection.
-    const net = useNetworkStore.getState();
-    if (net.roomCode || net.phase === 'playing') {
-      wsService.disconnect();
-      net.reset();
-      useGameStore.getState().resetGame();
-    }
+    leaveLiveMatch();
     await signOut();
     setOpen(false);
   };

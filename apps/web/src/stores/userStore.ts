@@ -36,6 +36,8 @@ interface UserStoreState {
   /** Resolves `true` if signed in immediately, `false` if the project requires email confirmation first. */
   signUp: (email: string, password: string, username: string) => Promise<boolean>;
   signOut: () => Promise<void>;
+  /** Deletes the account for good. Rejects on failure, keeping the session; map it with `errorKeyOf`. */
+  deleteAccount: () => Promise<void>;
   enterAsGuest: () => Promise<void>;
   resetPasswordForEmail: (email: string) => Promise<void>;
   resendConfirmation: (email: string) => Promise<void>;
@@ -223,6 +225,12 @@ export const useUserStore = create<UserStoreState>()(
           // Ignore sign-out errors — clear local state regardless
         }
         // Also deletes its stored copy, so the next person doesn't find it.
+        if (useGameStore.getState().mode === 'local') useGameStore.getState().resetGame();
+        set(withSession(null));
+      },
+
+      deleteAccount: async () => {
+        await supabaseService.auth.deleteAccount();
         if (useGameStore.getState().mode === 'local') useGameStore.getState().resetGame();
         set(withSession(null));
       },
