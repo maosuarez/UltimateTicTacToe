@@ -1,0 +1,116 @@
+name: Mobile Android
+
+# Builds the signed Android app. A version tag, or a manual run with "production",
+# makes the .aab for Google Play; "preview" makes an .apk to install on a phone.
+# Setup: docs/google-play-release.md
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: 'preview = APK for testing, production = AAB for Google Play'
+        type: choice
+        options: [preview, production]
+        default: preview
+      submit:
+        description: 'Upload the AAB to the internal testing track as a draft (production only)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-android
+  cancel-in-progress: false
+
+env:
+  EAS_CLI: eas-cli@28.5.0
+  PROFILE: ${{ inputs.profile || 'production' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      # Public values, compiled into the app. Same backend as desktop and web.
+      EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+      EXPO_PUBLIC_WEB_APP_URL: ${{ secrets.VITE_WEB_APP_URL }}
+
+    steps:
+      - name: Check required secrets
+        run: |
+          for name in EXPO_TOKEN EXPO_PUBLIC_SUPABASE_URL EXPO_PUBLIC_SUPABASE_ANON_KEY EXPO_PUBLIC_WEB_APP_URL; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name is empty. See docs/google-play-release.md"
+              exit 1
+            fi
+          done
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Type check and test
+        run: |
+          pnpm --filter @ultimate-tricki/mobile typecheck
+          pnpm --filter @ultimate-tricki/mobile test
+
+      - name: Build
+        working-directory: apps/mobile
+        run: |
+          ext=$([ "$PROFILE" = production ] && echo aab || echo apk)
+          file="$RUNNER_TEMP/ultimate-tic-tac-toe-$(node -p "require('../../package.json').version").$ext"
+          echo "APP_FILE=$file" >> "$GITHUB_ENV"
+          pnpm dlx "$EAS_CLI" build --platform android --profile "$PROFILE" --local --non-interactive --output "$file"
+
+      # Without these values the app still builds, but has no accounts or online play.
+      - name: Check that the backend settings are in the app
+        run: |
+          mkdir "$RUNNER_TEMP/app" && unzip -q "$APP_FILE" -d "$RUNNER_TEMP/app"
+          bundle=$(find "$RUNNER_TEMP/app" -name index.android.bundle)
+          grep -aqF "$EXPO_PUBLIC_SUPABASE_URL" "$bundle"
+          grep -aqF "$EXPO_PUBLIC_WEB_APP_URL" "$bundle"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-${{ env.PROFILE }}
+          path: ${{ env.APP_FILE }}
+          if-no-files-found: error
+
+      - name: Submit to Google Play (internal track, draft)
+        if: ${{ inputs.submit && inputs.profile == 'production' }}
+        working-directory: apps/mobile
+        env:
+          GOOGLE_SERVICE_ACCOUNT_KEY: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_KEY }}
+        run: |
+          if [ -z "$GOOGLE_SERVICE_ACCOUNT_KEY" ]; then
+            echo '::error::GOOGLE_SERVICE_ACCOUNT_KEY is empty. See docs/google-play-release.md'
+            exit 1
+          fi
+          trap 'rm -f google-service-account.json' EXIT
+          printf '%s' "$GOOGLE_SERVICE_ACCOUNT_KEY" > google-service-account.json
+          pnpm dlx "$EAS_CLI" submit --platform android --profile production --path "$APP_FILE" --non-interactive

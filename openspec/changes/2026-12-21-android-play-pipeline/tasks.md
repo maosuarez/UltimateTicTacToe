@@ -1,0 +1,7 @@
+- [x] EAS profiles, Android workflow and unused permissions
+- [x] Align `@expo/dom-webview` with SDK 58
+- [x] Setup guide in `docs/google-play-release.md`
+- [x] Create the signing key and the `EXPO_TOKEN` secret
+- [ ] Build the APK in CI and test it on an Android phone
+- [ ] Build the AAB in CI and upload it to internal testing
+- [ ] Before production: privacy policy and account deletion, in a separate change
