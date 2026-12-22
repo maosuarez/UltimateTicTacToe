@@ -1,3 +1,3 @@
 - [x] Migration `20261221000001_ephemeral_guests.sql` and SQL test
 - [x] Clients: delete on sign-out, ranking filter, no guest saves
-- [ ] Apply the migration to the hosted project (before releasing the clients)
+- [x] Apply the migration to the hosted project (before releasing the clients)
