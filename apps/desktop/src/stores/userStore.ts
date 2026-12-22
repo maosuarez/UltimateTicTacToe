@@ -132,7 +132,7 @@ export const useUserStore = create<UserStoreState>()(
       oauthPending: null,
       oauthError: null,
 
-      setSession: (session) => set({ session }),
+      setSession: (session) => set({ session, isGuest: session?.isAnonymous ?? false }),
 
       setAuthChecked: (authChecked) => set({ authChecked }),
 
@@ -264,6 +264,8 @@ export const useUserStore = create<UserStoreState>()(
           return;
         }
         set({ profile: profile.value, stats: stats.value, isLoading: false, statsError: null });
+        // A guest restored after a restart still needs its name on screen.
+        if (get().isGuest) set({ guestName: profile.value.username });
       },
 
       fetchStats: async (userId) => {

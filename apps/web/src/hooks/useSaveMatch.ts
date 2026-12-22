@@ -19,7 +19,7 @@ export function useSaveMatch(durationSeconds: number): { saveState: SaveState; s
   const saveMatch = async (): Promise<void> => {
     const { session } = useUserStore.getState();
     const { game, gameWinner, mode, playerX, playerO, localSide } = useGameStore.getState();
-    if (!session || gameWinner === null) return;
+    if (!session || session.isAnonymous || gameWinner === null) return;
     setSaveState('saving');
     // Snapshot now — the store may reset while the saves are in flight.
     const history: MoveHistory[] = [...game.history];

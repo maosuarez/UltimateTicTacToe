@@ -39,7 +39,7 @@ export function useOnlineResultSave(): ResultSaveState {
     const { session } = useUserStore.getState();
 
     // An authoritative match is stored by the server under its own id; otherwise this client's save is.
-    const toCloud = session !== null && !wasAuthoritative && isSupabaseConfigured();
+    const toCloud = session !== null && !session.isAnonymous && !wasAuthoritative && isSupabaseConfigured();
     const cloudId = toCloud ? newId() : wasAuthoritative ? matchIdRef.current : null;
     void (async () => {
       try {

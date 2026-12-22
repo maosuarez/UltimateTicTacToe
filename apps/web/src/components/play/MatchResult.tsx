@@ -63,7 +63,7 @@ export function MatchResult({ onClose, onNavigateHome }: MatchResultProps): Reac
           // opponent) online match still falls through to the manual
           // save button below.
           <span className="t-cap">{t('play.savedAuto')}</span>
-        ) : session ? (
+        ) : session && !session.isAnonymous ? (
           <button className="btn sm" onClick={() => void saveMatch()} disabled={saveState === 'saving' || saveState === 'saved'}>
             {saveState === 'saved' ? t('play.saved') : saveState === 'saving' ? t('common.saving') : t('play.saveMatch')}
           </button>

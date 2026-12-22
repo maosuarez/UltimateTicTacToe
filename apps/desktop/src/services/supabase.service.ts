@@ -514,6 +514,10 @@ export const supabaseService = {
 
     async signOut(): Promise<void> {
       try {
+        // A guest account is throwaway: delete it while its session can still ask.
+        // Best effort — the server also purges expired guests on a schedule.
+        const { data } = await client.auth.getSession();
+        if (data.session?.user.is_anonymous) await client.rpc('delete_guest_account');
         const { error } = await client.auth.signOut();
         if (error) throwAs(error);
       } catch (err) {
@@ -697,6 +701,7 @@ export const supabaseService = {
         const { data, error } = await client
           .from('profiles')
           .select('*, user_stats(*)')
+          .eq('is_guest', false)
           .order('rating', { ascending: false })
           .range(offset, offset + limit - 1);
         if (error) throwAs(error);

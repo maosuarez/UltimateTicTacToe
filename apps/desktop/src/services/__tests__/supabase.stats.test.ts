@@ -5,6 +5,7 @@ const rpc = vi.fn();
 const signInWithPassword = vi.fn();
 const query = {
   select: () => query,
+  eq:     () => query,
   order:  () => query,
   range,
 };
