@@ -1,0 +1,6 @@
+- [x] Shared list of codes and its validation in `packages/game-core`, stickers in `packages/ui`
+- [x] Send and accept only codes on desktop, web and mobile, with a wait and a mute
+- [x] Phrases and stickers in place of the text field on the three apps
+- [x] Mobile match view: cards, light, bottom bar, options, quick settings
+- [x] Tests, in English and Spanish
+- [ ] Try the chat, vibration and safe areas on two real phones

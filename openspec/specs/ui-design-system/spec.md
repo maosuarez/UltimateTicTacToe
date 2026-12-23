@@ -415,13 +415,18 @@ The game result modal SHALL determine and render outcome indicators (title, icon
 - **THEN** the modal displays "Draw" (🤝 icon, neutral accent glow) and shows capture counts for both players.
 
 ### Requirement: Cross-Platform Match End Parity
-Both the desktop native application and the web application SHALL present the unified result modal upon game completion, displaying identical match metrics (total moves, boards captured by X, boards captured by O, and elapsed match duration) and context-aware action buttons (Rematch, View Replay, and Home).
+Both the desktop native application and the web application SHALL present the unified result modal upon game completion, displaying identical match metrics (total moves, boards captured by X, boards captured by O, and elapsed match duration) and context-aware action buttons (Rematch, View Replay, and Home). After an online match, Rematch SHALL ask the rival and the modal SHALL show the state of the request.
 
 #### Scenario: Web application match completion
 - **GIVEN** a user playing on `apps/web`
 - **WHEN** a match concludes in either local or online mode
 - **THEN** the full result modal is rendered with player avatars, statistics grid, and rematch/home controls
 - **AND** dismissing the modal or clicking outside closes it cleanly.
+
+#### Scenario: Rival asks after the modal was closed
+- **GIVEN** a finished online match whose result modal was closed
+- **WHEN** the rival asks for a rematch
+- **THEN** the modal opens again with Accept rematch
 
 ### Requirement: Dynamic Game Navigation State Lifecycle
 The primary sidebar navigation in desktop and web applications SHALL dynamically reflect the active game lifecycle context, displaying only the valid next actions to avoid clutter and inconsistent navigation state:
@@ -483,7 +488,29 @@ The application SHALL provide unambiguous visual distinction between selected an
 - **AND** non-selected swatches display no active ring.
 
 ### Requirement: Player and Bot Avatar System
-The application SHALL provide a unified avatar system across all views (game player cards, match result summaries, leaderboards, lobby screens, and navigation bars). The avatar system SHALL support curated built-in SVG presets, distinctive bot avatars for AI opponents, sanitized initials fallback, and custom avatar image URLs.
+Desktop, web and mobile SHALL draw the same avatar for an account in every view that shows a player (matches, results, lobby, chat, friends, ranking, history, profile and navigation). The avatar SHALL be, in this order: the figure the account chose, the photo of its Google or GitHub sign-in, or a starting figure derived only from the account id. The shared catalog SHALL offer 24 player figures and SHALL keep drawing retired figures for the accounts that chose one. Bots SHALL have their own illustrations. A player without an account SHALL be shown with sanitized initials.
+
+#### Scenario: Same avatar in every app
+- **GIVEN** an account that chose a figure in one app
+- **WHEN** the account, a friend or a rival opens a view with that player in any app
+- **THEN** that figure is shown.
+
+#### Scenario: Account that never chose an avatar
+- **GIVEN** an account without a saved avatar
+- **WHEN** it is shown on any device or app
+- **THEN** it has one of the 24 figures, always the same one.
+
+#### Scenario: Selecting an avatar preset in Profile
+- **GIVEN** a signed-in user on their Profile in desktop, web or mobile
+- **WHEN** the user selects a figure from the catalog
+- **THEN** it is saved in the account
+- **AND** the views of that app show it from then on.
+
+#### Scenario: Pictures from other addresses
+- **GIVEN** a saved avatar that is an address outside the Google and GitHub photo servers
+- **WHEN** the avatar renders
+- **THEN** the address is not requested and the starting figure of the account is shown
+- **AND** the picker offers no way to enter an address.
 
 #### Scenario: Displaying bot avatar for Strategist
 - **GIVEN** an active match against AI bot `Strategist (Hard)`
@@ -492,24 +519,18 @@ The application SHALL provide a unified avatar system across all views (game pla
 
 #### Scenario: Displaying bot avatars across difficulty tiers
 - **GIVEN** an AI game with any difficulty tier (`easy`, `med`, `hard`, or custom agent)
-- **WHEN** the opponent avatar renders in game, lobby, or result modal
-- **THEN** the avatar displays the corresponding thematic bot illustration with the opponent's side accent gradient.
+- **WHEN** the opponent avatar renders in game or result
+- **THEN** the avatar displays the corresponding bot illustration, never raw initials.
 
 #### Scenario: Sanitized initials fallback for names with punctuation
-- **GIVEN** a participant display for a name containing punctuation, brackets, or parentheses (e.g. `Strategist (Hard)` or `Alex [PRO]`)
-- **WHEN** rendering text initials fallback
-- **THEN** the initials extraction strips non-alphanumeric characters, producing clean letters (e.g. `SH` or `AP`) and never punctuation characters like `(` or `[`.
-
-#### Scenario: Selecting an avatar preset in Profile
-- **GIVEN** an authenticated user on the Profile or Settings page
-- **WHEN** the user selects an avatar from the curated preset catalog
-- **THEN** the user profile `avatarUrl` is updated and persisted
-- **AND** all views throughout the application immediately render the selected avatar.
+- **GIVEN** a player without an account whose name contains punctuation (e.g. `Alex [PRO]`)
+- **WHEN** the initials render on web or desktop
+- **THEN** they contain only letters or digits (e.g. `AP`).
 
 #### Scenario: Graceful fallback on broken avatar image
-- **GIVEN** a user avatar with an unreachable or broken image URL
-- **WHEN** image loading triggers an error
-- **THEN** the avatar component seamlessly falls back to sanitized initials on an accent gradient without displaying broken image icons.
+- **GIVEN** an account whose photo cannot be loaded
+- **WHEN** the image fails in a list or in the profile
+- **THEN** the starting figure of the account is shown, with no broken image icon.
 
 ### Requirement: Canonical Authentication Brand Header Copy
 Every screen that renders the brand header (logo tile with the title "Ultimate" and a caption beneath it) on desktop, web and mobile SHALL display the caption exactly as "Tic Tac Toe", with no suffix, tagline or subtitle appended (in particular, never "— the meta-game"). The caption is a brand name and SHALL NOT be translated.

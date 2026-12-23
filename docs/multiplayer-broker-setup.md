@@ -15,7 +15,7 @@ client --Supabase access token--> /api/mqtt-token --HS256 JWT (acl: one topic)--
 
 Clients renew 2 minutes before expiry and move from room to match by opening a
 second connection, subscribing, and only then closing the first. Moves carry a
-move number (`n`) and chat a message `id` so a copy delivered twice is applied once;
+move number (`n`) and chat a message `id` (its content is a `code` of the shared phrase and sticker list, never text) so a copy delivered twice is applied once;
 messages without them (older clients) are still accepted.
 
 ## 1. Web app (Vercel) variables

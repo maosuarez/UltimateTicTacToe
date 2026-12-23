@@ -60,7 +60,7 @@ The mobile application SHALL strictly use the design system color tokens (`@ulti
 - **THEN** they reference the unified color tokens from `@ultimate-tricki/ui` consistent with desktop and web.
 
 ### Requirement: Mobile Tab Navigation
-The mobile app SHALL provide a persistent bottom tab bar with at most three actions: Play, Ranking and More. More SHALL open a menu above its button with Friends, History, Profile and Settings. The bar SHALL be hidden while a local, AI or online match screen is active.
+The mobile app SHALL provide a persistent bottom tab bar with at most three actions: Play, Ranking and More. More SHALL open a menu above its button with Friends, History and Profile. The bar SHALL be hidden while a local, AI or online match screen is active.
 
 #### Scenario: Navigating between sections
 - **WHEN** an authenticated or guest user taps Play or Ranking
@@ -80,11 +80,16 @@ The mobile app SHALL provide a persistent bottom tab bar with at most three acti
 - **THEN** the tab bar is not rendered so the board uses the full height.
 
 ### Requirement: Mobile Ranking, History, Profile and Achievements Views
-The mobile app SHALL provide views for the global ranking, match history, user profile with statistics, and achievements, using the same data contracts as desktop and web.
+The mobile app SHALL provide views for the global ranking, match history, user profile and achievements, using the same data contracts as desktop and web.
 
 #### Scenario: Viewing the ranking
 - **WHEN** the cloud backend is configured and the user opens Ranking
-- **THEN** players are listed by rating with rank, name, games played and win rate, and the signed-in user's row is highlighted.
+- **THEN** the first three stand on a podium with avatar, name and rating, the rest are listed by rating with rank, name, games played and win rate, and the signed-in user's row is highlighted.
+
+#### Scenario: Own place far down
+- **GIVEN** a signed-in user whose row is not on screen
+- **WHEN** they look at the ranking
+- **THEN** their row stays fixed at the bottom with their real position
 
 #### Scenario: Viewing history as a signed-in user
 - **WHEN** a signed-in user opens History
@@ -102,8 +107,12 @@ The mobile app SHALL provide views for the global ranking, match history, user p
 - **WHEN** a hidden achievement is still locked
 - **THEN** its name and description are concealed.
 
+#### Scenario: Progress of an achievement
+- **WHEN** a locked achievement can be counted
+- **THEN** a bar shows how much is done
+
 ### Requirement: Mobile Friends View
-The mobile app SHALL let a signed-in user view friends, add a friend by username, and accept, decline or remove friendships.
+The mobile app SHALL let a signed-in user view friends, add a friend by username, and accept, decline or remove friendships. Tapping a friend SHALL open a sheet with their avatar, status, rating, position in the ranking and the record of online matches between both, from which they can be challenged when online, or removed.
 
 #### Scenario: Accepting a request
 - **WHEN** a signed-in user accepts a pending request
@@ -113,12 +122,35 @@ The mobile app SHALL let a signed-in user view friends, add a friend by username
 - **WHEN** a guest opens Friends
 - **THEN** a prompt to sign in is shown.
 
+#### Scenario: Friend offline
+- **WHEN** the user opens the sheet of a friend who is not online
+- **THEN** it says so and offers no challenge
+
 ### Requirement: Mobile Settings View
-The mobile app SHALL provide a Settings view to choose the language preference, clear local match history, sign out and see the app version.
+The mobile app SHALL keep every setting in Profile, with no separate Settings screen: for the match, vibration on Android, confirming moves, asking before resigning, highlighting the last move and the colors of X and O; for the app, language, reduced motion and clearing local match history; for a signed-in account, linking Google and GitHub, changing the password, signing out and deleting the account. It SHALL show the app version. A choice that does not work yet SHALL NOT be offered.
 
 #### Scenario: Clearing local history
 - **WHEN** the user clears local match history
 - **THEN** local matches no longer appear in History.
+
+#### Scenario: Colors of the marks
+- **WHEN** the player chooses another color for X or O
+- **THEN** the marks, the target sub-board, the cards and the light of every match take it, and it stays after a restart
+
+#### Scenario: Resigning without the question
+- **GIVEN** "Ask before resigning" is off
+- **WHEN** the player taps Resign in Options
+- **THEN** the match ends at once
+
+#### Scenario: Reduced motion in the app only
+- **GIVEN** a phone without reduced motion
+- **WHEN** the player turns on "Reduce animations"
+- **THEN** the app moves as if the phone had asked for it
+
+#### Scenario: Provider already linked
+- **GIVEN** an account linked to Google
+- **WHEN** the player opens Profile
+- **THEN** Google shows as connected and cannot be tapped
 
 ### Requirement: Mobile Online Result Persistence
 When an online match finishes on mobile, the app SHALL save it to local history and SHALL also save it to the cloud when the user is authenticated and the match was not recorded by the server.
@@ -126,6 +158,10 @@ When an online match finishes on mobile, the app SHALL save it to local history 
 #### Scenario: Server-authoritative match
 - **WHEN** a match recorded by the server finishes
 - **THEN** it is saved locally only, since the server already holds the cloud record.
+
+#### Scenario: Rematch
+- **WHEN** a rematch finishes
+- **THEN** it is saved as a match of its own, with the side the player had in it
 
 ### Requirement: Android Back Navigation
 On Android, Back SHALL close an open dialog, or return to the previous screen, or go from a tab to Play. It SHALL close the app only from Play. During a game in progress it SHALL ask for confirmation before leaving.
@@ -170,7 +206,7 @@ Every mobile control except board cells SHALL have a touch area of at least 44x4
 Every mobile screen that is not a tab SHALL show a control to go back.
 
 #### Scenario: Leaving Settings
-- **GIVEN** a player on the Settings screen
+- **GIVEN** a player on the Achievements screen
 - **WHEN** they tap the back control
 - **THEN** the previous screen is shown
 
@@ -186,6 +222,11 @@ The mobile app SHALL ask for confirmation before it erases a game in progress, c
 - **GIVEN** a local game that has ended
 - **WHEN** the player taps New game
 - **THEN** a new game starts without a confirmation
+
+#### Scenario: New game keeps the players
+- **GIVEN** a game on this phone, between two players or against a bot
+- **WHEN** the player starts a new game from it
+- **THEN** the board is emptied and the same names or the same rival play again, with no setup screen
 
 ### Requirement: Mobile Load Failures
 When data cannot be loaded, the mobile app SHALL show a readable error with a retry action, and SHALL NOT present the failure as empty data or show a signed-in player as a guest.
@@ -208,13 +249,23 @@ The mobile lobby SHALL offer a retry when the connection fails, and SHALL tell t
 - **WHEN** the player joins with it
 - **THEN** the lobby reports that the room was not found and offers a way back
 
-### Requirement: Mobile Local Match Summary
-When a local game ends on mobile, the app SHALL show the winner, boards won, moves and duration, with Rematch, Save and Home actions.
+### Requirement: Mobile Match Result
+When a match ends on mobile, in any mode, the app SHALL show the exact final board with its winning line, who won, the boards won by each player, how it ended and its duration when known. A draw SHALL NOT be described as a victory. The entrance SHALL be animated, with confetti only for a winner, and SHALL be skipped when the system reduces motion. The result SHALL offer Home and the final board at full size.
 
 #### Scenario: Local game ends
 - **GIVEN** a local game on mobile
 - **WHEN** a player wins
-- **THEN** the summary appears, and Rematch starts a new game with the same names and settings
+- **THEN** the result names the winner, Rematch starts a new game with the same names and settings, and Other players goes back to the names
+
+#### Scenario: Reduced motion
+- **GIVEN** a phone with reduced motion
+- **WHEN** a match ends
+- **THEN** the whole result is there at once, without confetti
+
+#### Scenario: Small phone
+- **GIVEN** a 360 by 568 screen
+- **WHEN** a rated match ends
+- **THEN** the result and its actions fit without scrolling
 
 ### Requirement: Single Entry per Match in Mobile History
 Mobile history SHALL list each match once, even when it is stored both on the phone and in the cloud, and SHALL describe matches between accounts as Victory, Defeat or Draw from the player's side.
@@ -237,11 +288,11 @@ The mobile app SHALL show the real released version, and SHALL NOT ask a signed-
 
 #### Scenario: Version in Settings
 - **GIVEN** an app built from version 0.6.2
-- **WHEN** the player opens Settings
+- **WHEN** the player opens Profile
 - **THEN** it shows 0.6.2
 
 ### Requirement: Working Mobile Language Choice
-The language chosen in mobile Settings SHALL apply at once to all visible text and SHALL remain after a restart. On first launch the app SHALL use the phone's language when it is English or Spanish, and English otherwise.
+The language chosen in the mobile Profile SHALL apply at once to all visible text and SHALL remain after a restart. On first launch the app SHALL use the phone's language when it is English or Spanish, and English otherwise.
 
 #### Scenario: Choosing Spanish
 - **GIVEN** the app in English
@@ -272,32 +323,52 @@ The mobile app SHALL let any player, guests included, play against the built-in 
 - **THEN** the search stops and its move is never played
 
 #### Scenario: Saving a game against a bot
-- **GIVEN** a finished game against a bot
-- **WHEN** the player saves it
+- **GIVEN** a game against a bot
+- **WHEN** it finishes
 - **THEN** it is stored with mode `ai` and the bot's canonical name, and History shows it as Victory, Defeat or Draw
 
+#### Scenario: Beating a bot
+- **GIVEN** a player who beats the `easy` or `medium` bot
+- **WHEN** the result shows
+- **THEN** the main action starts a game against the next harder bot, and Rematch is the second one
+
+#### Scenario: Any other ending against a bot
+- **GIVEN** a defeat, a draw, or a victory over the `hard` bot
+- **WHEN** the result shows
+- **THEN** the main action is Rematch and the second one goes to the choice of level
+
 ### Requirement: Mobile Home Screen
-The mobile home screen SHALL offer AI, online and local play in a selector with a single Play button, and SHALL fit without scrolling at the default text size on phones of 360x640 dp or more. For AI play it SHALL also offer the choice of rival. It SHALL show a decorative board that plays a legal game by itself. The board SHALL stay still when the system asks for reduced motion and SHALL be hidden from screen readers.
+The mobile home screen SHALL offer AI, online and local play in a selector with a single main button whose text says what it starts, and SHALL fit without scrolling at the default text size on phones of 360x640 dp or more. For AI play it SHALL offer the choice of rival; for online play, 5 minutes, 10 minutes or a custom match; for local play, the names of both players. It SHALL show a small decorative board that does not move and is hidden from screen readers. On tall screens the choices SHALL take the height the board leaves.
 
 #### Scenario: Reduced motion
-- **GIVEN** the system asks for reduced motion
+- **GIVEN** any motion setting of the system
 - **WHEN** the home screen opens
-- **THEN** the board shows the finished game without moving
+- **THEN** the board shows one position of a game without moving
 
 #### Scenario: Playing against a bot from Home
 - **GIVEN** AI play is chosen on the home screen
-- **WHEN** the player chooses a rival and taps Play
+- **WHEN** the player chooses a rival and taps the main button, which names that rival
 - **THEN** the game against it starts at once
+
+#### Scenario: Playing on one phone from Home
+- **GIVEN** local play is chosen on the home screen
+- **WHEN** the player types the names, or leaves them empty, and taps the main button
+- **THEN** the game starts at once with those names, or with the default ones
+
+#### Scenario: Setting up an online match
+- **GIVEN** online play is chosen on the home screen
+- **WHEN** the player chooses the custom match and taps the main button
+- **THEN** the online menu opens, with rooms, codes and every setting
 
 #### Scenario: Changing the way to play
 - **GIVEN** the home screen
-- **WHEN** the player chooses online or local play
-- **THEN** the rivals give way to a description, the Play button stays in place, and Play opens that way to play
+- **WHEN** the player chooses another way to play
+- **THEN** its choices replace the previous ones and the main button stays in place
 
 #### Scenario: Coming back
 - **GIVEN** a player who chose a way to play and opened it
 - **WHEN** they return to the home screen
-- **THEN** it is still chosen
+- **THEN** it is still chosen, with its options
 
 ### Requirement: Mobile Screen Frame
 Every mobile screen SHALL keep its header and its main action in place while the content between them scrolls, and SHALL fit without scrolling at the default text size on phones of 360x640 dp or more, except lists.
@@ -316,3 +387,160 @@ Every mobile screen SHALL keep its header and its main action in place while the
 - **GIVEN** a guest
 - **WHEN** they open Friends or Achievements
 - **THEN** the screen says an account is needed and offers a button to sign in
+
+### Requirement: Mobile Quick Match
+Choosing a time for online play on Home SHALL lead to a match without further questions: the app SHALL join a public room that waits with the same starting time and belongs to someone else, or open a public room with that time when there is none.
+
+#### Scenario: A room is waiting
+- **GIVEN** a public room that waits with 5 minutes per player
+- **WHEN** another player starts a 5-minute match from Home
+- **THEN** they join that room and the match starts
+
+#### Scenario: No room is waiting
+- **GIVEN** no public room with the chosen time
+- **WHEN** the player starts the match
+- **THEN** a public room with that time is opened and the player waits in it
+
+#### Scenario: The host is gone
+- **GIVEN** a listed room whose host does not answer
+- **WHEN** the wait for the host ends
+- **THEN** the app looks for another room, and after two such rooms opens its own
+
+#### Scenario: Giving up
+- **GIVEN** a search or a room opened by a quick match
+- **WHEN** the player cancels, leaves or goes back
+- **THEN** the home screen shows and no room is opened afterwards
+
+### Requirement: Mobile Player Name
+The mobile app SHALL play online matches with the account's username, or the guest's name, and SHALL NOT offer to change it on the way to a match. A signed-in account SHALL be able to change its username in Profile, with the same rules as web and desktop.
+
+#### Scenario: Entering an online match
+- **WHEN** a player creates, joins or looks for an online match
+- **THEN** no name is asked and the account's username or the guest's name is used
+
+#### Scenario: Changing the username
+- **GIVEN** a signed-in account in Profile
+- **WHEN** the player saves a valid, unused username
+- **THEN** it is stored and shown
+
+#### Scenario: A username that cannot be used
+- **GIVEN** a signed-in account in Profile
+- **WHEN** the player saves a username that is taken or not valid
+- **THEN** the reason shows and the username stays as it was
+
+### Requirement: Mobile Match View
+Games against the AI, online and on one phone SHALL share one view: the rival's card above the board, the player's own card below it and one bottom bar with the actions. The card of who plays SHALL stand out in the color of their mark and say it is their turn, and a soft light in that color SHALL come from their side of the screen. Cards SHALL show the clock online and the sub-boards won otherwise. The view SHALL fit a 360x640 screen without scrolling.
+
+#### Scenario: The rival's turn online
+- **GIVEN** an online match
+- **WHEN** it is the rival's turn
+- **THEN** their card and the sub-board they must play in take the color of their mark, and the board accepts no moves
+
+#### Scenario: Connection lost
+- **GIVEN** an online match
+- **WHEN** the connection drops
+- **THEN** a notice over the board says so, the board accepts no moves, Chat is disabled and Options still opens
+
+#### Scenario: Little time left
+- **GIVEN** an online match with a clock
+- **WHEN** a player has 30 seconds or less
+- **THEN** their clock is marked in red
+
+#### Scenario: Resigning
+- **GIVEN** an online match
+- **WHEN** the player opens Options and taps Resign
+- **THEN** a confirmation is shown before the match ends
+
+#### Scenario: Reduced motion
+- **GIVEN** the system asks for reduced motion
+- **WHEN** the turn changes or a message arrives
+- **THEN** cards, light and message change without animation
+
+### Requirement: Mobile Quick Match Settings
+The match view SHALL offer settings that apply at once and are kept on the phone: vibrate on each move, on Android, and confirm each move.
+
+#### Scenario: Confirming moves
+- **GIVEN** "Confirm each move" is on
+- **WHEN** the player taps a free cell
+- **THEN** the cell is only marked, and a second tap on it plays the move
+
+### Requirement: Mobile Match Chat
+During an online match the Chat action SHALL open the shared list of phrases and stickers. Choosing one SHALL send it and close the list. Each message SHALL show for about 3 seconds beside its sender's card, or over it when there is no free height, with no history.
+
+#### Scenario: Receiving a message
+- **GIVEN** an online match
+- **WHEN** the rival sends a sticker
+- **THEN** it shows beside the rival's card and goes away by itself, without covering the board
+
+### Requirement: Mobile Automatic Match Saving
+The mobile app SHALL save every finished local game and every game against a bot by itself, once: to the account when signed in, otherwise on the phone. When saving fails it SHALL say so and offer to try again and, for an account, to keep the match on the phone.
+
+#### Scenario: Cloud save fails
+- **GIVEN** a signed-in player without a connection
+- **WHEN** a local game ends
+- **THEN** the result says the match was not saved, and a retry stores it once under the same id
+
+### Requirement: Mobile New Opponent
+The result of an online match on mobile SHALL offer a new opponent, which leaves the match and searches with the same time as a quick match does.
+
+#### Scenario: Asking for somebody else
+- **GIVEN** a finished online match of 5 minutes
+- **WHEN** the player taps New opponent
+- **THEN** the app leaves the room and looks for a public room of 5 minutes, or opens one
+
+### Requirement: Mobile History by Day with Totals
+Mobile history SHALL group matches under their day on the phone's calendar and SHALL show each as X against O, with the loser dimmed, the mode, the moves and the result. Tabs SHALL choose between all, online, AI and local matches. Above the list, the open tab SHALL show how many were played, won, drawn and lost, in that order, counting every match of the account and the ones only on the phone.
+
+#### Scenario: Choosing a way to play
+- **GIVEN** a player with online and AI matches
+- **WHEN** they open the AI tab
+- **THEN** only matches against the AI are listed, and the totals count only those
+
+#### Scenario: Local matches among all
+- **GIVEN** a player with 2 local matches among others
+- **WHEN** they look at all matches
+- **THEN** the local ones count as played but not as won, drawn or lost, and a note says so
+
+#### Scenario: Local tab
+- **WHEN** the player opens the Local tab
+- **THEN** the totals are the matches won by X, the draws and the matches won by O
+
+#### Scenario: Nothing in a tab
+- **GIVEN** a player without online matches
+- **WHEN** they open the Online tab
+- **THEN** the app says so and offers to play that way
+
+### Requirement: Mobile Single Profile
+The mobile app SHALL gather in one Profile screen who the player is, their rating, their achievements and every setting, and SHALL NOT repeat there the matches or totals of History. One Edit button SHALL change the avatar and the username together.
+
+#### Scenario: Own progress
+- **GIVEN** a signed-in player with rated matches
+- **WHEN** they open Profile
+- **THEN** they see their rating, how much it changed over the last 10 rated matches, a line with its history, their position in the ranking and their best mark
+
+#### Scenario: No rated matches yet
+- **GIVEN** a signed-in player without rated matches
+- **WHEN** they open Profile
+- **THEN** the rating shows with an invitation to play in place of the line
+
+#### Scenario: Achievements at a glance
+- **WHEN** a signed-in player opens Profile
+- **THEN** their achievements pass sideways as large cards with a drawn medal, starting at the last one earned, and a button opens all of them
+
+#### Scenario: Guest
+- **GIVEN** a guest
+- **WHEN** they open Profile
+- **THEN** they can sign in or create an account right there, and only the settings that apply to them are shown
+
+### Requirement: Mobile Friend Presence
+While a signed-in user has the mobile app open it SHALL share them as online with their accepted friends, and as away as soon as it goes to the background. Friends SHALL be listed as online or offline, and the list SHALL follow changes without a reload.
+
+#### Scenario: App in the background
+- **GIVEN** a user seen online by a friend
+- **WHEN** they switch to another app
+- **THEN** the friend no longer sees them online and cannot challenge them
+
+#### Scenario: Friend comes online on the phone
+- **GIVEN** the Friends screen open
+- **WHEN** a friend opens any of the apps
+- **THEN** they move to the online section with a Challenge button

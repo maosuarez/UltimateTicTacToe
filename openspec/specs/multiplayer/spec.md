@@ -62,12 +62,17 @@ Every online move payload SHALL include an authoritative match ID, monotonically
 - **THEN** the first valid packet is committed atomically to the match state and the duplicate packet is safely ignored with no state corruption.
 
 ### Requirement: Synchronized Resignation Protocol
-A player in an active match SHALL be able to explicitly resign at any point during the game. Resignation SHALL immediately update the authoritative match status to `resigned`, designate the conceding player as defeated and the opponent as winner, and broadcast a `player_resigned` event to all connected room participants.
+A player in an active match SHALL be able to explicitly resign at any point during the game. Resignation SHALL immediately update the authoritative match status to `resigned`, designate the conceding player as defeated and the opponent as winner, and broadcast a `player_resigned` event to all connected room participants. The event SHALL also be sent when the match is only relayed because one player has no account.
 
 #### Scenario: Player resigns mid-match
 - **GIVEN** an active online match between Player 'X' and Player 'O'
 - **WHEN** Player 'O' clicks resign and confirms surrender
 - **THEN** the server marks the match as finished with winner `'X'`, records the termination reason as `'resignation'`, and pushes the updated match outcome to both clients.
+
+#### Scenario: Resigning against a guest
+- **GIVEN** a relayed match with a guest
+- **WHEN** either player resigns
+- **THEN** the other one sees the victory at once
 
 ### Requirement: Cross-Device Session Reconnection & Match Resume
 When an authenticated player connects, refreshes the client, or signs in from another device while having an unfinished online match, the application SHALL query for active match sessions, restore the live board state, reconstruct move history, sync the authoritative clock bank, and reconnect the transport to the match room.
@@ -237,3 +242,74 @@ A client or server that receives no rated choice SHALL treat an online match bet
 - **GIVEN** a host whose version does not send the choice
 - **WHEN** the match starts
 - **THEN** the match is playable, and both the server and the updated client treat it as rated
+
+### Requirement: Chat Without Free Text
+Desktop, web and mobile SHALL let players chat only with a fixed, shared list of phrases and stickers. A chat message SHALL carry the code of one of them and no text. Receiving clients SHALL drop any message whose code is not on the list, SHALL show the message in the reader's language, and SHALL name its sender as the room does, not as the message says. A player SHALL wait 3 seconds between two messages and SHALL be able to mute the rival for the rest of the room.
+
+#### Scenario: Sending a phrase
+- **GIVEN** two connected players using different languages
+- **WHEN** one of them sends "Buena jugada"
+- **THEN** the other one reads "Nice move"
+
+#### Scenario: Message with free text
+- **GIVEN** a rival with an older or modified client
+- **WHEN** a chat message arrives with text or with an unknown code
+- **THEN** nothing is shown
+
+#### Scenario: Muted rival
+- **GIVEN** a player who muted the rival
+- **WHEN** the rival sends a message
+- **THEN** it is not shown, and the match continues as usual
+
+### Requirement: Online Rematch
+After an online match, mobile, web and desktop SHALL let both players ask for a rematch in the same room. It SHALL start only when both have asked, as a new match with the same time control and rated choice, and with the sides changed. When both have an account it SHALL be recorded by the server as a match of its own.
+
+#### Scenario: Both want it
+- **GIVEN** a finished online match
+- **WHEN** one player asks for a rematch and the other accepts
+- **THEN** a new match starts for both on an empty board, and the player who had O plays X
+
+#### Scenario: The rival asks first
+- **GIVEN** a player looking at the result, or at the board behind it
+- **WHEN** the rival asks for a rematch
+- **THEN** the result says so and its action becomes Accept rematch
+
+#### Scenario: The rival leaves
+- **WHEN** the rival leaves the finished match
+- **THEN** the player is told and can no longer ask for a rematch
+
+#### Scenario: Nobody answers
+- **GIVEN** a rival with an older version or without a connection
+- **WHEN** a request waits 20 seconds
+- **THEN** the player is told that the rival is not answering and can ask again
+
+#### Scenario: A start nobody asked for
+- **GIVEN** a player who has not asked for a rematch
+- **WHEN** a message to start one arrives
+- **THEN** it is ignored and the result stays
+
+### Requirement: Match From a Friend Challenge
+The mobile, web and desktop apps SHALL let a player challenge an online friend to 3, 5 or 10 minutes per side without increment. The match SHALL be rated, played in a private room, and start by itself when the friend joins. The app SHALL send the challenge only once its room is connected, show that it waits and until when, and let the player cancel. An incoming challenge SHALL be shown on any screen while the app is open, except during a match or inside another room.
+
+#### Scenario: Friend accepts
+- **GIVEN** a player waiting for a friend they challenged
+- **WHEN** the friend accepts, from any of the three apps
+- **THEN** both enter the match without a lobby or a code
+
+#### Scenario: Friend declines
+- **WHEN** the friend chooses "Not now"
+- **THEN** the player is told at once and can go back to their friends
+
+#### Scenario: No answer
+- **WHEN** 60 seconds pass without an answer
+- **THEN** the card disappears for the friend and the player is told there was no answer
+
+#### Scenario: Two devices
+- **GIVEN** a friend with the app open in two devices
+- **WHEN** they answer in one
+- **THEN** the card disappears from the other
+
+#### Scenario: During a match
+- **GIVEN** a player in the middle of a match
+- **WHEN** a friend challenges them
+- **THEN** the match is not interrupted

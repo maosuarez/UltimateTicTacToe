@@ -1,0 +1,6 @@
+- [x] Home: brand header, still board, option rows and cards, dynamic Play button
+- [x] Quick match: join a waiting public room with the same time or open one
+- [x] Local names on Home
+- [x] Remove the name field of the online menu; username in Settings
+- [x] Tests, in English and Spanish
+- [ ] Play a quick match between two real phones (tracked in `docs/google-play-release.md`)
