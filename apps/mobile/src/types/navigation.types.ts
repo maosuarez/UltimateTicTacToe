@@ -6,10 +6,10 @@ export type Screen =
   | 'local'
   | 'ai'
   | 'online'
-  | 'account'
+  /** Online with the time chosen on Home, with no questions. */
+  | 'quick'
   | 'ranking'
   | 'history'
   | 'friends'
   | 'achievements'
-  | 'profile'
-  | 'settings';
+  | 'profile';

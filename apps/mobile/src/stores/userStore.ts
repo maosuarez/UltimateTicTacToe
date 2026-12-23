@@ -9,7 +9,7 @@ import type { OAuthProvider, OAuthErrorCode } from '../types/user.types';
 import { supabaseService, isSupabaseConfigured, type AuthSession, type SupabaseError } from '../services/supabase.service';
 import { toOAuthErrorCode } from '../utils/oauthCallback';
 import { errorKeyOf, type ErrorKey } from '../utils/errorMessage';
-import { USERNAME_TAKEN } from '../utils/authValidation';
+import { USERNAME_TAKEN, validateUsername } from '../utils/authValidation';
 
 interface UserStoreState {
   session: AuthSession | null;
@@ -27,10 +27,18 @@ interface UserStoreState {
   /** Deletes the account for good. Rejects on failure, keeping the session. */
   deleteAccount: () => Promise<void>;
   enterAsGuest: (name: string) => void;
+  /** Renames the signed-in account. Rejects with the reason; the name stays as it was. */
+  updateUsername: (username: string) => Promise<void>;
+  /** Saves the avatar in the account, for every app. Rejects on failure. */
+  updateAvatarUrl: (avatarUrl: string) => Promise<void>;
 
   /** Provider whose in-app browser session is open (buttons disabled while set). */
   oauthPending: OAuthProvider | null;
   oauthError: OAuthErrorCode | null;
+  /** Links a provider to the signed-in account. Never throws, as `signInWithOAuth`; true when it was linked. */
+  linkIdentity: (provider: OAuthProvider) => Promise<boolean>;
+  /** Rejects with the reason; the password stays as it was. */
+  updatePassword: (password: string) => Promise<void>;
   /** Google/GitHub sign-in. Never throws; failures land in oauthError, cancel leaves no session. */
   signInWithOAuth: (provider: OAuthProvider) => Promise<void>;
 }
@@ -44,7 +52,7 @@ let initStarted = false;
 
 export const useUserStore = create<UserStoreState>()(
   devtools(
-    (set) => ({
+    (set, get) => ({
       session: null,
       authChecked: false,
       isGuest: false,
@@ -116,6 +124,27 @@ export const useUserStore = create<UserStoreState>()(
         set({ session: null, isGuest: false, guestName: null });
       },
 
+      updateUsername: async (raw) => {
+        const { session } = get();
+        const username = raw.trim();
+        const invalid = validateUsername(username);
+        if (!session) throw { code: 'session_expired' };
+        if (invalid) throw { code: invalid === 'errors.username.length' ? 'username_length' : 'username_chars' };
+        if (!(await supabaseService.profile.checkUsernameAvailable(username))) throw USERNAME_TAKEN;
+        try {
+          await supabaseService.profile.updateProfile(session.userId, { username });
+        } catch (err) {
+          // The unique constraint still wins a race against the check above.
+          throw (err as SupabaseError | undefined)?.code === '23505' ? USERNAME_TAKEN : err;
+        }
+      },
+
+      updateAvatarUrl: async (avatarUrl) => {
+        const { session } = get();
+        if (!session) throw { code: 'session_expired' };
+        await supabaseService.profile.updateProfile(session.userId, { avatarUrl });
+      },
+
       signInWithOAuth: async (provider) => {
         set({ oauthPending: provider, oauthError: null });
         try {
@@ -127,6 +156,20 @@ export const useUserStore = create<UserStoreState>()(
           set({ oauthPending: null, oauthError: toOAuthErrorCode((err as SupabaseError | undefined)?.code) });
         }
       },
+
+      linkIdentity: async (provider) => {
+        set({ oauthPending: provider, oauthError: null });
+        try {
+          const outcome = await supabaseService.auth.linkIdentity(provider);
+          set({ oauthPending: null });
+          return outcome === 'signed_in';
+        } catch (err) {
+          set({ oauthPending: null, oauthError: toOAuthErrorCode((err as SupabaseError | undefined)?.code) });
+          return false;
+        }
+      },
+
+      updatePassword: (password) => supabaseService.auth.updatePassword(password),
 
       enterAsGuest: (name) => {
         set({ isGuest: true, guestName: name, session: null, authChecked: true });

@@ -1,9 +1,12 @@
-import { useRef, useState, type ComponentRef, type FC } from 'react';
+import { useEffect, useRef, useState, type ComponentRef, type FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View, Text, Share, StyleSheet, type TextInput } from 'react-native';
 import { colors, radii } from '@ultimate-tricki/ui';
 import { supabaseService } from '../services/supabase.service';
 import type { Screen } from '../types/navigation.types';
+import type { FriendEntry } from '../types/friends.types';
+import { useChallengeStore } from '../stores/challenge.store';
+import { usePresenceStore } from '../stores/presence.store';
 import { useUserStore } from '../stores/userStore';
 import { useAsyncData } from '../hooks/useAsyncData';
 import { FormScreen } from '../components/ui/FormScreen';
@@ -14,10 +17,14 @@ import { GUTTER } from '../theme/layout';
 import { MIN_TOUCH } from '../theme/touch';
 import { EmptyState } from '../components/ui/EmptyState';
 import { LoadFailed } from '../components/ui/LoadFailed';
-import { FriendRow, RequestRow, SentRow } from '../components/friends/FriendRows';
+import { FriendList } from '../components/friends/FriendList';
+import { FriendSheet } from '../components/friends/FriendSheet';
+import { PendingRequests } from '../components/friends/PendingRequests';
 import { errorKeyOf } from '../utils/errorMessage';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useMyUsername } from '../hooks/useMyUsername';
+
+const nameOf = ({ profile }: FriendEntry): string => profile.displayName || profile.username;
 
 interface Props { onNavigate: (screen: Screen) => void }
 
@@ -28,6 +35,8 @@ export const FriendsScreen: FC<Props> = ({ onNavigate }) => {
   const [username, setUsername] = useState('');
   const [notice, setNotice] = useState<{ key: string; name?: string; failed: boolean } | null>(null);
   const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null);
+  const [opened, setOpened] = useState<FriendEntry | null>(null);
+  const { presence, changes } = usePresenceStore();
   const [shareNote, setShareNote] = useState<string | undefined>();
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const me = useMyUsername();
@@ -35,6 +44,14 @@ export const FriendsScreen: FC<Props> = ({ onNavigate }) => {
   const friends = useAsyncData(() => supabaseService.friends.getFriends(uid), !!session, [uid]);
   const requests = useAsyncData(() => supabaseService.friends.getRequests(uid), !!session, [uid]);
   const sent = useAsyncData(() => supabaseService.friends.getSentRequests(uid), !!session, [uid]);
+
+  // Somebody else changed a friendship: the lists follow without a reload.
+  const seenChanges = useRef(changes);
+  useEffect(() => {
+    if (seenChanges.current === changes) return;
+    seenChanges.current = changes;
+    friends.reload(); requests.reload(); sent.reload();
+  }, [changes, friends.reload, requests.reload, sent.reload]);
 
   // `ok` is the key of the success message; a failure shows the key its error maps to.
   const act = async (fn: () => Promise<void>, ok: string): Promise<void> => {
@@ -70,6 +87,12 @@ export const FriendsScreen: FC<Props> = ({ onNavigate }) => {
     ...(myName ? [{ label: t('friends.shareUsername'), onPress: () => void shareUsername() }] : []),
   ];
 
+  const challenge = (friend: FriendEntry, minutes: number): void => {
+    const { profile } = friend;
+    useChallengeStore.getState().challenge({ id: profile.id, name: nameOf(friend), avatarUrl: profile.avatarUrl }, minutes * 60);
+    onNavigate('online');
+  };
+
   // Throws on failure so the dialog stays open and shows why.
   const removeFriend = async (): Promise<void> => {
     if (!removing) return;
@@ -83,7 +106,7 @@ export const FriendsScreen: FC<Props> = ({ onNavigate }) => {
     return (
       <View style={styles.page}>
         <ScreenHeader title={t('friends.title')} />
-        <EmptyState title={t('friends.signInTitle')} body={t('friends.signInBody')} actions={[{ label: t('account.signIn'), onPress: () => onNavigate('account'), primary: true }]} />
+        <EmptyState title={t('friends.signInTitle')} body={t('friends.signInBody')} actions={[{ label: t('account.signIn'), onPress: () => onNavigate('profile'), primary: true }]} />
       </View>
     );
   }
@@ -106,29 +129,30 @@ export const FriendsScreen: FC<Props> = ({ onNavigate }) => {
         }
       >
         {pendingError && !friends.error ? <LoadFailed compact message={t(pendingError)} onRetry={retryPending} retrying={requests.loading || sent.loading} /> : null}
-        {(requests.data ?? []).length > 0 && <Text style={styles.section} accessibilityRole="header">{t('friends.requests')}</Text>}
-        {(requests.data ?? []).map((r) => (
-          <RequestRow key={r.friendship.id} request={r}
-            onAccept={() => void act(() => supabaseService.friends.acceptRequest(r.friendship.id), 'friends.friendAdded')}
-            onDecline={() => void act(() => supabaseService.friends.rejectRequest(r.friendship.id), 'friends.requestDeclined')} />
-        ))}
-
-        {(sent.data ?? []).length > 0 && <Text style={styles.section} accessibilityRole="header">{t('friends.sent')}</Text>}
-        {(sent.data ?? []).map((r) => (
-          <SentRow key={r.friendship.id} request={r}
-            onCancel={() => void act(() => supabaseService.friends.cancelRequest(r.friendship.id), 'friends.requestCanceled')} />
-        ))}
-
-        {(requests.data ?? []).length + (sent.data ?? []).length > 0 && <Text style={styles.section} accessibilityRole="header">{t('friends.all')}</Text>}
+        <PendingRequests
+          received={requests.data ?? []}
+          sent={sent.data ?? []}
+          onAccept={(id) => void act(() => supabaseService.friends.acceptRequest(id), 'friends.friendAdded')}
+          onDecline={(id) => void act(() => supabaseService.friends.rejectRequest(id), 'friends.requestDeclined')}
+          onCancel={(id) => void act(() => supabaseService.friends.cancelRequest(id), 'friends.requestCanceled')}
+        />
         {friends.error ? <LoadFailed compact={friends.data !== null} message={t(friends.error)} onRetry={retryAll} retrying={friends.loading || requests.loading || sent.loading} /> : null}
         {friends.data === null ? (
           friends.loading ? <EmptyState title={t('common.loading')} loading /> : null
         ) : friends.data.length === 0 ? (
           friends.error ? null : <EmptyState kind="friends" title={t('friends.emptyTitle')} body={t('friends.emptyBody')} actions={emptyActions} note={shareNote} />
-        ) : friends.data.map((f) => (
-          <FriendRow key={f.friendship.id} friend={f} onRemove={() => setRemoving({ id: f.friendship.id, name: f.profile.displayName || f.profile.username })} />
-        ))}
+        ) : <FriendList friends={friends.data} presence={presence} onOpen={setOpened} />}
       </FormScreen>
+      {opened ? (
+        <FriendSheet
+          friend={opened}
+          status={presence[opened.profile.id] ?? null}
+          userId={uid}
+          onChallenge={(minutes) => challenge(opened, minutes)}
+          onRemove={() => { setRemoving({ id: opened.friendship.id, name: nameOf(opened) }); setOpened(null); }}
+          onClose={() => setOpened(null)}
+        />
+      ) : null}
       <ConfirmDialog
         visible={removing !== null}
         title={t('friends.removeTitle', { name: removing?.name ?? t('friends.friendFallback') })}
@@ -149,5 +173,4 @@ const styles = StyleSheet.create({
   addButton: { minHeight: MIN_TOUCH, borderRadius: radii.md },
   notice: { color: colors.text2, fontSize: 14 },
   noticeFailed: { color: colors.redHi },
-  section: { color: colors.text2, fontSize: 13, fontWeight: '600', marginTop: 4 },
 });

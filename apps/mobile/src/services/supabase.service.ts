@@ -17,13 +17,15 @@ import { makeRedirectUri } from 'expo-auth-session';
 import type { OAuthProvider, OAuthOutcome } from '../types/user.types';
 import { parseOAuthCallback } from '../utils/oauthCallback';
 import { USERNAME_TAKEN } from '../utils/authValidation';
-import { listedTimeLabel, ratedFromWire, timeControlFromWire, timeControlKey, timeControlToWire } from '@ultimate-tricki/game-core';
+import { headToHead, type HeadToHead, listedTimeLabel, ratedFromWire, startSeconds, TIME_PRESETS, timeControlFromWire, timeControlKey, timeControlToWire } from '@ultimate-tricki/game-core';
 import type { Player, ActiveMatchSnapshot, OnlineMoveResult, MatchTerminationResult, TimeControl } from '@ultimate-tricki/types';
 import type { RemoteMatch, NewRemoteMatch, RemoteMatchMove, MatchFilter } from '../types/match.types';
 import type { UserProfile, UserStats } from '../types/user.types';
 import type { RankingEntry } from '../types/api.types';
 import type { Achievement, AchievementWithStatus, UserAchievement } from '../types/achievement.types';
-import type { Friendship, FriendEntry, FriendRequest } from '../types/friends.types';
+import type { Friendship, FriendEntry, FriendOnlineStatus, FriendRequest } from '../types/friends.types';
+import { challengeApi } from './challenge.service';
+import { publishPresence, watchPresence, type PresencePublisher } from './friend-presence';
 
 
 export interface AuthSession {
@@ -51,6 +53,9 @@ export interface RoomListing {
   timeControl: string;
   /** Exact time, e.g. "7+4", when the class label doesn't already say it. */
   exactTime: string | null;
+  /** Seconds each side starts with; null without a clock. */
+  baseSeconds: number | null;
+  hostId: string | null;
   status: 'waiting' | 'playing' | 'finished';
   createdAt: string;
   isPublic: boolean;
@@ -216,6 +221,9 @@ let friendshipChannelSeq = 0;
 
 // ─── Row-to-domain mappers ────────────────────────────────────────────────────
 
+/** Below the 1000 rows the server gives at most in one answer. */
+const MATCH_PAGE = 500;
+
 function rowToRemoteMatch(row: Record<string, unknown>): RemoteMatch {
   return {
     id: row.id as string,
@@ -366,6 +374,12 @@ function jsonToMatchTerminationResult(json: Record<string, unknown>): MatchTermi
   };
 }
 
+/** Rooms listed by older versions only say their time class. */
+function listedBaseSeconds(timeClass: string, stored: number | null): number | null {
+  if (stored !== null || (timeClass !== 'blitz' && timeClass !== 'rapid')) return stored;
+  return startSeconds(TIME_PRESETS[timeClass]);
+}
+
 function rowToRoomListing(row: Record<string, unknown>): RoomListing {
   return {
     id: row.id as string,
@@ -377,6 +391,8 @@ function rowToRoomListing(row: Record<string, unknown>): RoomListing {
       (row.base_seconds as number | null | undefined) ?? null,
       (row.increment_seconds as number | null | undefined) ?? null,
     ),
+    baseSeconds: listedBaseSeconds(row.time_control as string, (row.base_seconds as number | null | undefined) ?? null),
+    hostId: (row.host_id as string | null | undefined) ?? null,
     status: row.status as RoomListing['status'],
     createdAt: row.created_at as string,
     isPublic: (row.is_public as boolean) ?? false,
@@ -506,6 +522,26 @@ export const supabaseService = {
       }
     },
 
+    /** Providers the signed-in account can enter with. */
+    async getLinkedProviders(): Promise<OAuthProvider[]> {
+      try {
+        const { data, error } = await getClient().auth.getUserIdentities();
+        if (error) throwAs(error);
+        return (['google', 'github'] as const).filter((p) => data.identities.some((i) => i.provider === p));
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    async updatePassword(newPassword: string): Promise<void> {
+      try {
+        const { error } = await getClient().auth.updateUser({ password: newPassword });
+        if (error) throwAs(error);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
     // Deletes the account and its data on the server for good, then the stored session.
     async deleteAccount(): Promise<void> {
       try {
@@ -606,13 +642,24 @@ export const supabaseService = {
       }
     },
 
+    /** Without a limit, every match of the player: the server answers in pages, so they are asked for one by one. */
     async getUserMatches(userId: string, filters?: MatchFilter): Promise<RemoteMatch[]> {
+      if (filters?.limit === undefined) {
+        const all = new Map<string, RemoteMatch>();
+        for (let offset = filters?.offset ?? 0; ; offset += MATCH_PAGE) {
+          const page = await supabaseService.matches.getUserMatches(userId, { ...filters, limit: MATCH_PAGE, offset });
+          // A match that ends meanwhile moves the pages, and one of them may come twice.
+          page.forEach((m) => all.set(m.id, m));
+          if (page.length < MATCH_PAGE) return [...all.values()];
+        }
+      }
       try {
         let query = getClient()
           .from('matches')
           .select('*')
           .or(`player_x_id.eq.${userId},player_o_id.eq.${userId}`)
-          .order('created_at', { ascending: false });
+          .order('created_at', { ascending: false })
+          .order('id');
 
         if (filters?.mode) query = query.eq('mode', filters.mode);
         if (filters?.result) query = query.eq('result', filters.result);
@@ -868,6 +915,7 @@ export const supabaseService = {
           .select('*, user_stats(*)')
           .eq('is_guest', false)
           .order('rating', { ascending: false })
+          .order('id')
           .range(offset, offset + limit - 1);
         if (error) throwAs(error);
 
@@ -879,6 +927,41 @@ export const supabaseService = {
             rank: offset + index + 1,
           };
         });
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    /** Online matches between two players, as the first one sees them. */
+    async getHeadToHead(userId: string, friendId: string): Promise<HeadToHead> {
+      try {
+        const { data, error } = await getClient()
+          .from('matches')
+          .select('player_x_id, result')
+          .eq('mode', 'online')
+          .or(`and(player_x_id.eq.${userId},player_o_id.eq.${friendId}),and(player_x_id.eq.${friendId},player_o_id.eq.${userId})`);
+        if (error) throwAs(error);
+        return headToHead((data as Array<{ player_x_id: string | null; result: string }>).map((m) => ({ playerXId: m.player_x_id, result: m.result })), userId);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    /** One account's row of the ranking, with its real position however far down it is. */
+    async getRankingEntry(userId: string): Promise<RankingEntry> {
+      try {
+        const { data, error } = await getClient().from('profiles').select('*, user_stats(*)').eq('id', userId).single();
+        if (error) throwAs(error);
+        const row = data as Record<string, unknown>;
+        const profile = rowToProfile(row);
+        // Same order as the list: rating, then id.
+        const above = await getClient()
+          .from('profiles')
+          .select('id', { count: 'exact', head: true })
+          .eq('is_guest', false)
+          .or(`rating.gt.${profile.rating},and(rating.eq.${profile.rating},id.lt.${profile.id})`);
+        if (above.error) throwAs(above.error);
+        return { profile, stats: rowToStatsOrDefault(profile.id, row.user_stats), rank: (above.count ?? 0) + 1 };
       } catch (err) {
         throwAs(err);
       }
@@ -950,6 +1033,9 @@ export const supabaseService = {
     },
   },
 
+  /** Challenges between friends. */
+  challenges: challengeApi(getClient),
+
   friends: {
     async getFriends(userId: string): Promise<FriendEntry[]> {
       try {
@@ -976,7 +1062,6 @@ export const supabaseService = {
           return {
             friendship,
             profile,
-            onlineStatus: 'offline',
           };
         });
       } catch (err) {
@@ -1038,6 +1123,13 @@ export const supabaseService = {
         throwAs(err);
       }
     },
+
+    /** Shares this session's status with the user's friends. */
+    publishPresence: (userId: string): PresencePublisher => publishPresence(getClient(), userId),
+
+    /** Follows a friend's status; returns a function that stops it. */
+    watchPresence: (friendId: string, onStatus: (status: FriendOnlineStatus | null) => void): (() => void) =>
+      watchPresence(getClient(), friendId, onStatus),
 
     // Calls onChange with the friendship id on any change touching userId.
     // INSERT/UPDATE are filtered per side (RLS already limits them to the
