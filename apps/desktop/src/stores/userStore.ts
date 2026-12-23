@@ -8,6 +8,7 @@ import type { UserProfile, UserStats, AuthSession, OAuthProvider, OAuthErrorCode
 import type { RankingEntry, SupabaseError } from '@/types/api.types';
 import type { RemoteMatch } from '@/types/match.types';
 import { supabaseService } from '@/services/supabase.service';
+import { useAvatarStore } from '@/stores/avatar.store';
 import { isUniqueViolation, validateUsername } from '@/utils/username';
 import { toOAuthErrorCode } from '@/utils/oauthCallback';
 import { cancelOAuthCallbackWait } from '@/services/native/deepLink.service';
@@ -332,6 +333,7 @@ export const useUserStore = create<UserStoreState>()(
         if (avatarUrl === profile.avatarUrl) return;
         try {
           const updated = await supabaseService.profile.updateProfile(profile.id, { avatarUrl });
+          useAvatarStore.getState().remember(profile.id, avatarUrl);
           set({ profile: { ...updated, avatarUrl } });
         } catch (err) {
           console.error('[userStore] updateAvatarUrl failed:', err);

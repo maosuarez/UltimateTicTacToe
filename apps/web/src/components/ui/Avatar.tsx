@@ -6,9 +6,8 @@ import {
   AVATAR_PRESETS,
   BOT_AVATAR_IDS,
   BOT_NAME_KEYWORDS,
-  PLAYER_AVATAR_IDS,
   parsePresetAvatarId,
-  isHttpUrl,
+  accountAvatarUrl,
   type BotTier,
 } from '@ultimate-tricki/ui/avatars';
 
@@ -17,9 +16,10 @@ interface AvatarProps {
   size?: number;
   gradient?: string;
   status?: 'online' | 'away' | 'offline';
-  square?: boolean;
-  /** A `preset:<id>` value (see `@ultimate-tricki/ui/avatars`) or an http(s) image URL. */
+  /** The saved avatar of the account: a `preset:<id>` or the photo from Google/GitHub. */
   avatarUrl?: string | null;
+  /** Account the picture belongs to; without a saved avatar it gets its own figure. */
+  userId?: string | null;
   /** Explicit AI difficulty tier. When omitted, falls back to matching `name` against known bot display names (e.g. `Strategist (Hard)`). */
   botTier?: BotTier;
 }
@@ -29,8 +29,6 @@ const STATUS_COLORS: Record<NonNullable<AvatarProps['status']>, string> = {
   away: 'var(--amber)',
   offline: 'var(--text-dim)',
 };
-
-const PLAYER_AVATAR_ID_SET = new Set<string>(PLAYER_AVATAR_IDS);
 
 /** Strips punctuation, brackets and symbols before deriving initials, so a
  * name like `Strategist (Hard)` never leaks a stray `(` into the badge. */
@@ -58,8 +56,8 @@ export default function Avatar({
   size = 32,
   gradient,
   status,
-  square = false,
   avatarUrl,
+  userId,
   botTier,
 }: AvatarProps): React.ReactElement {
   const { t } = useTranslation();
@@ -67,37 +65,33 @@ export default function Avatar({
 
   const initials = getCleanInitials(name);
   const bg = gradient ?? 'linear-gradient(140deg, #F59E0B, #EF4444)';
-  const radius = square ? Math.round(size * 0.25) : '50%';
+  const radius = Math.round(size * 0.29);
   const fontSize = Math.round(size * 0.4);
   const statusSize = Math.round(size * 0.3);
   const statusBorder = Math.round(size * 0.06);
 
-  const externalUrl = !imageFailed && avatarUrl && isHttpUrl(avatarUrl) ? avatarUrl : null;
-  const presetId = !externalUrl ? parsePresetAvatarId(avatarUrl) : null;
-  const resolvedBotTier = botTier ?? (presetId ? null : detectBotTierFromName(name));
-  const botPresetId = presetId && !PLAYER_AVATAR_ID_SET.has(presetId)
-    ? presetId
-    : resolvedBotTier
-      ? BOT_AVATAR_IDS[resolvedBotTier]
-      : null;
-  const playerPresetId = presetId && PLAYER_AVATAR_ID_SET.has(presetId) ? presetId : null;
+  const picture = botTier ? null : accountAvatarUrl(imageFailed ? null : avatarUrl, userId);
+  const presetId = parsePresetAvatarId(picture);
+  const photo = presetId === null ? picture : null;
+  const tier = botTier ?? (picture === null ? detectBotTierFromName(name) : null);
+  const botPresetId = tier ? BOT_AVATAR_IDS[tier] : null;
 
   let content: React.ReactNode;
-  if (externalUrl) {
+  if (photo) {
     content = (
       <img
-        src={externalUrl}
+        src={photo}
         alt={name ?? t('common.avatar')}
         onError={() => setImageFailed(true)}
         style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: radius }}
       />
     );
-  } else if (playerPresetId) {
+  } else if (presetId) {
     content = (
       <span
         aria-hidden="true"
         style={{ width: '100%', height: '100%', display: 'block' }}
-        dangerouslySetInnerHTML={{ __html: AVATAR_PRESETS[playerPresetId] }}
+        dangerouslySetInnerHTML={{ __html: AVATAR_PRESETS[presetId] }}
       />
     );
   } else if (botPresetId) {
@@ -119,7 +113,7 @@ export default function Avatar({
           width: size,
           height: size,
           borderRadius: radius,
-          background: bg,
+          background: picture ? 'var(--surface-2)' : bg,
           display: 'grid',
           placeItems: 'center',
           overflow: 'hidden',

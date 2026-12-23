@@ -63,10 +63,10 @@ describe('Avatar — avatarUrl resolution', () => {
     expect(screen.queryByText('JO')).not.toBeInTheDocument();
   });
 
-  it('renders an http(s) image and falls back to initials when it fails to load', () => {
-    render(<Avatar name="Jordan Rivera" avatarUrl="https://example.com/avatar.png" />);
+  it('renders the photo of the sign-in provider and falls back to initials when it fails to load', () => {
+    render(<Avatar name="Jordan Rivera" avatarUrl="https://lh3.googleusercontent.com/a/photo" />);
     const img = screen.getByRole('img');
-    expect(img).toHaveAttribute('src', 'https://example.com/avatar.png');
+    expect(img).toHaveAttribute('src', 'https://lh3.googleusercontent.com/a/photo');
 
     fireEvent.error(img);
 
@@ -78,5 +78,28 @@ describe('Avatar — avatarUrl resolution', () => {
     render(<Avatar name="Jordan Rivera" avatarUrl="javascript:alert(1)" />);
     expect(screen.getByText('JR')).toBeInTheDocument();
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
+  });
+
+  it('draws the figure of the account when nothing was chosen or the photo fails', () => {
+    const { container, rerender } = render(<Avatar name="Jordan" userId="u1" />);
+    const own = container.querySelector('svg')?.outerHTML;
+    expect(own).toBeTruthy();
+    rerender(<Avatar name="Jordan" userId="u1" avatarUrl="https://lh3.googleusercontent.com/a/photo" />);
+    fireEvent.error(screen.getByRole('img'));
+    expect(container.querySelector('svg')?.outerHTML).toBe(own);
+  });
+
+  it('never loads a picture from any other address', () => {
+    const { container } = render(<Avatar name="Jordan" userId="u1" avatarUrl="https://example.com/me.png" />);
+    expect(container.querySelector('img')).toBeNull();
+    expect(container.querySelector('svg')).toBeInTheDocument();
+  });
+
+  it('does not take a person for a bot because of the name', () => {
+    const { container } = render(<Avatar name="Tactician99" userId="u1" />);
+    const person = container.innerHTML;
+    cleanup();
+    const other = render(<Avatar name="Ana" userId="u1" />);
+    expect(other.container.innerHTML).toBe(person);
   });
 });

@@ -1,30 +1,36 @@
-// avatars.ts — Curated, zero-dependency SVG avatar catalog shared by
-// apps/desktop and apps/web's `Avatar` components.
+// avatars.ts — Curated, zero-dependency SVG avatar catalog shared by the
+// `Avatar` components of desktop, web and mobile.
 //
 // Two families:
 //  - Bot avatars: small icon glyphs (viewBox 0 0 24 24, `stroke="currentColor"`,
 //    no fill) meant to sit centered on top of the caller's accent gradient —
 //    same visual language as `Icon.tsx` in each app.
 //  - Player avatars: full-bleed illustrations (viewBox 0 0 64 64) that carry
-//    their own background fill and replace the accent gradient entirely.
+//    their own background fill and replace the accent gradient entirely. The
+//    ones players can pick are in `avatar-figures.ts`.
 //
 // Both are addressed through the `preset:<id>` scheme understood by `Avatar`
 // (see `presetAvatarUrl`/`parsePresetAvatarId`).
+
+import { FIGURES } from './avatar-figures';
 
 /** AI opponent difficulty tiers, each mapped to a dedicated bot illustration. */
 export type BotTier = 'easy' | 'med' | 'hard' | 'custom';
 
 export type BotAvatarId = 'bot-easy' | 'bot-med' | 'bot-hard' | 'bot-custom';
 
-export const PLAYER_AVATAR_IDS = [
-  'cyber-1', 'cyber-2', 'cyber-3', 'cyber-4',
-  'retro-1', 'retro-2', 'retro-3', 'retro-4',
-  'mascot-1', 'mascot-2', 'mascot-3', 'mascot-4',
-] as const;
+export type PlayerAvatarId = keyof typeof FIGURES;
 
-export type PlayerAvatarId = (typeof PLAYER_AVATAR_IDS)[number];
+/** The avatars a player can pick, in the order the pickers show them. */
+export const PLAYER_AVATAR_IDS = Object.keys(FIGURES) as PlayerAvatarId[]; // Object.keys() widens to string
 
-export type AvatarPresetId = BotAvatarId | PlayerAvatarId;
+/** No longer offered, still drawn for accounts that chose one. */
+type RetiredAvatarId =
+  | 'cyber-1' | 'cyber-2' | 'cyber-3' | 'cyber-4'
+  | 'retro-1' | 'retro-2' | 'retro-3' | 'retro-4'
+  | 'mascot-1' | 'mascot-2' | 'mascot-3' | 'mascot-4';
+
+export type AvatarPresetId = BotAvatarId | PlayerAvatarId | RetiredAvatarId;
 
 /** Maps a bot difficulty tier to its avatar preset id. */
 export const BOT_AVATAR_IDS: Record<BotTier, BotAvatarId> = {
@@ -89,7 +95,7 @@ function playerAvatar(bg: string, art: string): string {
   </svg>`;
 }
 
-export const PLAYER_AVATARS: Record<PlayerAvatarId, string> = {
+const RETIRED_AVATARS: Record<RetiredAvatarId, string> = {
   // Cyberpunk / cyber creatures — neon visor faces on dark backgrounds.
   'cyber-1': playerAvatar('#1B1035', `
     <path d="M16 40c0-11 7-18 16-18s16 7 16 18v6H16z" fill="#5B21B6"/>
@@ -192,7 +198,8 @@ export const PLAYER_AVATARS: Record<PlayerAvatarId, string> = {
 /** Every preset SVG, keyed by id, for a single lookup regardless of family. */
 export const AVATAR_PRESETS: Record<AvatarPresetId, string> = {
   ...BOT_AVATARS,
-  ...PLAYER_AVATARS,
+  ...FIGURES,
+  ...RETIRED_AVATARS,
 };
 
 const PRESET_URL_PREFIX = 'preset:';
@@ -209,7 +216,24 @@ export function parsePresetAvatarId(avatarUrl?: string | null): AvatarPresetId |
   return id in AVATAR_PRESETS ? (id as AvatarPresetId) : null;
 }
 
-/** `true` for an http(s) URL — the only external image scheme the avatar picker accepts. */
-export function isHttpUrl(url: string): boolean {
-  return /^https?:\/\//i.test(url.trim());
+// Photos come only from the sign-in providers. Any other address could show
+// anything to the rival, and would tell its owner who is looking.
+const PROVIDER_PHOTO = /^https:\/\/(lh\d+\.googleusercontent|avatars\.githubusercontent)\.com\//i;
+
+/** True for the photo an account got from Google or GitHub. */
+export function isProviderPhoto(avatarUrl: string): boolean {
+  return PROVIDER_PHOTO.test(avatarUrl);
+}
+
+/** The figure of an account that never chose one: spread evenly, and the same on every device. */
+export function defaultAvatarId(userId: string): PlayerAvatarId {
+  let hash = 0x811c9dc5; // FNV-1a
+  for (let i = 0; i < userId.length; i++) hash = Math.imul(hash ^ userId.charCodeAt(i), 0x01000193) >>> 0;
+  return PLAYER_AVATAR_IDS[hash % PLAYER_AVATAR_IDS.length];
+}
+
+/** What to draw for an account: its choice or its photo, else its own figure. Null without an account. */
+export function accountAvatarUrl(avatarUrl: string | null | undefined, userId: string | null | undefined): string | null {
+  if (avatarUrl && (parsePresetAvatarId(avatarUrl) !== null || isProviderPhoto(avatarUrl))) return avatarUrl;
+  return userId ? presetAvatarUrl(defaultAvatarId(userId)) : null;
 }

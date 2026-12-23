@@ -9,6 +9,7 @@ import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 import type { UserProfile, OAuthProvider, OAuthErrorCode } from '@/types/user.types';
 import { supabaseService, isSupabaseConfigured, type AuthSession, type SupabaseError } from '@/services/supabase.service';
+import { useAvatarStore } from '@/stores/avatar.store';
 import { useGameStore } from '@/stores/gameStore';
 import { isUniqueViolation, validateUsername } from '@/utils/username';
 import { appError, errorKeyOf, type ErrorKey } from '@/utils/errorMessage';
@@ -191,6 +192,7 @@ export const useUserStore = create<UserStoreState>()(
         } catch (err) {
           throw err;
         }
+        useAvatarStore.getState().remember(profile.id, avatarUrl);
         set((state) => ({ profileVersion: state.profileVersion + 1 }));
       },
 

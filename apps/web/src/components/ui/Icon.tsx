@@ -10,6 +10,8 @@ interface IconProps {
 const paths: Record<string, React.ReactNode> = {
   home:          <path d="M3 11l9-8 9 8M5 9.5V21h14V9.5"/>,
   play:          <path d="M6 4l14 8-14 8z" fill="currentColor"/>,
+  edit: <path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>,
+  swords:        <path d="M14.5 4H20v5.5L10 19l-5-5zM4 20l3-3M5 13l6 6"/>,
   plus:          <path d="M12 5v14M5 12h14"/>,
   users:         <><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0M16 8.5a3 3 0 100-6M22 19a5 5 0 00-5-5"/></>,
   user:          <><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></>,

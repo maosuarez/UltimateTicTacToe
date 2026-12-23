@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PLAYER_AVATAR_IDS, presetAvatarUrl, parsePresetAvatarId, isHttpUrl } from '@ultimate-tricki/ui/avatars';
+import { PLAYER_AVATAR_IDS, accountAvatarUrl, presetAvatarUrl, parsePresetAvatarId } from '@ultimate-tricki/ui/avatars';
 import { DialogFrame } from './Dialog';
 import { AvatarPresetButton } from './AvatarPresetButton';
 import Icon from './Icon';
@@ -8,8 +8,8 @@ import { errorKeyOf } from '@/utils/errorMessage';
 
 interface AvatarPickerModalProps {
   isOpen: boolean;
+  userId: string;
   avatarUrl: string | null;
-  displayName: string;
   onClose: () => void;
   /** Rejects with an Error whose message (or an errors.* key) is shown inline. */
   onSave: (avatarUrl: string | null) => Promise<void>;
@@ -19,14 +19,12 @@ export function AvatarPickerModal({ isOpen, ...props }: AvatarPickerModalProps):
   return isOpen ? <AvatarPicker {...props} /> : null;
 }
 
-function AvatarPicker({ avatarUrl, displayName, onClose, onSave }: Omit<AvatarPickerModalProps, 'isOpen'>): React.ReactElement {
+function AvatarPicker({ userId, avatarUrl, onClose, onSave }: Omit<AvatarPickerModalProps, 'isOpen'>): React.ReactElement {
   const { t } = useTranslation();
-  const [urlDraft, setUrlDraft] = useState('');
-  const [urlError, setUrlError] = useState<string | null>(null);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
 
-  const selectedPreset = parsePresetAvatarId(avatarUrl);
+  const selectedPreset = parsePresetAvatarId(accountAvatarUrl(avatarUrl, userId));
 
   async function commit(nextUrl: string | null, key: string): Promise<void> {
     setBusyKey(key);
@@ -39,16 +37,6 @@ function AvatarPicker({ avatarUrl, displayName, onClose, onSave }: Omit<AvatarPi
     } finally {
       setBusyKey(null);
     }
-  }
-
-  function handleApplyUrl(): void {
-    const trimmed = urlDraft.trim();
-    if (!isHttpUrl(trimmed)) {
-      setUrlError(t('profile.avatarPicker.customUrlInvalid'));
-      return;
-    }
-    setUrlError(null);
-    void commit(trimmed, 'url');
   }
 
   return (
@@ -77,31 +65,11 @@ function AvatarPicker({ avatarUrl, displayName, onClose, onSave }: Omit<AvatarPi
             <AvatarPresetButton
               key={id}
               id={id}
-              displayName={displayName}
               active={selectedPreset === id}
               busy={busyKey !== null}
               onSelect={(pid) => void commit(presetAvatarUrl(pid), pid)}
             />
           ))}
-        </div>
-
-        <div>
-          <div className="t-tag" style={{ marginBottom: 6 }}>{t('profile.avatarPicker.customUrlLabel')}</div>
-          <div className="row" style={{ gap: 6 }}>
-            <input
-              className="input"
-              style={{ flex: 1 }}
-              placeholder={t('profile.avatarPicker.customUrlPlaceholder')}
-              value={urlDraft}
-              disabled={busyKey !== null}
-              onChange={(e) => { setUrlDraft(e.target.value); setUrlError(null); }}
-              aria-label={t('profile.avatarPicker.customUrlLabel')}
-            />
-            <button className="btn sm primary" disabled={busyKey !== null || !urlDraft.trim()} onClick={handleApplyUrl}>
-              {busyKey === 'url' ? t('common.loading') : t('profile.avatarPicker.apply')}
-            </button>
-          </div>
-          {urlError && <div style={{ fontSize: 11, color: 'var(--danger-text)', marginTop: 6 }}>{urlError}</div>}
         </div>
 
         {avatarUrl && (

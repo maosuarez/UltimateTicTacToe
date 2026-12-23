@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PLAYER_AVATAR_IDS, presetAvatarUrl, parsePresetAvatarId, isHttpUrl } from '@ultimate-tricki/ui/avatars';
+import { PLAYER_AVATAR_IDS, accountAvatarUrl, presetAvatarUrl, parsePresetAvatarId } from '@ultimate-tricki/ui/avatars';
 import { Dialog } from './Dialog';
 import { AvatarPresetButton } from './AvatarPresetButton';
 import Icon from './Icon';
@@ -10,23 +10,21 @@ import { errorKeyOf, type ErrorKey } from '@/utils/errorMessage';
 
 interface AvatarPickerModalProps {
   isOpen: boolean;
+  userId: string;
   avatarUrl: string | null;
-  displayName: string;
   onClose: () => void;
   /** On rejection, the mapped error is shown inline. */
   onSave: (avatarUrl: string | null) => Promise<void>;
 }
 
-export function AvatarPickerModal({ isOpen, avatarUrl, displayName, onClose, onSave }: AvatarPickerModalProps): React.ReactElement | null {
+export function AvatarPickerModal({ isOpen, userId, avatarUrl, onClose, onSave }: AvatarPickerModalProps): React.ReactElement | null {
   const { t } = useTranslation();
-  const [urlDraft, setUrlDraft] = useState('');
-  const [urlInvalid, setUrlInvalid] = useState(false);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<ErrorKey | null>(null);
 
   if (!isOpen) return null;
 
-  const selectedPreset = parsePresetAvatarId(avatarUrl);
+  const selectedPreset = parsePresetAvatarId(accountAvatarUrl(avatarUrl, userId));
 
   async function commit(nextUrl: string | null, key: string): Promise<void> {
     setBusyKey(key);
@@ -39,16 +37,6 @@ export function AvatarPickerModal({ isOpen, avatarUrl, displayName, onClose, onS
     } finally {
       setBusyKey(null);
     }
-  }
-
-  function handleApplyUrl(): void {
-    const trimmed = urlDraft.trim();
-    if (!isHttpUrl(trimmed)) {
-      setUrlInvalid(true);
-      return;
-    }
-    setUrlInvalid(false);
-    void commit(trimmed, 'url');
   }
 
   return (
@@ -69,31 +57,11 @@ export function AvatarPickerModal({ isOpen, avatarUrl, displayName, onClose, onS
           <AvatarPresetButton
             key={id}
             id={id}
-            displayName={displayName}
             active={selectedPreset === id}
             busy={busyKey !== null}
             onSelect={(pid) => void commit(presetAvatarUrl(pid), pid)}
           />
         ))}
-      </div>
-
-      <div>
-        <div className="t-tag" style={{ marginBottom: 6 }}>{t('profile.avatarPicker.customUrlLabel')}</div>
-        <div className="row" style={{ gap: 6 }}>
-          <input
-            className="input"
-            style={{ flex: 1 }}
-            placeholder={t('profile.avatarPicker.customUrlPlaceholder')}
-            value={urlDraft}
-            disabled={busyKey !== null}
-            onChange={(e) => { setUrlDraft(e.target.value); setUrlInvalid(false); }}
-            aria-label={t('profile.avatarPicker.customUrlLabel')}
-          />
-          <button className="btn sm primary" disabled={busyKey !== null || !urlDraft.trim()} onClick={handleApplyUrl}>
-            {busyKey === 'url' ? t('common.loading') : t('profile.avatarPicker.apply')}
-          </button>
-        </div>
-        {urlInvalid && <div style={{ fontSize: 11, color: 'var(--danger-text)', marginTop: 6 }}>{t('profile.avatarPicker.customUrlInvalid')}</div>}
       </div>
 
       {avatarUrl && (
