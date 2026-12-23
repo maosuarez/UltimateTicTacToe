@@ -12,5 +12,5 @@ Seeing that a friend is online leads nowhere: playing with them means opening a 
 
 ## Impact
 - Specs: `cloud-backend`, `multiplayer`, `mobile-native`.
-- Database: one migration, `20261223000001_friend_challenges.sql`, to apply before releasing the clients.
+- Database: one migration, `20261223235745_friend_challenges.sql`, to apply before releasing the clients.
 - Code: `packages/game-core` (shared flow), `apps/mobile`, `apps/web`, `apps/desktop`.

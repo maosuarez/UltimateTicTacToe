@@ -1,5 +1,5 @@
 -- friend_challenges.test.sql — standalone test for
--- 20261223000001_friend_challenges.sql. Builds a minimal stub of the schema in a
+-- 20261223235745_friend_challenges.sql. Builds a minimal stub of the schema in a
 -- scratch database, so it never touches a real project. Run:
 --   docker run --rm -d --name uttt-challenges -e POSTGRES_PASSWORD=p -v $PWD/supabase:/s:ro postgres:16
 --   docker exec uttt-challenges psql -U postgres -f /s/tests/friend_challenges.test.sql; docker rm -f uttt-challenges
@@ -14,9 +14,9 @@ CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(
 CREATE TABLE public.profiles (id uuid PRIMARY KEY, username text, avatar_url text, rating integer NOT NULL DEFAULT 1000);
 CREATE PUBLICATION supabase_realtime;
 \i /s/migrations/20260525000003_friendships.sql
-\i /s/migrations/20261223000001_friend_challenges.sql
+\i /s/migrations/20261223235745_friend_challenges.sql
 -- Applying it twice is harmless.
-\i /s/migrations/20261223000001_friend_challenges.sql
+\i /s/migrations/20261223235745_friend_challenges.sql
 
 CREATE FUNCTION pg_temp.id(n text) RETURNS uuid LANGUAGE sql AS $$ SELECT ('00000000-0000-0000-0000-00000000000' || n)::uuid $$;
 INSERT INTO auth.users SELECT pg_temp.id(n) FROM unnest(ARRAY['a','b','c','d']) n;
