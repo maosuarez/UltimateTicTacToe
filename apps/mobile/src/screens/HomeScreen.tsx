@@ -1,27 +1,34 @@
-// One way to play is chosen at a time, under a board that plays a game by itself,
-// and a single button starts it. The board takes the height the rest leaves, so
-// nothing scrolls unless the system text is very large.
+// One way to play is chosen at a time, under a small still board, and a single
+// button, which says what it starts, starts it. On tall screens the choices take
+// the height the board leaves; on short ones they sit side by side.
 import type { FC } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
-import { colors } from '@ultimate-tricki/ui';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { timed } from '@ultimate-tricki/game-core';
 import type { Screen } from '../types/navigation.types';
 import { useGameStore } from '../stores/gameStore';
 import { useHomeStore } from '../stores/homeStore';
 import { useUserStore } from '../stores/userStore';
 import { BOTS } from '../services/ai/bots';
 import { BotPicker } from '../components/home/BotPicker';
+import { BrandHeader } from '../components/home/BrandHeader';
 import { DemoArea } from '../components/home/DemoArea';
+import { LocalNames } from '../components/home/LocalNames';
 import { ModePicker } from '../components/home/ModePicker';
+import { OnlinePicker, QUICK_MINUTES } from '../components/home/OnlinePicker';
 import { Button } from '../components/ui/Button';
-import { Icon } from '../components/ui/Icon';
+import { FormScreen } from '../components/ui/FormScreen';
 import { usePlayerName } from '../hooks/usePlayerName';
+import { DEFAULT_NAME_O, DEFAULT_NAME_X } from '../utils/playerName';
 import { GUTTER, MAX_FORM } from '../theme/layout';
-import { touchBox } from '../theme/touch';
 
 interface HomeScreenProps {
   onNavigate: (screen: Screen) => void;
 }
+
+/** Height, without the system bars, from which the choices fit one per row. */
+const TALL = 710;
 
 /** Key of what the Account button says: a sign-in hint only for someone with no account session (named guests and anonymous sessions included). */
 function accountHint(checked: boolean, session: { isAnonymous: boolean } | null): string | null {
@@ -33,57 +40,57 @@ export const HomeScreen: FC<HomeScreenProps> = ({ onNavigate }) => {
   const { t } = useTranslation();
   const session = useUserStore((s) => s.session);
   const authChecked = useUserStore((s) => s.authChecked);
-  const startAiGame = useGameStore((s) => s.startAiGame);
-  const { mode, botLevel, setMode, setBotLevel } = useHomeStore();
+  const { startAiGame, startLocalGame } = useGameStore.getState();
+  const { mode, botLevel, onlineChoice, localNames, setMode, setBotLevel, setOnlineChoice, setLocalName } = useHomeStore();
   const playerName = usePlayerName();
+  const { height } = useWindowDimensions();
+  const { top, bottom } = useSafeAreaInsets();
+  const rows = height - top - bottom >= TALL;
   const hint = accountHint(authChecked, session);
   const bot = BOTS.find((b) => b.level === botLevel)!;
+  const [x, o] = [localNames.X.trim(), localNames.O.trim()];
 
-  const play = (): void => {
-    if (mode === 'ai') startAiGame(playerName, botLevel);
-    onNavigate(mode);
-  };
+  const start = {
+    ai: {
+      label: t('home.playAgainst', { name: bot.name }),
+      spoken: t('ai.playLabel', { name: bot.name, level: t(`bot.${botLevel}`), description: t(`ai.${botLevel}`) }),
+      run: () => { startAiGame(playerName, botLevel); onNavigate('ai'); },
+    },
+    online: {
+      label: onlineChoice === 'custom' ? t('home.online.setUp') : t('home.online.play', { name: t(`home.online.${onlineChoice}`), minutes: QUICK_MINUTES[onlineChoice] }),
+      spoken: undefined,
+      run: () => onNavigate(onlineChoice === 'custom' ? 'online' : 'quick'),
+    },
+    local: {
+      label: x || o ? t('home.local.play', { x: x || t('players.defaultX'), o: o || t('players.defaultO') }) : t('home.local.playUnnamed'),
+      spoken: undefined,
+      run: () => { startLocalGame(x || DEFAULT_NAME_X, o || DEFAULT_NAME_O, timed(300)); onNavigate('local'); },
+    },
+  }[mode];
 
   return (
-    <ScrollView style={styles.page} contentContainerStyle={styles.content} alwaysBounceVertical={false}>
-      <View style={styles.header}>
-        <Text style={styles.title} accessibilityRole="header">Ultimate Tic Tac Toe</Text>
-        <Pressable
-          style={({ pressed }) => [styles.account, pressed && { backgroundColor: colors.cardHi }]}
-          onPress={() => onNavigate('account')}
-          accessibilityRole="button"
-          accessibilityLabel={t('home.account.title')}
-          accessibilityHint={hint ? t(hint) : undefined}
-        >
-          <Icon name="user" size={20} />
-        </Pressable>
-      </View>
-
-      <DemoArea minHeight={110} />
-
+    <FormScreen
+      header={<BrandHeader onAccount={() => onNavigate('profile')} accountHint={hint ? t(hint) : undefined} />}
+      contentStyle={styles.content}
+      footer={<Button label={start.label} onPress={start.run} accessibilityLabel={start.spoken} />}
+    >
+      {/* With the keyboard open the names need the room more than the board does. */}
+      <DemoArea still max={rows ? 240 : 210} minHeight={mode === 'local' ? 0 : 110} />
       <View style={styles.choices}>
         <ModePicker value={mode} onChange={setMode} />
-        <View style={styles.panel}>
-          {mode === 'ai' ? <BotPicker value={botLevel} onChange={setBotLevel} /> : <Text style={styles.body}>{t(`home.${mode}.body`)}</Text>}
+        <View style={[styles.panel, { minHeight: rows ? 236 : 98 }]}>
+          {mode === 'ai' && <BotPicker value={botLevel} onChange={setBotLevel} rows={rows} />}
+          {mode === 'online' && <OnlinePicker value={onlineChoice} onChange={setOnlineChoice} rows={rows} />}
+          {mode === 'local' && <LocalNames names={localNames} onChange={setLocalName} rows={rows} />}
         </View>
-        <Button
-          label={t('home.play')}
-          onPress={play}
-          accessibilityLabel={mode === 'ai' ? t('ai.playLabel', { name: bot.name, level: t(`bot.${botLevel}`), description: t(`ai.${botLevel}`) }) : `${t('home.play')}, ${t(`home.${mode}.title`)}`}
-        />
       </View>
-    </ScrollView>
+    </FormScreen>
   );
 };
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.bg },
-  content: { flexGrow: 1, gap: 14, paddingHorizontal: GUTTER, paddingTop: 8, paddingBottom: 16 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  title: { color: colors.text, fontSize: 22, fontWeight: '700', flexShrink: 1 },
-  account: { ...touchBox, alignItems: 'center', borderRadius: 24, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.borderHi },
-  choices: { width: '100%', maxWidth: MAX_FORM, alignSelf: 'center', gap: 14 },
-  // As tall as the rivals, so the button stays put when the mode changes.
-  panel: { minHeight: 98, justifyContent: 'center' },
-  body: { color: colors.text2, fontSize: 15, lineHeight: 22, textAlign: 'center', paddingHorizontal: 12 },
+  content: { gap: 14, paddingHorizontal: GUTTER, paddingTop: 6 },
+  choices: { flexGrow: 1, width: '100%', maxWidth: MAX_FORM, alignSelf: 'center', gap: 14 },
+  // The same height for every way to play, so nothing moves when it changes.
+  panel: { flexGrow: 1 },
 });

@@ -1,6 +1,7 @@
 import { useState, type FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View, Text, Pressable, Share, Platform, StyleSheet } from 'react-native';
+import type { ChatCode } from '@ultimate-tricki/game-core';
 import { colors } from '@ultimate-tricki/ui';
 import type { ChatItem } from '../../stores/network.store';
 import type { ConnectionStatus, RoomPlayer } from '../../types/network.types';
@@ -9,7 +10,7 @@ import { FormScreen } from '../ui/FormScreen';
 import { Icon } from '../ui/Icon';
 import { ScreenHeader } from '../ui/ScreenHeader';
 import { touchBox } from '../../theme/touch';
-import { ChatPanel } from './ChatPanel';
+import { ChatPanel } from '../chat/ChatPanel';
 import { RatedBadge, RatedNotice } from './RatedBadge';
 import { onlineStyles as s } from './styles';
 
@@ -24,7 +25,7 @@ interface Props {
   listingFailed?: boolean;
   onReady: (ready: boolean) => void;
   onStart: () => void;
-  onChat: (text: string) => void;
+  onChat: (code: ChatCode) => void;
   onLeave: () => void;
 }
 
@@ -79,7 +80,7 @@ export const RoomLobby: FC<Props> = ({ roomCode, status, players, myPlayerId, is
         {players.length < 2 && (players.length > 0 || isHost) && <Text style={s.caption}>{t('lobby.waiting')}</Text>}
       </View>
 
-      <ChatPanel items={chatItems} onSend={onChat} />
+      <ChatPanel items={chatItems} disabled={status !== 'connected'} onSend={onChat} />
     </FormScreen>
   );
 };

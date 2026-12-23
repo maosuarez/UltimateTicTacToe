@@ -1,5 +1,7 @@
 {
   "common": {
+    "close": "Close",
+    "save": "Save",
     "back": "Back",
     "home": "Home",
     "cancel": "Cancel",
@@ -23,16 +25,15 @@
     "monthsLong": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
     "dateShort": "{{month}} {{day}}, {{year}}",
     "dateLong": "{{month}} {{day}}, {{year}}",
-    "percent": "{{value}}%",
-    "unknownDuration": "unknown"
+    "percent": "{{value}}%"
   },
   "home": {
     "subtitle": "Choose how you want to play.",
-    "play": "Play",
+    "playAgainst": "Play against {{name}}",
     "rival": "Choose your rival.",
     "ai": { "title": "AI" },
-    "local": { "title": "Local", "body": "Two players, one device — pass it to take turns." },
-    "online": { "title": "Online", "body": "Create or join a room and play against another device." },
+    "local": { "title": "Local", "body": "Two players, one device — pass it to take turns.", "play": "Play {{x}} vs. {{o}}", "playUnnamed": "Play on this phone", "starts": "{{name}} starts", "pass": "Pass the phone after each turn." },
+    "online": { "title": "Online", "choose": "Choose the time of the match.", "minutes": "min", "blitz": "Blitz", "blitzBody": "Short, quick games.", "rapid": "Rapid", "rapidBody": "More time to think.", "custom": "Custom", "customBody": "Private room, code or no clock.", "play": "Play {{name}} · {{minutes}} min", "setUp": "Set up a match" },
     "account": { "title": "Account", "signedIn": "View your account and saved matches.", "signIn": "Sign in to save match history to the cloud." }
   },
   "login": {
@@ -114,18 +115,30 @@
     "victory": "Victory",
     "defeat": "Defeat",
     "won": "{{side}} ({{name}}) won",
-    "moves": "Moves",
-    "boardsX": "Boards X",
-    "boardsO": "Boards O",
-    "duration": "Duration",
-    "statLabel": "{{label}}: {{value}}",
-    "gameOver": "Game over. {{title}}",
-    "reasons": {
-      "grid_victory": "Won on the board",
-      "resignation": "By resignation",
-      "timeout": "On time",
-      "abandonment": "Opponent abandoned the match",
-      "agent_failure": "The agent failed to move"
+    "youWon": "You won!",
+    "youLost": "You lost",
+    "nameWon": "{{name}} won!",
+    "finalBoard": "Final board",
+    "score": "{{left}} {{a}}, {{right}} {{b}}",
+    "viewBoard": "View board",
+    "rematch": "Rematch",
+    "against": "against {{name}}",
+    "versus": "{{x}} vs. {{o}}",
+    "waitsForYou": "{{name}} is waiting for you",
+    "newRival": "New opponent",
+    "levelUp": "Level up",
+    "otherLevel": "Another level",
+    "otherPlayers": "Other players",
+    "beatLevel": "You beat the {{level}} level",
+    "how": {
+      "line": "Three boards in a row",
+      "draw": "Nobody made a line",
+      "resignation": "{{name}} resigned",
+      "resignationYou": "You resigned",
+      "timeout": "{{name}} ran out of time",
+      "timeoutYou": "You ran out of time",
+      "abandonment": "{{name}} left the match",
+      "abandonmentYou": "You left the match"
     }
   },
   "matchMode": {
@@ -144,14 +157,43 @@
     "expert": "Expert"
   },
   "board": {
+    "cellPending": "Sub-board {{sb}}, cell {{cell}}, tap again to play",
     "cell": "Sub-board {{sb}}, cell {{cell}}",
     "cellMarked": "Sub-board {{sb}}, cell {{cell}}, {{mark}}"
   },
   "settings": {
     "title": "Settings",
+    "match": "Match",
+    "app": "App",
+    "account": "Account",
     "language": "Language",
-    "languages": { "en": "English", "es": "Español" },
-    "data": "Data",
+    "confirmResign": "Ask before resigning",
+    "lastMove": "Highlight the last move",
+    "reduceMotion": "Reduce animations",
+    "link": "Connect {{name}}",
+    "linked": "Connected",
+    "changePassword": "Change password",
+    "newPassword": "New password",
+    "passwordSaved": "Changed",
+    "colors": {
+      "title": "Colors of X and O",
+      "of": "Color of {{side}}",
+      "hint": "They apply to every match on this phone.",
+      "names": {
+        "blue": "Blue",
+        "cyan": "Cyan",
+        "violet": "Violet",
+        "green": "Green",
+        "red": "Red",
+        "amber": "Amber",
+        "pink": "Pink",
+        "gray": "Gray"
+      }
+    },
+    "languages": {
+      "en": "English",
+      "es": "Español"
+    },
     "clearHistory": "Clear local match history",
     "noHistory": "No local match history",
     "clearTitle": "Clear local match history?",
@@ -161,7 +203,6 @@
     "clearConfirm": "Clear history",
     "session": "Session",
     "signOut": "Sign out",
-    "notSignedIn": "Not signed in",
     "version": "Ultimate Tic Tac Toe · v{{version}}"
   },
   "deleteAccount": {
@@ -180,16 +221,13 @@
     "confirm": "Sign out"
   },
   "account": {
-    "title": "Account",
     "notConfigured": "Supabase is not configured in this environment. Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY (see .env.example) to enable sign-in and match history.",
-    "signIn": "Sign in",
-    "recentMatches": "Recent matches",
-    "seeAll": "See all"
+    "signIn": "Sign in"
   },
   "history": {
     "title": "History",
-    "count_one": "{{count}} match",
-    "count_other": "{{count}} matches",
+    "count_one": "{{count}} match played",
+    "count_other": "{{count}} matches played",
     "loading": "Loading matches…",
     "cloudFailed": "Cloud matches could not be loaded. {{reason}}",
     "emptyTitle": "Your best games will live here",
@@ -198,7 +236,19 @@
     "moves_one": "{{count}} move",
     "moves_other": "{{count}} moves",
     "meta": "{{mode}} · {{moves}} · {{date}}",
-    "rowLabel": "{{x}} versus {{o}}, {{result}}, {{moves}}"
+    "rowLabel": "{{x}} versus {{o}}, {{result}}, {{moves}}",
+    "filter": { "label": "Which matches to show", "all": "All", "online": "Online", "ai": "AI", "local": "Local" },
+    "wins": "Wins",
+    "draws": "Draws",
+    "losses": "Losses",
+    "sideWins": "{{side}} won",
+    "localNote_one": "The local match does not count as a win or a loss",
+    "localNote_other": "The {{count}} local matches do not count as wins or losses",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "nameWon": "{{name}} won",
+    "cardMeta": "{{mode}} · {{moves}}",
+    "emptyFilter": { "online": "No online matches yet", "ai": "No matches against the AI yet", "local": "No local matches yet" }
   },
   "ranking": {
     "title": "Ranking",
@@ -209,6 +259,8 @@
     "emptyTitle": "The board is empty",
     "emptyBody": "Play rated games to climb the ranking.",
     "playOnline": "Play online",
+    "metaShort_one": "{{count}} game · {{percent}}",
+    "metaShort_other": "{{count}} games · {{percent}}",
     "meta_one": "{{count}} game · {{percent}} wins",
     "meta_other": "{{count}} games · {{percent}} wins"
   },
@@ -231,7 +283,6 @@
     "cancelRequest": "Cancel",
     "cancelName": "Cancel request to {{name}}",
     "requestCanceled": "Request canceled",
-    "all": "All friends",
     "emptyTitle": "Every X needs an O",
     "emptyBody": "Add a friend to see when they are online and challenge them.",
     "addFriend": "Add friend",
@@ -245,8 +296,51 @@
     "accept": "Accept",
     "acceptName": "Accept {{name}}",
     "declineName": "Decline {{name}}",
-    "removeName": "Remove {{name}}",
-    "rating": "Rating {{rating}}"
+    "status": {
+      "online": "Online",
+      "away": "Away",
+      "offline": "Offline"
+    },
+    "sections": {
+      "online": "Online",
+      "offline": "Offline"
+    },
+    "friend": "Profile",
+    "youWon": "You won",
+    "draws": "Draws",
+    "theyWon": "{{name}} won",
+    "removeFriend": "Remove from my friends"
+  },
+  "challenge": {
+    "title": "Challenge",
+    "challenge": "Challenge",
+    "challengeName": "Challenge {{name}}",
+    "time": "Time for the challenge",
+    "speeds": {
+      "bullet": "Bullet",
+      "blitz": "Blitz",
+      "long": "Long"
+    },
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min",
+    "rated": "rated",
+    "elo": "ELO {{rating}}",
+    "onlyOnline": "You can challenge them when they are online.",
+    "from": "{{name}} challenges you",
+    "notNow": "Not now",
+    "accept": "Accept",
+    "gone": "This challenge is no longer available.",
+    "acceptFailed": "Could not accept. Try again.",
+    "waiting": "Waiting for {{name}}",
+    "sending": "Sending the challenge…",
+    "timeLeft_one": "{{count}} second left to answer",
+    "timeLeft_other": "{{count}} seconds left to answer",
+    "entering": "Entering the match…",
+    "declined": "{{name}} can't play right now",
+    "expired": "{{name}} did not answer",
+    "tooSoon": "Wait a moment before challenging {{name}} again",
+    "failed": "Could not send the challenge to {{name}}",
+    "back": "Back to Friends"
   },
   "achievements": {
     "title": "Achievements",
@@ -255,6 +349,11 @@
     "signInBody": "Guests can't unlock achievements.",
     "hidden": "Hidden",
     "hiddenBody": "Keep playing to reveal.",
+    "earned": "Earned",
+    "earnedOn": "Earned on {{date}}",
+    "progress": "{{done}} of {{goal}}",
+    "countOf": "{{unlocked}} of {{total}}",
+    "seeAll": "Achievements, {{unlocked}} of {{total}}. See all",
     "items": {
       "first_blood": {
         "name": "First Blood",
@@ -314,18 +413,51 @@
       }
     }
   },
+  "avatars": {
+    "title": "Choose your avatar",
+    "hint": "Rivals and friends see it in every app.",
+    "names": {
+      "wolf": "Wolf",
+      "lion": "Lion",
+      "owl": "Owl",
+      "stag": "Stag",
+      "bull": "Bull",
+      "eagle": "Eagle",
+      "panther": "Panther",
+      "bear": "Bear",
+      "fox": "Fox",
+      "raven": "Raven",
+      "rhino": "Rhino",
+      "snake": "Snake",
+      "knight": "Knight",
+      "samurai": "Samurai",
+      "astronaut": "Astronaut",
+      "ninja": "Ninja",
+      "spartan": "Spartan",
+      "hooded": "Hooded",
+      "viking": "Viking",
+      "cyborg": "Cyborg",
+      "pharaoh": "Pharaoh",
+      "pilot": "Pilot",
+      "diver": "Diver",
+      "oni": "Oni"
+    }
+  },
   "profile": {
     "title": "Profile",
-    "achievements": "Achievements",
-    "accountLink": "Account & sign-in",
-    "settings": "Settings",
     "guest": "Guest",
     "playingAsGuest": "Playing as guest",
-    "rating": "Rating {{rating}}",
-    "played": "Played",
-    "wins": "Wins",
-    "losses": "Losses",
-    "streak": "Streak"
+    "whyAccount": "With an account you keep your ELO, your achievements and your friends.",
+    "edit": "Edit",
+    "editTitle": "Edit profile",
+    "yourElo": "Your ELO",
+    "lastMatches_one": "last match",
+    "lastMatches_other": "last {{count}}",
+    "line_one": "Your rating went from {{from}} to {{to}} in {{count}} match",
+    "line_other": "Your rating went from {{from}} to {{to}} in {{count}} matches",
+    "noRated": "Play rated matches online and your progress will be drawn here.",
+    "position": "Your position",
+    "best": "Your best"
   },
   "local": {
     "title": "Local PvP",
@@ -333,43 +465,35 @@
     "nameO": "Player O name",
     "start": "Start game",
     "backHome": "Back to home",
-    "turn": "{{name}}'s turn",
     "backToResult": "Back to result",
     "newGame": "New game",
     "newGameTitle": "Start a new game?",
     "lostBody": "The game in progress will be lost.",
     "leaveTitle": "Leave this game?",
-    "leave": "Leave",
-    "rematch": "Rematch",
-    "viewBoard": "View final board"
+    "leave": "Leave"
   },
   "ai": {
     "title": "Play vs AI",
     "subtitle": "Pick your rival. You play X and go first.",
-    "thinking": "{{name}} is thinking…",
     "easy": "Plays by instinct and makes mistakes.",
     "medium": "Looks 3 moves ahead and blocks your threats.",
     "hard": "Looks 5 moves ahead. Hard to beat.",
     "playLabel": "Play against {{name}}, {{level}}. {{description}}"
   },
   "save": {
-    "savedAccount": "Saved to your account",
-    "savedDevice": "Saved on this device",
     "failedAccount": "Could not save to your account. {{reason}}",
     "failedDevice": "Could not save to this device. {{reason}}",
-    "onDeviceInstead": "Save on this device instead",
-    "saving": "Saving…",
-    "save": "Save match",
-    "hintAccount": "Saves this match to your account",
-    "hintDevice": "Saves this match on this device",
-    "captionAccount": "Saves to your account",
-    "captionDevice": "Saves on this device",
-    "signIn": "Sign in to save matches to your account"
+    "onDeviceInstead": "Save on this device instead"
   },
   "online": {
-    "ways": { "label": "How to play online", "create": "Create", "join": "Join", "rooms": "Rooms" },
+    "ways": {
+      "label": "How to play online",
+      "create": "Create",
+      "join": "Join",
+      "rooms": "Rooms"
+    },
     "title": "Online Multiplayer",
-    "yourName": "Your name",
+    "searching": "Looking for an opponent…",
     "timeControl": "Time control",
     "blitz": "Blitz 5 min",
     "rapid": "Rapid 10 min",
@@ -397,9 +521,6 @@
     "playLocally": "Play locally",
     "profileFailed": "Could not load your username. Online games need it.",
     "profileLoading": "Loading your username…",
-    "yourTurn": "Your turn",
-    "opponentTurn": "Opponent's turn",
-    "onlineDot": "Online ·",
     "resign": "Resign",
     "resignTitle": "Resign this match?",
     "resignBody": "Resigning ends the match as a loss and your opponent is awarded the win.",
@@ -409,15 +530,9 @@
     "leaveAuthoritative": "Leaving counts as a loss: your opponent is awarded the win if you stay away for 30 seconds.",
     "leaveOther": "The match will end and you will disconnect from your opponent.",
     "leaveConfirm": "Leave match",
-    "wins": "{{name}} wins",
-    "announceWins": "{{title}}. {{name}} wins",
-    "reasonMoves": "{{reason}} · {{moves}}",
-    "backHome": "Back to home",
     "ratingWaiting": "Updating your rating…",
     "ratingUnrated": "Not rated: this match does not change your rating.",
     "newRating": "New rating {{rating}}",
-    "saving": "Saving to history…",
-    "saved": "Saved to history",
     "saveError": "Could not save to history"
   },
   "lobby": {
@@ -465,10 +580,59 @@
     "ratedNotice": "Both ratings change.",
     "casualNotice": "Ratings stay the same. The match still counts in your history."
   },
-  "chat": {
-    "placeholder": "Message…",
-    "label": "Chat message",
-    "sendLabel": "Send message",
-    "send": "Send"
+  "quickChat": {
+    "muteShort": "Mute",
+    "unmuteShort": "Unmute",
+    "title": "Quick message",
+    "mute": "Mute rival",
+    "unmute": "Unmute rival",
+    "phrases": {
+      "luck": "Good luck!",
+      "niceMove": "Nice move",
+      "thanks": "Thanks",
+      "unexpected": "Didn’t see that",
+      "greatGame": "What a game!",
+      "thinking": "I’m thinking"
+    },
+    "stickers": {
+      "happy": "Happy",
+      "laugh": "Laughing",
+      "wink": "Wink",
+      "cool": "Sunglasses",
+      "party": "Celebrating",
+      "grateful": "With love",
+      "surprised": "Surprised",
+      "unsure": "Unsure",
+      "nervous": "Nervous",
+      "sad": "Sad",
+      "crying": "Crying",
+      "sleepy": "Sleepy"
+    }
+  },
+  "match": {
+    "yourTurn": "Your turn",
+    "rivalTurn": "Their turn",
+    "localTurn": "Your turn",
+    "thinking": "Thinking…",
+    "you": "You",
+    "bot": "AI · {{level}}",
+    "player": "Player {{side}}",
+    "won": "Won the game",
+    "draw": "Draw",
+    "boardsWon_one": "{{count}} sub-board won",
+    "boardsWon_other": "{{count}} sub-boards won",
+    "chat": "Chat",
+    "options": "Options",
+    "vibrate": "Vibrate on each move",
+    "confirmMoves": "Confirm each move",
+    "confirmMovesHint": "The first tap chooses the cell and the second one plays."
+  },
+  "rematch": {
+    "accept": "Accept rematch",
+    "waiting": "Waiting for {{name}}…",
+    "silent": "{{name}} is not answering. You can ask again.",
+    "invited": "{{name}} wants to play again",
+    "starting": "Starting the rematch…",
+    "left": "{{name}} has left"
   }
 }

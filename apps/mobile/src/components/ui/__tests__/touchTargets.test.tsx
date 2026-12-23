@@ -26,9 +26,11 @@ jest.mock('../../../services/supabase.service', () => ({
       getRequests: async () => [{ friendship: { id: 'r1' }, profile: { username: 'bob' } }],
       getSentRequests: async () => [{ friendship: { id: 's1' }, profile: { username: 'eve' } }],
     },
+    auth: { getLinkedProviders: async () => ['google'] },
     profile: { getProfile: async () => null },
     matches: { getUserMatches: async () => [] },
-    stats: { getUserStats: async () => null },
+    stats: { getRankingEntry: async () => null },
+    achievements: { getAll: async () => [{ id: 'on_fire', name: '', description: '', isHidden: false, unlocked: false, unlockedAt: null }] },
     rooms: { listWaiting: async () => [{ id: '1', code: 'ABC-123', hostName: 'Zed', hostElo: 0, timeControl: 'blitz' }], subscribeToWaiting: () => () => undefined },
   },
   isSupabaseConfigured: () => true,
@@ -42,18 +44,23 @@ import { ConfirmDialog } from '../ConfirmDialog';
 import { ScreenHeader } from '../ScreenHeader';
 import { LoginScreen } from '../../../screens/LoginScreen';
 import { HomeScreen } from '../../../screens/HomeScreen';
-import { SettingsScreen } from '../../../screens/SettingsScreen';
 import { ProfileScreen } from '../../../screens/ProfileScreen';
 import { FriendsScreen } from '../../../screens/FriendsScreen';
-import { AccountScreen } from '../../../screens/AccountScreen';
-import { SignedInAccount } from '../../account/SignedInAccount';
+import { AccountSettings } from '../../profile/AccountSettings';
+import { EditProfileSheet } from '../../profile/EditProfileSheet';
+import { MarkColorsSheet } from '../../profile/MarkColorsSheet';
+import { PasswordForm } from '../../profile/PasswordForm';
 import { TimeControlPicker, TIME_CONTROLS } from '../../online/TimeControlPicker';
-import { ChatPanel } from '../../online/ChatPanel';
+import { ChatPanel } from '../../chat/ChatPanel';
+import { QuickChatSheet } from '../../chat/QuickChatSheet';
+import { MatchDock } from '../../match/MatchDock';
+import { MatchOptionsSheet } from '../../match/MatchOptionsSheet';
 import { ProfileGate } from '../../online/ProfileGate';
 import { PublicRooms } from '../../online/PublicRooms';
 import { OnlineMenu } from '../../online/OnlineMenu';
 import { RoomLobby } from '../../online/RoomLobby';
 import { OnlineResultView } from '../../online/OnlineResultView';
+import { initGame } from '@ultimate-tricki/game-core';
 import { BotSetup } from '../../local/BotSetup';
 import { useUserStore } from '../../../stores/userStore';
 
@@ -65,6 +72,8 @@ interface Json { type: string; props: Record<string, unknown>; children: Array<J
 function walk(node: Json | Json[] | null, out: Json[] = []): Json[] {
   if (!node) return out;
   if (Array.isArray(node)) { node.forEach((n) => walk(n, out)); return out; }
+  // A picture made of controls, such as the final board of a result: nothing in it can be used.
+  if (node.props.accessibilityElementsHidden === true) return out;
   out.push(node);
   (node.children ?? []).forEach((c) => typeof c !== 'string' && walk(c, out));
   return out;
@@ -93,18 +102,22 @@ const checks: Array<[string, () => React.ReactElement]> = [
   ['LoginScreen', () => <LoginScreen onSignIn={async () => undefined} onSignUp={async () => undefined} onGuest={noop} />],
   ['HomeScreen', () => <HomeScreen onNavigate={noop} />],
   ['BotSetup', () => <BotSetup onStart={noop} onHome={noop} />],
-  ['SettingsScreen', () => <SettingsScreen onBack={noop} />],
   ['ProfileScreen', () => <ProfileScreen onNavigate={noop} />],
-  ['AccountScreen', () => <AccountScreen onBack={noop} onNavigate={noop} />],
-  ['SignedInAccount', () => <SignedInAccount session={useUserStore.getState().session!} onNavigate={noop} />],
+  ['AccountSettings', () => <AccountSettings userId="u1" />],
+  ['EditProfileSheet', () => <EditProfileSheet visible userId="u1" username="nova" avatarUrl={null} onClose={noop} onSaved={noop} />],
+  ['MarkColorsSheet', () => <MarkColorsSheet visible onClose={noop} />],
+  ['PasswordForm', () => <PasswordForm onCancel={noop} onSaved={noop} />],
   ['FriendsScreen', () => <FriendsScreen onNavigate={jest.fn()} />],
   ['TimeControlPicker', () => <TimeControlPicker value="blitz" onChange={noop} />],
   ['ChatPanel', () => <ChatPanel items={[]} onSend={noop} />],
+  ['QuickChatSheet', () => <QuickChatSheet visible onClose={noop} onSend={noop} />],
+  ['MatchDock', () => <MatchDock height={56} items={[{ icon: 'chat', label: 'Chat', onPress: noop }]} />],
+  ['MatchOptionsSheet', () => <MatchOptionsSheet visible title="t" onClose={noop} />],
   ['ProfileGate', () => <ProfileGate failed onRetry={noop} onBack={noop} />],
   ['PublicRooms', () => <PublicRooms onJoin={noop} />],
-  ['OnlineMenu', () => <OnlineMenu defaultName="Gus" onCreate={noop} onJoin={noop} onBack={noop} />],
+  ['OnlineMenu', () => <OnlineMenu onCreate={noop} onJoin={noop} onBack={noop} />],
   ['RoomLobby', () => <RoomLobby roomCode="ABC-123" status="connected" players={[]} myPlayerId="a" isHost chatItems={[]} onReady={noop} onStart={noop} onChat={noop} onLeave={noop} />],
-  ['OnlineResultView', () => <OnlineResultView winner="X" mySide="X" reason="grid_victory" winnerName="A" moves={9} saveState="idle" rating={null} onBack={noop} />],
+  ['OnlineResultView', () => <OnlineResultView game={initGame()} winner="X" mySide="X" reason="grid_victory" playerX="A" playerO="B" stats={{ boardsX: 3, boardsO: 1, durationSeconds: 60 }} saveState="idle" rating={null} offer={{ phase: 'idle', rival: 'B' }} onRematch={noop} onNewRival={noop} onHome={noop} onViewBoard={noop} />],
 ];
 
 beforeEach(() => {

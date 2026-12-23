@@ -15,7 +15,7 @@ export const SwitchRow: FC<Props> = ({ value, onChange, label, children }) => (
   <Pressable style={styles.row} onPress={() => onChange(!value)} accessibilityRole="switch" accessibilityState={{ checked: value }} accessibilityLabel={label}>
     <View style={{ flex: 1 }}>{children}</View>
     <View pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-      <Switch value={value} trackColor={{ true: colors.blue, false: colors.border }} />
+      <Switch value={value} thumbColor="#fff" trackColor={{ true: colors.blue, false: colors.border }} />
     </View>
   </Pressable>
 );

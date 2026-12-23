@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 jest.mock('react-native', () => {
   const actual = jest.requireActual('react-native');
   const { createElement } = jest.requireActual('react');
-  return new Proxy(actual, { get: (t, k) => (k === 'Text' || k === 'ScrollView' ? (p: Record<string, unknown>) => createElement(k === 'Text' ? 'Text' : 'View', p) : t[k as keyof typeof t]) });
+  return new Proxy(actual, { get: (t, k) => (k === 'Text' || k === 'TextInput' || k === 'ScrollView' || k === 'KeyboardAvoidingView' ? (p: Record<string, unknown>) => createElement(k === 'Text' || k === 'TextInput' ? k : 'View', p) : t[k as keyof typeof t]) });
 });
 jest.mock('../../services/supabase.service', () => ({ supabaseService: {}, isSupabaseConfigured: () => false }));
 
@@ -47,38 +47,52 @@ describe('HomeScreen ways to play', () => {
   beforeEach(async () => {
     onNavigate.mockReset();
     useGameStore.getState().resetGame();
-    useHomeStore.setState({ mode: 'ai', botLevel: 'medium' });
+    useHomeStore.setState(useHomeStore.getInitialState());
     useUserStore.setState({ authChecked: true, session: null, isGuest: true, guestName: 'Ana' });
     await render(<HomeScreen onNavigate={onNavigate} />);
   });
 
-  it('starts a game against the chosen rival', async () => {
+  it('starts a game against the chosen rival, named on the button', async () => {
+    expect(screen.getByText('Play against Tactician')).toBeTruthy();
     await fireEvent.press(screen.getByText('Strategist'));
     expect(onNavigate).not.toHaveBeenCalled();
-    await fireEvent.press(screen.getByText('Play'));
+    await fireEvent.press(screen.getByText('Play against Strategist'));
     expect(onNavigate).toHaveBeenCalledWith('ai');
     expect(useGameStore.getState()).toMatchObject({ isActive: true, mode: 'ai', botLevel: 'hard', playerX: 'Ana' });
   });
 
-  it.each([['Online', 'online'], ['Local', 'local']])('%s hides the rivals and opens its screen', async (title, target) => {
-    await fireEvent.press(screen.getByText(title));
+  it('looks for an online match with the chosen time, or opens the settings', async () => {
+    await fireEvent.press(screen.getByText('Online'));
     expect(screen.queryByText('Strategist')).toBeNull();
-    await fireEvent.press(screen.getByText('Play'));
-    expect(onNavigate).toHaveBeenCalledWith(target);
-    expect(useGameStore.getState().isActive).toBe(false);
+    await fireEvent.press(screen.getByText('Play Blitz · 5 min'));
+    expect(onNavigate).toHaveBeenLastCalledWith('quick');
+    await fireEvent.press(screen.getByText('Rapid'));
+    await fireEvent.press(screen.getByText('Play Rapid · 10 min'));
+    expect(onNavigate).toHaveBeenLastCalledWith('quick');
+    await fireEvent.press(screen.getByText('Custom'));
+    await fireEvent.press(screen.getByText('Set up a match'));
+    expect(onNavigate).toHaveBeenLastCalledWith('online');
+  });
+
+  it('starts a local game with the names typed there', async () => {
+    await fireEvent.press(screen.getByText('Local'));
+    await fireEvent.changeText(screen.getByLabelText('Player X name'), ' Eva ');
+    await fireEvent.press(screen.getByText('Play Eva vs. Player O'));
+    expect(onNavigate).toHaveBeenCalledWith('local');
+    expect(useGameStore.getState()).toMatchObject({ isActive: true, mode: 'local', playerX: 'Eva', playerO: 'Player O' });
   });
 
   it('keeps the choice when the player comes back', async () => {
     await fireEvent.press(screen.getByText('Local'));
+    await fireEvent.changeText(screen.getByLabelText('Player O name'), 'Leo');
     await screen.unmount();
     await render(<HomeScreen onNavigate={onNavigate} />);
     expect(screen.queryByText('Strategist')).toBeNull();
-    await fireEvent.press(screen.getByText('Play'));
-    expect(onNavigate).toHaveBeenCalledWith('local');
+    expect(screen.getByText('Play Player X vs. Leo')).toBeTruthy();
   });
 
   it('opens the account', async () => {
     await fireEvent.press(screen.getByLabelText('Account'));
-    expect(onNavigate).toHaveBeenCalledWith('account');
+    expect(onNavigate).toHaveBeenCalledWith('profile');
   });
 });

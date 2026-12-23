@@ -1,4 +1,4 @@
-// A small board that plays a whole game by itself: it shows what the app is about.
+// A small board with a demo game, still or playing by itself: it shows what the app is about.
 // Decorative, so screen readers skip it; still when the system asks for reduced motion.
 import { memo, useEffect, useMemo, useRef, type FC } from 'react';
 import { Animated, Easing, View } from 'react-native';
@@ -94,13 +94,21 @@ const Landing: FC<{ step: number; size: number }> = ({ step, size }) => {
   );
 };
 
-export const DemoBoard: FC<{ size: number }> = ({ size }) => {
+/** Moves on the still board: a game half way, with boards already won by both. */
+const STILL_STEP = 37;
+
+const Playing: FC<{ size: number }> = ({ size }) => {
   const step = useDemoStep(DEMO_GAME.length);
-  const playing = step > 0 && step < DEMO_GAME.length;
   return (
-    <View testID="demo-board" style={{ width: size, height: size }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden pointerEvents="none">
+    <>
       <Drawing step={step} />
-      {playing && <Landing step={step} size={size} />}
-    </View>
+      {step > 0 && step < DEMO_GAME.length && <Landing step={step} size={size} />}
+    </>
   );
 };
+
+export const DemoBoard: FC<{ size: number; still?: boolean }> = ({ size, still = false }) => (
+  <View testID="demo-board" style={{ width: size, height: size }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden pointerEvents="none">
+    {still ? <Drawing step={STILL_STEP} /> : <Playing size={size} />}
+  </View>
+);

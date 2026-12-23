@@ -58,6 +58,8 @@ const CODE_KEYS: Record<string, ErrorKey> = {
   session_not_found: 'errors.auth.sessionExpired',
   refresh_token_not_found: 'errors.auth.sessionExpired',
   username_taken: 'errors.auth.usernameTaken',
+  username_length: 'errors.username.length',
+  username_chars: 'errors.username.chars',
   USER_NOT_FOUND: 'errors.friends.userNotFound',
   // Raised by the delete_my_account RPC.
   AM001: 'errors.account.activeMatch',

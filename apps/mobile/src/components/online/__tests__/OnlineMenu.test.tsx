@@ -19,7 +19,7 @@ const onCreate = jest.fn();
 const onJoin = jest.fn();
 beforeEach(async () => {
   jest.clearAllMocks();
-  await render(<OnlineMenu defaultName="Gus" onCreate={onCreate} onJoin={onJoin} onBack={jest.fn()} />);
+  await render(<OnlineMenu onCreate={onCreate} onJoin={onJoin} onBack={jest.fn()} />);
 });
 
 describe('OnlineMenu', () => {
@@ -27,7 +27,7 @@ describe('OnlineMenu', () => {
     await fireEvent.press(screen.getByText('Rapid 10 min'));
     await fireEvent.press(screen.getByLabelText('Public room'));
     await fireEvent.press(screen.getByText('Create room'));
-    expect(onCreate).toHaveBeenCalledWith('Gus', true, expect.objectContaining({ key: 'rapid' }), false);
+    expect(onCreate).toHaveBeenCalledWith(true, expect.objectContaining({ key: 'rapid' }), false);
   });
 
   it('joins with a code, only once there is one', async () => {
@@ -37,14 +37,14 @@ describe('OnlineMenu', () => {
     expect(onJoin).not.toHaveBeenCalled();
     await fireEvent.changeText(screen.getByLabelText('Room code'), 'abc-9');
     await fireEvent.press(screen.getByRole('button', { name: 'Join' }));
-    expect(onJoin).toHaveBeenCalledWith('ABC-9', 'Gus');
+    expect(onJoin).toHaveBeenCalledWith('ABC-9');
   });
 
-  it('joins a public room with the name already typed', async () => {
-    await fireEvent.changeText(screen.getByLabelText('Your name'), 'Ana');
+  it('joins a public room, with no name to type on the way', async () => {
+    expect(screen.queryByLabelText('Your name')).toBeNull();
     await fireEvent.press(screen.getByRole('tab', { name: 'Rooms' }));
     await act(async () => {});
     await fireEvent.press(screen.getByLabelText('Join room ABC-123'));
-    expect(onJoin).toHaveBeenCalledWith('ABC-123', 'Ana');
+    expect(onJoin).toHaveBeenCalledWith('ABC-123');
   });
 });

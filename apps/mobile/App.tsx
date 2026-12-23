@@ -10,17 +10,19 @@ import { colors } from '@ultimate-tricki/ui';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { LocalPlayScreen } from './src/screens/LocalPlayScreen';
 import { OnlineScreen } from './src/screens/OnlineScreen';
-import { AccountScreen } from './src/screens/AccountScreen';
 import { RankingScreen } from './src/screens/RankingScreen';
 import { HistoryScreen } from './src/screens/HistoryScreen';
 import { FriendsScreen } from './src/screens/FriendsScreen';
 import { AchievementsScreen } from './src/screens/AchievementsScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
-import { SettingsScreen } from './src/screens/SettingsScreen';
+import { IncomingChallenge } from './src/components/challenge/IncomingChallenge';
 import { TabBar } from './src/components/ui/TabBar';
 import type { Screen } from './src/types/navigation.types';
 import { LoginScreen } from './src/screens/LoginScreen';
+import { useEffect } from 'react';
+import { usePrefsStore } from './src/stores/prefsStore';
 import { useInitialLanguage } from './src/hooks/useInitialLanguage';
+import { useFriendsLive } from './src/hooks/useFriendsLive';
 import { useAuthSession } from './src/hooks/useAuthSession';
 import { useScreenHistory } from './src/hooks/useScreenHistory';
 import { useAndroidBack } from './src/hooks/useAndroidBack';
@@ -43,9 +45,11 @@ export default function App() {
 function AppContent() {
   // No text is drawn before the language is known, so nothing shows in the wrong one.
   const languageReady = useInitialLanguage();
+  useEffect(() => { void usePrefsStore.getState().load(); }, []);
   const { authChecked: authKnown, session, isGuest, signIn, signUp, enterAsGuest } = useAuthSession();
   const authChecked = authKnown && languageReady;
   const isAuthenticated = !!session || isGuest;
+  useFriendsLive();
   const { screen, navigate: setScreen, back } = useScreenHistory(session?.userId ?? (isGuest ? 'guest' : null));
   // Loading and login screens have nothing to go back to: the system closes the app.
   const goBack = (): boolean => runBackInterceptors() || back();
@@ -75,7 +79,7 @@ function AppContent() {
     );
   }
 
-  const showTabBar = screen !== 'local' && screen !== 'ai' && screen !== 'online';
+  const showTabBar = screen !== 'local' && screen !== 'ai' && screen !== 'online' && screen !== 'quick';
   return (
     // With the tab bar, it pads the bottom inset itself so its background reaches the screen edge.
     <SafeAreaView style={styles.root} edges={showTabBar ? TOP_EDGES : ALL_EDGES}>
@@ -86,13 +90,13 @@ function AppContent() {
         {screen === 'local' && <LocalPlayScreen onNavigate={setScreen} />}
         {screen === 'ai' && <LocalPlayScreen key="ai" vsBot onNavigate={setScreen} />}
         {screen === 'online' && <OnlineScreen onNavigate={setScreen} />}
-        {screen === 'account' && <AccountScreen onBack={goBack} onNavigate={setScreen} />}
+        {screen === 'quick' && <OnlineScreen key="quick" quick onNavigate={setScreen} />}
         {screen === 'ranking' && <RankingScreen onNavigate={setScreen} />}
         {screen === 'history' && <HistoryScreen onNavigate={setScreen} />}
         {screen === 'friends' && <FriendsScreen onNavigate={setScreen} />}
         {screen === 'achievements' && <AchievementsScreen onBack={goBack} onNavigate={setScreen} />}
         {screen === 'profile' && <ProfileScreen onNavigate={setScreen} />}
-        {screen === 'settings' && <SettingsScreen onBack={goBack} />}
+        <IncomingChallenge inMatch={screen === 'local' || screen === 'ai'} onAccepted={() => setScreen('online')} />
       </View>
       {showTabBar && <TabBar current={screen} onNavigate={setScreen} />}
     </SafeAreaView>

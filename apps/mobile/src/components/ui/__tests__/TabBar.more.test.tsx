@@ -28,7 +28,7 @@ describe('TabBar', () => {
     expect(screen.getByLabelText('More').props.accessibilityState).toMatchObject({ expanded: false, selected: false });
   });
 
-  it.each([['Friends', 'friends'], ['History', 'history'], ['Profile', 'profile'], ['Settings', 'settings']])('opens %s from More and closes the menu', async (label, target) => {
+  it.each([['Friends', 'friends'], ['History', 'history'], ['Profile', 'profile']])('opens %s from More and closes the menu', async (label, target) => {
     await open();
     await fireEvent.press(screen.getByText(label));
     expect(onNavigate).toHaveBeenCalledWith(target);

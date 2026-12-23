@@ -22,13 +22,11 @@ let mockNavigate: (s: string) => void = () => undefined;
 jest.mock('../src/screens/HomeScreen', () => ({ HomeScreen: (p: { onNavigate: (s: string) => void }) => { mockNavigate = p.onNavigate; return null; } }));
 jest.mock('../src/screens/LocalPlayScreen', () => ({ LocalPlayScreen: () => null }));
 jest.mock('../src/screens/OnlineScreen', () => ({ OnlineScreen: () => null }));
-jest.mock('../src/screens/AccountScreen', () => ({ AccountScreen: () => null }));
 jest.mock('../src/screens/RankingScreen', () => ({ RankingScreen: () => null }));
 jest.mock('../src/screens/HistoryScreen', () => ({ HistoryScreen: () => null }));
 jest.mock('../src/screens/FriendsScreen', () => ({ FriendsScreen: () => null }));
 jest.mock('../src/screens/AchievementsScreen', () => ({ AchievementsScreen: () => null }));
 jest.mock('../src/screens/ProfileScreen', () => ({ ProfileScreen: () => null }));
-jest.mock('../src/screens/SettingsScreen', () => ({ SettingsScreen: () => null }));
 jest.mock('../src/screens/LoginScreen', () => ({ LoginScreen: () => null }));
 jest.mock('../src/components/ui/TabBar', () => ({ TabBar: () => require('react').createElement('View', { testID: 'tabbar' }) }));
 jest.mock('react-native', () => {
@@ -59,7 +57,7 @@ describe('App safe areas', () => {
 
   it('applies the bottom inset itself where there is no tab bar', async () => {
     await render(<App />);
-    for (const target of ['local', 'ai', 'online']) {
+    for (const target of ['local', 'ai', 'online', 'quick']) {
       await act(async () => mockNavigate(target));
       expect(lastEdges()).toEqual(ALL);
       expect(screen.queryByTestId('tabbar')).toBeNull();

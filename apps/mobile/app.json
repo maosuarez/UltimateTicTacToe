@@ -12,6 +12,9 @@
     },
     "android": {
       "package": "com.maosuarez.ultimate",
+      "permissions": [
+        "android.permission.VIBRATE"
+      ],
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.READ_EXTERNAL_STORAGE",

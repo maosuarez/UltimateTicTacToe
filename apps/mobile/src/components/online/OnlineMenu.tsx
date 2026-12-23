@@ -15,9 +15,8 @@ import { GUTTER } from '../../theme/layout';
 import { onlineStyles as s } from './styles';
 
 interface Props {
-  defaultName: string;
-  onCreate: (name: string, isPublic: boolean, tc: TimeControlOption, rated: boolean) => void;
-  onJoin: (code: string, name: string) => void;
+  onCreate: (isPublic: boolean, tc: TimeControlOption, rated: boolean) => void;
+  onJoin: (code: string) => void;
   onBack: () => void;
   onPlayLocal?: () => void;
 }
@@ -25,20 +24,18 @@ interface Props {
 type Way = 'create' | 'join' | 'rooms';
 const WAYS: Way[] = ['create', 'join', 'rooms'];
 
-export const OnlineMenu: FC<Props> = ({ defaultName, onCreate, onJoin, onBack, onPlayLocal }) => {
+export const OnlineMenu: FC<Props> = ({ onCreate, onJoin, onBack, onPlayLocal }) => {
   const { t } = useTranslation();
   const [way, setWay] = useState<Way>('create');
-  const [name, setName] = useState(defaultName);
   const [code, setCode] = useState('');
   const [isPublic, setIsPublic] = useState(false);
   // Private rooms only; public ones are always rated.
   const [rated, setRated] = useState(false);
   const [tc, setTc] = useState<TimeControlOption>(TIME_CONTROLS[0]);
-  const finalName = name.trim() || 'Player';
-  const join = (): void => { if (code.trim()) onJoin(code.trim(), finalName); };
+  const join = (): void => { if (code.trim()) onJoin(code.trim()); };
 
   const footer = way === 'create'
-    ? <Button label={t('online.create')} onPress={() => onCreate(finalName, isPublic, tc, rated)} />
+    ? <Button label={t('online.create')} onPress={() => onCreate(isPublic, tc, rated)} />
     : way === 'join' ? <Button label={t('online.join')} disabled={!code.trim()} onPress={join} /> : null;
 
   return (
@@ -55,10 +52,9 @@ export const OnlineMenu: FC<Props> = ({ defaultName, onCreate, onJoin, onBack, o
       }
     >
       {way === 'rooms' ? (
-        <PublicRooms onJoin={(c) => onJoin(c, finalName)} onCreatePublic={() => onCreate(finalName, true, tc, false)} onPlayLocal={onPlayLocal} />
+        <PublicRooms onJoin={onJoin} onCreatePublic={() => onCreate(true, tc, false)} onPlayLocal={onPlayLocal} />
       ) : (
         <View style={{ gap: 14 }}>
-          <Field label={t('online.yourName')} value={name} onChangeText={setName} autoCorrect={false} />
           {way === 'join' ? (
             <Field label={t('online.roomCode')} placeholder={t('online.codePlaceholder')} value={code} onChangeText={(typed) => setCode(typed.toUpperCase())} onSubmitEditing={join} autoCapitalize="characters" autoCorrect={false} />
           ) : (

@@ -32,12 +32,12 @@ describe('without Intl.PluralRules and the other Intl members', () => {
     expect(ensurePluralRules()).toBe(true);
     const en = await translator('en');
     const es = await translator('es');
-    expect(en.t('history.count', { count: 1 })).toBe('1 match');
-    expect(en.t('history.count', { count: 0 })).toBe('0 matches');
-    expect(en.t('history.count', { count: 5 })).toBe('5 matches');
-    expect(es.t('history.count', { count: 1 })).toBe('1 partida');
-    expect(es.t('history.count', { count: 0 })).toBe('0 partidas');
-    expect(es.t('history.count', { count: 7 })).toBe('7 partidas');
+    expect(en.t('history.count', { count: 1 })).toBe('1 match played');
+    expect(en.t('history.count', { count: 0 })).toBe('0 matches played');
+    expect(en.t('history.count', { count: 5 })).toBe('5 matches played');
+    expect(es.t('history.count', { count: 1 })).toBe('1 partida jugada');
+    expect(es.t('history.count', { count: 0 })).toBe('0 partidas jugadas');
+    expect(es.t('history.count', { count: 7 })).toBe('7 partidas jugadas');
     expect(es.t('settings.clearBody', { count: 1 })).toMatch(/^Se borrará la partida/);
     expect(es.t('settings.clearBody', { count: 3 })).toMatch(/^Se borrarán las 3 partidas/);
   });
@@ -67,8 +67,8 @@ describe('without Intl.PluralRules and the other Intl members', () => {
   it('still reads one/other through i18next\'s own rule when no stand-in is installed', async () => {
     removeIntl();
     const es = await translator('es');
-    expect(es.t('history.count', { count: 1 })).toBe('1 partida');
-    expect(es.t('history.count', { count: 4 })).toBe('4 partidas');
+    expect(es.t('history.count', { count: 1 })).toBe('1 partida jugada');
+    expect(es.t('history.count', { count: 4 })).toBe('4 partidas jugadas');
   });
 
   it('formats dates and percentages from the dictionary, with no Intl at all', async () => {

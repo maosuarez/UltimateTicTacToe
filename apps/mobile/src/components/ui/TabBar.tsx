@@ -11,15 +11,14 @@ import { MoreMenu, type MenuItem } from './MoreMenu';
 import type { Screen } from '../../types/navigation.types';
 
 const TABS: MenuItem[] = [
-  { screen: 'home', labelKey: 'tabs.play', icon: 'gamepad', match: ['home', 'local', 'ai', 'online'] },
+  { screen: 'home', labelKey: 'tabs.play', icon: 'gamepad', match: ['home', 'local', 'ai', 'online', 'quick'] },
   { screen: 'ranking', labelKey: 'tabs.ranking', icon: 'trophy', match: ['ranking'] },
 ];
 
 const MORE: MenuItem[] = [
   { screen: 'friends', labelKey: 'tabs.friends', icon: 'users', match: ['friends'] },
   { screen: 'history', labelKey: 'tabs.history', icon: 'history', match: ['history'] },
-  { screen: 'profile', labelKey: 'tabs.profile', icon: 'user', match: ['profile', 'achievements', 'account'] },
-  { screen: 'settings', labelKey: 'settings.title', icon: 'settings', match: ['settings'] },
+  { screen: 'profile', labelKey: 'tabs.profile', icon: 'user', match: ['profile', 'achievements'] },
 ];
 
 interface TabBarProps {
