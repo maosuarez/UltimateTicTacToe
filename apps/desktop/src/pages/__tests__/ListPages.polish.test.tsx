@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import '@/services/i18n';
 import type { RemoteMatch } from '@/types/match.types';
-import type { FriendEntry } from '@/types/friends.types';
+import type { FriendWithStatus } from '@/types/friends.types';
 import type { ErrorKey } from '@/utils/errorMessage';
 
 const match: RemoteMatch = {
@@ -12,7 +12,7 @@ const match: RemoteMatch = {
   totalMoves: 20, durationSeconds: 90, ratingChangeX: 8, ratingChangeO: -8, startedAt: '2026-01-01T10:00:00Z',
   endedAt: '2026-01-01T10:01:30Z', createdAt: '2026-01-01T10:01:30Z',
 };
-const friend: FriendEntry = {
+const friend: FriendWithStatus = {
   friendship: { id: 'f1', requesterId: 'me', addresseeId: 'fr', status: 'accepted', createdAt: '', updatedAt: '' },
   profile: { id: 'fr', username: 'Friendly', displayName: 'Friendly', avatarUrl: null, countryCode: null, bio: null, rating: 1100, createdAt: '', updatedAt: '' },
   onlineStatus: 'online',
@@ -20,7 +20,7 @@ const friend: FriendEntry = {
 
 const replaysState: { replays: RemoteMatch[]; loading: boolean; error: ErrorKey | null; refresh: () => void } = { replays: [], loading: false, error: null, refresh: vi.fn() };
 const historyState: { matches: RemoteMatch[]; loading: boolean; error: ErrorKey | null; refresh: () => void } = { matches: [], loading: false, error: null, refresh: vi.fn() };
-const friendsState: { friends: FriendEntry[]; error: ErrorKey | null; refresh: () => void } = { friends: [], error: null, refresh: vi.fn() };
+const friendsState: { friends: FriendWithStatus[]; error: ErrorKey | null; refresh: () => void } = { friends: [], error: null, refresh: vi.fn() };
 
 vi.mock('@/hooks/useReplays', () => ({ useReplays: () => replaysState }));
 vi.mock('@/hooks/useMatchHistory', () => ({ useMatchHistory: () => historyState }));

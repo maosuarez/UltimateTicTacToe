@@ -26,6 +26,8 @@ export type RoomListing = {
   id: string;
   code: string;
   hostName: string;
+  /** Account of the host; null in rows without one. */
+  hostId: string | null;
   hostElo: number;
   timeControl: 'none' | 'blitz' | 'rapid' | 'custom';
   /** Exact time, e.g. "7+4", when the class label doesn't already say it. */

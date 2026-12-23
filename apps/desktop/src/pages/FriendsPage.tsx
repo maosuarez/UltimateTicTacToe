@@ -2,12 +2,14 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { Icon, LoadFailed, NoResults } from '../components/ui';
+import { useFriendsStore } from '@/stores/friends.store';
 import { useUserStore } from '@/stores/userStore';
 import { FriendsEmpty } from '../components/friends/FriendsEmpty';
 import { ReceivedRequests, SentRequests } from '../components/friends/RequestCards';
 import { SuggestedList } from '../components/friends/SuggestedList';
 import { FriendRow, FriendSection as Section } from '../components/friends/FriendRow';
 import { errorKeyOf } from '@/utils/errorMessage';
+import { searchFriends } from '@/utils/presence';
 import type { ScreenName } from '@ultimate-tricki/types';
 import { useFriends } from '@/hooks/useFriends';
 
@@ -52,13 +54,16 @@ export function ViewFriends({ navigate, blueColor: _blueColor, redColor: _redCol
     cancelRequest,
   } = useFriends();
 
-  const filtered    = friends.filter(f =>
-    search.trim() === '' ||
-    f.profile.username.toLowerCase().includes(search.toLowerCase())
-  );
+  const filtered    = searchFriends(friends, search);
   const filtOnline  = filtered.filter(f => f.onlineStatus === 'online');
   const filtAway    = filtered.filter(f => f.onlineStatus === 'away');
   const filtOffline = filtered.filter(f => f.onlineStatus === 'offline');
+  const filtUnknown = filtered.filter(f => f.onlineStatus === null);
+
+  const setVisibleFriends = useFriendsStore((s) => s.setVisibleFriends);
+  const visibleIds = filtered.map((f) => f.profile.id).join();
+  React.useEffect(() => setVisibleFriends(visibleIds ? visibleIds.split(',') : []), [visibleIds, setVisibleFriends]);
+  React.useEffect(() => () => setVisibleFriends([]), [setVisibleFriends]);
 
   React.useEffect(() => { if (showAdd) addRef.current?.focus(); }, [showAdd]);
 
@@ -163,17 +168,22 @@ export function ViewFriends({ navigate, blueColor: _blueColor, redColor: _redCol
           <>
             {filtOnline.length > 0 && (
               <Section title={t('friends.sectionOnline')} count={filtOnline.length}>
-                {filtOnline.map(f => <FriendRow key={f.friendship.id} friend={f} onViewProfile={navigateToProfile} />)}
+                {filtOnline.map(f => <FriendRow key={f.friendship.id} friend={f} onChallenge={() => navigate('lobby')} onViewProfile={navigateToProfile} />)}
               </Section>
             )}
             {filtAway.length > 0 && (
               <Section title={t('friends.sectionAway')} count={filtAway.length}>
-                {filtAway.map(f => <FriendRow key={f.friendship.id} friend={f} onViewProfile={navigateToProfile} />)}
+                {filtAway.map(f => <FriendRow key={f.friendship.id} friend={f} onChallenge={() => navigate('lobby')} onViewProfile={navigateToProfile} />)}
               </Section>
             )}
             {filtOffline.length > 0 && (
               <Section title={t('friends.sectionOffline')} count={filtOffline.length}>
-                {filtOffline.map(f => <FriendRow key={f.friendship.id} friend={f} onViewProfile={navigateToProfile} />)}
+                {filtOffline.map(f => <FriendRow key={f.friendship.id} friend={f} onChallenge={() => navigate('lobby')} onViewProfile={navigateToProfile} />)}
+              </Section>
+            )}
+            {filtUnknown.length > 0 && (
+              <Section title={t('friends.status.unknown')} count={filtUnknown.length}>
+                {filtUnknown.map(f => <FriendRow key={f.friendship.id} friend={f} onChallenge={() => navigate('lobby')} onViewProfile={navigateToProfile} />)}
               </Section>
             )}
             {filtered.length === 0 && <NoResults onClear={() => setSearch('')} />}

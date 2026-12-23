@@ -22,7 +22,7 @@ export function useSaveRelayedOnlineMatch(gameWinner: Player | 'draw' | null): v
     if (savedRef.current) return;
     const { isGuest, session, refreshAfterMatch } = useUserStore.getState();
     if (isGuest || !session) return;
-    const { wasAuthoritative, isHost } = useNetworkStore.getState();
+    const { wasAuthoritative, isHost, mySide } = useNetworkStore.getState();
     if (wasAuthoritative) {
       // Archived server-side; useStoredMatchRefresh refreshes once it is stored.
       savedRef.current = true;
@@ -38,8 +38,8 @@ export function useSaveRelayedOnlineMatch(gameWinner: Player | 'draw' | null): v
     const matchData = {
       id:              crypto.randomUUID(),
       mode:            'online' as const,
-      playerXId:       userId,
-      playerOId:       null,
+      playerXId:       mySide === 'O' ? null : userId,
+      playerOId:       mySide === 'O' ? userId : null,
       playerXName:     game.playerX,
       playerOName:     game.playerO,
       result:          gameWinner === 'draw' ? ('draw' as const) : gameWinner === 'X' ? ('x_wins' as const) : ('o_wins' as const),

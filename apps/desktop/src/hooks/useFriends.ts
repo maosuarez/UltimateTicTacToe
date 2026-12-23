@@ -1,15 +1,15 @@
 // useFriends.ts — Loads friend list, pending requests, and suggestions for the
 // current authenticated user.
 
-import { useEffect, useCallback } from 'react';
+import { useEffect, useCallback, useMemo } from 'react';
 import { useUserStore } from '@/stores/userStore';
 import { useFriendsStore } from '@/stores/friends.store';
 import type { ErrorKey } from '@/utils/errorMessage';
-import type { FriendEntry, FriendRequest } from '@/types/friends.types';
+import type { FriendRequest, FriendWithStatus } from '@/types/friends.types';
 import type { UserProfile } from '@/types/user.types';
 
 interface UseFriendsResult {
-  friends: FriendEntry[];
+  friends: FriendWithStatus[];
   requests: FriendRequest[];
   sentRequests: FriendRequest[];
   suggested: UserProfile[];
@@ -29,7 +29,8 @@ interface UseFriendsResult {
 export function useFriends(): UseFriendsResult {
   const session = useUserStore((s) => s.session);
   const {
-    friends,
+    friends: entries,
+    presence,
     requests,
     sentRequests,
     suggested,
@@ -99,6 +100,7 @@ export function useFriends(): UseFriendsResult {
     [session?.userId, storeCancelRequest]
   );
 
+  const friends = useMemo(() => entries.map((f) => ({ ...f, onlineStatus: presence[f.profile.id] ?? null })), [entries, presence]);
   const onlineCount  = friends.filter((f) => f.onlineStatus === 'online').length;
   const awayCount    = friends.filter((f) => f.onlineStatus === 'away').length;
   const offlineCount = friends.filter((f) => f.onlineStatus === 'offline').length;

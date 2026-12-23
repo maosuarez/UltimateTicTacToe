@@ -72,8 +72,6 @@
       "initial": "Estado inicial del tablero."
     },
     "viewReplay": "Ver la repetición contra {{opponent}}",
-    "chatMessage": "Mensaje del chat",
-    "sendMessage": "Enviar mensaje",
     "tournamentSections": "Modos de torneo",
     "agentSources": "Origen de los agentes",
     "tournamentFilter": "Filtrar torneos",
@@ -205,7 +203,6 @@
     "onlinePrivate": "En línea · Privada",
     "roomChat": "Chat de la sala",
     "noMessagesYet": "Aún no hay mensajes",
-    "typeMessage": "Escribe un mensaje...",
     "failedTitle": "No se pudo conectar a la sala",
     "failedConfig": "No se pudo contactar con el servidor de juego para iniciar la conexión. Revisa tu red e inténtalo de nuevo.",
     "failedBroker": "El servidor de juego no respondió. Revisa tu red e inténtalo de nuevo.",
@@ -606,13 +603,35 @@
     "editProfile": "Editar Perfil",
     "changeAvatar": "Cambiar avatar",
     "avatarPicker": {
-      "title": "Elegir Avatar",
-      "subtitle": "Elige un preajuste o pega la URL de una imagen",
-      "customUrlLabel": "URL de Imagen Personalizada",
-      "customUrlPlaceholder": "https://…",
-      "customUrlInvalid": "Ingresa una URL http(s) válida",
-      "apply": "Usar URL",
-      "remove": "Quitar Avatar"
+      "title": "Elige tu avatar",
+      "subtitle": "Tus rivales y amigos lo ven en todas las aplicaciones",
+      "remove": "Volver a mi avatar inicial",
+      "names": {
+        "wolf": "Lobo",
+        "lion": "León",
+        "owl": "Búho",
+        "stag": "Ciervo",
+        "bull": "Toro",
+        "eagle": "Águila",
+        "panther": "Pantera",
+        "bear": "Oso",
+        "fox": "Zorro",
+        "raven": "Cuervo",
+        "rhino": "Rinoceronte",
+        "snake": "Serpiente",
+        "knight": "Caballero",
+        "samurai": "Samurái",
+        "astronaut": "Astronauta",
+        "ninja": "Ninja",
+        "spartan": "Espartano",
+        "hooded": "Encapuchado",
+        "viking": "Vikingo",
+        "cyborg": "Cíborg",
+        "pharaoh": "Faraón",
+        "pilot": "Piloto",
+        "diver": "Buzo",
+        "oni": "Oni"
+      }
     }
   },
   "achievements": {
@@ -1210,6 +1229,39 @@
       "agent_failure": "Fallo del agente"
     }
   },
+  "challenge": {
+    "challenge": "Retar",
+    "challengeName": "Retar a {{name}}",
+    "time": "Tiempo del reto",
+    "speeds": {
+      "bullet": "Relámpago",
+      "blitz": "Rápida",
+      "long": "Larga"
+    },
+    "minutes_one": "{{count}} min",
+    "minutes_many": "{{count}} min",
+    "minutes_other": "{{count}} min",
+    "rated": "con ELO",
+    "elo": "ELO {{rating}}",
+    "from": "{{name}} te reta",
+    "notNow": "Ahora no",
+    "accept": "Aceptar",
+    "gone": "Este reto ya no está disponible.",
+    "acceptFailed": "No se pudo aceptar. Inténtalo de nuevo.",
+    "waiting": "Esperando a {{name}}",
+    "sending": "Enviando el reto…",
+    "timeLeft_one": "Queda {{count}} segundo para responder",
+    "timeLeft_many": "Quedan {{count}} segundos para responder",
+    "timeLeft_other": "Quedan {{count}} segundos para responder",
+    "entering": "Entrando a la partida…",
+    "declined": "{{name}} no puede jugar ahora",
+    "expired": "{{name}} no respondió",
+    "tooSoon": "Espera un momento antes de volver a retar a {{name}}",
+    "failed": "No se pudo enviar el reto a {{name}}",
+    "back": "Volver a Amigos",
+    "busy": "Primero termina o deja tu partida en línea.",
+    "leavesMatch": "Dejarás la partida que tienes a medias."
+  },
   "friends": {
     "title": "Mis amigos",
     "add": "Agregar amigo",
@@ -1231,14 +1283,13 @@
     "sectionOnline": "En línea ahora",
     "sectionAway": "Ausentes",
     "sectionOffline": "Desconectados",
-    "invite": "Invitar",
-    "inviteSoon": "Invitar (próximamente)",
     "viewProfile": "Ver perfil",
     "viewProfileOf": "Ver perfil de {{name}}",
     "status": {
       "online": "En línea",
       "away": "Ausente",
-      "offline": "Desconectado"
+      "offline": "Desconectado",
+      "unknown": "Estado no disponible"
     },
     "summary": "{{online}} en línea · {{away}} ausentes · {{offline}} desconectados — {{total}} amigos en total",
     "elo": "ELO {{rating}}"
@@ -1824,5 +1875,40 @@
     "INVALID_MODEL": "El servidor rechazó el modelo por no ser válido.",
     "UNSUPPORTED_BLOCK": "Este modelo usa un bloque que se eliminó (una caja negra), así que no se puede registrar. Vuelve a construirlo con bloques transparentes.",
     "MODEL_RETIRED": "Este modelo se retiró, así que no se puede registrar."
+  },
+  "quickChat": {
+    "title": "Mensaje rápido",
+    "mute": "Silenciar al rival",
+    "unmute": "Dejar de silenciar",
+    "phrases": {
+      "luck": "¡Suerte!",
+      "niceMove": "Buena jugada",
+      "thanks": "Gracias",
+      "unexpected": "No la vi venir",
+      "greatGame": "¡Qué partida!",
+      "thinking": "Estoy pensando"
+    },
+    "stickers": {
+      "happy": "Feliz",
+      "laugh": "Risa",
+      "wink": "Guiño",
+      "cool": "Gafas de sol",
+      "party": "Celebrar",
+      "grateful": "Con cariño",
+      "surprised": "Sorpresa",
+      "unsure": "Dudando",
+      "nervous": "Nervios",
+      "sad": "Triste",
+      "crying": "Llorando",
+      "sleepy": "Con sueño"
+    }
+  },
+  "rematch": {
+    "accept": "Aceptar revancha",
+    "waiting": "Esperando a {{name}}…",
+    "silent": "{{name}} no responde. Puedes volver a pedirla.",
+    "invited": "{{name}} quiere jugar otra vez",
+    "starting": "Empieza la revancha…",
+    "left": "{{name}} se fue"
   }
 }

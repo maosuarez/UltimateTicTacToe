@@ -52,7 +52,7 @@ export function HomeRanking({ entries, status, error, myId, onRetry }: HomeRanki
               border: isMe ? '1px solid rgba(59,130,246,.3)' : '1px solid transparent',
             }}>
               <div className="t-mono dim" style={{ fontSize: 12, textAlign: 'center' }}>#{entry.rank}</div>
-              <Avatar name={entry.profile.username} size={24} />
+              <Avatar name={entry.profile.username} userId={entry.profile.id} avatarUrl={entry.profile.avatarUrl} size={24} />
               <div style={{ fontWeight: isMe ? 700 : 500, fontSize: 13 }}>{entry.profile.username}</div>
               <div className="t-mono" style={{ fontSize: 12, color: 'var(--text-2)' }}>{format.number(entry.profile.rating)}</div>
               <div className="t-mono" style={{ fontSize: 11, color: 'var(--green-text)' }}>{t('home.rankWins', { count: entry.stats.wins })}</div>

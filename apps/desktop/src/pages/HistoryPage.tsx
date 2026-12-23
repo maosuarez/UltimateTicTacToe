@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Icon, Avatar, LoadFailed, EmptyState } from '../components/ui';
+import { Icon, AccountAvatar, LoadFailed, EmptyState } from '../components/ui';
 import type { ScreenName } from '@ultimate-tricki/types';
 import { useMatchHistory } from '@/hooks/useMatchHistory';
 import { useUserStore } from '@/stores/userStore';
@@ -89,8 +89,9 @@ function MatchRow({ match, userId, onReplay }: MatchRowProps): React.ReactElemen
         borderRadius: 2,
       }} />
 
-      <Avatar
+      <AccountAvatar
         name={opponentName}
+        userId={isAI ? null : match.playerXId === userId ? match.playerOId : match.playerXId}
         size={26}
         gradient={isAI ? 'linear-gradient(140deg,#52525B,#27272A)' : undefined}
       />

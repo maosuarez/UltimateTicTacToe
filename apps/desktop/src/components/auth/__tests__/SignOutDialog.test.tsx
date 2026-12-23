@@ -23,7 +23,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 function openFromSidebar(): void {
-  render(<><NavFooter initial="A" name="ann" subtitle="1200" expanded onSettings={vi.fn()} /><SignOutDialog /></>);
+  render(<><NavFooter name="ann" subtitle="1200" expanded onSettings={vi.fn()} /><SignOutDialog /></>);
   fireEvent.click(screen.getByTitle('Sign Out'));
 }
 

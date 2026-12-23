@@ -59,8 +59,8 @@ const screens: Record<string, () => ReactElement> = {
       status: 'connected', isHost: true, isPublic: false, roomCode: 'ABC-DEF', myName: 'nova', myPlayerId: 'me', mySide: 'X',
       players: [{ playerId: 'me', name: 'nova', side: 'X', isHost: true, ready: true, elo: 1200, ping: 0 }],
       chatItems: [
-        { from: 'system', text: '', at: Date.UTC(2026, 11, 19, 15, 5), kind: 'sys', notice: { key: 'lobby.sys.created', name: 'nova' } },
-        { from: 'ana', text: 'hola', at: Date.UTC(2026, 11, 19, 15, 6), kind: 'msg' },
+        { at: Date.UTC(2026, 11, 19, 15, 5), kind: 'sys', notice: { key: 'lobby.sys.created', name: 'nova' } },
+        { from: 'ana', code: 'luck', mine: false, at: Date.UTC(2026, 11, 19, 15, 6), kind: 'msg' },
       ],
     });
     return <ViewLobby {...nav} />;

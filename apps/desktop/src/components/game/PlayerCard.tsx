@@ -1,10 +1,12 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import type { BotTier } from '@ultimate-tricki/ui/avatars';
-import { Avatar } from '../ui';
+import { AccountAvatar } from '../ui';
 
 interface PlayerCardProps {
   name: string;
+  /** Account of the player; omitted when there is none. */
+  userId?: string | null;
   elo?: number;
   country: string;
   color: string;
@@ -21,7 +23,7 @@ interface PlayerCardProps {
   status?: 'online' | 'away' | 'offline';
 }
 
-export function PlayerCard({ name, elo, country, color, textColor = color, timeLabel, active, captures, isYou, botTier, place, status }: PlayerCardProps): React.ReactElement {
+export function PlayerCard({ name, userId, elo, country, color, textColor = color, timeLabel, active, captures, isYou, botTier, place, status }: PlayerCardProps): React.ReactElement {
   const { t } = useTranslation();
   return (
     <div className="card" style={{
@@ -35,7 +37,7 @@ export function PlayerCard({ name, elo, country, color, textColor = color, timeL
     }}>
       <div className="row" style={{ gap: 8 }}>
         <div style={{ position: 'relative', flexShrink: 0 }}>
-          <Avatar name={name} size={40} square status={status} botTier={botTier}
+          <AccountAvatar name={name} userId={userId} size={40} status={status} botTier={botTier}
                   gradient={`linear-gradient(140deg, ${color}, color-mix(in srgb, ${color} 70%, black))`} />
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>

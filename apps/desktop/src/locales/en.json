@@ -72,8 +72,6 @@
       "initial": "Initial board state."
     },
     "viewReplay": "View replay against {{opponent}}",
-    "chatMessage": "Chat message",
-    "sendMessage": "Send message",
     "tournamentSections": "Tournament modes",
     "agentSources": "Agent sources",
     "tournamentFilter": "Filter tournaments",
@@ -203,7 +201,6 @@
     "onlinePrivate": "Online · Private",
     "roomChat": "Room Chat",
     "noMessagesYet": "No messages yet",
-    "typeMessage": "Type a message...",
     "failedTitle": "Could not connect to the room",
     "failedConfig": "The game server could not be reached to start the connection. Check your network and try again.",
     "failedBroker": "The game server did not respond. Check your network and try again.",
@@ -604,13 +601,35 @@
     "editProfile": "Edit Profile",
     "changeAvatar": "Change avatar",
     "avatarPicker": {
-      "title": "Choose Avatar",
-      "subtitle": "Pick a preset or paste an image URL",
-      "customUrlLabel": "Custom Image URL",
-      "customUrlPlaceholder": "https://…",
-      "customUrlInvalid": "Enter a valid http(s) image URL",
-      "apply": "Use URL",
-      "remove": "Remove Avatar"
+      "title": "Choose your avatar",
+      "subtitle": "Rivals and friends see it in every app",
+      "remove": "Back to my starting avatar",
+      "names": {
+        "wolf": "Wolf",
+        "lion": "Lion",
+        "owl": "Owl",
+        "stag": "Stag",
+        "bull": "Bull",
+        "eagle": "Eagle",
+        "panther": "Panther",
+        "bear": "Bear",
+        "fox": "Fox",
+        "raven": "Raven",
+        "rhino": "Rhino",
+        "snake": "Snake",
+        "knight": "Knight",
+        "samurai": "Samurai",
+        "astronaut": "Astronaut",
+        "ninja": "Ninja",
+        "spartan": "Spartan",
+        "hooded": "Hooded",
+        "viking": "Viking",
+        "cyborg": "Cyborg",
+        "pharaoh": "Pharaoh",
+        "pilot": "Pilot",
+        "diver": "Diver",
+        "oni": "Oni"
+      }
     }
   },
   "achievements": {
@@ -1205,6 +1224,37 @@
       "agent_failure": "Agent failure"
     }
   },
+  "challenge": {
+    "challenge": "Challenge",
+    "challengeName": "Challenge {{name}}",
+    "time": "Time for the challenge",
+    "speeds": {
+      "bullet": "Bullet",
+      "blitz": "Blitz",
+      "long": "Long"
+    },
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min",
+    "rated": "rated",
+    "elo": "ELO {{rating}}",
+    "from": "{{name}} challenges you",
+    "notNow": "Not now",
+    "accept": "Accept",
+    "gone": "This challenge is no longer available.",
+    "acceptFailed": "Could not accept. Try again.",
+    "waiting": "Waiting for {{name}}",
+    "sending": "Sending the challenge…",
+    "timeLeft_one": "{{count}} second left to answer",
+    "timeLeft_other": "{{count}} seconds left to answer",
+    "entering": "Entering the match…",
+    "declined": "{{name}} can't play right now",
+    "expired": "{{name}} did not answer",
+    "tooSoon": "Wait a moment before challenging {{name}} again",
+    "failed": "Could not send the challenge to {{name}}",
+    "back": "Back to Friends",
+    "busy": "Finish or leave your online match first.",
+    "leavesMatch": "You will leave the match you have in progress."
+  },
   "friends": {
     "title": "My Friends",
     "add": "Add Friend",
@@ -1226,14 +1276,13 @@
     "sectionOnline": "Online Now",
     "sectionAway": "Away",
     "sectionOffline": "Offline",
-    "invite": "Invite",
-    "inviteSoon": "Invite (coming soon)",
     "viewProfile": "View profile",
     "viewProfileOf": "View profile of {{name}}",
     "status": {
       "online": "Online",
       "away": "Away",
-      "offline": "Offline"
+      "offline": "Offline",
+      "unknown": "Status unavailable"
     },
     "summary": "{{online}} online · {{away}} away · {{offline}} offline — {{total}} friends total",
     "elo": "ELO {{rating}}"
@@ -1811,5 +1860,40 @@
     "INVALID_MODEL": "The server rejected the model as invalid.",
     "UNSUPPORTED_BLOCK": "This model uses a block that was removed (a black box), so it cannot be registered. Rebuild it from glass-box blocks.",
     "MODEL_RETIRED": "This model was retired, so it cannot be registered."
+  },
+  "quickChat": {
+    "title": "Quick message",
+    "mute": "Mute rival",
+    "unmute": "Unmute rival",
+    "phrases": {
+      "luck": "Good luck!",
+      "niceMove": "Nice move",
+      "thanks": "Thanks",
+      "unexpected": "Didn’t see that",
+      "greatGame": "What a game!",
+      "thinking": "I’m thinking"
+    },
+    "stickers": {
+      "happy": "Happy",
+      "laugh": "Laughing",
+      "wink": "Wink",
+      "cool": "Sunglasses",
+      "party": "Celebrating",
+      "grateful": "With love",
+      "surprised": "Surprised",
+      "unsure": "Unsure",
+      "nervous": "Nervous",
+      "sad": "Sad",
+      "crying": "Crying",
+      "sleepy": "Sleepy"
+    }
+  },
+  "rematch": {
+    "accept": "Accept rematch",
+    "waiting": "Waiting for {{name}}…",
+    "silent": "{{name}} is not answering. You can ask again.",
+    "invited": "{{name}} wants to play again",
+    "starting": "Starting the rematch…",
+    "left": "{{name}} has left"
   }
 }

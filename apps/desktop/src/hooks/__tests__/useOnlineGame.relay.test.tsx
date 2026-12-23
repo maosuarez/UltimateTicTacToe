@@ -65,14 +65,21 @@ describe('useOnlineGame relayed moves and chat', () => {
     receive({ type: 'move', sb: 0, cell: 0, n: 1 });
     act(() => { useGameStore.getState().makeMove(0, 1); result.current.sendMove(0, 1); });
     expect(ws.send).toHaveBeenLastCalledWith({ type: 'move', sb: 0, cell: 1, n: 2 });
-    act(() => result.current.sendChat('hello'));
-    expect(ws.send).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'chat', id: expect.any(String) }));
+    act(() => result.current.sendChat('luck'));
+    expect(ws.send).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'chat', code: 'luck', text: '', id: expect.any(String) }));
   });
 
   it('shows a chat message delivered twice once', () => {
     startAsJoiner();
-    receive({ type: 'chat', from: 'Mao', text: 'hi', t: '10:00', id: 'm1' });
-    receive({ type: 'chat', from: 'Mao', text: 'hi', t: '10:00', id: 'm1' });
+    receive({ type: 'chat', from: 'Mao', text: '', code: 'luck', t: '10:00', id: 'm1' });
+    receive({ type: 'chat', from: 'Mao', text: '', code: 'luck', t: '10:00', id: 'm1' });
     expect(useNetworkStore.getState().chatItems.filter((c) => c.kind === 'msg')).toHaveLength(1);
+  });
+
+  it('shows neither free text nor codes that are not on the list', () => {
+    startAsJoiner();
+    receive({ type: 'chat', from: 'Mao', text: 'an insult', t: '10:00', id: 'm1' });
+    receive({ type: 'chat', from: 'Mao', text: '', code: 'an insult', t: '10:00', id: 'm2' });
+    expect(useNetworkStore.getState().chatItems.filter((c) => c.kind === 'msg')).toHaveLength(0);
   });
 });

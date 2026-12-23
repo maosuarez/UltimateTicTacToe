@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ScreenName } from '@ultimate-tricki/types';
-import { Icon, Avatar, EmptyState, LoadFailed, NoResults } from '../ui';
+import { Icon, AccountAvatar, EmptyState, LoadFailed, NoResults } from '../ui';
 import { usePublicRooms } from '@/hooks/usePublicRooms';
 import type { RoomListing } from '@/types/api.types';
 import { useFormat } from '@/hooks/useFormat';
@@ -102,7 +102,7 @@ export function PublicRooms({ navigate, joinReady, onJoin }: PublicRoomsProps): 
             }}>
               <div className="t-mono" style={{ fontWeight: 600 }}>{r.code}</div>
               <div className="row" style={{ gap: 10 }}>
-                <Avatar name={r.hostName} size={26} />
+                <AccountAvatar name={r.hostName} userId={r.hostId} size={26} />
                 <div>
                   <div style={{ fontWeight: 600 }}>{r.hostName}</div>
                   <div className="t-cap t-mono">{r.hostElo > 0 ? `ELO ${format.number(r.hostElo)}` : '—'}</div>

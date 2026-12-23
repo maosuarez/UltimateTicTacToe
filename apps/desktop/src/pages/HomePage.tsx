@@ -1,6 +1,6 @@
 import React from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import { Icon, Avatar, Stat, LoadFailed, EmptyState } from '../components/ui';
+import { Icon, AccountAvatar, Stat, LoadFailed, EmptyState } from '../components/ui';
 import { HomeRanking } from '../components/home/HomeRanking';
 import { MetaBoard } from '../components/game';
 import { buildSampleGame } from '@ultimate-tricki/game-core';
@@ -182,7 +182,7 @@ export function ViewDashboard({ navigate, blueColor, redColor, onSelectReplay }:
                                   result === 'loss' ? 'var(--danger)' : 'var(--text-3)',
                     }}/>
                     <div className="row" style={{ gap: 10 }}>
-                      <Avatar name={opponent} size={28} gradient={isAI ? 'linear-gradient(140deg,#52525B,#27272A)' : undefined} />
+                      <AccountAvatar name={opponent} userId={isAI ? null : match.playerXId === profile?.id ? match.playerOId : match.playerXId} size={28} gradient={isAI ? 'linear-gradient(140deg,#52525B,#27272A)' : undefined} />
                       <div>
                         <div style={{ fontWeight: 600, fontSize: 13 }}>{t('replays.vs', { name: opponent })}</div>
                         <div className="t-cap">{format.relative(match.createdAt)}</div>

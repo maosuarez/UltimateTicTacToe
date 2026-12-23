@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import '@/services/i18n';
 import type { RemoteMatch } from '@/types/match.types';
-import type { FriendEntry } from '@/types/friends.types';
+import type { FriendWithStatus } from '@/types/friends.types';
 import type { UserProfile } from '@/types/user.types';
 import type { RankingEntry } from '@/types/api.types';
 import type { ErrorKey } from '@/utils/errorMessage';
@@ -14,7 +14,7 @@ const sendRequest = vi.hoisted(() => vi.fn());
 const replaysState: { replays: RemoteMatch[]; loading: boolean; error: ErrorKey | null } = { replays: [], loading: false, error: null };
 const historyState: { matches: RemoteMatch[]; loading: boolean; error: ErrorKey | null } = { matches: [], loading: false, error: null };
 const rankingState: { entries: RankingEntry[]; loading: boolean; error: ErrorKey | null } = { entries: [], loading: false, error: null };
-const friendsState: { friends: FriendEntry[]; suggested: UserProfile[]; loading: boolean; error: ErrorKey | null } = { friends: [], suggested: [], loading: false, error: null };
+const friendsState: { friends: FriendWithStatus[]; suggested: UserProfile[]; loading: boolean; error: ErrorKey | null } = { friends: [], suggested: [], loading: false, error: null };
 
 vi.mock('@/hooks/useReplays', () => ({ useReplays: () => ({ ...replaysState, refresh }) }));
 vi.mock('@/hooks/useMatchHistory', () => ({ useMatchHistory: () => ({ ...historyState, refresh }) }));
@@ -39,7 +39,7 @@ const match: RemoteMatch = {
 };
 const profile = (id: string, username: string): UserProfile =>
   ({ id, username, displayName: username, avatarUrl: null, countryCode: null, bio: null, rating: 1000, createdAt: '', updatedAt: '' });
-const friend: FriendEntry = {
+const friend: FriendWithStatus = {
   friendship: { id: 'f1', requesterId: 'me', addresseeId: 'fr', status: 'accepted', createdAt: '', updatedAt: '' },
   profile: profile('fr', 'Friendly'), onlineStatus: 'online',
 };

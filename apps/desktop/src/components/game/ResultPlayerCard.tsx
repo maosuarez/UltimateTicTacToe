@@ -2,10 +2,11 @@ import type { FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { BotTier } from '@ultimate-tricki/ui/avatars';
 import type { Player } from '@ultimate-tricki/types';
-import { Avatar } from '../ui';
+import { AccountAvatar } from '../ui';
 
 interface ResultPlayerCardProps {
   name: string;
+  userId?: string | null;
   captures: number;
   side: Player;
   win: boolean;
@@ -16,7 +17,7 @@ interface ResultPlayerCardProps {
   botTier?: BotTier;
 }
 
-export const ResultPlayerCard: FC<ResultPlayerCardProps> = ({ name, captures, side, win, blueColor, redColor, botTier }) => {
+export const ResultPlayerCard: FC<ResultPlayerCardProps> = ({ name, userId, captures, side, win, blueColor, redColor, botTier }) => {
   const { t } = useTranslation();
   const gradient =
     side === 'X'
@@ -37,7 +38,7 @@ export const ResultPlayerCard: FC<ResultPlayerCardProps> = ({ name, captures, si
         boxShadow: win ? '0 0 0 2px var(--green)' : undefined,
       }}
     >
-      <Avatar name={name} size={36} gradient={gradient} botTier={botTier} />
+      <AccountAvatar name={name} userId={userId} size={36} gradient={gradient} botTier={botTier} />
       <div style={{ fontSize: 12.5, fontWeight: 700, textAlign: 'center' }}>{name}</div>
       {win && (
         <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--green-text)', letterSpacing: '0.05em' }}>

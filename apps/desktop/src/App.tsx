@@ -6,7 +6,11 @@ import { useSettingsStore } from './stores/settingsStore';
 import { Icon, Kbd, ErrorBoundary } from './components/ui';
 import { useGameStore } from './stores/gameStore';
 import { useNetworkStore } from './stores/network.store';
+import { useRematchOffer } from './hooks/useRematchOffer';
+import { useChallengeStore } from './stores/challenge.store';
+import { useChallengeRoom } from './hooks/useChallengeRoom';
 import { useMatchRating } from './hooks/useMatchRating';
+import { usePlayerIds } from './hooks/usePlayerIds';
 import { useRatingResultStore } from './stores/ratingResult.store';
 import { useUserStore } from './stores/userStore';
 import { useTournamentStore } from './stores/tournamentStore';
@@ -46,6 +50,7 @@ import { ViewReplays } from './pages/ReplaysPage';
 import { ViewDeveloperAgents } from './pages/DeveloperAgentsPage';
 import { AiBuilderScreen, TournamentPage } from './pages';
 import { LeaveTournamentDialog } from './components/tournament/LeaveTournamentDialog';
+import { IncomingChallenge } from './components/challenge/IncomingChallenge';
 import { MetaBoard } from './components/game/MetaBoard';
 import { ResultModal } from './components/game/ResultModal';
 import { FlagModal } from './components/game/FlagModal';
@@ -146,6 +151,7 @@ function App() {
   const resetGame = useGameStore((s) => s.resetGame);
   const ratingResult = useRatingResultStore((s) => s.result);
   const { rating: matchKind } = useMatchRating();
+  const playerIds = usePlayerIds();
   const roomCode = useNetworkStore((s) => s.roomCode);
   const networkPhase = useNetworkStore((s) => s.phase);
   const visibleNavKeys = visibleGameNavKeys(isGameActive, gameWinner, roomCode, networkPhase, screen);
@@ -222,8 +228,9 @@ function App() {
     // Leaving a finished match (sidebar, result modal Home, ...) ends it, so
     // the sidebar returns to Create/Join instead of keeping a stale Play.
     if (shouldTeardownFinishedMatch(s, useGameStore.getState().gameWinner)) {
-      resetGame();
       cleanupRoom();
+      if (useGameStore.getState().mode === 'online') resetOnline();
+      resetGame();
     }
     setScreen(s);
   };
@@ -242,6 +249,8 @@ function App() {
   };
 
   const handleRematch = () => {
+    // Online the rival has to agree: the result stays open until the match starts.
+    if (mode === 'online') { requestRematch(); return; }
     setModal(null);
     if (mode === 'ai' && customModelIr) {
       startCustomModelGame(playerX, playerO, customModelIr, timeControl);
@@ -266,7 +275,32 @@ function App() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [screen]);
 
-  const { createRoom, joinRoom, retryConnection, sendReady, sendStartGame, sendMove, sendResign, sendChat, cleanupRoom } = useOnlineGame(goTo);
+  // A rematch started by the rival's answer leaves the result of the last match behind.
+  useEffect(() => {
+    if (gameWinner === null) setModal((m) => (m === 'victory' || m === 'defeat' || m === 'draw' ? null : m));
+  }, [gameWinner]);
+
+  const { createRoom, joinRoom, retryConnection, sendReady, sendStartGame, sendMove, sendResign, sendChat, requestRematch, cleanupRoom, reset: resetOnline } = useOnlineGame(goTo);
+  const rematchOffer = useRematchOffer();
+
+  // Challenges between friends, on any screen.
+  const accountId = session && !isGuest ? session.userId : null;
+  const tournamentRunning = useTournamentStore((s) => s.status === 'running');
+  useEffect(() => (accountId === null ? undefined : useChallengeStore.getState().listen(accountId)), [accountId]);
+  const leaveRoom = (): void => {
+    if (useNetworkStore.getState().roomCode !== null) {
+      cleanupRoom();
+      resetOnline();
+    }
+    // Otherwise goTo would close the new room as part of the finished match.
+    if (useGameStore.getState().gameWinner !== null) resetGame();
+  };
+  useChallengeRoom(profile?.username ?? null, { createRoom, joinRoom, leaveRoom });
+  const leaveChallenge = (): void => {
+    useChallengeStore.getState().withdraw();
+    leaveRoom();
+    goTo('friends');
+  };
 
   const { resign, requestResign } = useResign({
     navigate, sendResign, closeDialog: () => setModal(null), openDialog: () => setModal('flag'),
@@ -332,7 +366,6 @@ function App() {
     return <div className="app is-fullscreen">{loginView}</div>;
   }
 
-  const displayInitial = isGuest ? (guestName?.[0] ?? 'G') : (profile?.username?.[0] ?? '?');
   const displayName = isGuest ? (guestName ?? t('auth.guest')) : (profile?.username ?? '...');
   const eloLine = isGuest ? t('auth.guestMode') : (profile ? `${profile.rating} · ELO` : '...');
 
@@ -439,7 +472,6 @@ function App() {
 
         {/* Footer */}
         <NavFooter
-          initial={displayInitial}
           name={displayName}
           subtitle={eloLine}
           expanded={sidebarOpen}
@@ -484,6 +516,7 @@ function App() {
               onStartGame={() => { cleanupRoom(); sendStartGame(); }}
               onRetry={retryConnection}
               onSendChat={sendChat}
+              onLeaveChallenge={leaveChallenge}
             />
           )}
           {screen === 'create' && (
@@ -561,6 +594,8 @@ function App() {
               agentFailure={agentFailure}
               playerX={playerX}
               playerO={playerO}
+              playerXId={playerIds.X}
+              playerOId={playerIds.O}
               xCaptures={xCaptures}
               oCaptures={oCaptures}
               movesCount={movesCount}
@@ -572,6 +607,7 @@ function App() {
               botTier={resultBotTier}
               onClose={() => setModal(null)}
               onRematch={handleRematch}
+              rematch={mode === 'online' ? rematchOffer : undefined}
               onBackToBuilder={mode === 'ai' && customModelIr ? handleBackToBuilder : undefined}
               blueColor={accentColor}
               redColor={oColor}
@@ -594,6 +630,7 @@ function App() {
       </main>
 
       <SignOutDialog />
+      <IncomingChallenge inMatch={tournamentRunning || (screen === 'game' && isGameActive && gameWinner === null)} onAccepted={() => goTo('lobby')} />
       {loginOpen && <div style={{ position: 'fixed', inset: 0, zIndex: 150, background: 'var(--bg)' }}>{loginView}</div>}
 
       {leavingTo !== null && (

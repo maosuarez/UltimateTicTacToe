@@ -24,7 +24,7 @@ export function SuggestedList({ suggested, onAdd }: SuggestedListProps): React.R
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       {suggested.map((s) => (
         <div key={s.id} className="row" style={{ gap: 10 }}>
-          <Avatar name={s.username} size={32} />
+          <Avatar name={s.username} userId={s.id} avatarUrl={s.avatarUrl} size={32} />
           <div style={{ flex: 1, minWidth: 0 }}>
             <div className="ellipsis" style={{ fontWeight: 600, fontSize: 13 }}>{s.username}</div>
             <div className="t-cap">ELO {s.rating}</div>

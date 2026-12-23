@@ -26,7 +26,7 @@ import type { AuthSession, UserProfile, UserStats, OAuthProvider, OAuthOutcome }
 import type { RemoteMatch, RemoteMatchMove, MatchFilter } from '@/types/match.types';
 import type { RankingEntry, RoomListing, SupabaseError } from '@/types/api.types';
 import type { Achievement, AchievementWithStatus, UserAchievement } from '@/types/achievement.types';
-import type { Friendship, FriendEntry, FriendRequest } from '@/types/friends.types';
+import type { Friendship, FriendEntry, FriendOnlineStatus, FriendRequest } from '@/types/friends.types';
 import {
   parseAll,
   parseCommunityModel,
@@ -38,6 +38,8 @@ import {
 } from '@/services/onlineTournamentMappers';
 import { openAndAwaitOAuthCallback, OAUTH_REDIRECT_URL } from '@/services/native/deepLink.service';
 import { parseOAuthCallback } from '@/utils/oauthCallback';
+import { challengeApi } from './challenge.service';
+import { publishPresence, watchPresence, type PresencePublisher } from './friend-presence';
 
 // ─── Client initialisation (singleton) ───────────────────────────────────────
 
@@ -415,6 +417,7 @@ function rowToRoomListing(row: Record<string, unknown>): RoomListing {
     id:          row.id           as string,
     code:        row.code         as string,
     hostName:    row.host_name    as string,
+    hostId:      (row.host_id as string | null) ?? null,
     hostElo:     row.host_elo     as number,
     timeControl: row.time_control as RoomListing['timeControl'],
     exactTime: listedTimeLabel(
@@ -641,6 +644,18 @@ export const supabaseService = {
           .single();
         if (error) throwAs(error);
         return rowToProfile(data as Record<string, unknown>);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    /** Saved avatars by account id. Ids without a profile come back as null. */
+    async getAvatars(userIds: string[]): Promise<Record<string, string | null>> {
+      try {
+        const { data, error } = await client.from('profiles').select('id, avatar_url').in('id', userIds);
+        if (error) throwAs(error);
+        const saved = new Map((data ?? []).map((row) => [row.id as string, (row.avatar_url as string | null) ?? null]));
+        return Object.fromEntries(userIds.map((id) => [id, saved.get(id) ?? null]));
       } catch (err) {
         throwAs(err);
       }
@@ -1613,6 +1628,9 @@ export const supabaseService = {
 
   // ── Friends ────────────────────────────────────────────────────────────────
 
+  /** Challenges between friends. */
+  challenges: challengeApi(() => client),
+
   friends: {
     async getFriends(userId: string): Promise<FriendEntry[]> {
       try {
@@ -1640,7 +1658,6 @@ export const supabaseService = {
           return {
             friendship,
             profile,
-            onlineStatus: 'offline', // real-time presence not implemented yet
           };
         });
       } catch (err) {
@@ -1704,6 +1721,13 @@ export const supabaseService = {
         throwAs(err);
       }
     },
+
+    /** Shares this session's status with the user's friends. */
+    publishPresence: (userId: string): PresencePublisher => publishPresence(client, userId),
+
+    /** Follows a friend's status; returns a function that stops it. */
+    watchPresence: (friendId: string, onStatus: (status: FriendOnlineStatus | null) => void): (() => void) =>
+      watchPresence(client, friendId, onStatus),
 
     // Calls onChange with the friendship id on any change touching userId.
     // INSERT/UPDATE are filtered per side (RLS already limits them to the

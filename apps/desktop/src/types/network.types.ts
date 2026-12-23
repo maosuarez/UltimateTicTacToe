@@ -34,7 +34,10 @@ export type GameMsg =
   | { type: 'player_joined'; name: string; playerId: string; userId?: string; guest?: boolean; appliesIncrement?: boolean }
   | ({ type: 'room_state'; players: RoomPlayer[] } & RatedWire)
   | { type: 'ready'; name: string; playerId: string; ready: boolean }
-  | ({ type: 'game_started' } & TimeControlWire & RatedWire)
+  // `rematch` starts another match in the same room, with the sides changed.
+  | ({ type: 'game_started'; rematch?: boolean; id?: string } & TimeControlWire & RatedWire)
+  // After a match: `want` asks for another one, false says the player left. Older clients ignore it.
+  | { type: 'rematch'; want: boolean; id: string }
   // Sent by the host right after start_online_match succeeds, carrying the id
   // both sides will use for every submit_online_move / resign_online_match /
   // claim_online_timeout call. Absent entirely when the match isn't
@@ -50,4 +53,5 @@ export type GameMsg =
   | { type: 'timeout_forfeit'; winner: Player }
   | { type: 'abandonment_forfeit'; winner: Player }
   // `id` lets a receiver drop a copy delivered twice; absent in older clients.
-  | { type: 'chat'; from: string; text: string; t: string; id?: string };
+  // `code` is from the shared list of phrases and stickers. `text` is always empty: older clients require it.
+  | { type: 'chat'; from: string; text: string; t: string; id?: string; code?: string };

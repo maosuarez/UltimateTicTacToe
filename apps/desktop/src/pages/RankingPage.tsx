@@ -45,7 +45,7 @@ function PodiumCard({ entry, isMe }: PodiumCardProps): React.ReactElement {
       <Icon name={s.iconName} size={18} style={{ color: s.iconColor, position: 'absolute', top: 12, right: 12 }} />
       {isMe && <span className="chip blue" style={{ position: 'absolute', top: 10, left: 10, fontSize: 10 }}>{t('ranking.you')}</span>}
       <div className="t-mono" style={{ fontSize: 11, color: s.iconColor, fontWeight: 700 }}>#{entry.rank}</div>
-      <Avatar name={entry.profile.username} size={52} />
+      <Avatar name={entry.profile.username} userId={entry.profile.id} avatarUrl={entry.profile.avatarUrl} size={52} />
       <div style={{ textAlign: 'center' }}>
         <div style={{ fontWeight: 700, fontSize: 14 }}>{entry.profile.username}</div>
         <div className="t-mono" style={{ fontSize: 13, color: 'var(--text-2)', marginTop: 2 }}>{format.number(entry.profile.rating)}</div>
@@ -119,7 +119,7 @@ export function ViewRanking({ navigate, blueColor: _blueColor, redColor: _redCol
                     <div className="t-mono" style={{ fontWeight: 700, color: 'var(--text-2)', textAlign: 'right' }}>
                       {e.rank}
                     </div>
-                    <Avatar name={name} size={28} />
+                    <Avatar name={name} userId={e.profile.id} avatarUrl={e.profile.avatarUrl} size={28} />
                     <div style={{ fontWeight: 600 }}>{name}</div>
                     <div className="t-mono" style={{ fontSize: 12 }}>{format.number(e.profile.rating)}</div>
                     <div className="t-cap">{t('ranking.matches', { count: e.stats.totalMatches })}</div>
@@ -143,7 +143,7 @@ export function ViewRanking({ navigate, blueColor: _blueColor, redColor: _redCol
               borderRadius: 10, fontSize: 13,
             }}>
               <div className="t-mono" style={{ fontWeight: 700, color: 'var(--text-2)', textAlign: 'right' }}>{myEntry.rank}</div>
-              <Avatar name={myEntry.profile.username} size={28} />
+              <Avatar name={myEntry.profile.username} userId={myEntry.profile.id} avatarUrl={myEntry.profile.avatarUrl} size={28} />
               <div>
                 <span style={{ fontWeight: 600 }}>{myEntry.profile.username}</span>
                 <span className="chip" style={{ marginLeft: 8, fontSize: 10 }}>{t('ranking.you')}</span>

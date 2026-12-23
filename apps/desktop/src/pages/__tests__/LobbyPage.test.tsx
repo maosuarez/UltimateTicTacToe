@@ -108,15 +108,21 @@ describe('ViewLobby', () => {
       expect(onStartGame).not.toHaveBeenCalled();
     });
 
-    it('does nothing while typing in the chat, which sends the message instead', () => {
+    it('does nothing on a chat phrase, which sends the message instead', () => {
       hostReady();
       const { onStartGame, onSendChat } = renderLobby();
-      const input = screen.getByPlaceholderText(/type a message/i);
-      fireEvent.change(input, { target: { value: 'hola' } });
-      input.focus();
-      enter(input);
+      const phrase = screen.getByRole('button', { name: 'Nice move' });
+      phrase.focus();
+      enter(phrase);
       expect(onStartGame).not.toHaveBeenCalled();
-      expect(onSendChat).toHaveBeenCalledWith('hola');
+      fireEvent.click(phrase);
+      expect(onSendChat).toHaveBeenCalledWith('niceMove');
+    });
+
+    it('has nowhere to write free text in the chat', () => {
+      hostReady();
+      renderLobby();
+      expect(screen.queryByRole('textbox')).toBeNull();
     });
 
     it('leaves Enter to the focused button, so Start Match does not run twice', () => {

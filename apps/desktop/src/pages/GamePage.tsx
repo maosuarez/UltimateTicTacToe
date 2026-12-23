@@ -26,6 +26,7 @@ import { useSaveRelayedOnlineMatch } from '../hooks/useSaveRelayedOnlineMatch';
 import { useStoredMatchRefresh } from '../hooks/useStoredMatchRefresh';
 import { useMatchRating } from '../hooks/useMatchRating';
 import { RatedMismatch } from '../components/game/RatedMismatch';
+import { usePlayerIds } from '../hooks/usePlayerIds';
 import { usePlayerName } from '../hooks/usePlayerName';
 import { pythonAgentService } from '@/services/native/python-agent.service';
 
@@ -69,6 +70,7 @@ export function ViewGame({
   const opponentAway = useNetworkStore((s) => s.opponentAway);
   const opponentStatus = mode === 'online' ? opponentPresence(linkState({ status: netStatus, failure: netFailure, opponentAway })) : undefined;
   const { rating } = useMatchRating();
+  const playerIds = usePlayerIds();
   const agentSessionId = useMatchStore((s) => s.agentSessionId);
   const clearAgentSession = useMatchStore((s) => s.clearAgentSession);
 
@@ -128,6 +130,9 @@ export function ViewGame({
     return () => clearInterval(t);
   }, [game.turn, gameWinner, tickTimer]);
 
+  // The rival's request for a rematch is answered in the result, so it opens again.
+  const rivalRematch = useNetworkStore((s) => s.rivalRematch);
+
   // Open result modal when the game ends, and again when the screen comes back
   // from the replay of that game (the page stays mounted, hidden, meanwhile).
   React.useEffect(() => {
@@ -145,7 +150,7 @@ export function ViewGame({
       openModal?.('victory');
     }
     console.log('[Game] Result:', { winner: gameWinner, mode, playerX: storedX, playerO: storedO, moves: game.history.length });
-  }, [gameWinner, openModal, mode, storedX, storedO, game.history.length, mySide, botSide, visible]);
+  }, [gameWinner, openModal, mode, storedX, storedO, game.history.length, mySide, botSide, visible, rivalRematch]);
 
   if (!isActive) return <GameIdle navigate={navigate} />;
 
@@ -175,7 +180,7 @@ export function ViewGame({
 
         <PlayerCard
           place={placeLabel}
-          name={playerO} country="—" color={redColor} textColor="var(--red-text)"
+          name={playerO} userId={playerIds.O} country="—" color={redColor} textColor="var(--red-text)"
           timeLabel={formatClock(timeO, timeControl)} active={game.turn === 'O'}
           captures={game.sb.filter((s) => s.winner === 'O').length}
           isYou={youSide === 'O'}
@@ -184,7 +189,7 @@ export function ViewGame({
         />
         <PlayerCard
           place={placeLabel}
-          name={playerX} country="—" color={blueColor} textColor="var(--blue-text)"
+          name={playerX} userId={playerIds.X} country="—" color={blueColor} textColor="var(--blue-text)"
           timeLabel={formatClock(timeX, timeControl)} active={game.turn === 'X'}
           captures={game.sb.filter((s) => s.winner === 'X').length}
           isYou={youSide === 'X'}

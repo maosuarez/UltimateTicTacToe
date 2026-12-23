@@ -138,8 +138,8 @@ function OwnProfileView({ navigate, blueColor, redColor }: OwnProfileViewProps):
       />
       <AvatarPickerModal
         isOpen={pickerOpen}
+        userId={profile.id}
         avatarUrl={profile.avatarUrl}
-        displayName={profile.username}
         onClose={() => setPickerOpen(false)}
         onSave={updateAvatarUrl}
       />

@@ -33,6 +33,7 @@ export function ProfileHeader({ profile, isSelf, friendRequestButton, avatarEdit
       }}>
         <ProfileAvatarButton
           displayName={displayName}
+          userId={profile.id}
           avatarUrl={profile.avatarUrl}
           editable={avatarEditable}
           editLabel={t('profile.changeAvatar')}

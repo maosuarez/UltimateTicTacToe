@@ -1,23 +1,23 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Icon } from '../ui';
+import { AccountAvatar, Icon } from '../ui';
 import { useUserStore } from '@/stores/userStore';
 
 interface NavFooterProps {
-  initial: string;
   name: string;
   subtitle: string;
   expanded: boolean;
   onSettings: () => void;
 }
 
-export function NavFooter({ initial, name, subtitle, expanded, onSettings }: NavFooterProps): React.ReactElement {
+export function NavFooter({ name, subtitle, expanded, onSettings }: NavFooterProps): React.ReactElement {
   const { t } = useTranslation();
+  const userId = useUserStore((s) => s.session?.userId);
   const requestSignOut = useUserStore((s) => s.requestSignOut);
 
   return (
     <div className="nav-footer">
-      <div className="nav-avatar">{initial}</div>
+      <AccountAvatar name={name} userId={userId} size={32} />
       {expanded && (
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="nm">{name}</div>

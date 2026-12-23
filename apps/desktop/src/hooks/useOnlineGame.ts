@@ -8,7 +8,7 @@ import { useGameStore } from '@/stores/gameStore';
 import { useMatchStore } from '@/stores/matchStore';
 import { useUserStore } from '@/stores/userStore';
 import { playMatchFound } from '@/services/audio.service';
-import { BrokerConnectError, MoveInbox, SeenIds, guestFromWire, ratedFromWire, TIME_PRESETS, formatTimeControl, timeControlFromWire, timeControlToWire, withoutIncrement } from '@ultimate-tricki/game-core';
+import { BrokerConnectError, MoveInbox, SeenIds, guestFromWire, ratedFromWire, TIME_PRESETS, formatTimeControl, timeControlFromWire, timeControlToWire, withoutIncrement, canAskRematch, rematchPhase, startWhenFree, type ChatCode } from '@ultimate-tricki/game-core';
 import { learnHostAccount, noteRatedClaim, playersWithAccounts, verifyStoredRated } from '@/hooks/ratedCheck';
 import type { ScreenName, TimeControl } from '@ultimate-tricki/types';
 
@@ -31,6 +31,13 @@ function agreedTimeControl(): TimeControl {
   return authoritative || opponentAppliesIncrement ? timeControl : withoutIncrement(timeControl);
 }
 
+/** The rival's name as the room or the match knows it; the one inside a chat message could be anything. */
+function rivalName(): string {
+  const { players, myPlayerId, mySide } = useNetworkStore.getState();
+  const { playerX, playerO } = useGameStore.getState();
+  return players.find((p) => p.playerId !== myPlayerId)?.name ?? (mySide === 'X' ? playerO : playerX);
+}
+
 export function useOnlineGame(navigate: (s: ScreenName) => void): {
   createRoom: (playerName: string, isPublic?: boolean, hostElo?: number, timeControl?: TimeControl, rated?: boolean) => string;
   joinRoom: (code: string, playerName: string) => void;
@@ -40,7 +47,8 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
   sendStartGame: () => void;
   sendMove: (sb: number, cell: number) => void;
   sendResign: () => void;
-  sendChat: (text: string) => void;
+  sendChat: (code: ChatCode) => void;
+  requestRematch: () => void;
   cleanupRoom: () => void;
   reset: () => void;
 } {
@@ -49,7 +57,7 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
   const addPlayer = useNetworkStore((s) => s.addPlayer);
   const setPlayerReady = useNetworkStore((s) => s.setPlayerReady);
   const setPhase = useNetworkStore((s) => s.setPhase);
-  const addChatItem = useNetworkStore((s) => s.addChatItem);
+  const addChatNotice = useNetworkStore((s) => s.addChatNotice);
   const startOnlineGame = useGameStore((s) => s.startOnlineGame);
 
   // Guards the timeout-claim RPC so a single expired clock only triggers one
@@ -69,7 +77,7 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
   const presenceCleanupRef = useRef<(() => void) | null>(null);
   // A message can arrive twice while the transport swaps connections.
   const moveInboxRef = useRef(new MoveInbox());
-  const seenChatRef = useRef(new SeenIds());
+  const seenRef = useRef(new SeenIds());
 
   // The transport filters out a client's own broadcast messages (no self-echo),
   // so the host must apply 'game_started' locally too when it triggers the
@@ -77,40 +85,45 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
   // `timeControl` comes from the message for the joiner, or from the
   // host's own store (set at createRoom time) when the host applies it to
   // its own screen — see the two call sites below.
-  const applyGameStarted = (timeControl: TimeControl): void => {
-    const { myName, myPlayerId, myUserId, opponentUserId, players, mySide, isHost } = useNetworkStore.getState();
-    const opponent = players.find((p) => p.playerId !== myPlayerId);
-    const nameX = mySide === 'X' ? myName : (opponent?.name ?? i18n.t('game.opponent'));
-    const nameO = mySide === 'O' ? myName : (opponent?.name ?? i18n.t('game.opponent'));
+  const applyGameStarted = (timeControl: TimeControl, rematch = false): void => {
+    const previous = useNetworkStore.getState();
+    // A resumed match has no host, but always an X.
+    const startsIt = rematch ? previous.mySide === 'X' : previous.isHost;
+    const rival = rematch ? rivalName() : null;
+    previous.beginMatch(rematch);
+    const { myName, myPlayerId, myUserId, opponentUserId, players, mySide } = useNetworkStore.getState();
+    const opponentName = rival ?? players.find((p) => p.playerId !== myPlayerId)?.name ?? i18n.t('game.opponent');
+    const nameX = mySide === 'X' ? myName : opponentName;
+    const nameO = mySide === 'O' ? myName : opponentName;
     playMatchFound();
     setPhase('playing');
     moveInboxRef.current.reset();
     startOnlineGame(nameX, nameO, timeControl);
     navigate('game');
 
-    // Only the host creates the authoritative row (deterministic — avoids
+    // Only one side creates the authoritative row (deterministic — avoids
     // both sides racing to call start_online_match). Requires both players
     // to be authenticated; a guest opponent means this match stays pure
     // peer-relay, same as before this feature (see design.md).
-    if (isHost && myUserId && opponentUserId) {
+    if (startsIt && mySide && myUserId && opponentUserId) {
       const matchId = crypto.randomUUID();
-      void supabaseService.matches
-        .startOnlineMatch({
-          matchId,
-          opponentId: opponentUserId,
-          mySide: 'X',
-          myName: nameX,
-          opponentName: nameO,
-          timeControl,
-          isRated: useNetworkStore.getState().rated,
-        })
+      const start = (): Promise<void> => supabaseService.matches.startOnlineMatch({
+        matchId,
+        opponentId: opponentUserId,
+        mySide,
+        myName,
+        opponentName,
+        timeControl,
+        isRated: useNetworkStore.getState().rated,
+      });
+      void startWhenFree(start, () => useGameStore.getState().game.history.length === 0)
         .then(() => {
           useNetworkStore.getState().setActiveMatch(matchId, timeControl);
           useMatchStore.getState().createMatch({
             mode: 'online',
-            playerXId: myUserId,
+            playerXId: mySide === 'X' ? myUserId : opponentUserId,
             playerXName: nameX,
-            playerOId: opponentUserId,
+            playerOId: mySide === 'O' ? myUserId : opponentUserId,
             playerOName: nameO,
             timeControl: formatTimeControl(timeControl),
           });
@@ -141,7 +154,7 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
       switch (msg.type) {
         case 'host_joined':
           addPlayer({ playerId: msg.playerId, name: msg.name, side: msg.side, isHost: true, ready: false, elo: 0, ping: 0 });
-          addChatItem('system', '', Date.now(), 'sys', { key: 'lobby.sys.created', name: msg.name });
+          addChatNotice({ key: 'lobby.sys.created', name: msg.name });
           if (msg.userId) useNetworkStore.getState().setOpponentUserId(msg.userId);
           useNetworkStore.getState().setOpponentIsGuest(guestFromWire(msg.guest));
           break;
@@ -150,17 +163,17 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
           // Received by host — add joiner and broadcast full room state
           const joiner = { playerId: msg.playerId, name: msg.name, side: 'O' as const, isHost: false, ready: false, elo: 0, ping: 0 };
           addPlayer(joiner);
-          addChatItem('system', '', Date.now(), 'sys', { key: 'lobby.sys.joined', name: msg.name });
+          addChatNotice({ key: 'lobby.sys.joined', name: msg.name });
           if (msg.userId) useNetworkStore.getState().setOpponentUserId(msg.userId);
           useNetworkStore.getState().setOpponentIsGuest(guestFromWire(msg.guest));
           if (isHost) {
             useNetworkStore.getState().setOpponentAppliesIncrement(msg.appliesIncrement === true);
             const updatedPlayers = playersWithAccounts();
             wsService.send({ type: 'room_state', players: updatedPlayers, rated: useNetworkStore.getState().rated });
-            // Auto-start for public rooms when 2 players are present
-            const { isPublic, roomCode } = useNetworkStore.getState();
-            if (isPublic && updatedPlayers.length >= 2 && roomCode) {
-              void supabaseService.rooms.updateStatus(roomCode, 'playing').catch((err: unknown) => {
+            // Public rooms and challenges start on their own
+            const { isPublic, autoStart, roomCode } = useNetworkStore.getState();
+            if ((isPublic || autoStart) && updatedPlayers.length >= 2 && roomCode) {
+              if (isPublic) void supabaseService.rooms.updateStatus(roomCode, 'playing').catch((err: unknown) => {
                 console.error('[useOnlineGame] rooms.updateStatus(playing) failed:', err);
               });
               sendStartGame();
@@ -176,7 +189,7 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
             useNetworkStore.getState().setRated(ratedFromWire(msg.rated));
             learnHostAccount(msg.players);
           }
-          addChatItem('system', '', Date.now(), 'sys', { key: 'lobby.sys.synced' });
+          addChatNotice({ key: 'lobby.sys.synced' });
           break;
 
         case 'ready':
@@ -184,13 +197,23 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
           break;
 
         case 'game_started':
+          if (!seenRef.current.isNew(msg.id)) break;
+          // Nobody is taken out of a result without having asked for another match.
+          if (msg.rematch && useNetworkStore.getState().rematchAskedAt === null) break;
           useNetworkStore.getState().setFailure(null);
           noteRatedClaim(typeof msg.rated === 'boolean' ? msg.rated : undefined);
           useNetworkStore.getState().setTimeControl(timeControlFromWire(msg));
-          applyGameStarted(timeControlFromWire(msg));
+          applyGameStarted(timeControlFromWire(msg), msg.rematch === true);
+          break;
+
+        case 'rematch':
+          if (!seenRef.current.isNew(msg.id)) break;
+          useNetworkStore.getState().setRivalRematch(msg.want ? 'asked' : 'left');
+          startRematchIfAgreed();
           break;
 
         case 'match_started':
+          if (!seenRef.current.isNew(msg.matchId)) break;
           noteRatedClaim(typeof msg.rated === 'boolean' ? msg.rated : undefined);
           useNetworkStore.getState().setActiveMatch(msg.matchId, timeControlFromWire(msg));
           wsService.joinGroup(msg.matchId);
@@ -226,7 +249,7 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
           break;
 
         case 'chat':
-          if (seenChatRef.current.isNew(msg.id)) addChatItem(msg.from, msg.text, Date.now());
+          if (seenRef.current.isNew(msg.id)) useNetworkStore.getState().receiveChat(rivalName(), msg.code);
           break;
       }
     });
@@ -479,10 +502,10 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
     if (!mySide) return;
 
     if (!activeMatchId) {
-      // Non-authoritative match (guest opponent) — resolve locally only,
-      // same information the server would have returned had it been reachable.
+      // Non-authoritative match (guest opponent): nobody else tells the rival.
       const winner = mySide === 'X' ? 'O' : 'X';
       useGameStore.getState().applyServerTermination(winner, 'resignation');
+      wsService.send({ type: 'player_resigned', winner });
       return;
     }
 
@@ -502,11 +525,30 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
       });
   };
 
-  const sendChat = (text: string): void => {
+  const sendChat = (code: ChatCode): void => {
+    if (!useNetworkStore.getState().sendChat(code)) return;
     const { myName } = useNetworkStore.getState();
     const t = nowTime();
-    useNetworkStore.getState().sendChat(text);
-    wsService.send({ type: 'chat', from: myName, text, t, id: crypto.randomUUID() });
+    wsService.send({ type: 'chat', from: myName, text: '', code, t, id: crypto.randomUUID() });
+  };
+
+  /** Both asked: the player who had X starts the next match, as it was agreed for the last one. */
+  const startRematchIfAgreed = (): void => {
+    const { mySide, rematchAskedAt, rivalRematch, rated } = useNetworkStore.getState();
+    const { gameWinner: endedWith, timeControl } = useGameStore.getState();
+    if (mySide !== 'X' || endedWith === null || rematchAskedAt === null || rivalRematch !== 'asked') return;
+    wsService.send({ type: 'game_started', rematch: true, id: crypto.randomUUID(), ...timeControlToWire(timeControl), rated });
+    applyGameStarted(timeControl, true);
+  };
+
+  /** Asks the rival for another match, or accepts theirs. */
+  const requestRematch = (): void => {
+    const { rematchAskedAt, rematchSilent, rivalRematch, askRematch } = useNetworkStore.getState();
+    if (useGameStore.getState().gameWinner === null) return;
+    if (!canAskRematch(rematchPhase({ asked: rematchAskedAt !== null, silent: rematchSilent, rival: rivalRematch }))) return;
+    askRematch();
+    wsService.send({ type: 'rematch', want: true, id: crypto.randomUUID() });
+    startRematchIfAgreed();
   };
 
   const cleanupRoom = (): void => {
@@ -519,9 +561,12 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
   };
 
   const reset = (): void => {
-    wsService.disconnect();
+    // The rival may be waiting for a rematch.
+    const finished = useNetworkStore.getState().phase === 'playing' && useGameStore.getState().gameWinner !== null;
+    if (finished) wsService.send({ type: 'rematch', want: false, id: crypto.randomUUID() });
+    wsService.disconnect(finished);
     useNetworkStore.getState().reset();
   };
 
-  return { createRoom, joinRoom, retryConnection, sendReady, sendStartGame, sendMove, sendResign, sendChat, cleanupRoom, reset };
+  return { createRoom, joinRoom, retryConnection, sendReady, sendStartGame, sendMove, sendResign, sendChat, requestRematch, cleanupRoom, reset };
 }

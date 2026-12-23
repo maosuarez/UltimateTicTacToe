@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render } from '@testing-library/react';
 import i18n, { setAppLanguage } from '@/services/i18n';
 import type { RemoteMatch } from '@/types/match.types';
-import type { FriendEntry } from '@/types/friends.types';
+import type { FriendWithStatus } from '@/types/friends.types';
 import type { RankingEntry } from '@/types/api.types';
 import type { UserProfile, UserStats } from '@/types/user.types';
 
@@ -16,7 +16,7 @@ const stored = (id: string, opponent: string): RemoteMatch => ({
 // Every variant a build ever wrote, plus a custom agent whose name has parentheses.
 const MATCHES = [stored('a', 'Flattie (Difícil)'), stored('b', 'Tactician (Medium)'), stored('c', 'Strategist (Hard)'), stored('d', 'Neural Master (Difícil)')];
 
-const friend: FriendEntry = {
+const friend: FriendWithStatus = {
   friendship: { id: 'f1', requesterId: 'me', addresseeId: 'fr', status: 'accepted', createdAt: '', updatedAt: '' },
   profile: { id: 'fr', username: 'Friendly', displayName: 'Friendly', avatarUrl: null, countryCode: null, bio: null, rating: 1100, createdAt: '', updatedAt: '' },
   onlineStatus: 'offline',

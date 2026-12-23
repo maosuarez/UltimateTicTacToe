@@ -21,20 +21,20 @@ export function learnHostAccount(players: RoomPlayer[]): void {
   useNetworkStore.getState().setOpponentIsGuest(guestFromWire(host?.guest));
 }
 
-/** A start message that disagrees with what the lobby showed. Only the joiner has anything to compare. */
+/** A start message that disagrees with what the lobby showed. Whoever receives it did not start the match. */
 export function noteRatedClaim(claim: boolean | undefined): void {
-  const { isHost, rated } = useNetworkStore.getState();
-  if (!isHost && claim !== undefined && claim !== rated) useNetworkStore.getState().setRatedMismatch(true);
+  const { rated } = useNetworkStore.getState();
+  if (claim !== undefined && claim !== rated) useNetworkStore.getState().setRatedMismatch(true);
 }
 
 /**
- * The joiner compares the value the server stored for the match with the one
- * the lobby showed, and keeps the stored one: a modified host could otherwise
+ * The player who did not start the match compares the value the server stored for the match with the one
+ * the lobby showed, and keeps the stored one: a modified client could otherwise
  * show "casual" and start a rated match.
  */
 export async function verifyStoredRated(matchId: string): Promise<void> {
-  const { isHost, myUserId, myIsGuest, opponentUserId, opponentIsGuest, rated } = useNetworkStore.getState();
-  if (isHost || !myUserId) return;
+  const { myUserId, myIsGuest, opponentUserId, opponentIsGuest, rated } = useNetworkStore.getState();
+  if (!myUserId) return;
   const shownRated = rated && !lacksAccount({ userId: myUserId, guest: myIsGuest }, { userId: opponentUserId, guest: opponentIsGuest });
   try {
     const stored = await supabaseService.matches.getActiveMatch();

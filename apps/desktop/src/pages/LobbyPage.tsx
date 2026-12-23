@@ -1,12 +1,15 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Icon, Avatar, Kbd } from '../components/ui';
+import type { ChatCode } from '@ultimate-tricki/game-core';
+import { Icon, AccountAvatar, Kbd } from '../components/ui';
 import { Mark } from '../components/ui/Mark';
 import type { Player, ScreenName } from '@ultimate-tricki/types';
 import { useNetworkStore } from '../stores/network.store';
 import { RatedChip } from '@/components/game/RatedChip';
 import { LobbyRated } from '@/components/lobby/LobbyRated';
 import { useMatchStore } from '@/stores/matchStore';
+import { useChallengeStore } from '@/stores/challenge.store';
+import { ChallengeWaiting } from '@/components/challenge/ChallengeWaiting';
 import { ConnectionChip } from '@/components/lobby/ConnectionChip';
 import { LobbyChat } from '@/components/lobby/LobbyChat';
 import { LobbyFailed } from '@/components/lobby/LobbyFailed';
@@ -21,7 +24,9 @@ interface ViewLobbyProps {
   onStartGame?: () => void;
   /** Reconnects to the same room after a failure. */
   onRetry?: () => void;
-  onSendChat?: (text: string) => void;
+  onSendChat?: (code: ChatCode) => void;
+  /** Takes back a challenge, or leaves the room of the one accepted. */
+  onLeaveChallenge?: () => void;
 }
 
 interface SettingRowProps {
@@ -51,10 +56,11 @@ function SettingRow({ icon, label, value }: SettingRowProps): React.ReactElement
   );
 }
 
-export function ViewLobby({ navigate, blueColor, redColor, onReady, onStartGame, onRetry, onSendChat }: ViewLobbyProps): React.ReactElement {
+export function ViewLobby({ navigate, blueColor, redColor, onReady, onStartGame, onRetry, onSendChat, onLeaveChallenge }: ViewLobbyProps): React.ReactElement {
   const { t } = useTranslation();
-  const { roomCode, players, isHost, phase, status, mySide, myName, myPlayerId, isPublic, failure, reset: resetNetwork } = useNetworkStore();
+  const { roomCode, players, isHost, phase, status, mySide, myName, myPlayerId, myUserId, opponentUserId, isPublic, autoStart, failure, reset: resetNetwork } = useNetworkStore();
   const leaveLobby = useMatchStore((s) => s.leaveLobby);
+  const challenging = useChallengeStore((s) => s.outgoing !== null || s.joining !== null);
   const [copied, setCopied] = React.useState(false);
 
   const myPlayer = players.find(p => p.playerId === myPlayerId);
@@ -93,11 +99,12 @@ export function ViewLobby({ navigate, blueColor, redColor, onReady, onStartGame,
         reason={failure}
         roomCode={roomCode}
         onRetry={() => onRetry?.()}
-        onLeave={() => { const back = failure === 'no_host' ? 'join' : 'home'; leaveLobby(); resetNetwork(); navigate(back); }}
+        onLeave={autoStart && onLeaveChallenge ? onLeaveChallenge : () => { const back = failure === 'no_host' ? 'join' : 'home'; leaveLobby(); resetNetwork(); navigate(back); }}
       />
     );
   }
 
+  if ((autoStart || (challenging && !isInLobby)) && onLeaveChallenge) return <ChallengeWaiting onLeave={onLeaveChallenge} />;
   if (!isInLobby) return <LobbyEmpty navigate={navigate} />;
 
   return (
@@ -195,7 +202,7 @@ export function ViewLobby({ navigate, blueColor, redColor, onReady, onStartGame,
                 background: p.playerId === myPlayerId ? 'rgba(59,130,246,.05)' : 'var(--surface-2)',
                 border: p.playerId === myPlayerId ? '1px solid rgba(59,130,246,.25)' : '1px solid var(--border)',
               }}>
-                <Avatar name={p.name} size={36} status={online ? 'online' : undefined}
+                <AccountAvatar name={p.name} userId={p.userId ?? (p.playerId === myPlayerId ? myUserId : opponentUserId)} size={36} status={online ? 'online' : undefined}
                         gradient={p.side === 'X' ? sideGradient(blueColor) :
                                   p.side === 'O' ? sideGradient(redColor) :
                                   'linear-gradient(140deg,#71717A,#3F3F46)'} />
@@ -244,7 +251,7 @@ export function ViewLobby({ navigate, blueColor, redColor, onReady, onStartGame,
         </div>
       </div>
 
-      <LobbyChat status={status} onSend={onSendChat} />
+      <LobbyChat status={status} onSend={(code) => onSendChat?.(code)} />
     </div>
   );
 }
