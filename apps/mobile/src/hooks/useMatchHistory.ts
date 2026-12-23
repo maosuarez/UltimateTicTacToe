@@ -18,11 +18,11 @@ interface MatchHistory {
   retry: () => void;
 }
 
-/** The one match list of the app: History and Account read it, so they always agree. */
-export function useMatchHistory(): MatchHistory {
+/** The one match list of the app: History and Account read it, so they always agree. `limit` is for a view that shows only the latest. */
+export function useMatchHistory(limit?: number): MatchHistory {
   const userId = useUserStore((s) => s.session?.userId ?? null);
   const [local, setLocal] = useState<LocalMatchRecord[] | null>(null);
-  const remote = useAsyncData(() => supabaseService.matches.getUserMatches(userId!, { limit: 50 }), userId !== null, [userId]);
+  const remote = useAsyncData(() => supabaseService.matches.getUserMatches(userId!, limit === undefined ? undefined : { limit }), userId !== null, [userId, limit]);
 
   useEffect(() => {
     let active = true;

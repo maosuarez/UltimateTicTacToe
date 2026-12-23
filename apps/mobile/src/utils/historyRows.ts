@@ -1,5 +1,6 @@
 // Joins the cloud matches and the phone's own into one list with each match once.
 // Nothing is deleted: a duplicate is only left out of the list.
+import type { Player } from '@ultimate-tricki/types';
 import type { RemoteMatch } from '../types/match.types';
 import type { LocalMatchRecord } from '../services/storage.service';
 import { matchResultText, sideOf, type ResultLabel, type ResultTone } from './matchResultText';
@@ -14,10 +15,16 @@ export interface HistoryRow {
   /** Code of the result; `resultLabelText` writes it in the language on screen. */
   label: ResultLabel;
   tone: ResultTone;
+  /** Null for a draw or an abandoned match. */
+  winner: Player | null;
+  /** The side of the player on this phone; null in local games and in matches of somebody else. */
+  side: Player | null;
 }
 
 /** Old records have no cloud id; they count as the same match only when this close in time. */
 const SAME_MATCH_WINDOW_MS = 5 * 60 * 1000;
+
+const winnerOf = (r: RemoteMatch['result']): Player | null => (r === 'x_wins' ? 'X' : r === 'o_wins' ? 'O' : null);
 
 const remoteResult = (r: LocalMatchRecord['result']): RemoteMatch['result'] => (r === 'x' ? 'x_wins' : r === 'o' ? 'o_wins' : 'draw');
 
@@ -58,21 +65,23 @@ export function buildHistoryRows(remote: RemoteMatch[] | null, local: LocalMatch
   const hidden = hiddenLocalIds(phone, cloud);
   const rows: HistoryRow[] = [
     // Names stay as stored; the screen translates built-in AI difficulties.
-    ...cloud.map((m): HistoryRow => ({
-      key: m.id, x: m.playerXName, o: m.playerOName, mode: m.mode, moves: m.totalMoves, at: m.endedAt,
-      ...matchResultText({ result: m.result, mode: m.mode, side: sideOf(viewerId, m.playerXId, m.playerOId), nameX: m.playerXName, nameO: m.playerOName }),
-    })),
-    ...phone.filter((m) => !hidden.has(m.id)).map((m): HistoryRow => ({
-      key: `l-${m.id}`, x: m.playerXName, o: m.playerOName, mode: m.mode ?? 'local', moves: m.totalMoves, at: m.playedAt,
-      ...matchResultText({
-        result: remoteResult(m.result),
-        mode: m.mode ?? 'local',
-        // Another account's match (or a guest's) on this phone is never the viewer's own.
-        side: (m.mode === 'online' || m.mode === 'ai') && m.ownerId !== undefined && m.ownerId === viewerId ? m.mySide ?? null : null,
-        nameX: m.playerXName,
-        nameO: m.playerOName,
-      }),
-    })),
+    ...cloud.map((m): HistoryRow => {
+      const side = m.mode === 'local' ? null : sideOf(viewerId, m.playerXId, m.playerOId);
+      return {
+        key: m.id, x: m.playerXName, o: m.playerOName, mode: m.mode, moves: m.totalMoves, at: m.endedAt, winner: winnerOf(m.result), side,
+        ...matchResultText({ result: m.result, mode: m.mode, side, nameX: m.playerXName, nameO: m.playerOName }),
+      };
+    }),
+    ...phone.filter((m) => !hidden.has(m.id)).map((m): HistoryRow => {
+      const mode = m.mode ?? 'local';
+      const result = remoteResult(m.result);
+      // Another account's match (or a guest's) on this phone is never the viewer's own.
+      const side = mode !== 'local' && m.ownerId !== undefined && m.ownerId === viewerId ? m.mySide ?? null : null;
+      return {
+        key: `l-${m.id}`, x: m.playerXName, o: m.playerOName, mode, moves: m.totalMoves, at: m.playedAt, winner: winnerOf(result), side,
+        ...matchResultText({ result, mode, side, nameX: m.playerXName, nameO: m.playerOName }),
+      };
+    }),
   ];
   return rows.sort((a, b) => b.at.localeCompare(a.at));
 }
