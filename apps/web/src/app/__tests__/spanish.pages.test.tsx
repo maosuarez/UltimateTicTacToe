@@ -24,7 +24,7 @@ const matches: RemoteMatch[] = [];
 vi.mock('@/hooks/useMatchHistory', () => ({ useMatchHistory: () => ({ matches, loading: false, error: null, refresh: vi.fn() }) }));
 let friends: FriendWithStatus[] = [];
 vi.mock('@/hooks/useFriends', () => ({
-  useFriends: () => ({ friends, requests: [], suggested: [], onlineCount: 0, awayCount: 0, offlineCount: 0, loading: false, error: null, refresh: vi.fn(), sendRequest: vi.fn().mockRejectedValue({ code: 'USER_NOT_FOUND', message: 'No player named "x"' }), acceptRequest: vi.fn(), rejectRequest: vi.fn(), removeFriend: vi.fn() }),
+  useFriends: () => ({ friends, requests: [], sentRequests: [], suggested: [], onlineCount: 0, awayCount: 0, offlineCount: 0, loading: false, error: null, refresh: vi.fn(), sendRequest: vi.fn().mockRejectedValue({ code: 'USER_NOT_FOUND', message: 'No player named "x"' }), acceptRequest: vi.fn(), rejectRequest: vi.fn(), cancelRequest: vi.fn(), removeFriend: vi.fn() }),
 }));
 let release: unknown = { version: '1.2.0', tagName: 'v1.2.0', publishedAt: '2026-12-01T12:00:00Z', notes: null, downloads: [{ name: 'app.exe', size: 12.34 * 1024 * 1024, platform: 'windows-x86_64', url: '/d' }] };
 vi.mock('@/hooks/useLatestRelease', async (importOriginal) => ({

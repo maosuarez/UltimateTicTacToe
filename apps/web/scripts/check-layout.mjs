@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Loads every route at several widths against a faked Supabase and fails when a
-// page scrolls sideways or a control or text is covered by another one.
+// page scrolls sideways or a control or text is covered by another one. On phones
+// it also fails on controls under 44px, text under 12px and fields under 16px.
 //
 //   node apps/web/scripts/check-layout.mjs [--only /friends,/settings] [--widths 360,768] [--shots dir] [--lang es]
 //
@@ -22,7 +23,8 @@ function audit() {
   }
   const visible = (el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
   const isText = (el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
-  const items = [...document.body.querySelectorAll('*')].filter((el) => !el.closest('svg, script, style, nextjs-portal, .sr-only, [data-testid^="cell-"]')
+  // An open dialog covers the page on purpose: only its own content counts.
+  const items = [...(document.querySelector('[aria-modal="true"]') ?? document.body).querySelectorAll('*')].filter((el) => !el.closest('svg, script, style, nextjs-portal, .sr-only, [data-testid^="cell-"]')
     && (el.matches('a, button, input, select, textarea') || isText(el)) && visible(el));
 
   for (const el of items) {
@@ -33,6 +35,15 @@ function audit() {
     if (el.matches('a, button, input, select, textarea')) rect = target.getBoundingClientRect();
     else { const r = document.createRange(); r.selectNodeContents(el); rect = r.getBoundingClientRect(); }
     if (rect.width < 5 || rect.height < 5) continue;
+    if (vw < 768) {
+      const size = parseFloat(getComputedStyle(el).fontSize);
+      const initials = !el.className && /^\w{1,2}$/.test(el.innerText ?? ''); // of an avatar, next to the full name
+      if (isText(el) && !initials && size < 12) problems.push(`text of ${size}px: ${name(el)}`);
+      if (el.matches('input:not([type=radio], [type=range], [type=checkbox]), textarea, select') && size < 16) problems.push(`field of ${size}px, iOS zooms in: ${name(el)}`);
+      // Links inside a sentence are exempt, as in WCAG 2.5.8; a switch grows with its ::before.
+      const inline = el.matches('a') && getComputedStyle(el).display === 'inline';
+      if (el.matches('a, button') && !inline && !el.matches('.switch') && rect.height < 43.5) problems.push(`target of ${Math.round(rect.height)}px: ${name(el)}`);
+    }
     if (rect.right > vw + 1 || rect.left < -1) {
       // Text cut with an ellipsis is contained by an ancestor that does fit.
       const clip = [el, el.parentElement].find((p) => getComputedStyle(p).textOverflow === 'ellipsis');

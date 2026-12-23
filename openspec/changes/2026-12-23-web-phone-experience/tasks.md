@@ -1,0 +1,7 @@
+- [x] Device detection, closed test dialog and Settings > Application
+- [x] Tab bar and menu
+- [x] Phone layout of every view
+- [x] Layout check: phone user agent, touch targets, text and field sizes
+- [x] English and Spanish texts, tests
+- [ ] When the app is public, link to Google Play instead of the closed test
+- [ ] Check on a real Android phone and on an iPhone

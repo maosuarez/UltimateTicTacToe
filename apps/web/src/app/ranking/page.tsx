@@ -27,7 +27,7 @@ function PodiumCard({ entry, isMe, status }: { entry: RankingEntry; isMe: boolea
   const s = PODIUM_STYLE[entry.rank];
   const wr = winRate(entry);
   return (
-    <div className="card" style={{
+    <div className="card podium-card" style={{
       padding: '20px 16px',
       background: s.bg,
       border: `1px solid ${isMe ? 'var(--blue)' : s.border}`,
@@ -37,7 +37,7 @@ function PodiumCard({ entry, isMe, status }: { entry: RankingEntry; isMe: boolea
     }}>
       <Icon name={s.iconName} size={18} style={{ color: s.iconColor, position: 'absolute', top: 12, right: 12 }} />
       {isMe && <span className="chip blue" style={{ position: 'absolute', top: 10, left: 10, fontSize: 10 }}>{t('lobby.you')}</span>}
-      <div className="t-mono" style={{ fontSize: 11, color: s.iconColor, fontWeight: 700 }}>#{entry.rank}</div>
+      <div className="t-mono" style={{ fontSize: 12, color: s.iconColor, fontWeight: 700 }}>#{entry.rank}</div>
       <Avatar name={entry.profile.username} size={52} status={status} />
       <div style={{ textAlign: 'center', maxWidth: '100%' }}>
         <div className="ellipsis" style={{ fontWeight: 700, fontSize: 14 }}>{entry.profile.username}</div>
@@ -62,7 +62,7 @@ export default function RankingPage(): React.ReactElement {
     <div className="fade-in page-pad" style={{ maxWidth: 960, margin: '0 auto' }}>
       <div className="row" style={{ marginBottom: 20, alignItems: 'flex-start' }}>
         <div>
-          <Link href="/" className="btn ghost sm" style={{ marginBottom: 10 }}>
+          <Link href="/" className="btn ghost sm wide-only" style={{ marginBottom: 10 }}>
             <Icon name="arrow-l" size={14} /> {t('nav.home')}
           </Link>
           <h1 className="t-h1" style={{ marginBottom: 6 }}>{t('ranking.title')}</h1>

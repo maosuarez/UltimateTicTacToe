@@ -7,7 +7,7 @@ const playNow = vi.hoisted(() => vi.fn());
 vi.mock('@/hooks/usePlayNow', () => ({ usePlayNow: () => playNow }));
 vi.mock('@/hooks/useAuthSession', () => ({ useAuthSession: () => ({ session: { userId: 'u' }, configured: true }) }));
 vi.mock('@/components/game/MetaBoard', () => ({ MetaBoard: () => null }));
-vi.mock('@/components/home/DesktopInstallBanner', () => ({ DesktopInstallBanner: () => null }));
+vi.mock('@/components/home/AppPromo', () => ({ AppPromo: () => null }));
 const base = {
   profile: { id: 'u', username: 'nova', rating: 1000 }, stats: null, globalRanking: [], recentMatches: [],
   weeklyPlaySeconds: 0, loading: false, error: null as string | null, rankingStatus: 'ready' as 'loading' | 'ready' | 'error',

@@ -12,13 +12,14 @@ vi.mock('@/hooks/useFriends', () => ({ useFriends: () => ({ friends: [], loading
 vi.mock('@/hooks/useAchievements', () => ({ useAchievements: () => ({ unlocked: 0, total: 0, loading: false }) }));
 vi.mock('@/hooks/useReplays', () => ({ useReplays: () => ({ replays: [], loading: false }) }));
 
+import { useGameStore } from '@/stores/gameStore';
 import { Sidebar } from '../Sidebar';
 
 beforeEach(() => { pathname = '/'; signOut.mockClear(); });
 afterEach(cleanup);
 
 const openDrawer = (): HTMLElement => {
-  const opener = screen.getByRole('button', { name: 'Open menu' });
+  const opener = screen.getByRole('button', { name: 'More' });
   opener.focus();
   fireEvent.click(opener);
   return screen.getByRole('dialog', { name: 'Menu' });
@@ -29,7 +30,7 @@ const accountHrefs = (root: HTMLElement): (string | null)[] =>
 describe('sidebar', () => {
   it('lists My Profile and History first in the Account section', () => {
     render(<Sidebar />);
-    expect(accountHrefs(screen.getByRole('navigation')).slice(0, 6))
+    expect(accountHrefs(screen.getByRole('navigation', { name: 'Menu' })).slice(0, 6))
       .toEqual(['/profile', '/history', '/achievements', '/ranking', '/friends', '/replays']);
   });
 
@@ -42,12 +43,32 @@ describe('sidebar', () => {
   });
 });
 
-describe('phone drawer', () => {
+describe('phone tab bar', () => {
+  const tabs = (): HTMLElement => screen.getByRole('navigation', { name: 'Main sections' });
+
+  it('has Play, Ranking and More, and marks the current one', () => {
+    pathname = '/ranking';
+    render(<Sidebar />);
+    expect(within(tabs()).getByRole('link', { name: 'Play' })).toHaveAttribute('href', '/');
+    expect(within(tabs()).getByRole('link', { name: 'Ranking' })).toHaveAttribute('aria-current', 'page');
+    expect(within(tabs()).getByRole('button', { name: 'More' })).toBeInTheDocument();
+  });
+
+  it('Play goes back to the match in progress', () => {
+    pathname = '/friends';
+    useGameStore.setState({ isActive: true, gameWinner: null });
+    render(<Sidebar />);
+    expect(within(tabs()).getByRole('link', { name: 'Play' })).toHaveAttribute('href', '/play');
+    useGameStore.setState({ isActive: false });
+  });
+});
+
+describe('phone menu', () => {
   it('offers every item of the sidebar, Settings and Sign out', () => {
     render(<Sidebar />);
-    const sidebar = within(screen.getByRole('navigation')).getAllByRole('link').map((a) => a.getAttribute('href'));
+    const sidebar = within(screen.getByRole('navigation', { name: 'Menu' })).getAllByRole('link').map((a) => a.getAttribute('href'));
     const drawer = openDrawer();
-    expect(within(drawer).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(sidebar);
+    expect(within(drawer).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual([...new Set(sidebar)]);
     expect(sidebar).toContain('/settings');
     fireEvent.click(within(drawer).getByRole('button', { name: 'Sign Out' }));
     expect(screen.queryByRole('dialog', { name: 'Menu' })).toBeNull();
@@ -66,7 +87,7 @@ describe('phone drawer', () => {
     expect(first).toHaveFocus();
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('dialog', { name: 'Menu' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Open menu' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'More' })).toHaveFocus();
   });
 
   it('closes on a tap outside, not on a tap inside', () => {

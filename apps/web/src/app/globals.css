@@ -325,21 +325,6 @@ a { color: inherit; }
 .nav-footer .el { font-size: 11px; color: var(--text-3); font-family: var(--font-mono); white-space: nowrap; }
 .nav-panel.is-collapsed .nav-footer { flex-direction: column; padding: 10px 0; }
 
-/* Phone navigation: the sidebar gives way to a top bar and a drawer. */
-.nav-topbar { display: none; align-items: center; gap: 10px; height: 52px; padding: 0 10px; background: var(--surface); border-bottom: 1px solid var(--border); flex-shrink: 0; }
-.nav-topbar .btn.icon { width: 44px; height: 44px; }
-.nav-drawer-backdrop { position: fixed; inset: 0; z-index: 45; background: var(--overlay); animation: fade-in var(--t-fast) var(--ease); }
-.nav-drawer { width: min(300px, calc(100vw - 48px)); height: 100%; overflow-y: auto; display: flex; flex-direction: column; background: var(--surface); border-right: 1px solid var(--border); }
-.nav-drawer .nav-item { min-height: 40px; }
-.nav-drawer .nav-footer .btn.icon, .nav-drawer .nav-head .btn.icon { width: 44px; height: 44px; }
-@media (max-width: 767px) {
-  .app:not(.is-fullscreen) { flex-direction: column; }
-  .nav-topbar { display: flex; }
-  .nav-panel { display: none; }
-  .main { min-height: 0; }
-}
-@media (min-width: 768px) { .nav-drawer-backdrop { display: none; } }
-
 /* display:block (not flex) so its single page child gets normal block sizing —
    a flex item with `margin: 0 auto` and no explicit `width` shrinks to fit its
    content instead of stretching up to `max-width`, which collapsed every

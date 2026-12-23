@@ -10,7 +10,7 @@ const sendRequest = vi.hoisted(() => vi.fn());
 let friendsState: { friends: FriendWithStatus[]; suggested: UserProfile[]; loading: boolean; error: 'errors.generic' | null } = { friends: [], suggested: [], loading: false, error: null };
 let guest = false;
 vi.mock('@/hooks/useFriends', () => ({
-  useFriends: () => ({ ...friendsState, requests: [], onlineCount: 0, awayCount: 0, offlineCount: 0, refresh, sendRequest, acceptRequest: vi.fn(), rejectRequest: vi.fn(), removeFriend: vi.fn() }),
+  useFriends: () => ({ ...friendsState, requests: [], sentRequests: [], onlineCount: 0, awayCount: 0, offlineCount: 0, refresh, sendRequest, acceptRequest: vi.fn(), rejectRequest: vi.fn(), cancelRequest: vi.fn(), removeFriend: vi.fn() }),
 }));
 vi.mock('@/hooks/useAuthSession', () => ({ useAuthSession: () => ({ session: { userId: 'u' }, configured: true, isGuest: guest }) }));
 vi.mock('@/hooks/usePlayerName', () => ({ usePlayerName: () => 'nova' }));

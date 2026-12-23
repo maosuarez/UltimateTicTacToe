@@ -20,6 +20,7 @@ export default function PublicProfilePage() {
     isSelf,
     sendFriendRequest,
     requestSent,
+    isFriend,
     requestLoading,
     requestError,
   } = usePublicProfile(userId);
@@ -41,7 +42,9 @@ export default function PublicProfilePage() {
     );
   }
 
-  const friendRequestButton = isSelf ? null : (
+  const friendRequestButton = isSelf ? null : isFriend ? (
+    <span className="chip green"><Icon name="check" size={11} /> {t('friends.isFriend')}</span>
+  ) : (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
       <button
         className="btn primary"

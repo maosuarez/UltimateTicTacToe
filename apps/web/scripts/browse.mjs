@@ -15,12 +15,12 @@ const BASE = process.env.BASE_URL ?? 'http://localhost:3000';
 // Texts the script clicks or waits for, per interface language (--lang en|es).
 const TEXT = {
   en: {
-    guest: 'Guest', continueGuest: /continue as guest/i, createAccount: 'Create Account', privateRoom: 'Private Room', casual: /^Casual,/,
+    more: 'More', guest: 'Guest', continueGuest: /continue as guest/i, createAccount: 'Create Account', privateRoom: 'Private Room', casual: /^Casual,/,
     pending: /verifying session|loading|checking|connecting/i,
     tabs: ['Appearance', 'Audio', 'Gameplay', 'Accessibility', 'Account', 'Application', 'Developer'],
   },
   es: {
-    guest: 'Invitado', continueGuest: /continuar como invitado/i, createAccount: 'Crear Cuenta', privateRoom: 'Sala Privada', casual: /^Casual,/,
+    more: 'Más', guest: 'Invitado', continueGuest: /continuar como invitado/i, createAccount: 'Crear Cuenta', privateRoom: 'Sala Privada', casual: /^Casual,/,
     pending: /verificando|cargando|comprobando|conectando/i,
     tabs: ['Apariencia', 'Audio', 'Juego', 'Accesibilidad', 'Cuenta', 'Aplicación', 'Desarrollador'],
   },
@@ -31,13 +31,20 @@ export const LANG = arg('--lang') ?? 'en';
 if (!TEXT[LANG]) throw new Error(`--lang must be one of ${Object.keys(TEXT).join(', ')}`);
 const L = TEXT[LANG];
 
+// Below 768px the browser is a phone: --device android (default) or ios.
+const USER_AGENTS = {
+  android: 'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36',
+  ios: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+};
+const PHONE = { userAgent: USER_AGENTS[arg('--device') ?? 'android'], hasTouch: true, isMobile: true };
+
 const LOGIN_ROUTES = ['/login', '/login?signup', '/login?guest', '/reset-password', '/confirmed', '/auth/callback', '/page-that-does-not-exist'];
 const SETTINGS_TABS = L.tabs;
 const APP_ROUTES = [
   '/', '/create', '/create#private', '/join', '/lobby', '/friends', '/history', '/ranking', '/replays', `/replays/${MATCH_ID}`,
   '/profile', `/profile/${FRIEND_ID}`, '/achievements', '/account',
   ...SETTINGS_TABS.map((tab) => `/settings#${tab}`),
-  '/play', '/lobby#room', '/play#match',
+  '/#menu', '/play', '/lobby#room', '/play#match',
 ];
 
 const settle = async (page) => {
@@ -77,6 +84,7 @@ async function visit(page, route) {
   } else {
     await page.goto(BASE + path);
     await page.locator('.main, .is-fullscreen').waitFor();
+    if (state === 'menu') { const more = page.getByRole('button', { name: L.more, exact: true }); if (await more.isVisible()) await more.click(); }
     if (path === '/settings') { await settle(page); await page.locator('.main').getByText(state, { exact: true }).first().click(); }
   }
   await settle(page);
@@ -88,7 +96,7 @@ async function visit(page, route) {
 /**
  * Calls `inspect(page)`, which returns a list of problems, on every route at
  * each width. Prints them and ends the process with an error if there is any.
- * Honors --only /friends,/settings and --shots dir.
+ * Honors --only /friends,/settings, --height, --device and --shots dir.
  */
 export async function checkRoutes(widths, inspect) {
   const only = arg('--only')?.split(',');
@@ -100,7 +108,7 @@ export async function checkRoutes(widths, inspect) {
   const runGroup = async (width, allRoutes, signedIn) => {
     const routes = allRoutes.filter((r) => !only || only.some((o) => r === o || r.startsWith(`${o}#`) || r.startsWith(`${o}?`)));
     if (routes.length === 0) return;
-    const context = await browser.newContext({ viewport: { width, height: width < 768 ? 740 : 800 }, reducedMotion: 'reduce', locale: LANG === 'es' ? 'es-ES' : 'en-US' });
+    const context = await browser.newContext({ viewport: { width, height: Number(arg('--height') ?? (width < 768 ? 740 : 800)) }, reducedMotion: 'reduce', ...(width < 768 ? PHONE : {}), locale: LANG === 'es' ? 'es-ES' : 'en-US' });
     // A saved choice, as if made in Settings; the language detection has its own tests.
     await context.addInitScript((lang) => localStorage.setItem('tricki-web-settings', JSON.stringify({ state: { language: lang, languageChosen: true }, version: 1 })), LANG);
     await context.route(/\/(auth|rest|realtime)\/v1\//, handleSupabase);
@@ -112,9 +120,10 @@ export async function checkRoutes(widths, inspect) {
       let problems;
       try {
         await visit(page, route);
+        // Before the inspection, which scrolls: the picture is what a visitor sees first.
+        if (shots) await page.screenshot({ path: `${shots}/${width}${route.replace(/[/?#]/g, '_')}.png` });
         problems = await inspect(page);
       } catch (err) { problems = [`could not load: ${err.message.split('\n')[0]}`]; }
-      if (shots) await page.screenshot({ path: `${shots}/${width}${route.replace(/[/?#]/g, '_')}.png` });
       failures += problems.length;
       console.log(`${problems.length ? 'FAIL' : 'ok  '} ${width} ${route}`);
       for (const p of problems) console.log(`       ${p}`);

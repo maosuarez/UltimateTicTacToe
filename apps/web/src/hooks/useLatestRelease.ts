@@ -3,6 +3,7 @@
 // src/services/github.service.ts) for the Settings > Application "download
 // the desktop app" section.
 import { useEffect, useState } from 'react';
+import { detectMobileOs } from '@/utils/platform';
 
 export interface ReleaseDownload {
   name: string;
@@ -56,9 +57,11 @@ export function useLatestRelease(): UseLatestReleaseResult {
   return { release, loading, error };
 }
 
-/** Best-effort detection of the visitor's OS, to highlight the right download. */
+/** Best-effort detection of the visitor's desktop OS, to highlight the right download; null on phones and tablets. */
 export function detectPlatform(): string | null {
   if (typeof navigator === 'undefined') return null;
+  // Android also says Linux, and iOS says Mac OS X.
+  if (detectMobileOs() !== null) return null;
   const ua = navigator.userAgent;
   if (/Windows/i.test(ua)) return 'windows-x86_64';
   if (/Mac OS X|Macintosh/i.test(ua)) return 'darwin-aarch64';

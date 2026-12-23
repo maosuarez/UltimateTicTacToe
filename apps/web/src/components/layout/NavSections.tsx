@@ -10,6 +10,8 @@ interface NavSectionsProps {
   nav: Navigation;
   /** Only icons, as in the collapsed sidebar. */
   collapsed?: boolean;
+  /** The list of friends, besides the link to their page. */
+  showFriends?: boolean;
   onNavigate?: () => void;
 }
 
@@ -28,8 +30,8 @@ function Section({ title, items, onNavigate }: { title?: string; items: NavItem[
   );
 }
 
-/** Game, Account and Friends: the same in the sidebar and in the phone drawer. */
-export function NavSections({ nav, collapsed = false, onNavigate }: NavSectionsProps): React.ReactElement {
+/** Game and Account are the same in the sidebar and in the phone menu. */
+export function NavSections({ nav, collapsed = false, showFriends = !collapsed, onNavigate }: NavSectionsProps): React.ReactElement {
   const { t } = useTranslation();
   return (
     <>
@@ -37,7 +39,7 @@ export function NavSections({ nav, collapsed = false, onNavigate }: NavSectionsP
       <Section title={collapsed ? undefined : t('nav.gameSection')} items={nav.gameItems} onNavigate={onNavigate} />
       <div className="nav-sep" />
       <Section title={collapsed ? undefined : t('nav.accountSection')} items={nav.accountItems} onNavigate={onNavigate} />
-      {!collapsed && <NavFriends friends={nav.friends} loading={nav.friendsLoading} error={nav.friendsError} onRetry={nav.refreshFriends} onNavigate={onNavigate} />}
+      {showFriends && <NavFriends friends={nav.friends} loading={nav.friendsLoading} error={nav.friendsError} onRetry={nav.refreshFriends} onNavigate={onNavigate} />}
     </>
   );
 }

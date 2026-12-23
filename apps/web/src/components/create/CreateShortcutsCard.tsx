@@ -24,7 +24,7 @@ export function CreateShortcutsCard({ onCreate, onCancel, createDisabled }: Crea
   React.useEffect(() => setIsMac(isMacPlatform()), []);
 
   return (
-    <div className="card" style={{ padding: 14, marginTop: 12 }}>
+    <div className="card wide-only" style={{ padding: 14, marginTop: 12 }}>
       <div className="t-tag" style={{ marginBottom: 6 }}>{t('create.shortcuts.title')}</div>
       <button type="button" className="btn ghost" style={{ ...ROW_STYLE, marginBottom: 4 }} onClick={onCreate} disabled={createDisabled}>
         <span className="muted">{t('create.shortcuts.create')}</span><div className="spacer" />

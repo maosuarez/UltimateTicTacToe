@@ -16,11 +16,11 @@ export function RatedChoice({ rated, onChange }: RatedChoiceProps): React.ReactE
     { value: false, icon: 'users', title: t('game.matchCasual'), desc: t('create.casualDesc') },
   ];
   return (
-    <div className="card" style={{ padding: 20 }}>
+    <div className="card create-section" style={{ padding: 20 }}>
       <div className="row" style={{ marginBottom: 14 }}>
         <span style={{
           width: 22, height: 22, borderRadius: 999, background: 'var(--surface-2)', border: '1px solid var(--border-hi)',
-          display: 'grid', placeItems: 'center', fontSize: 11, fontWeight: 700, color: 'var(--text-2)', fontFamily: 'var(--font-mono)',
+          display: 'grid', placeItems: 'center', fontSize: 12, fontWeight: 700, color: 'var(--text-2)', fontFamily: 'var(--font-mono)',
         }}>3</span>
         <span className="t-h3">{t('create.ratedChoice')}</span>
       </div>
@@ -34,6 +34,7 @@ export function RatedChoice({ rated, onChange }: RatedChoiceProps): React.ReactE
               checked={active}
               onSelect={() => onChange(o.value)}
               label={`${o.title}, ${o.desc}`}
+              className="option-card"
               style={{
                 padding: 14, borderRadius: 10, cursor: 'pointer',
                 background: active ? 'rgba(59,130,246,.10)' : 'var(--surface-2)',

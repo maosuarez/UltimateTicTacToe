@@ -12,7 +12,10 @@ import { stopPresence, syncPresence } from './friend-presence';
 
 interface FriendsStore {
   friends: FriendEntry[];
+  /** Received and waiting for the user's answer. */
   requests: FriendRequest[];
+  /** Sent by the user and not answered yet. */
+  sentRequests: FriendRequest[];
   suggested: UserProfile[];
   /** Known status of friends, by user id. */
   presence: Record<string, FriendOnlineStatus>;
@@ -30,6 +33,8 @@ interface FriendsStore {
   sendRequestById: (requesterId: string, addresseeId: string) => Promise<void>;
   acceptRequest: (friendshipId: string, userId: string) => Promise<void>;
   rejectRequest: (friendshipId: string, userId: string) => Promise<void>;
+  /** Withdraws a sent request; rejects on failure. */
+  cancelRequest: (friendshipId: string, userId: string) => Promise<void>;
   removeFriend: (friendshipId: string, userId: string) => Promise<void>;
   setVisibleFriends: (friendIds: string[]) => void;
   /**
@@ -46,11 +51,27 @@ let releaseChannel: (() => void) | null = null;
 let channelUserId: string | null = null;
 let lastUserId: string | null = null;
 
+/**
+ * Sent requests and suggestions change together: a player with a pending request
+ * is no longer suggested. Runs after a failure too, which often means the lists are old.
+ */
+async function refreshRequests(userId: string): Promise<void> {
+  const { fetchRequests, fetchSuggested } = useFriendsStore.getState();
+  await Promise.all([fetchRequests(userId), fetchSuggested(userId)]);
+}
+
+/** Asking someone who already asked the user is a yes, not a second request in the other direction. */
+async function acceptReceived(friendshipId: string, userId: string): Promise<void> {
+  await supabaseService.friends.acceptRequest(friendshipId);
+  await Promise.all([useFriendsStore.getState().fetchFriends(userId), refreshRequests(userId)]);
+}
+
 export const useFriendsStore = create<FriendsStore>()(
   devtools(
     (set, get) => ({
       friends: [],
       requests: [],
+      sentRequests: [],
       suggested: [],
       presence: {},
       visibleFriendIds: [],
@@ -70,8 +91,11 @@ export const useFriendsStore = create<FriendsStore>()(
 
       fetchRequests: async (userId) => {
         try {
-          const requests = await supabaseService.friends.getRequests(userId);
-          set({ requests });
+          const [requests, sentRequests] = await Promise.all([
+            supabaseService.friends.getRequests(userId),
+            supabaseService.friends.getSentRequests(userId),
+          ]);
+          set({ requests, sentRequests });
         } catch (err) {
           set({ error: errorKeyOf(err) });
         }
@@ -88,14 +112,32 @@ export const useFriendsStore = create<FriendsStore>()(
 
       sendRequest: async (requesterId, username) => {
         // A failure rejects to the caller, who shows it next to its form; `error` is for failed list loads.
-        await supabaseService.friends.sendRequest(requesterId, username);
-        // Re-fetch to keep state consistent
-        await get().fetchFriends(requesterId);
+        const wanted = username.trim().toLowerCase();
+        const received = get().requests.find((r) => r.profile.username.toLowerCase() === wanted);
+        if (received) return acceptReceived(received.friendship.id, requesterId);
+        try {
+          await supabaseService.friends.sendRequest(requesterId, username);
+        } finally {
+          await refreshRequests(requesterId);
+        }
       },
 
       sendRequestById: async (requesterId, addresseeId) => {
-        await supabaseService.friends.sendRequestById(requesterId, addresseeId);
-        await get().fetchFriends(requesterId);
+        const received = get().requests.find((r) => r.profile.id === addresseeId);
+        if (received) return acceptReceived(received.friendship.id, requesterId);
+        try {
+          await supabaseService.friends.sendRequestById(requesterId, addresseeId);
+        } finally {
+          await refreshRequests(requesterId);
+        }
+      },
+
+      cancelRequest: async (friendshipId, userId) => {
+        try {
+          await supabaseService.friends.cancelRequest(friendshipId);
+        } finally {
+          await refreshRequests(userId);
+        }
       },
 
       acceptRequest: async (friendshipId, userId) => {
@@ -134,21 +176,21 @@ export const useFriendsStore = create<FriendsStore>()(
       subscribe: (userId) => {
         if (channelUserId !== userId) {
           // The lists of another user are not this one's to watch.
-          if (lastUserId !== null && lastUserId !== userId) set({ friends: [], requests: [], suggested: [] });
+          if (lastUserId !== null && lastUserId !== userId) set({ friends: [], requests: [], sentRequests: [], suggested: [] });
           lastUserId = userId;
           stopPresence(setPresence);
           // First consumer, or the user changed: (re)open the channel for this user.
           releaseChannel?.();
           releaseChannel = supabaseService.friends.subscribeToChanges(userId, (friendshipId, event) => {
-            const { friends, requests, fetchFriends, fetchRequests } = get();
+            const { friends, requests, sentRequests, fetchFriends } = get();
             // A deletion is broadcast for every friendship; only refetch for ours.
             if (event === 'DELETE'
                 && !friends.some((f) => f.friendship.id === friendshipId)
-                && !requests.some((r) => r.friendship.id === friendshipId)) {
+                && ![...requests, ...sentRequests].some((r) => r.friendship.id === friendshipId)) {
               return;
             }
             void fetchFriends(userId);
-            void fetchRequests(userId);
+            void refreshRequests(userId);
           });
           channelUserId = userId;
           set({ subscribersCount: 0 });

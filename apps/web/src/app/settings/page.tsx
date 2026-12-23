@@ -11,6 +11,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { ColorChoice, Icon, Switch, TabList, TabPanel } from '@/components/ui';
+import { AndroidBetaButton } from '@/components/home/AndroidBetaButton';
 import { OAuthButtons } from '@/components/auth/OAuthButtons';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { useUserStore } from '@/stores/userStore';
@@ -22,6 +23,7 @@ import { useLatestRelease, detectPlatform } from '@/hooks/useLatestRelease';
 import { useRecordDownload } from '@/hooks/useRecordDownload';
 import { useFormat } from '@/hooks/useFormat';
 import { PLATFORM_LABELS } from '@/utils/desktopRelease';
+import { detectMobileOs, type MobileOs } from '@/utils/platform';
 
 type SectionKey = 'appearance' | 'audio' | 'gameplay' | 'a11y' | 'account' | 'application' | 'developer';
 
@@ -381,7 +383,37 @@ function SettingsAccount(): React.ReactElement {
   );
 }
 
+/** Phones cannot install the desktop app: Android gets the closed test, and iOS has no app. */
+function SettingsMobileApp({ os }: { os: MobileOs }): React.ReactElement {
+  const { t } = useTranslation();
+  return (
+    <SettingsGroup title={t('settings.application.mobileApp')}>
+      {os === 'android' ? (
+        <SettingsRow
+          label={t('androidApp.title')}
+          desc={t('androidApp.body')}
+          last
+          control={<AndroidBetaButton />}
+        />
+      ) : (
+        <SettingsRow label={t('settings.application.noIos')} desc={t('settings.application.noIosDesc')} last control={null} />
+      )}
+    </SettingsGroup>
+  );
+}
+
 function SettingsApplication(): React.ReactElement {
+  const { t } = useTranslation();
+  const mobileOs = detectMobileOs();
+  return (
+    <div>
+      <h1 className="t-h1" style={{ marginBottom: 18 }}>{t('settings.application.title')}</h1>
+      {mobileOs === null ? <SettingsDesktopApp /> : <SettingsMobileApp os={mobileOs} />}
+    </div>
+  );
+}
+
+function SettingsDesktopApp(): React.ReactElement {
   const { t } = useTranslation();
   const format = useFormat();
   const { release, loading, error } = useLatestRelease();
@@ -392,55 +424,52 @@ function SettingsApplication(): React.ReactElement {
   const others = release?.downloads.filter((d) => d.platform !== platform) ?? [];
 
   return (
-    <div>
-      <h1 className="t-h1" style={{ marginBottom: 18 }}>{t('settings.application.title')}</h1>
-      <SettingsGroup title={t('settings.application.desktopApp')}>
-        {loading && (
-          <SettingsRow label={t('settings.application.latestVersion')} desc={t('settings.application.checking')} last control={<span className="chip">…</span>} />
-        )}
-        {error && !loading && (
+    <SettingsGroup title={t('settings.application.desktopApp')}>
+      {loading && (
+        <SettingsRow label={t('settings.application.latestVersion')} desc={t('settings.application.checking')} last control={<span className="chip">…</span>} />
+      )}
+      {error && !loading && (
+        <SettingsRow
+          label={t('settings.application.latestVersion')}
+          desc={t('settings.application.releaseUnreachable')}
+          last
+          control={<span className="chip red">{t('common.error')}</span>}
+        />
+      )}
+      {release && !loading && !error && (
+        <>
           <SettingsRow
             label={t('settings.application.latestVersion')}
-            desc={t('settings.application.releaseUnreachable')}
-            last
-            control={<span className="chip red">{t('common.error')}</span>}
+            desc={t('settings.application.releaseDesc', { version: release.version, date: format.date(release.publishedAt) })}
+            control={<span className="chip green">{t('settings.application.available')}</span>}
           />
-        )}
-        {release && !loading && !error && (
-          <>
+          {primary && (
             <SettingsRow
-              label={t('settings.application.latestVersion')}
-              desc={t('settings.application.releaseDesc', { version: release.version, date: format.date(release.publishedAt) })}
-              control={<span className="chip green">{t('settings.application.available')}</span>}
+              label={t('settings.application.downloadFor', { os: PLATFORM_LABELS[primary.platform] ?? primary.platform })}
+              desc={`${primary.name} · ${format.megabytes(primary.size)}`}
+              control={
+                <a className="btn sm primary" href={primary.url} onClick={() => recordDownload(primary)}>
+                  <Icon name="download" size={13} /> {t('common.download')}
+                </a>
+              }
             />
-            {primary && (
-              <SettingsRow
-                label={t('settings.application.downloadFor', { os: PLATFORM_LABELS[primary.platform] ?? primary.platform })}
-                desc={`${primary.name} · ${format.megabytes(primary.size)}`}
-                control={
-                  <a className="btn sm primary" href={primary.url} onClick={() => recordDownload(primary)}>
-                    <Icon name="download" size={13} /> {t('common.download')}
-                  </a>
-                }
-              />
-            )}
-            {others.map((d, i) => (
-              <SettingsRow
-                key={d.name}
-                label={`${PLATFORM_LABELS[d.platform] ?? d.platform}`}
-                desc={`${d.name} · ${format.megabytes(d.size)}`}
-                last={i === others.length - 1}
-                control={
-                  <a className="btn sm ghost" href={d.url} onClick={() => recordDownload(d)}>
-                    <Icon name="download" size={13} /> {t('common.download')}
-                  </a>
-                }
-              />
-            ))}
-          </>
-        )}
-      </SettingsGroup>
-    </div>
+          )}
+          {others.map((d, i) => (
+            <SettingsRow
+              key={d.name}
+              label={`${PLATFORM_LABELS[d.platform] ?? d.platform}`}
+              desc={`${d.name} · ${format.megabytes(d.size)}`}
+              last={i === others.length - 1}
+              control={
+                <a className="btn sm ghost" href={d.url} onClick={() => recordDownload(d)}>
+                  <Icon name="download" size={13} /> {t('common.download')}
+                </a>
+              }
+            />
+          ))}
+        </>
+      )}
+    </SettingsGroup>
   );
 }
 

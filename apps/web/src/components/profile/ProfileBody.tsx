@@ -48,7 +48,7 @@ export function ProfileBody({ profile, stats, isSelf, friendRequestButton }: Pro
         padding: 0, overflow: 'hidden', marginBottom: 18,
         background: `radial-gradient(500px 200px at 10% 0%, rgba(59,130,246,.20), transparent 70%), var(--card)`,
       }}>
-        <div style={{ height: 80, background: 'linear-gradient(120deg, rgba(59,130,246,.18), rgba(139,92,246,.18))' }} />
+        <div className="wide-only" style={{ height: 80, background: 'linear-gradient(120deg, rgba(59,130,246,.18), rgba(139,92,246,.18))' }} />
         <div className="profile-head">
           <ProfileAvatarButton
             displayName={displayName}
@@ -78,7 +78,7 @@ export function ProfileBody({ profile, stats, isSelf, friendRequestButton }: Pro
           </div>
           <div className="row profile-actions" style={{ paddingBottom: 6, gap: 8 }}>
             {isSelf ? (
-              <button className="btn" disabled title={t('profile.comingSoon')}>
+              <button className="btn wide-only" disabled title={t('profile.comingSoon')}>
                 <Icon name="settings" size={14} /> {t('profile.editProfile')}
               </button>
             ) : (
@@ -90,14 +90,14 @@ export function ProfileBody({ profile, stats, isSelf, friendRequestButton }: Pro
 
       <div className="split" style={{ gap: 18 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <div className="grid-4" style={{ gap: 12 }}>
+          <div className="grid-4 profile-stats" style={{ gap: 12 }}>
             <Stat label="ELO" value={ratingValue} sub={t('home.stats.currentRating')} accent="var(--blue-text)" />
             <Stat label={t('profile.matches')} value={totalMatches} sub={t('profile.total')} />
             <Stat label={t('profile.winrate')} value={format.percent(winrate / 100)} sub={winrateSub} accent="var(--green-text)" />
             <Stat label={t('profile.streak')} value={streakValue} sub={t('profile.current')} accent="var(--amber-text)" />
           </div>
 
-          <div className="card" style={{ padding: 20 }}>
+          <div className="card wide-only" style={{ padding: 20 }}>
             <div className="row" style={{ marginBottom: 14 }}>
               <div className="t-h3">{t('profile.ratingProgression')}</div>
               <div className="spacer" />
@@ -110,7 +110,7 @@ export function ProfileBody({ profile, stats, isSelf, friendRequestButton }: Pro
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <div className="card" style={{ padding: 18 }}>
+          <div className="card wide-only" style={{ padding: 18 }}>
             <div className="row" style={{ marginBottom: 14 }}>
               <div className="t-h3">{t('profile.playstyle')}</div>
               <div className="spacer" />
@@ -120,7 +120,7 @@ export function ProfileBody({ profile, stats, isSelf, friendRequestButton }: Pro
               {t('profile.playstyleSoon')}
             </div>
           </div>
-          <div style={{ textAlign: 'center' as const }}>
+          <div className="wide-only" style={{ textAlign: 'center' as const }}>
             <Link href="/" className="btn ghost sm" style={{ marginTop: 4 }}>
               <Icon name="arrow-l" size={13} /> {t('common.back')}
             </Link>

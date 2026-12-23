@@ -67,7 +67,7 @@ export default function AccountPage() {
       <main className="page">
         <h1 className="t-h1">{t('pageTitle.account')}</h1>
         <p className="t-body" style={{ maxWidth: 420, textAlign: 'center' }}>{t('account.notConfigured')}</p>
-        <Link href="/" className="t-body" style={{ color: 'var(--text-2)' }}>← {t('nav.home')}</Link>
+        <Link href="/" className="t-body wide-only" style={{ color: 'var(--text-2)' }}>← {t('nav.home')}</Link>
       </main>
     );
   }
@@ -100,7 +100,7 @@ export default function AccountPage() {
           </ul>
         </div>
 
-        <Link href="/" className="t-body" style={{ color: 'var(--text-2)' }}>← {t('nav.home')}</Link>
+        <Link href="/" className="t-body wide-only" style={{ color: 'var(--text-2)' }}>← {t('nav.home')}</Link>
       </main>
     );
   }
@@ -264,7 +264,7 @@ export default function AccountPage() {
           </div>
         </form>
 
-        <Link href="/" className="t-body" style={{ display: 'block', textAlign: 'center', color: 'var(--text-2)', marginTop: 18 }}>← {t('nav.home')}</Link>
+        <Link href="/" className="t-body wide-only" style={{ display: 'block', textAlign: 'center', color: 'var(--text-2)', marginTop: 18 }}>← {t('nav.home')}</Link>
       </div>
     </main>
   );

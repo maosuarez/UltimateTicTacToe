@@ -25,7 +25,7 @@ export function BoardPanel({ onMove, onResign }: BoardPanelProps): React.ReactEl
         <div style={{ minWidth: 0 }}>
           <div className="t-h3" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <span style={{ flexShrink: 0, width: 8, height: 8, borderRadius: '50%', background: game.turn === 'X' ? 'var(--blue)' : 'var(--red)' }} />
-            {t('play.turn', { name: game.turn === 'X' ? playerX : playerO })}
+            <span className="play-turn">{t('play.turn', { name: game.turn === 'X' ? playerX : playerO })}</span>
           </div>
           <div className="t-cap" style={{ marginTop: 2 }}>
             {game.activeSb !== null

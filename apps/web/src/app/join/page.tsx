@@ -165,7 +165,7 @@ export default function JoinPage(): React.ReactElement {
   return (
     <div className="fade-in page-pad" style={{ overflow: 'auto', height: '100%', position: 'relative' }}>
       <ActiveMatchBlockedModal isOpen={isBlocked} onClose={closeBlockedModal} />
-      <div className="row" style={{ marginBottom: 18 }}>
+      <div className="row wide-only" style={{ marginBottom: 18 }}>
         <button className="btn ghost sm" onClick={() => router.push('/')}><Icon name="arrow-l" size={14} /> {t('nav.home')}</button>
         <div className="spacer" />
         <button className="btn primary" onClick={() => router.push('/create')}><Icon name="plus" size={14} /> {t('nav.createGame')}</button>

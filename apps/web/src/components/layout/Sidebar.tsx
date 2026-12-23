@@ -1,7 +1,7 @@
 'use client';
 
-// Navigation of the app shell: a collapsible sidebar from 768px up, and a top
-// bar with a drawer below that (globals.css decides which one shows).
+// Navigation of the app shell: a collapsible sidebar from 768px up, and a tab bar
+// with a menu sheet below that (phone.css decides which one shows).
 
 import { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
@@ -14,6 +14,7 @@ import { useNavigation } from '@/hooks/useNavigation';
 import { NavDrawer } from './NavDrawer';
 import { NavFooter } from './NavFooter';
 import { NavSections } from './NavSections';
+import { PhoneTabBar } from './PhoneTabBar';
 import { SignOutDialog } from './SignOutDialog';
 
 const SAMPLE_GAME = buildSampleGame();
@@ -38,15 +39,7 @@ export function Sidebar(): React.ReactElement {
 
   return (
     <>
-      <header className="nav-topbar">
-        <button className="btn icon ghost" onClick={() => setDrawerOpen(true)} aria-label={t('nav.openMenu')} aria-expanded={drawerOpen}>
-          <Icon name="menu" size={18} />
-        </button>
-        <MetaBoard game={SAMPLE_GAME} size={26} blueColor="var(--blue)" redColor="var(--red)" />
-        <span className="nav-brand-title">Ultimate Tic Tac Toe</span>
-      </header>
-
-      <nav className={`nav-panel${open ? '' : ' is-collapsed'}`}>
+      <nav className={`nav-panel${open ? '' : ' is-collapsed'}`} aria-label={t('nav.menu')}>
         <div className="nav-head">
           <button
             className="nav-toggle"
@@ -72,6 +65,7 @@ export function Sidebar(): React.ReactElement {
         <NavFooter displayName={nav.displayName} eloLine={nav.eloLine} collapsed={!open} onSignOut={() => setShowSignOutDialog(true)} />
       </nav>
 
+      <PhoneTabBar nav={nav} menuOpen={drawerOpen} onOpenMenu={() => setDrawerOpen(true)} />
       {drawerOpen && (
         <NavDrawer
           nav={nav}

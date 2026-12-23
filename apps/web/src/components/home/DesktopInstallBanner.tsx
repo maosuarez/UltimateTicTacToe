@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/ui';
 import { detectPlatform, useLatestRelease } from '@/hooks/useLatestRelease';
+import { useDismissed } from '@/hooks/useDismissed';
 import { useRecordDownload } from '@/hooks/useRecordDownload';
 import { ALL_DOWNLOADS_HREF, PLATFORM_LABELS, downloadForPlatform } from '@/utils/desktopRelease';
 
@@ -22,44 +23,20 @@ const FEATURES: ReadonlyArray<{ icon: string; key: string }> = [
   { icon: 'trophy', key: 'tournaments' },
 ];
 
-function readDismissed(): boolean {
-  try {
-    return window.localStorage.getItem(DESKTOP_BANNER_DISMISSED_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function writeDismissed(): void {
-  try {
-    window.localStorage.setItem(DESKTOP_BANNER_DISMISSED_KEY, '1');
-  } catch {
-    // Storage unavailable (private mode): hide for this visit only.
-  }
-}
-
 export function DesktopInstallBanner(): React.ReactElement | null {
   const { t } = useTranslation();
   const { release, loading, error } = useLatestRelease();
   const recordDownload = useRecordDownload(release?.tagName ?? null);
-  // Unknown until mounted: storage and the user agent only exist in the browser.
-  const [dismissed, setDismissed] = useState<boolean | null>(null);
+  const [dismissed, dismiss] = useDismissed(DESKTOP_BANNER_DISMISSED_KEY);
+  // Unknown until mounted: the user agent only exists in the browser.
   const [platform, setPlatform] = useState<string | null>(null);
 
-  useEffect(() => {
-    setDismissed(readDismissed());
-    setPlatform(detectPlatform());
-  }, []);
+  useEffect(() => setPlatform(detectPlatform()), []);
 
   if (dismissed !== false) return null;
 
   const download = error === null ? downloadForPlatform(release, platform) : null;
   const osLabel = platform !== null ? (PLATFORM_LABELS[platform] ?? null) : null;
-
-  const dismiss = (): void => {
-    writeDismissed();
-    setDismissed(true);
-  };
 
   return (
     <section className="desktop-banner" aria-label={t('banner.label')}>

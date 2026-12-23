@@ -19,7 +19,7 @@ export function LobbyPlayers(): React.ReactElement {
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {players.map((p) => (
-          <div key={p.playerId} className="row wrap" style={{
+          <div key={p.playerId} className="row wrap lobby-player" style={{
             padding: '12px 14px', borderRadius: 10,
             background: p.playerId === myPlayerId ? 'rgba(59,130,246,.05)' : 'var(--surface-2)',
             border: p.playerId === myPlayerId ? '1px solid rgba(59,130,246,.25)' : '1px solid var(--border)',

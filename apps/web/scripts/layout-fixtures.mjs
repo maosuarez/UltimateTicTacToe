@@ -39,7 +39,9 @@ const tables = {
   user_stats: (q) => [stats(q.get('user_id')?.slice(3) ?? UID)],
   matches: (q) => (q.get('id') ? matches.filter((m) => q.get('id') === `eq.${m.id}`) : matches),
   match_moves: () => moves,
-  friendships: (q) => (q.get('status') === 'eq.pending'
+  friendships: (q) => (q.get('status') === 'eq.pending' && q.has('requester_id')
+    ? [friendship(10, 'pending', me, others[5])]
+    : q.get('status') === 'eq.pending'
     ? [friendship(8, 'pending', others[4], me), friendship(9, 'pending', others[6], me)]
     : others.slice(0, 5).map((p, i) => friendship(i + 1, 'accepted', me, p))),
   rooms: () => others.slice(0, 4).map((p, i) => ({
@@ -80,6 +82,8 @@ export async function handleSupabase(route) {
 
 /** A broker that accepts everything, so that a room stays open waiting for an opponent. */
 export async function fakeBroker(context) {
+  // No signing key: the client falls back to the shared login below.
+  await context.route('**/api/mqtt-token', (r) => r.fulfill({ status: 503, json: { error: 'signing_key_not_configured' } }));
   await context.route('**/api/mqtt-config', (r) => r.fulfill({ json: { host: 'broker.test', wsPort: '443', wsPath: '/mqtt', username: 'u', password: 'p' } }));
   await context.routeWebSocket('wss://broker.test/**', (ws) => ws.onMessage((message) => {
     const packet = Buffer.from(message);

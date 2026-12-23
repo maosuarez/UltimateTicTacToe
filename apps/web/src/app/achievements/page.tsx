@@ -80,7 +80,7 @@ export default function AchievementsPage(): React.ReactElement {
     <div className="fade-in page-pad" style={{ maxWidth: 960, margin: '0 auto' }}>
       <div className="row" style={{ marginBottom: 20, alignItems: 'flex-start' }}>
         <div>
-          <Link href="/" className="btn ghost sm" style={{ marginBottom: 10 }}>
+          <Link href="/" className="btn ghost sm wide-only" style={{ marginBottom: 10 }}>
             <Icon name="arrow-l" size={14} /> {t('achievements.backToHome')}
           </Link>
           <h1 className="t-h1" style={{ marginBottom: 6 }}>{t('achievements.title')}</h1>

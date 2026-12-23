@@ -47,7 +47,7 @@ export function LobbyHeader({ online, onReady, onStart, onLeave }: LobbyHeaderPr
 
   return (
     <div>
-      <div className="row wrap" style={{ marginBottom: 12, gap: 12 }}>
+      <div className="row wrap lobby-top" style={{ marginBottom: 12, gap: 12 }}>
         <div className="card" style={{ padding: '10px 14px', display: 'flex', gap: 14, alignItems: 'center' }}>
           <div>
             <div className="t-tag">{t('lobby.roomCode')}</div>
@@ -58,7 +58,7 @@ export function LobbyHeader({ online, onReady, onStart, onLeave }: LobbyHeaderPr
           </button>
         </div>
         <div className="spacer" />
-        <button className="btn danger sm" onClick={onLeave}><Icon name="x" size={14} /> {t('lobby.leaveRoom')}</button>
+        <button className="btn danger sm" aria-label={t('lobby.leaveRoom')} onClick={onLeave}><Icon name="x" size={14} /> <span className="wide-only">{t('lobby.leaveRoom')}</span></button>
       </div>
 
       <div className="row wrap" style={{ alignItems: 'flex-start' }}>
@@ -76,12 +76,12 @@ export function LobbyHeader({ online, onReady, onStart, onLeave }: LobbyHeaderPr
         </div>
         <div className="spacer" />
         {!isPublic && !isHost && (
-          <button className={`btn${isReady ? '' : ' primary'}`} disabled={!online} onClick={() => onReady(!isReady)}>
+          <button className={`btn lobby-action${isReady ? '' : ' primary'}`} disabled={!online} onClick={() => onReady(!isReady)}>
             {isReady ? t('lobby.notReady') : t('lobby.ready')}
           </button>
         )}
         {!isPublic && isHost && (
-          <button className="btn primary lg" disabled={!allReady || !online} onClick={onStart}>
+          <button className="btn primary lg lobby-action" disabled={!allReady || !online} onClick={onStart}>
             <Icon name="play" size={14} /> {t('lobby.startMatch')} <Kbd>Enter</Kbd>
           </button>
         )}

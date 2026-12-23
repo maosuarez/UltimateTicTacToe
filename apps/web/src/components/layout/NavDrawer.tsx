@@ -13,7 +13,7 @@ interface NavDrawerProps {
   onSignOut: () => void;
 }
 
-/** Phone navigation, over the page. Closes on Escape, on navigation and on a tap outside. */
+/** Every section, in a sheet that rises from the phone tab bar. Closes on Escape, on navigation and on a tap outside. */
 export function NavDrawer({ nav, onClose, onSignOut }: NavDrawerProps): React.ReactElement {
   const { t } = useTranslation();
   const ref = useDialogFocus<HTMLElement>(onClose);
@@ -30,7 +30,7 @@ export function NavDrawer({ nav, onClose, onSignOut }: NavDrawerProps): React.Re
             <Icon name="x" size={14} />
           </button>
         </div>
-        <NavSections nav={nav} onNavigate={onClose} />
+        <NavSections nav={nav} showFriends={false} onNavigate={onClose} />
         <div className="nav-spacer" />
         <NavFooter displayName={nav.displayName} eloLine={nav.eloLine} onNavigate={onClose} onSignOut={onSignOut} />
       </nav>

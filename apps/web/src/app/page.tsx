@@ -9,7 +9,7 @@ import { Icon, Avatar, Stat, EmptyState, LoadFailed } from '@/components/ui';
 import { useUserStore } from '@/stores/userStore';
 import { errorKeyOf } from '@/utils/errorMessage';
 import { MetaBoard } from '@/components/game/MetaBoard';
-import { DesktopInstallBanner } from '@/components/home/DesktopInstallBanner';
+import { AppPromo } from '@/components/home/AppPromo';
 import { useAuthSession } from '@/hooks/useAuthSession';
 import { usePlayNow } from '@/hooks/usePlayNow';
 import { useFormat } from '@/hooks/useFormat';
@@ -58,7 +58,7 @@ export default function HomePage(): React.ReactElement {
   const showLoading = signedIn && loading;
 
   return (
-    <div className="fade-in page-pad">
+    <div className="fade-in page-pad home-view">
       <div
         className="home-hero"
         style={{
@@ -77,8 +77,8 @@ export default function HomePage(): React.ReactElement {
           <h1 className="t-display" style={{ marginBottom: 6 }}>
             {signedIn ? <Trans i18nKey="home.greeting" values={{ name: displayName }} components={{ name: <span style={{ color: 'var(--blue-text)' }} /> }} /> : t('home.choosePrompt')}
           </h1>
-          <div className="muted" style={{ fontSize: 14, marginBottom: 18, maxWidth: 540 }}>{lastMatchText}</div>
-          <div className="row wrap" style={{ gap: 10 }}>
+          <div className="muted home-last" style={{ fontSize: 14, marginBottom: 18, maxWidth: 540 }}>{lastMatchText}</div>
+          <div className="row wrap home-actions" style={{ gap: 10 }}>
             <button className="btn primary lg" onClick={playNow}>
               <Icon name="play" size={16} /> {t('home.playNow')}
             </button>
@@ -96,9 +96,9 @@ export default function HomePage(): React.ReactElement {
         </div>
       </div>
 
-      <DesktopInstallBanner />
+      <AppPromo />
 
-      <div className="grid-4" style={{ gap: 12, marginBottom: 22 }}>
+      <div className="grid-4 home-stats" style={{ gap: 12, marginBottom: 22 }}>
         {showLoading ? (
           <>
             <Stat label={t('home.stats.elo')} value="…" sub={t('home.stats.loading')} accent="var(--text)" />

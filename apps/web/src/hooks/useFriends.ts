@@ -13,6 +13,7 @@ import type { UserProfile } from '@/types/user.types';
 interface UseFriendsResult {
   friends: FriendWithStatus[];
   requests: FriendRequest[];
+  sentRequests: FriendRequest[];
   suggested: UserProfile[];
   onlineCount: number;
   awayCount: number;
@@ -24,6 +25,7 @@ interface UseFriendsResult {
   sendRequest: (username: string) => Promise<void>;
   acceptRequest: (friendshipId: string) => Promise<void>;
   rejectRequest: (friendshipId: string) => Promise<void>;
+  cancelRequest: (friendshipId: string) => Promise<void>;
   removeFriend: (friendshipId: string) => Promise<void>;
 }
 
@@ -33,6 +35,7 @@ export function useFriends(): UseFriendsResult {
     friends: entries,
     presence,
     requests,
+    sentRequests,
     suggested,
     loading,
     error,
@@ -42,6 +45,7 @@ export function useFriends(): UseFriendsResult {
     sendRequest: storeSendRequest,
     acceptRequest: storeAcceptRequest,
     rejectRequest: storeRejectRequest,
+    cancelRequest: storeCancelRequest,
     removeFriend: storeRemoveFriend,
     subscribe,
   } = useFriendsStore();
@@ -92,6 +96,14 @@ export function useFriends(): UseFriendsResult {
     [session?.userId, storeRejectRequest]
   );
 
+  const cancelRequest = useCallback(
+    async (friendshipId: string): Promise<void> => {
+      if (!session?.userId) return;
+      await storeCancelRequest(friendshipId, session.userId);
+    },
+    [session?.userId, storeCancelRequest]
+  );
+
   const removeFriend = useCallback(
     async (friendshipId: string): Promise<void> => {
       if (!session?.userId) return;
@@ -111,6 +123,7 @@ export function useFriends(): UseFriendsResult {
   return {
     friends,
     requests,
+    sentRequests,
     suggested,
     onlineCount,
     awayCount,
@@ -121,6 +134,7 @@ export function useFriends(): UseFriendsResult {
     sendRequest,
     acceptRequest,
     rejectRequest,
+    cancelRequest,
     removeFriend,
   };
 }

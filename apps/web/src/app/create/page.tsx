@@ -31,11 +31,11 @@ const LEGACY_TEMPLATE_KEYS = ['tricki_templates', 'tricki_web_templates'];
 
 function Section({ title, step, children }: { title: string; step: number; children: React.ReactNode }): React.ReactElement {
   return (
-    <div className="card" style={{ padding: 20 }}>
+    <div className="card create-section" style={{ padding: 20 }}>
       <div className="row" style={{ marginBottom: 14 }}>
         <span style={{
           width: 22, height: 22, borderRadius: 999, background: 'var(--surface-2)', border: '1px solid var(--border-hi)',
-          display: 'grid', placeItems: 'center', fontSize: 11, fontWeight: 700, color: 'var(--text-2)', fontFamily: 'var(--font-mono)',
+          display: 'grid', placeItems: 'center', fontSize: 12, fontWeight: 700, color: 'var(--text-2)', fontFamily: 'var(--font-mono)',
         }}>{step}</span>
         <span className="t-h3">{title}</span>
       </div>
@@ -58,6 +58,7 @@ function Card2({ name, active, onClick, icon, title, desc, badge, disabled }: {
       disabled={disabled}
       onSelect={onClick}
       label={`${title}, ${badge ?? desc}`}
+      className={`option-card${disabled ? ' wide-only' : ''}`}
       style={{
         padding: 14, borderRadius: 10,
         background: active ? 'rgba(59,130,246,.10)' : 'var(--surface-2)',
@@ -181,12 +182,12 @@ export default function CreatePage(): React.ReactElement {
       <ActiveMatchBlockedModal isOpen={isBlocked} onClose={closeBlockedModal} />
       <div style={{ maxWidth: 1080, margin: '0 auto' }}>
         <div style={{ marginBottom: 24 }}>
-          <button className="btn ghost sm" onClick={() => router.push('/')}><Icon name="arrow-l" size={14} /> {t('nav.home')}</button>
+          <button className="btn ghost sm wide-only" onClick={() => router.push('/')}><Icon name="arrow-l" size={14} /> {t('nav.home')}</button>
           <h1 className="t-h1" style={{ marginTop: 12 }}>{t('create.title')}</h1>
           <div className="muted" style={{ fontSize: 13, marginTop: 4 }}>{t('create.subtitle')}</div>
         </div>
 
-        <div className="split" style={{ gap: 18 }}>
+        <div className="split create-view" style={{ gap: 18 }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <Section title={t('create.gameMode')} step={1}>
               <Grid4 label={t('create.gameMode')}>
@@ -221,10 +222,10 @@ export default function CreatePage(): React.ReactElement {
             {mode === 'private' && <RatedChoice rated={rated} onChange={setRated} />}
           </div>
 
-          <div style={{ position: 'sticky', top: 0 }}>
+          <div className="create-summary" style={{ position: 'sticky', top: 0 }}>
             <div className="card" style={{ padding: 18 }}>
-              <div className="t-tag" style={{ marginBottom: 10 }}>{t('create.summary')}</div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 16 }}>
+              <div className="t-tag wide-only" style={{ marginBottom: 10 }}>{t('create.summary')}</div>
+              <div className="wide-only" style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 16 }}>
                 <SummaryRow k={t('create.summaryMode')} v={modeLabel} />
                 <SummaryRow k={t('create.summaryTime')} v={timeLabel} />
                 <SummaryRow k={t('create.summaryRatingImpact')} v={mode === 'online' || (mode === 'private' && rated) ? t('create.yesRatingImpact') : mode === 'private' ? t('create.noRatingImpact') : t('create.no')} />

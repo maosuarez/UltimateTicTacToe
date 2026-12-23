@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const getFriends = vi.fn();
 const sendRequest = vi.fn();
 vi.mock('@/services/supabase.service', () => ({
-  supabaseService: { friends: { getFriends: () => getFriends(), sendRequest: (...a: unknown[]) => sendRequest(...a) } },
+  supabaseService: { friends: { getFriends: () => getFriends(), getRequests: async () => [], getSentRequests: async () => [], getSuggested: async () => [], sendRequest: (...a: unknown[]) => sendRequest(...a) } },
 }));
 
 const { useFriendsStore } = await import('../friends.store');
