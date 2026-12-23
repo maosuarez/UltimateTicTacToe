@@ -38,7 +38,7 @@ function PodiumCard({ entry, isMe, status }: { entry: RankingEntry; isMe: boolea
       <Icon name={s.iconName} size={18} style={{ color: s.iconColor, position: 'absolute', top: 12, right: 12 }} />
       {isMe && <span className="chip blue" style={{ position: 'absolute', top: 10, left: 10, fontSize: 10 }}>{t('lobby.you')}</span>}
       <div className="t-mono" style={{ fontSize: 12, color: s.iconColor, fontWeight: 700 }}>#{entry.rank}</div>
-      <Avatar name={entry.profile.username} size={52} status={status} />
+      <Avatar name={entry.profile.username} userId={entry.profile.id} avatarUrl={entry.profile.avatarUrl} size={52} status={status} />
       <div style={{ textAlign: 'center', maxWidth: '100%' }}>
         <div className="ellipsis" style={{ fontWeight: 700, fontSize: 14 }}>{entry.profile.username}</div>
         <div className="t-mono" style={{ fontSize: 13, color: 'var(--text-2)', marginTop: 2 }}>{format.number(entry.profile.rating)}</div>
@@ -101,7 +101,7 @@ export default function RankingPage(): React.ReactElement {
                     <div className="t-mono" style={{ fontWeight: 700, color: 'var(--text-2)', textAlign: 'right' }}>
                       {e.rank}
                     </div>
-                    <Avatar name={name} size={28} status={statusOf(e.profile.id)} />
+                    <Avatar name={name} userId={e.profile.id} avatarUrl={e.profile.avatarUrl} size={28} status={statusOf(e.profile.id)} />
                     <div className="ellipsis" style={{ fontWeight: 600 }}>{name}</div>
                     <div className="t-mono" style={{ fontSize: 12 }}>{format.number(e.profile.rating)}</div>
                     <div className="t-cap row-sub">{t('ranking.matches', { count: e.stats.totalMatches })}</div>
@@ -122,7 +122,7 @@ export default function RankingPage(): React.ReactElement {
               borderRadius: 10, fontSize: 13,
             }}>
               <div className="t-mono" style={{ fontWeight: 700, color: 'var(--text-2)', textAlign: 'right' }}>{myEntry.rank}</div>
-              <Avatar name={myEntry.profile.username} size={28} status={statusOf(myEntry.profile.id)} />
+              <Avatar name={myEntry.profile.username} userId={myEntry.profile.id} avatarUrl={myEntry.profile.avatarUrl} size={28} status={statusOf(myEntry.profile.id)} />
               <div className="row" style={{ gap: 8, minWidth: 0 }}>
                 <span className="ellipsis" style={{ fontWeight: 600 }}>{myEntry.profile.username}</span>
                 <span className="chip" style={{ fontSize: 10 }}>{t('lobby.you')}</span>

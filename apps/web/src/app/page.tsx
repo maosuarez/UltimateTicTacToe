@@ -5,7 +5,7 @@
 import Link from 'next/link';
 import { Trans, useTranslation } from 'react-i18next';
 import { buildSampleGame } from '@ultimate-tricki/game-core';
-import { Icon, Avatar, Stat, EmptyState, LoadFailed } from '@/components/ui';
+import { Icon, Avatar, AccountAvatar, Stat, EmptyState, LoadFailed } from '@/components/ui';
 import { useUserStore } from '@/stores/userStore';
 import { errorKeyOf } from '@/utils/errorMessage';
 import { MetaBoard } from '@/components/game/MetaBoard';
@@ -163,7 +163,7 @@ export default function HomePage(): React.ReactElement {
                       }}
                     />
                     <div className="row" style={{ gap: 10, minWidth: 0 }}>
-                      <Avatar name={opponent} size={28} />
+                      <AccountAvatar name={opponent} userId={match.playerXId === profile?.id ? match.playerOId : match.playerXId} size={28} />
                       <div style={{ minWidth: 0 }}>
                         <div className="ellipsis" style={{ fontWeight: 600, fontSize: 13 }}>{t('replays.vs', { name: opponent })}</div>
                         <div className="t-cap">{format.relative(match.createdAt)}</div>
@@ -221,7 +221,7 @@ export default function HomePage(): React.ReactElement {
                     }}
                   >
                     <div className="t-mono dim" style={{ fontSize: 12, textAlign: 'center' }}>#{entry.rank}</div>
-                    <Avatar name={entry.profile.username} size={24} status={isMe ? 'online' : undefined} />
+                    <Avatar name={entry.profile.username} userId={entry.profile.id} avatarUrl={entry.profile.avatarUrl} size={24} status={isMe ? 'online' : undefined} />
                     <div className="ellipsis" style={{ fontWeight: isMe ? 700 : 500, fontSize: 13 }}>{entry.profile.username}</div>
                     <div className="t-mono" style={{ fontSize: 12, color: 'var(--text-2)' }}>{format.number(entry.profile.rating)}</div>
                     <div className="t-mono" style={{ fontSize: 11, color: 'var(--green-text)' }}>{t('home.rankWins', { count: entry.stats.wins })}</div>

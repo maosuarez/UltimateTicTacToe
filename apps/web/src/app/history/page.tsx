@@ -8,7 +8,7 @@ import React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
-import { Icon, Avatar, EmptyState, LoadFailed } from '@/components/ui';
+import { Icon, AccountAvatar, EmptyState, LoadFailed } from '@/components/ui';
 import { usePlayNow } from '@/hooks/usePlayNow';
 import { useMatchHistory } from '@/hooks/useMatchHistory';
 import { useAuthSession } from '@/hooks/useAuthSession';
@@ -92,7 +92,7 @@ function MatchRow({ match, userId, onReplay }: MatchRowProps): React.ReactElemen
         }}
       />
 
-      <Avatar name={opponentName} size={26} />
+      <AccountAvatar name={opponentName} userId={match.playerXId === userId ? match.playerOId : match.playerXId} size={26} />
 
       <div style={{ minWidth: 0 }}>
         <div className="ellipsis" style={{ fontWeight: 600 }}>{t('replays.vs', { name: opponentName })}</div>

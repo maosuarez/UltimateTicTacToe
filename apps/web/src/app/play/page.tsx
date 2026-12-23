@@ -18,6 +18,7 @@ import { useMatchClock } from '@/hooks/useMatchClock';
 import { useOnlineGame } from '@/hooks/useOnlineGame';
 import { useStoredMatchRefresh } from '@/hooks/useStoredMatchRefresh';
 import { useGameStore } from '@/stores/gameStore';
+import { useNetworkStore } from '@/stores/network.store';
 import { useSettingsStore } from '@/stores/settingsStore';
 
 export default function PlayPage(): React.ReactElement {
@@ -25,14 +26,16 @@ export default function PlayPage(): React.ReactElement {
   const { t } = useTranslation();
   const confirmResign = useSettingsStore((s) => s.confirmResign);
   const { isActive, playerX, playerO, mode, startedAt, makeMove, resignLocalGame } = useGameStore();
-  const { sendMove, sendResign, sendChat, cleanupRoom, reset: resetOnline } = useOnlineGame(() => {});
+  const { sendMove, sendResign, sendChat, requestRematch, cleanupRoom, reset: resetOnline } = useOnlineGame(() => {});
   const [showResign, setShowResign] = useState(false);
   const [resultDismissed, setResultDismissed] = useState(false);
 
   useMatchClock();
   useStoredMatchRefresh();
 
-  useEffect(() => setResultDismissed(false), [startedAt]);
+  // The rival's request for a rematch is answered in the result, so it opens again.
+  const rivalRematch = useNetworkStore((s) => s.rivalRematch);
+  useEffect(() => setResultDismissed(false), [startedAt, rivalRematch]);
 
   // Leaving /play after the match ended (sidebar link, result modal Home, ...)
   // tears it down, so the sidebar returns to Create/Join instead of a stale Play.
@@ -70,7 +73,7 @@ export default function PlayPage(): React.ReactElement {
       <MatchAnnouncer />
       {/* The dialogs stay out of the grid, whose panels can be hidden in narrow windows. */}
       {showResign && <ResignDialog online={mode === 'online'} onCancel={() => setShowResign(false)} onConfirm={resign} />}
-      {!resultDismissed && <MatchResult onClose={() => setResultDismissed(true)} onNavigateHome={() => router.push('/')} />}
+      {!resultDismissed && <MatchResult onClose={() => setResultDismissed(true)} onNavigateHome={() => router.push('/')} onRequestRematch={requestRematch} />}
 
       <div className="fade-in game-grid match-view">
         <MatchInfoPanel />

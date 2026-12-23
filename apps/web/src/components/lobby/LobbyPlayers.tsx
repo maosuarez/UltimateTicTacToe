@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslation } from 'react-i18next';
-import { Icon, Avatar } from '@/components/ui';
+import { Icon, AccountAvatar } from '@/components/ui';
 import { Mark } from '@/components/game/Mark';
 import { useNetworkStore } from '@/stores/network.store';
 import type { Player } from '@ultimate-tricki/types';
@@ -10,6 +10,8 @@ export function LobbyPlayers(): React.ReactElement {
   const { t } = useTranslation();
   const players = useNetworkStore((s) => s.players);
   const myPlayerId = useNetworkStore((s) => s.myPlayerId);
+  const myUserId = useNetworkStore((s) => s.myUserId);
+  const opponentUserId = useNetworkStore((s) => s.opponentUserId);
 
   return (
     <div className="card" style={{ padding: 18 }}>
@@ -24,7 +26,7 @@ export function LobbyPlayers(): React.ReactElement {
             background: p.playerId === myPlayerId ? 'rgba(59,130,246,.05)' : 'var(--surface-2)',
             border: p.playerId === myPlayerId ? '1px solid rgba(59,130,246,.25)' : '1px solid var(--border)',
           }}>
-            <Avatar name={p.name} size={36} status="online"
+            <AccountAvatar name={p.name} userId={p.userId ?? (p.playerId === myPlayerId ? myUserId : opponentUserId)} size={36} status="online"
               gradient={p.side === 'X'
                 ? 'linear-gradient(140deg,var(--blue),color-mix(in srgb, var(--blue) 75%, black))'
                 : p.side === 'O'

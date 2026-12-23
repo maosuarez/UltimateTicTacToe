@@ -12,6 +12,7 @@ import type { UserProfile, UserStats, OAuthProvider, OAuthOutcome } from '@/type
 import type { RankingEntry } from '@/types/api.types';
 import type { Achievement, AchievementWithStatus, UserAchievement } from '@/types/achievement.types';
 import type { Friendship, FriendEntry, FriendOnlineStatus, FriendRequest } from '@/types/friends.types';
+import { challengeApi } from './challenge.service';
 import { publishPresence, watchPresence, type PresencePublisher } from './friend-presence';
 import { parseOAuthCallback } from '@/utils/oauthCallback';
 
@@ -36,6 +37,8 @@ export interface RoomListing {
   id: string;
   code: string;
   hostName: string;
+  /** Account of the host; null in rows without one. */
+  hostId: string | null;
   hostElo: number;
   /** Time class: 'none' | 'blitz' | 'rapid' | 'custom'. */
   timeControl: string;
@@ -307,6 +310,7 @@ function rowToRoomListing(row: Record<string, unknown>): RoomListing {
     id: row.id as string,
     code: row.code as string,
     hostName: row.host_name as string,
+    hostId: (row.host_id as string | null) ?? null,
     hostElo: row.host_elo as number,
     timeControl: row.time_control as RoomListing['timeControl'],
     exactTime: listedTimeLabel(
@@ -882,6 +886,18 @@ export const supabaseService = {
       }
     },
 
+    /** Saved avatars by account id. Ids without a profile come back as null. */
+    async getAvatars(userIds: string[]): Promise<Record<string, string | null>> {
+      try {
+        const { data, error } = await getClient().from('profiles').select('id, avatar_url').in('id', userIds);
+        if (error) throwAs(error);
+        const saved = new Map((data ?? []).map((row) => [row.id as string, (row.avatar_url as string | null) ?? null]));
+        return Object.fromEntries(userIds.map((id) => [id, saved.get(id) ?? null]));
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
     async updateProfile(userId: string, updates: Partial<UserProfile>): Promise<UserProfile> {
       try {
         const dbUpdates: Record<string, unknown> = {};
@@ -1020,6 +1036,9 @@ export const supabaseService = {
       }
     },
   },
+
+  /** Challenges between friends. */
+  challenges: challengeApi(getClient),
 
   friends: {
     async getFriends(userId: string): Promise<FriendEntry[]> {

@@ -12,6 +12,7 @@ let guest = false;
 vi.mock('@/hooks/useFriends', () => ({
   useFriends: () => ({ ...friendsState, requests: [], sentRequests: [], onlineCount: 0, awayCount: 0, offlineCount: 0, refresh, sendRequest, acceptRequest: vi.fn(), rejectRequest: vi.fn(), cancelRequest: vi.fn(), removeFriend: vi.fn() }),
 }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@/hooks/useAuthSession', () => ({ useAuthSession: () => ({ session: { userId: 'u' }, configured: true, isGuest: guest }) }));
 vi.mock('@/hooks/usePlayerName', () => ({ usePlayerName: () => 'nova' }));
 

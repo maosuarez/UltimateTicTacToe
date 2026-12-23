@@ -528,13 +528,35 @@
     "couldNotLoad": "No se pudo cargar el perfil",
     "changeAvatar": "Cambiar avatar",
     "avatarPicker": {
-      "title": "Elegir Avatar",
-      "subtitle": "Elige un preajuste o pega la URL de una imagen",
-      "customUrlLabel": "URL de Imagen Personalizada",
-      "customUrlPlaceholder": "https://…",
-      "customUrlInvalid": "Ingresa una URL http(s) válida",
-      "apply": "Usar URL",
-      "remove": "Quitar Avatar"
+      "title": "Elige tu avatar",
+      "subtitle": "Tus rivales y amigos lo ven en todas las aplicaciones",
+      "remove": "Volver a mi avatar inicial",
+      "names": {
+        "wolf": "Lobo",
+        "lion": "León",
+        "owl": "Búho",
+        "stag": "Ciervo",
+        "bull": "Toro",
+        "eagle": "Águila",
+        "panther": "Pantera",
+        "bear": "Oso",
+        "fox": "Zorro",
+        "raven": "Cuervo",
+        "rhino": "Rinoceronte",
+        "snake": "Serpiente",
+        "knight": "Caballero",
+        "samurai": "Samurái",
+        "astronaut": "Astronauta",
+        "ninja": "Ninja",
+        "spartan": "Espartano",
+        "hooded": "Encapuchado",
+        "viking": "Vikingo",
+        "cyborg": "Cíborg",
+        "pharaoh": "Faraón",
+        "pilot": "Piloto",
+        "diver": "Buzo",
+        "oni": "Oni"
+      }
     },
     "memberSince": "Miembro desde {{year}}",
     "total": "total",
@@ -647,7 +669,6 @@
     "timeControls": { "none": "Sin límite", "blitz": "Blitz 5+3", "rapid": "Rápida 10+5", "custom": "Personalizado" }
   },
   "lobby": {
-    "sendMessage": "Enviar mensaje",
     "noRoomTitle": "No estás en ninguna sala",
     "createOrJoinHint": "Crea una sala y comparte el código con tu rival, o únete a una partida existente para empezar.",
     "enterCode": "Introducir Código",
@@ -676,7 +697,6 @@
     "connectingChat": "conectando…",
     "onlineChat": "en línea",
     "noMessagesYet": "Aún no hay mensajes",
-    "typeMessage": "Escribe un mensaje...",
     "reconnecting": "Reconectando…",
     "failedTitle": "No se pudo conectar a la sala",
     "failedConfig": "No se pudo cargar la configuración del servidor de juego. Revisa tu conexión e inténtalo de nuevo.",
@@ -699,6 +719,39 @@
     "matches_one": "{{count}} partida",
     "matches_many": "{{count}} de partidas",
     "matches_other": "{{count}} partidas"
+  },
+  "challenge": {
+    "challenge": "Retar",
+    "challengeName": "Retar a {{name}}",
+    "time": "Tiempo del reto",
+    "speeds": {
+      "bullet": "Relámpago",
+      "blitz": "Rápida",
+      "long": "Larga"
+    },
+    "minutes_one": "{{count}} min",
+    "minutes_many": "{{count}} min",
+    "minutes_other": "{{count}} min",
+    "rated": "con ELO",
+    "elo": "ELO {{rating}}",
+    "from": "{{name}} te reta",
+    "notNow": "Ahora no",
+    "accept": "Aceptar",
+    "gone": "Este reto ya no está disponible.",
+    "acceptFailed": "No se pudo aceptar. Inténtalo de nuevo.",
+    "waiting": "Esperando a {{name}}",
+    "sending": "Enviando el reto…",
+    "timeLeft_one": "Queda {{count}} segundo para responder",
+    "timeLeft_many": "Quedan {{count}} segundos para responder",
+    "timeLeft_other": "Quedan {{count}} segundos para responder",
+    "entering": "Entrando a la partida…",
+    "declined": "{{name}} no puede jugar ahora",
+    "expired": "{{name}} no respondió",
+    "tooSoon": "Espera un momento antes de volver a retar a {{name}}",
+    "failed": "No se pudo enviar el reto a {{name}}",
+    "back": "Volver a Amigos",
+    "busy": "Primero termina o deja tu partida en línea.",
+    "leavesMatch": "Dejarás la partida que tienes a medias."
   },
   "friends": {
     "onlineNow": "En línea ahora",
@@ -1236,7 +1289,6 @@
     "gameStarted": "Partida iniciada · Modo local",
     "idleTitle": "Ninguna partida activa",
     "idleBody": "Crea una partida nueva o únete a una sala existente para empezar a jugar.",
-    "typeMessageLabel": "Escribe un mensaje",
     "movesTitle": "Movimientos · {{count}}",
     "boards_one": "{{count}} tablero",
     "boards_other": "{{count}} tableros",
@@ -1335,5 +1387,40 @@
       "thisWeek": "esta semana"
     },
     "viewReplayVs": "Ver repetición contra {{name}}"
+  },
+  "quickChat": {
+    "title": "Mensaje rápido",
+    "mute": "Silenciar al rival",
+    "unmute": "Dejar de silenciar",
+    "phrases": {
+      "luck": "¡Suerte!",
+      "niceMove": "Buena jugada",
+      "thanks": "Gracias",
+      "unexpected": "No la vi venir",
+      "greatGame": "¡Qué partida!",
+      "thinking": "Estoy pensando"
+    },
+    "stickers": {
+      "happy": "Feliz",
+      "laugh": "Risa",
+      "wink": "Guiño",
+      "cool": "Gafas de sol",
+      "party": "Celebrar",
+      "grateful": "Con cariño",
+      "surprised": "Sorpresa",
+      "unsure": "Dudando",
+      "nervous": "Nervios",
+      "sad": "Triste",
+      "crying": "Llorando",
+      "sleepy": "Con sueño"
+    }
+  },
+  "rematch": {
+    "accept": "Aceptar revancha",
+    "waiting": "Esperando a {{name}}…",
+    "silent": "{{name}} no responde. Puedes volver a pedirla.",
+    "invited": "{{name}} quiere jugar otra vez",
+    "starting": "Empieza la revancha…",
+    "left": "{{name}} se fue"
   }
 }

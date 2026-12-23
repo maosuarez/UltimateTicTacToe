@@ -1,13 +1,18 @@
 import '@testing-library/jest-dom/vitest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { useEffect } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import '@/services/i18n';
 
 const push = vi.fn();
-const api = { sendReady: vi.fn(), sendStartGame: vi.fn(), sendChat: vi.fn(), retryConnection: vi.fn(), cleanupRoom: vi.fn(), reset: vi.fn() };
+const api = { createRoom: vi.fn(), joinRoom: vi.fn(), sendReady: vi.fn(), sendStartGame: vi.fn(), sendChat: vi.fn(), retryConnection: vi.fn(), cleanupRoom: vi.fn(), reset: vi.fn() };
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 vi.mock('@/hooks/useOnlineGame', () => ({ useOnlineGame: () => api }));
 
+vi.mock('@/hooks/usePlayerName', () => ({ usePlayerIdentity: () => ({ status: 'ready', name: 'me' }) }));
+vi.mock('@/services/supabase.service', () => ({ supabaseService: { challenges: {} }, isSupabaseConfigured: () => false }));
+
+import { useChallengeStore } from '@/stores/challenge.store';
 import { useNetworkStore } from '@/stores/network.store';
 import type { ConnectionFailure, ConnectionStatus } from '@/types/network.types';
 import LobbyPage from '../page';
@@ -59,7 +64,7 @@ describe('LobbyPage connection states', () => {
       const enabled = status === 'connected';
       renderRoom(status);
       expect(screen.getByRole<HTMLButtonElement>('button', { name: /start match/i }).disabled).toBe(!enabled);
-      expect(screen.getByPlaceholderText<HTMLInputElement>('Type a message...').disabled).toBe(!enabled);
+      expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Nice move' }).disabled).toBe(!enabled);
       cleanup();
       renderRoom(status, null, false);
       act(() => useNetworkStore.getState().setPlayerReady('me', true));
@@ -73,5 +78,25 @@ describe('LobbyPage connection states', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
     act(() => useNetworkStore.setState({ listingFailed: true }));
     expect(screen.getByRole('status')).toHaveTextContent('could not be added to the public list');
+  });
+});
+
+describe('a challenge accepted on the result of another match', () => {
+  /** /play: leaving it closes the finished match. */
+  function Finished(): null {
+    useEffect(() => () => useNetworkStore.getState().reset(), []);
+    return null;
+  }
+
+  it('joins the new room instead of going back to the match that ended', () => {
+    useNetworkStore.setState({ roomCode: 'OLD-111', phase: 'playing', status: 'connected' });
+    api.joinRoom.mockImplementation((roomCode: string) => useNetworkStore.setState({ roomCode, phase: 'lobby' }));
+    const view = render(<Finished key="play" />);
+    act(() => useChallengeStore.setState({ joining: 'NEW-222' }));
+    view.rerender(<LobbyPage key="lobby" />);
+    expect(push).not.toHaveBeenCalled();
+    expect(api.joinRoom.mock.calls).toEqual([['NEW-222', 'me']]);
+    expect(useNetworkStore.getState().autoStart).toBe(true);
+    expect(screen.getByRole('status')).toHaveTextContent('Entering the match');
   });
 });

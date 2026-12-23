@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { ChatCode } from '@ultimate-tricki/game-core';
 import { TabList, TabPanel } from '@/components/ui';
 import { useGameStore } from '@/stores/gameStore';
 import { MatchChat } from './MatchChat';
 import { MoveList } from './MoveList';
 
 /** Right column of the match screen: move history and events. */
-export function HistoryPanel({ onSendChat }: { onSendChat: (text: string) => void }): React.ReactElement {
+export function HistoryPanel({ onSendChat }: { onSendChat: (code: ChatCode) => void }): React.ReactElement {
   const { t } = useTranslation();
   const { game, mode } = useGameStore();
   const tabs = [{ key: 'Events', label: t('play.tabs.events') }, { key: 'Moves', label: t('play.tabs.moves') }] as const;

@@ -52,6 +52,7 @@ export function ProfileBody({ profile, stats, isSelf, friendRequestButton }: Pro
         <div className="profile-head">
           <ProfileAvatarButton
             displayName={displayName}
+            userId={profile.id}
             avatarUrl={profile.avatarUrl}
             status={statusOf(profile.id)}
             editable={isSelf}
@@ -131,8 +132,8 @@ export function ProfileBody({ profile, stats, isSelf, friendRequestButton }: Pro
       {isSelf && (
         <AvatarPickerModal
           isOpen={pickerOpen}
+          userId={profile.id}
           avatarUrl={profile.avatarUrl}
-          displayName={displayName}
           onClose={() => setPickerOpen(false)}
           onSave={(avatarUrl) => updateAvatarUrl(profile, avatarUrl)}
         />

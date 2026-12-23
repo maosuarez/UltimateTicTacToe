@@ -4,10 +4,11 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { TIME_PRESETS } from '@ultimate-tricki/game-core';
 
 const sendResign = vi.hoisted(() => vi.fn());
+const requestRematch = vi.hoisted(() => vi.fn());
 const saveMatch = vi.hoisted(() => vi.fn(async (m: unknown) => m));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@/hooks/useOnlineGame', () => ({
-  useOnlineGame: () => ({ sendMove: vi.fn(), sendResign, sendChat: vi.fn(), cleanupRoom: vi.fn(), reset: vi.fn() }),
+  useOnlineGame: () => ({ sendMove: vi.fn(), sendResign, requestRematch, sendChat: vi.fn(), cleanupRoom: vi.fn(), reset: vi.fn() }),
 }));
 vi.mock('@/services/supabase.service', () => ({
   supabaseService: { matches: { saveMatch, saveMatchMoves: async () => {} } }, isSupabaseConfigured: () => true,
@@ -95,11 +96,23 @@ describe('PlayPage result', () => {
     useUserStore.setState({ session: null });
   });
 
-  it('does not offer a rematch online', () => {
+  it('online, asks the rival for the rematch and opens the result again for their request', () => {
     useGameStore.getState().startOnlineGame('Ana', 'Luis', TIME_PRESETS.blitz);
+    useNetworkStore.setState({ mySide: 'X' });
     useGameStore.getState().applyServerTermination('X', 'timeout');
     render(<PlayPage />);
-    expect(screen.queryByRole('button', { name: 'Rematch' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Rematch' }));
+    expect(requestRematch).toHaveBeenCalledTimes(1);
+    expect(useGameStore.getState().gameWinner).toBe('X');
+
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    act(() => useNetworkStore.getState().setRivalRematch('asked'));
+    expect(screen.getByText('Luis wants to play again')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Accept rematch' })).toBeEnabled();
+    act(() => useNetworkStore.getState().setRivalRematch('left'));
+    expect(screen.getByRole('button', { name: 'Rematch' })).toBeDisabled();
+    act(() => useNetworkStore.getState().reset());
   });
 });
 

@@ -29,7 +29,7 @@ function Person({ request: r, children }: { request: FriendRequest; children?: R
   const { t } = useTranslation();
   return (
     <div className="row" style={{ gap: 10 }}>
-      <Avatar name={r.profile.username} size={32} />
+      <Avatar name={r.profile.username} userId={r.profile.id} avatarUrl={r.profile.avatarUrl} size={32} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontWeight: 600, fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.profile.username}</div>
         <div className="t-cap">{t('friends.elo', { rating: r.profile.rating })}</div>

@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { useFormat } from '@/hooks/useFormat';
 import type { TFunction } from 'i18next';
-import { Icon, Avatar, EmptyState, LoadFailed, NoResults } from '@/components/ui';
+import { Icon, AccountAvatar, EmptyState, LoadFailed, NoResults } from '@/components/ui';
 import { usePublicRooms } from '@/hooks/usePublicRooms';
 import { usePlayNow } from '@/hooks/usePlayNow';
 import type { RoomListing } from '@/services/supabase.service';
@@ -103,7 +103,7 @@ export function PublicRooms({ nameReady, onJoin }: { nameReady: boolean; onJoin:
             <div key={r.id} className="room-row" style={{ padding: '12px 16px', borderBottom: '1px solid var(--border)', fontSize: 13 }}>
               <div className="t-mono" style={{ fontWeight: 600 }}>{r.code}</div>
               <div className="row" style={{ gap: 10, minWidth: 0 }}>
-                <Avatar name={r.hostName} size={26} status="online" />
+                <AccountAvatar name={r.hostName} userId={r.hostId} size={26} status="online" />
                 <div style={{ minWidth: 0 }}>
                   <div className="ellipsis" style={{ fontWeight: 600 }}>{r.hostName}</div>
                   <div className="t-cap t-mono">{r.hostElo > 0 ? `ELO ${r.hostElo}` : '—'}</div>

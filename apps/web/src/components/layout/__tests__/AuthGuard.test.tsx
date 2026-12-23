@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 
 let pathname = '/';
-vi.mock('next/navigation', () => ({ usePathname: () => pathname }));
+vi.mock('next/navigation', () => ({ usePathname: () => pathname, useRouter: () => ({ push: vi.fn() }) }));
 let auth = { authChecked: true, session: null, isGuest: false };
 vi.mock('@/hooks/useAuthSession', () => ({ useAuthSession: () => auth }));
 vi.mock('@/hooks/useActiveMatchGuard', () => ({ useResumeActiveMatch: () => ({ resuming: false }) }));

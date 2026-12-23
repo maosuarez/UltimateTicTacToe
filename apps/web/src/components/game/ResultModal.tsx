@@ -1,11 +1,12 @@
 'use client';
 
 import type { FC, ReactNode } from 'react';
+import type { RematchOffer } from '@/hooks/useRematchOffer';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import type { Player, TerminationReason } from '@ultimate-tricki/types';
 import { Dialog } from '@/components/ui';
-import type { RatingResult } from '@ultimate-tricki/game-core';
+import { canAskRematch, type RatingResult } from '@ultimate-tricki/game-core';
 import { ResultPlayerCard, ResultStat } from './ResultPlayerCard';
 import { ResultRating } from './ResultRating';
 
@@ -17,6 +18,9 @@ export interface ResultModalProps {
   terminationReason: TerminationReason | null;
   playerX: string;
   playerO: string;
+  /** Accounts of the players, when they have one. */
+  playerXId?: string | null;
+  playerOId?: string | null;
   xCaptures: number;
   oCaptures: number;
   movesCount: number;
@@ -28,6 +32,8 @@ export interface ResultModalProps {
   ratedLabel?: string;
   onClose: () => void;
   onRematch?: () => void;
+  /** Online, a rematch needs both players: where the request stands. */
+  rematch?: RematchOffer;
   /** Only for test-play games against an AI Builder model. */
   onBackToBuilder?: () => void;
   blueColor: string;
@@ -68,8 +74,8 @@ export function resultHeader(t: TFunction, kind: ResultKind, winner: Player | 'd
 }
 
 export const ResultModal: FC<ResultModalProps> = ({
-  kind, winner, terminationReason, playerX, playerO, xCaptures, oCaptures, movesCount,
-  durationSeconds, mode, rating = null, ratedLabel, onClose, onRematch, onBackToBuilder, blueColor, redColor,
+  kind, winner, terminationReason, playerX, playerO, playerXId, playerOId, xCaptures, oCaptures, movesCount,
+  durationSeconds, mode, rating = null, ratedLabel, onClose, onRematch, rematch, onBackToBuilder, blueColor, redColor,
   onNavigateHome, onNavigateReplay, extraActions,
 }) => {
   const { t } = useTranslation();
@@ -105,9 +111,9 @@ export const ResultModal: FC<ResultModalProps> = ({
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: 8, alignItems: 'center' }}>
-        <ResultPlayerCard name={playerX} captures={xCaptures} side="X" win={winner === 'X'} blueColor={blueColor} redColor={redColor} />
+        <ResultPlayerCard name={playerX} userId={playerXId} captures={xCaptures} side="X" win={winner === 'X'} blueColor={blueColor} redColor={redColor} />
         <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-3)' }}>{t('common.vs')}</div>
-        <ResultPlayerCard name={playerO} captures={oCaptures} side="O" win={winner === 'O'} blueColor={blueColor} redColor={redColor} />
+        <ResultPlayerCard name={playerO} userId={playerOId} captures={oCaptures} side="O" win={winner === 'O'} blueColor={blueColor} redColor={redColor} />
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(80px, 1fr))', gap: 8 }}>
@@ -115,6 +121,11 @@ export const ResultModal: FC<ResultModalProps> = ({
       </div>
 
       <ResultRating result={rating} />
+      {rematch && (
+        <div role="status" className="t-cap" style={{ textAlign: 'center' }}>
+          {rematch.phase === 'idle' ? null : t(`rematch.${rematch.phase}`, { name: rematch.rival })}
+        </div>
+      )}
 
       <div style={{ display: 'flex', gap: 8 }}>
         <button className="btn ghost" style={{ flex: 1 }} onClick={() => { onNavigateHome(); onClose(); }}>{t('nav.home')}</button>
@@ -125,7 +136,9 @@ export const ResultModal: FC<ResultModalProps> = ({
           <button className="btn ghost" style={{ flex: 1 }} onClick={onBackToBuilder}>{t('result.backToBuilder')}</button>
         )}
         {onRematch && (
-          <button className="btn primary" style={{ flex: 1 }} onClick={onRematch}>{t('result.rematch')}</button>
+          <button className="btn primary" style={{ flex: 1 }} onClick={onRematch} disabled={rematch !== undefined && !canAskRematch(rematch.phase)}>
+            {t(rematch?.phase === 'invited' ? 'rematch.accept' : 'result.rematch')}
+          </button>
         )}
       </div>
       {extraActions && (

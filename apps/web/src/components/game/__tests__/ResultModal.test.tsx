@@ -112,6 +112,20 @@ describe('ResultModal', () => {
     expect(screen.queryByText('Rematch')).toBeNull();
     expect(screen.queryByText('View Replay')).toBeNull();
   });
+
+  it.each([
+    ['idle', 'Rematch', true, null],
+    ['waiting', 'Rematch', false, 'Waiting for Ana…'],
+    ['silent', 'Rematch', true, 'Ana is not answering. You can ask again.'],
+    ['invited', 'Accept rematch', true, 'Ana wants to play again'],
+    ['starting', 'Rematch', false, 'Starting the rematch…'],
+    ['left', 'Rematch', false, 'Ana has left'],
+  ] as const)('online rematch %s: "%s", enabled %s', (phase, label, enabled, note) => {
+    renderModal({ rematch: { phase, rival: 'Ana' } });
+    const button = screen.getByRole('button', { name: label }) as HTMLButtonElement;
+    expect(button.disabled).toBe(!enabled);
+    if (note) expect(screen.getByText(note)).toBeTruthy();
+  });
 });
 
 describe('ResultModal extraActions', () => {

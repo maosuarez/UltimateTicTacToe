@@ -23,7 +23,7 @@ import { useOnlineGame } from '../useOnlineGame';
 
 const receive = (msg: GameMsg): void => act(() => ws.msg?.(msg));
 const moves = (): number => useGameStore.getState().game.history.length;
-const chat = (): string[] => useNetworkStore.getState().chatItems.filter((c) => c.kind === 'msg').map((c) => c.text);
+const chat = (): string[] => useNetworkStore.getState().chatItems.flatMap((c) => (c.kind === 'msg' ? c.code : []));
 
 function startAsJoiner(): ReturnType<typeof renderHook<ReturnType<typeof useOnlineGame>, unknown>> {
   const hook = renderHook(() => useOnlineGame(() => {}));
@@ -70,19 +70,46 @@ describe('useOnlineGame relayed moves and chat', () => {
     expect(ws.send).toHaveBeenLastCalledWith({ type: 'move', sb: 0, cell: 1, n: 2 });
   });
 
-  it('shows a chat message delivered twice once, and keeps messages without an id', () => {
+  it('shows a chat message delivered twice once', () => {
     startAsJoiner();
-    receive({ type: 'chat', from: 'Mao', text: 'hi', t: '10:00', id: 'm1' });
-    receive({ type: 'chat', from: 'Mao', text: 'hi', t: '10:00', id: 'm1' });
-    receive({ type: 'chat', from: 'Old', text: 'a', t: '10:00' });
-    receive({ type: 'chat', from: 'Old', text: 'a', t: '10:00' });
-    expect(chat()).toEqual(['hi', 'a', 'a']);
+    receive({ type: 'chat', from: 'Mao', text: '', code: 'luck', t: '10:00', id: 'm1' });
+    receive({ type: 'chat', from: 'Mao', text: '', code: 'luck', t: '10:00', id: 'm1' });
+    expect(chat()).toEqual(['luck']);
   });
 
-  it('gives each sent chat message an id', () => {
+  it('shows neither free text nor codes that are not on the list, and names the sender itself', () => {
+    startAsJoiner();
+    act(() => useNetworkStore.getState().addPlayer({ playerId: 'host', name: 'Leo', side: 'X', isHost: true, ready: true, elo: 0, ping: 0 }));
+    receive({ type: 'chat', from: 'Mao', text: 'an insult', t: '10:00', id: 'm1' });
+    receive({ type: 'chat', from: 'Mao', text: '', code: 'an insult', t: '10:00', id: 'm2' });
+    expect(chat()).toEqual([]);
+    receive({ type: 'chat', from: 'an insult', text: '', code: 'happy', t: '10:00', id: 'm3' });
+    expect(useNetworkStore.getState().chatItems.at(-1)).toMatchObject({ from: 'Leo', code: 'happy', mine: false });
+  });
+
+  it('shows nothing from a muted rival, nor two messages in a row', () => {
+    startAsJoiner();
+    act(() => useNetworkStore.getState().setChatMuted(true));
+    receive({ type: 'chat', from: 'Mao', text: '', code: 'luck', t: '10:00', id: 'm1' });
+    expect(chat()).toEqual([]);
+    act(() => useNetworkStore.getState().setChatMuted(false));
+    receive({ type: 'chat', from: 'Mao', text: '', code: 'luck', t: '10:00', id: 'm2' });
+    receive({ type: 'chat', from: 'Mao', text: '', code: 'happy', t: '10:00', id: 'm3' });
+    expect(chat()).toEqual(['luck']);
+  });
+
+  it('sends the code of a message once, then waits before the next', () => {
+    vi.useFakeTimers();
     const { result } = startAsJoiner();
-    act(() => result.current.sendChat('hello'));
-    expect(ws.send).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'chat', text: 'hello', id: expect.any(String) }));
+    act(() => result.current.sendChat('luck'));
+    expect(ws.send).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'chat', code: 'luck', text: '', id: expect.any(String) }));
+    ws.send.mockClear();
+    act(() => result.current.sendChat('happy'));
+    expect(ws.send).not.toHaveBeenCalled();
+    act(() => { vi.advanceTimersByTime(3000); });
+    act(() => result.current.sendChat('happy'));
+    expect(ws.send).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
   });
 
   it('moves to the match topic when the host announces it', () => {

@@ -39,7 +39,7 @@ export function NavFriends({ friends, loading, error = null, onRetry, onNavigate
         <>
           {byStatus(friends).slice(0, 3).map((f) => (
             <div key={f.friendship.id} className="nav-item" style={{ cursor: 'default' }}>
-              <Avatar name={f.profile.username} size={22} status={f.onlineStatus ?? undefined} />
+              <Avatar name={f.profile.username} userId={f.profile.id} avatarUrl={f.profile.avatarUrl} size={22} status={f.onlineStatus ?? undefined} />
               <div style={{ minWidth: 0, lineHeight: 1.2 }}>
                 <div className="ellipsis" style={{ fontSize: 12.5, fontWeight: 600 }}>{f.profile.username}</div>
                 <div className="t-cap" style={{ fontSize: 10.5 }}>{t(`friends.status.${f.onlineStatus ?? 'unknown'}`)}</div>

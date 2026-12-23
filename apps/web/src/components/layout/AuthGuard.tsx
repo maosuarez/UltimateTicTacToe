@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuthSession } from '@/hooks/useAuthSession';
 import { useGameStore } from '@/stores/gameStore';
 import { useResumeActiveMatch } from '@/hooks/useActiveMatchGuard';
+import { ChallengeHost } from '@/components/challenge/ChallengeHost';
 import { ViewLogin } from '@/components/auth/ViewLogin';
 import { PUBLIC_AUTH_ROUTES, pageTitleKey } from '@/utils/routes';
 import { Sidebar } from './Sidebar';
@@ -68,6 +69,7 @@ export function AuthGuard({ children }: { children: ReactNode }): React.ReactEle
     <div className="app">
       <Sidebar />
       <div className="main">{children}</div>
+      <ChallengeHost />
     </div>
   );
 }

@@ -1,7 +1,9 @@
 import { useTranslation } from 'react-i18next';
 import { usedSeconds } from '@ultimate-tricki/game-core';
 import { ResultModal, type ResultKind } from '@/components/game/ResultModal';
+import { useMatchPlayers } from '@/hooks/useMatchPlayers';
 import { useMatchRating } from '@/hooks/useMatchRating';
+import { useRematchOffer } from '@/hooks/useRematchOffer';
 import { useSaveMatch } from '@/hooks/useSaveMatch';
 import { isSupabaseConfigured } from '@/services/supabase.service';
 import { useGameStore } from '@/stores/gameStore';
@@ -12,16 +14,20 @@ import { useUserStore } from '@/stores/userStore';
 interface MatchResultProps {
   onClose: () => void;
   onNavigateHome: () => void;
+  /** Asks the online rival for another match. */
+  onRequestRematch: () => void;
 }
 
 /** Result dialog of the finished match, with the actions that apply to it. Renders nothing before the end. */
-export function MatchResult({ onClose, onNavigateHome }: MatchResultProps): React.ReactElement | null {
+export function MatchResult({ onClose, onNavigateHome, onRequestRematch }: MatchResultProps): React.ReactElement | null {
   const { game, gameWinner, terminationReason, playerX, playerO, mode, timeX, timeO, timeControl, playedMs, rematchLocalGame } = useGameStore();
   const { mySide, wasAuthoritative } = useNetworkStore();
   const session = useUserStore((s) => s.session);
   const rating = useRatingResultStore((s) => s.result);
   const { t } = useTranslation();
   const { rating: matchKind } = useMatchRating();
+  const offer = useRematchOffer();
+  const [x, o] = useMatchPlayers();
   // An online match can be resumed on another device, so its clocks are the
   // only full record; without them, what was played here is the best one.
   const durationSeconds = mode === 'online' && !timeControl.unlimited
@@ -43,6 +49,8 @@ export function MatchResult({ onClose, onNavigateHome }: MatchResultProps): Reac
       terminationReason={terminationReason}
       playerX={playerX}
       playerO={playerO}
+      playerXId={x.userId}
+      playerOId={o.userId}
       xCaptures={game.sb.filter((s) => s.winner === 'X').length}
       oCaptures={game.sb.filter((s) => s.winner === 'O').length}
       movesCount={game.history.length}
@@ -51,7 +59,8 @@ export function MatchResult({ onClose, onNavigateHome }: MatchResultProps): Reac
       rating={rating}
       ratedLabel={mode === 'online' ? t(matchKind === 'rated' ? 'game.matchRated' : 'game.matchCasual') : undefined}
       onClose={onClose}
-      onRematch={mode === 'local' ? rematchLocalGame : undefined}
+      onRematch={mode === 'local' ? rematchLocalGame : mode === 'online' ? onRequestRematch : undefined}
+      rematch={mode === 'online' ? offer : undefined}
       onNavigateHome={onNavigateHome}
       blueColor="var(--blue)"
       redColor="var(--red)"

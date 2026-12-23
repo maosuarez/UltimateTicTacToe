@@ -1,8 +1,9 @@
 import { useTranslation } from 'react-i18next';
-import { Avatar } from '@/components/ui';
+import { AccountAvatar } from '@/components/ui';
 
 interface PlayerCardProps {
   name: string;
+  userId: string | null;
   color: string;
   textColor: string;
   side: 'X' | 'O';
@@ -12,7 +13,7 @@ interface PlayerCardProps {
   isYou?: boolean;
 }
 
-export function PlayerCard({ name, color, textColor, side, timeLabel, active, captures, isYou }: PlayerCardProps): React.ReactElement {
+export function PlayerCard({ name, userId, color, textColor, side, timeLabel, active, captures, isYou }: PlayerCardProps): React.ReactElement {
   const { t } = useTranslation();
   return (
     <div className="card" style={{
@@ -21,7 +22,7 @@ export function PlayerCard({ name, color, textColor, side, timeLabel, active, ca
       position: 'relative',
     }}>
       <div className="row" style={{ gap: 10 }}>
-        <Avatar name={name} size={40} square
+        <AccountAvatar name={name} userId={userId} size={40}
           gradient={side === 'X'
             ? 'linear-gradient(140deg,var(--blue),color-mix(in srgb, var(--blue) 75%, black))'
             : 'linear-gradient(140deg,var(--red),color-mix(in srgb, var(--red) 75%, black))'} />

@@ -72,10 +72,10 @@ describe('match screen in Spanish', () => {
     expect(screen.getByRole('tab', { name: 'Eventos' })).toBeInTheDocument();
     expect(screen.getByText('Movimientos · 0')).toBeInTheDocument();
     unmount();
-    render(<><IdleCard /><MatchChat onSend={vi.fn()} /><PlayerCard name="Ana" color="red" textColor="red" side="X" timeLabel="05:00" active captures={1} isYou /></>);
+    render(<><IdleCard /><MatchChat onSend={vi.fn()} /><PlayerCard userId={null} name="Ana" color="red" textColor="red" side="X" timeLabel="05:00" active captures={1} isYou /></>);
     expect(screen.getByText('Ninguna partida activa')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Crear Partida' })).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('Escribe un mensaje...')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Buena jugada' })).toBeInTheDocument();
     expect(screen.getByText('Lado X')).toBeInTheDocument();
     expect(screen.getByText('1 tablero')).toBeInTheDocument();
     expect(screen.getByText('TÚ')).toBeInTheDocument();
@@ -94,7 +94,7 @@ describe('match screen in Spanish', () => {
   });
 
   it('system lines and a open dialog follow a language switch', async () => {
-    useNetworkStore.getState().addChatItem('system', '', Date.UTC(2026, 11, 19, 15, 5), 'sys', { key: 'lobby.sys.joined', name: 'Leo' });
+    useNetworkStore.getState().addChatNotice({ key: 'lobby.sys.joined', name: 'Leo' });
     render(<><MatchChat onSend={vi.fn()} /><ResignDialog online={false} onCancel={vi.fn()} onConfirm={vi.fn()} /></>);
     expect(screen.getByText('Leo se unió')).toBeInTheDocument();
     expect(screen.getByRole('dialog', { name: '¿Rendirte?' })).toBeInTheDocument();

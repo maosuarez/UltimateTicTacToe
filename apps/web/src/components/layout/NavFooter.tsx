@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
-import { Icon } from '@/components/ui';
+import { AccountAvatar, Icon } from '@/components/ui';
+import { useUserStore } from '@/stores/userStore';
 
 interface NavFooterProps {
   displayName: string;
@@ -14,9 +15,10 @@ interface NavFooterProps {
 
 export function NavFooter({ displayName, eloLine, collapsed = false, onNavigate, onSignOut }: NavFooterProps): React.ReactElement {
   const { t } = useTranslation();
+  const userId = useUserStore((s) => s.session?.userId);
   return (
     <div className="nav-footer">
-      <div className="nav-avatar">{displayName[0]?.toUpperCase() ?? '?'}</div>
+      <AccountAvatar name={displayName} userId={userId} size={32} status="online" />
       {!collapsed && (
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="nm ellipsis">{displayName}</div>
