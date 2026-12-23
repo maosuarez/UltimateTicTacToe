@@ -18,11 +18,17 @@ export interface BoardChrome {
 interface BoardProps {
   game: GameState;
   canInteract: boolean;
+  /** Where the next move goes stands out; off once the game is over. */
+  showTarget?: boolean;
+  /** The last move is marked. */
+  showLastMove?: boolean;
+  /** A chosen cell that waits for its confirmation. */
+  pending?: { sb: number; cell: number } | null;
   onMove: (sb: number, cell: number) => void;
   chrome?: BoardChrome;
 }
 
-export const Board: FC<BoardProps> = ({ game, canInteract, onMove, chrome = { width: 12, height: 0 } }) => {
+export const Board: FC<BoardProps> = ({ game, canInteract, showTarget = true, showLastMove = true, pending = null, onMove, chrome = { width: 12, height: 0 } }) => {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const layout = computeBoardLayout({
@@ -46,18 +52,19 @@ export const Board: FC<BoardProps> = ({ game, canInteract, onMove, chrome = { wi
             const i = row * 3 + col;
             const sb = game.sb[i];
             const isActive = game.activeSb === null ? !sb.winner : game.activeSb === i;
-            const isLocked = !isActive && !sb.winner;
 
             return (
               <SubBoard
                 key={i}
                 sbIdx={i}
                 sb={sb}
-                isActive={isActive && canInteract}
-                isLocked={isLocked}
+                turn={game.turn}
+                isTarget={isActive && showTarget}
+                isPlayable={isActive && canInteract}
+                pendingCell={pending?.sb === i ? pending.cell : null}
                 cellSize={layout.cell}
                 subSize={layout.sub}
-                lastMove={game.lastMove}
+                lastMove={showLastMove ? game.lastMove : null}
                 onCellClick={playCell}
               />
             );

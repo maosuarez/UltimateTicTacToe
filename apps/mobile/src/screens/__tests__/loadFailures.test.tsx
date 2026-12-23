@@ -17,7 +17,7 @@ jest.mock('react-native', () => {
 });
 
 const mockApi = {
-  getFriends: jest.fn(), getRequests: jest.fn(), getUserMatches: jest.fn(), getProfile: jest.fn(), getUserStats: jest.fn(),
+  getFriends: jest.fn(), getRequests: jest.fn(), getUserMatches: jest.fn(), getProfile: jest.fn(), getRankingEntry: jest.fn(),
   getGlobalRanking: jest.fn(), getAll: jest.fn(), sendRequest: jest.fn(), acceptRequest: jest.fn(), listWaiting: jest.fn(),
   getMatchHistory: jest.fn(),
 };
@@ -30,20 +30,23 @@ jest.mock('../../services/supabase.service', () => ({
     },
     matches: { getUserMatches: (...a: unknown[]) => mockApi.getUserMatches(...a) },
     profile: { getProfile: (...a: unknown[]) => mockApi.getProfile(...a) },
-    stats: { getUserStats: (...a: unknown[]) => mockApi.getUserStats(...a), getGlobalRanking: (...a: unknown[]) => mockApi.getGlobalRanking(...a) },
+    stats: { getRankingEntry: (...a: unknown[]) => mockApi.getRankingEntry(...a), getGlobalRanking: (...a: unknown[]) => mockApi.getGlobalRanking(...a) },
+    auth: { getLinkedProviders: async () => [], getCurrentSession: async () => null, onAuthStateChange: () => () => {} },
     achievements: { getAll: (...a: unknown[]) => mockApi.getAll(...a) },
     rooms: { listWaiting: (...a: unknown[]) => mockApi.listWaiting(...a), subscribeToWaiting: () => () => undefined },
   },
   isSupabaseConfigured: () => true,
+  isPasswordResetAvailable: () => true,
 }));
 jest.mock('../../services/storage.service', () => ({ storageService: { getMatchHistory: () => mockApi.getMatchHistory() } }));
+
+jest.mock('../../services/transport/ws.service', () => ({ wsService: { disconnect: jest.fn() } }));
 
 import { FriendsScreen } from '../FriendsScreen';
 import { HistoryScreen } from '../HistoryScreen';
 import { ProfileScreen } from '../ProfileScreen';
 import { RankingScreen } from '../RankingScreen';
 import { AchievementsScreen } from '../AchievementsScreen';
-import { RecentMatches } from '../../components/account/RecentMatches';
 import { PublicRooms } from '../../components/online/PublicRooms';
 import { useUserStore } from '../../stores/userStore';
 import en from '../../locales/en.json';
@@ -147,7 +150,7 @@ describe('History', () => {
     expect(screen.getAllByText('Cy')).toHaveLength(1);
     expect(screen.getAllByText('Ann')).toHaveLength(1);
     expect(screen.queryByText(/could not be loaded/)).toBeNull();
-    expect(screen.getByText('2 matches')).toBeTruthy();
+    expect(screen.getByText('2 matches played')).toBeTruthy();
   });
 
   it('only says the empty design when both sources are empty', async () => {
@@ -171,9 +174,10 @@ describe('History', () => {
 
 describe('Profile', () => {
   const nav = jest.fn();
-  it('never shows a signed-in player as Guest or with zeros', async () => {
-    mockApi.getProfile.mockRejectedValue(OFFLINE);
-    mockApi.getUserStats.mockRejectedValue(OFFLINE);
+  beforeEach(() => { mockApi.getAll.mockResolvedValue([]); mockApi.getUserMatches.mockResolvedValue([]); });
+
+  it('never shows a signed-in player as Guest or with a made-up rating', async () => {
+    mockApi.getRankingEntry.mockRejectedValue(OFFLINE);
     await render(<ProfileScreen onNavigate={nav} />);
     expect(screen.queryByText('Guest')).toBeNull();
     await flush();
@@ -181,28 +185,32 @@ describe('Profile', () => {
     expect(screen.queryByText('0')).toBeNull();
     expect(screen.getAllByText('nova@mail.test').length).toBeGreaterThan(0);
     expect(screen.getByText(en.errors.offline)).toBeTruthy();
+    expect(screen.queryByText('Edit')).toBeNull();
   });
 
-  it('keeps the profile when only the stats fail, and Retry fetches only what failed', async () => {
-    mockApi.getProfile.mockResolvedValue(profile);
-    mockApi.getUserStats.mockRejectedValueOnce(RAW).mockResolvedValue(stats);
+  it('keeps the rating when only the matches fail, and Retry fetches only what failed', async () => {
+    mockApi.getRankingEntry.mockResolvedValue({ profile, stats, rank: 48 });
+    mockApi.getUserMatches.mockRejectedValueOnce(RAW);
     await render(<ProfileScreen onNavigate={nav} />);
     await flush();
-    expect(screen.getByText('Nova Star')).toBeTruthy();
-    expect(screen.getByText('Rating 1234')).toBeTruthy();
-    expect(screen.queryByText('0')).toBeNull();
+    expect(screen.getByText('1234')).toBeTruthy();
+    expect(screen.getByText('#48')).toBeTruthy();
+    expect(screen.queryByText(en.profile.noRated)).toBeNull();
+    noRawText();
     await press('Retry');
-    expect(mockApi.getProfile).toHaveBeenCalledTimes(1);
-    expect(screen.getByText('12')).toBeTruthy();
+    expect(mockApi.getRankingEntry).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(en.profile.noRated)).toBeTruthy();
   });
 
-  it('a guest has no stats, so zeros are true', async () => {
+  it('a guest signs in right there, and nothing is asked to the server', async () => {
     useUserStore.setState({ session: null, isGuest: true, guestName: 'Guest_AB12' });
     await render(<ProfileScreen onNavigate={nav} />);
     await flush();
     expect(screen.getByText('Guest_AB12')).toBeTruthy();
-    expect(screen.getAllByText('0').length).toBe(4);
-    expect(mockApi.getProfile).not.toHaveBeenCalled();
+    expect(screen.getByText(en.auth.emailOrUsername)).toBeTruthy();
+    expect(screen.queryByText(en.profile.yourElo)).toBeNull();
+    expect(screen.queryByText(en.settings.changePassword)).toBeNull();
+    expect(mockApi.getRankingEntry).not.toHaveBeenCalled();
   });
 });
 
@@ -235,17 +243,7 @@ describe('Ranking and Achievements', () => {
   });
 });
 
-describe('Account matches and public rooms', () => {
-  it('recent matches: failure, Retry, then data; empty only when loaded and empty', async () => {
-    mockApi.getUserMatches.mockRejectedValueOnce(RAW).mockResolvedValueOnce([]);
-    await render(<RecentMatches onNavigate={jest.fn()} />);
-    await flush();
-    expect(screen.getByText(`Cloud matches could not be loaded. ${en.errors.generic}`)).toBeTruthy();
-    expect(screen.queryByText(en.history.emptyTitle)).toBeNull();
-    await press('Retry');
-    expect(screen.getByText(en.history.emptyTitle)).toBeTruthy();
-  });
-
+describe('Public rooms', () => {
   it('public rooms: loading, failure with Retry, then the list', async () => {
     let fail: (e: unknown) => void = () => {};
     mockApi.listWaiting.mockReturnValueOnce(new Promise((_, r) => { fail = r; })).mockResolvedValue([{ id: '1', code: 'ABC-123', hostName: 'Zed', hostElo: 0, timeControl: 'blitz', exactTime: null, status: 'waiting' }]);

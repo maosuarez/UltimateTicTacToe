@@ -3,8 +3,8 @@
 export const BOARD_BORDER = 1;
 export const BOARD_PAD = 3;
 export const SB_GAP = 5;
-export const SB_BORDER = 1;
-export const SB_PAD = 1;
+export const SB_BORDER = 2;
+export const SB_PAD = 0;
 export const CELL_GAP = 2;
 export const CELL_BORDER = 1;
 export const MAX_BOARD = 520;

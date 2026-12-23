@@ -20,6 +20,11 @@ export function storedBotName(level: BotLevel): string {
   return botStoredName(BOTS.find((b) => b.level === level)!.name, level);
 }
 
+/** The next harder bot; null after the hardest. */
+export function nextLevel(level: BotLevel): BotLevel | null {
+  return BOTS[BOTS.findIndex((b) => b.level === level) + 1]?.level ?? null;
+}
+
 const SIMS_PER_MOVE = 50;
 const DEPTH = { medium: 3, hard: 5 } as const;
 /** 80% of desktop's two-second deadline, which is what its bots spend at most. */

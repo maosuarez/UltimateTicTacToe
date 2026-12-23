@@ -25,7 +25,7 @@ jest.mock('../../services/supabase.service', () => ({
     friends: { getFriends: (...a: unknown[]) => mockApi.getFriends(...a), getRequests: (...a: unknown[]) => mockApi.getRequests(...a), getSentRequests: async () => [], sendRequest: jest.fn() },
     matches: { getUserMatches: (...a: unknown[]) => mockApi.getUserMatches(...a) },
     profile: { getProfile: (...a: unknown[]) => mockApi.getProfile(...a) },
-    stats: { getGlobalRanking: (...a: unknown[]) => mockApi.getGlobalRanking(...a) },
+    stats: { getGlobalRanking: (...a: unknown[]) => mockApi.getGlobalRanking(...a), getRankingEntry: async () => null },
     rooms: {
       listWaiting: (...a: unknown[]) => mockApi.listWaiting(...a),
       subscribeToWaiting: (insert: (r: unknown) => void) => { mockLive.insert = insert; return mockLive.stop; },

@@ -100,9 +100,18 @@ describe('useOnlineGame', () => {
   it('shows a chat message delivered twice once', async () => {
     await renderHook(() => useOnlineGame(() => undefined));
     await act(async () => {
-      handler?.({ type: 'chat', from: 'Ana', text: 'hi', t: '10:00', id: 'm1' });
-      handler?.({ type: 'chat', from: 'Ana', text: 'hi', t: '10:00', id: 'm1' });
+      handler?.({ type: 'chat', from: 'Ana', text: '', code: 'luck', t: '10:00', id: 'm1' });
+      handler?.({ type: 'chat', from: 'Ana', text: '', code: 'luck', t: '10:00', id: 'm1' });
     });
     expect(useNetworkStore.getState().chatItems.filter((c) => c.kind === 'msg')).toHaveLength(1);
+  });
+
+  it('shows neither free text nor codes that are not on the list', async () => {
+    await renderHook(() => useOnlineGame(() => undefined));
+    await act(async () => {
+      handler?.({ type: 'chat', from: 'Ana', text: 'an insult', t: '10:00', id: 'm1' });
+      handler?.({ type: 'chat', from: 'Ana', text: '', code: 'an insult', t: '10:00', id: 'm2' });
+    });
+    expect(useNetworkStore.getState().chatItems.filter((c) => c.kind === 'msg')).toHaveLength(0);
   });
 });

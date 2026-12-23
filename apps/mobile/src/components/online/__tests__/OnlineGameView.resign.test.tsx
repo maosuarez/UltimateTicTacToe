@@ -17,25 +17,33 @@ jest.mock('react-native', () => {
 });
 jest.mock('../../game/Board', () => ({ Board: () => null }));
 jest.mock('../../game/Mark', () => ({ Mark: () => null }));
+jest.mock('../../../services/supabase.service', () => ({ supabaseService: {}, isSupabaseConfigured: () => false }));
 jest.mock('../RatedBadge', () => ({ RatedBadge: () => null, RatedMismatch: () => null }));
 
 import { OnlineGameView } from '../OnlineGameView';
 import { runBackInterceptors } from '../../../utils/backRegistry';
+import { usePrefsStore } from '../../../stores/prefsStore';
 import { initGame } from '@ultimate-tricki/game-core';
 
 const onResign = jest.fn();
 const view = () => (
   <OnlineGameView game={initGame()} mySide="X" playerX="A" playerO="B" timeX={300} timeO={300} unlimited={false}
-    status="connected" onMove={jest.fn()} onTick={jest.fn()} onResign={onResign} />
+    status="connected" onMove={jest.fn()} onTick={jest.fn()} onChat={jest.fn()} onResign={onResign} />
 );
 const press = async (text: string): Promise<void> => { await act(async () => { fireEvent.press(screen.getByText(text)); }); };
+/** Resign is the last of the match options; the question waits for them to close on iOS. */
+const askToResign = async (): Promise<void> => {
+  await press('Options');
+  await press('Resign');
+  await act(async () => { await new Promise((r) => setTimeout(r, 450)); });
+};
 
 beforeEach(() => jest.clearAllMocks());
 
 describe('OnlineGameView Resign', () => {
   it('asks first; keep playing resigns nothing', async () => {
     await render(view());
-    await press('Resign');
+    await askToResign();
     expect(screen.getByText('Resign this match?')).toBeTruthy();
     await press('Keep playing');
     expect(screen.queryByText('Resign this match?')).toBeNull();
@@ -44,16 +52,25 @@ describe('OnlineGameView Resign', () => {
 
   it('confirming resigns once', async () => {
     await render(view());
-    await press('Resign');
-    await act(async () => { fireEvent.press(screen.getAllByText('Resign')[1]); });
+    await askToResign();
+    await act(async () => { fireEvent.press(screen.getByText('Resign')); });
     expect(onResign).toHaveBeenCalledTimes(1);
     expect(screen.queryByText('Resign this match?')).toBeNull();
+  });
+
+  it('resigns at once when the player chose not to be asked', async () => {
+    usePrefsStore.setState({ confirmResign: false });
+    await render(view());
+    await askToResign();
+    expect(screen.queryByText('Resign this match?')).toBeNull();
+    expect(onResign).toHaveBeenCalledTimes(1);
+    usePrefsStore.setState({ confirmResign: true });
   });
 
   it('Back closes the question and is consumed by it', async () => {
     await render(view());
     expect(runBackInterceptors()).toBe(false);
-    await press('Resign');
+    await askToResign();
     await act(async () => { expect(runBackInterceptors()).toBe(true); });
     expect(screen.queryByText('Resign this match?')).toBeNull();
     expect(onResign).not.toHaveBeenCalled();
@@ -61,7 +78,7 @@ describe('OnlineGameView Resign', () => {
 
   it('closes when the view goes away because the match ended', async () => {
     const { unmount } = await render(view());
-    await press('Resign');
+    await askToResign();
     await act(async () => { unmount(); });
     expect(screen.queryByText('Resign this match?')).toBeNull();
     expect(runBackInterceptors()).toBe(false);

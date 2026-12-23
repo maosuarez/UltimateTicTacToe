@@ -6,11 +6,15 @@ import { supabaseService } from '../services/supabase.service';
 import type { Screen } from '../types/navigation.types';
 import { useUserStore } from '../stores/userStore';
 import { useAsyncData } from '../hooks/useAsyncData';
-import { Icon } from '../components/ui/Icon';
+import { useAchievementText } from '../hooks/useAchievementText';
+import { AchievementStatus } from '../components/profile/AchievementStatus';
+import { Medal } from '../components/profile/Medal';
 import { ScreenHeader } from '../components/ui/ScreenHeader';
 import { EmptyState } from '../components/ui/EmptyState';
 import { LoadFailed } from '../components/ui/LoadFailed';
 import { GUTTER } from '../theme/layout';
+import { METALS, medalMetal } from '../theme/medals';
+import { achievementProgress, orderAchievements } from '../utils/achievementProgress';
 
 interface Props {
   onBack: () => void;
@@ -21,29 +25,29 @@ export const AchievementsScreen: FC<Props> = ({ onBack, onNavigate }) => {
   const { t } = useTranslation();
   const session = useUserStore((s) => s.session);
   const { data, loading, error, retry } = useAsyncData(() => supabaseService.achievements.getAll(session!.userId), !!session, [session?.userId]);
+  // Only for the bars of what is still locked: without it they are not drawn.
+  const me = useAsyncData(() => supabaseService.stats.getRankingEntry(session!.userId), !!session, [session?.userId]);
+  const describe = useAchievementText();
   const unlocked = data?.filter((a) => a.unlocked).length ?? 0;
 
   return (
     <View style={styles.page}>
       <ScreenHeader title={t('achievements.title')} onBack={onBack} subtitle={data ? t('achievements.unlockedCount', { unlocked, total: data.length }) : undefined} />
       {!session ? (
-        <EmptyState title={t('achievements.signInTitle')} body={t('achievements.signInBody')} actions={[{ label: t('account.signIn'), onPress: () => onNavigate('account'), primary: true }]} />
+        <EmptyState title={t('achievements.signInTitle')} body={t('achievements.signInBody')} actions={[{ label: t('account.signIn'), onPress: () => onNavigate('profile'), primary: true }]} />
       ) : data === null ? (
         loading ? <EmptyState title={t('common.loading')} loading /> : <LoadFailed message={error ? t(error) : ''} onRetry={retry} retrying={loading} />
       ) : (
         <ScrollView contentContainerStyle={styles.grid}>
           {error ? <View style={{ width: '100%' }}><LoadFailed compact message={t(error)} onRetry={retry} retrying={loading} /></View> : null}
-          {data.map((a) => {
-            const secret = a.isHidden && !a.unlocked;
+          {orderAchievements(data, () => 0).map((a) => {
+            const { secret, name, description } = describe(a);
             return (
-              <View key={a.id} style={[styles.card, a.unlocked && styles.unlocked]}>
-                <View style={styles.top}>
-                  {secret ? <Icon name="lock" size={26} color={colors.text2} /> : <Text style={[styles.emoji, !a.unlocked && styles.faded]}>{a.emoji}</Text>}
-                  {/* The state is an icon, never only a fainter color. */}
-                  {a.unlocked || secret ? null : <Icon name="lock" size={16} color={colors.text3} />}
-                </View>
-                <Text style={styles.name}>{secret ? t('achievements.hidden') : t(`achievements.items.${a.id}.name`, { defaultValue: a.name })}</Text>
-                <Text style={styles.desc}>{secret ? t('achievements.hiddenBody') : t(`achievements.items.${a.id}.description`, { defaultValue: a.description })}</Text>
+              <View key={a.id} style={[styles.card, a.unlocked && { borderColor: METALS[medalMetal(a.id, true)].face }]}>
+                <Medal id={a.id} unlocked={a.unlocked} secret={secret} size={64} />
+                <Text style={styles.name}>{name}</Text>
+                <Text style={styles.desc}>{description}</Text>
+                <AchievementStatus item={a} progress={achievementProgress(a.id, me.data?.stats ?? null, me.data?.profile.rating ?? null)} />
               </View>
             );
           })}
@@ -56,11 +60,7 @@ export const AchievementsScreen: FC<Props> = ({ onBack, onNavigate }) => {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.bg },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingHorizontal: GUTTER, paddingBottom: 16 },
-  card: { width: '47%', flexGrow: 1, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radii.lg, padding: 14, gap: 4 },
-  unlocked: { backgroundColor: colors.card, borderColor: colors.blue },
-  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 36 },
-  emoji: { fontSize: 26 },
-  faded: { opacity: 0.5 },
-  name: { color: colors.text, fontWeight: '600', fontSize: 15 },
-  desc: { color: colors.text2, fontSize: 13, lineHeight: 18 },
+  card: { width: '47%', flexGrow: 1, alignItems: 'center', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radii.lg, padding: 14, gap: 5 },
+  name: { color: colors.text, fontWeight: '600', fontSize: 15, textAlign: 'center', marginTop: 4 },
+  desc: { color: colors.text2, fontSize: 13, lineHeight: 18, textAlign: 'center' },
 });

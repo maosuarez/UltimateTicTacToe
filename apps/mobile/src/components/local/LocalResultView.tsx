@@ -1,62 +1,75 @@
 import type { FC } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View, Text } from 'react-native';
-import { colors } from '@ultimate-tricki/ui';
-import type { Player } from '@ultimate-tricki/types';
+import type { GameState, Player, TerminationReason } from '@ultimate-tricki/types';
+import { BOTS, nextLevel, type BotLevel } from '../../services/ai/bots';
+import { useMyAvatar } from '../../hooks/useMatchProfiles';
 import type { LocalSave } from '../../hooks/useLocalMatchSave';
-import { useAnnounce } from '../../hooks/useAnnounce';
-import { winnerText } from '../../utils/matchSummary';
-import { Mark } from '../game/Mark';
-import { Button } from '../ui/Button';
-import { FormScreen } from '../ui/FormScreen';
-import { MatchStats, type MatchStatsData } from '../result/MatchStats';
-import { SaveActions } from './SaveActions';
-import { onlineStyles as s } from '../online/styles';
+import type { MatchStatsData } from '../../hooks/useResultStats';
+import { displayLocalName } from '../../utils/playerName';
+import { endingText, joinLine, outcomeTitle, shortDuration, winnerTitle, type Outcome } from '../../utils/resultText';
+import type { ResultAction } from '../result/ResultFooter';
+import { ResultView } from '../result/ResultView';
+import { SaveFailed } from './SaveFailed';
 
 interface Props {
+  game: GameState;
   winner: Player | 'draw';
+  reason: TerminationReason | null;
   playerX: string;
   playerO: string;
-  /** Against a bot the title says Victory or Defeat: only X is a person. */
-  vsBot?: boolean;
+  /** The rival, in a game against the AI. */
+  botLevel: BotLevel | null;
   stats: MatchStatsData;
   save: LocalSave;
   onRematch: () => void;
+  /** Against a bot: the same player against this one. */
+  onPlayLevel: (level: BotLevel) => void;
+  /** Back to where the rival, or the names, are chosen. */
+  onChoose: () => void;
   onHome: () => void;
   onViewBoard: () => void;
-  onSignIn: (() => void) | null;
+  animate?: boolean;
 }
 
-/** Summary of a finished local game: winner, figures, Save, Rematch and Home. */
-export const LocalResultView: FC<Props> = ({ winner, playerX, playerO, vsBot = false, stats, save, onRematch, onHome, onViewBoard, onSignIn }) => {
+/** End of a game on this phone. A win against a bot leads to the next one. */
+export const LocalResultView: FC<Props> = ({ game, winner, reason, playerX, playerO, botLevel, stats, save, onRematch, onPlayLevel, onChoose, onHome, onViewBoard, animate }) => {
   const { t } = useTranslation();
-  const title = vsBot && winner !== 'draw' ? t(winner === 'X' ? 'result.victory' : 'result.defeat') : winnerText(winner, playerX, playerO, t);
-  useAnnounce(t('result.gameOver', { title }));
+  const myAvatar = useMyAvatar();
+  const vsBot = botLevel !== null;
+  const botText = (level: BotLevel): string => `${BOTS.find((b) => b.level === level)!.name} · ${t(`bot.${level}`)}`;
+  const nameX = displayLocalName(playerX, t);
+  const nameO = vsBot ? BOTS.find((b) => b.level === botLevel)!.name : displayLocalName(playerO, t);
+  const outcome: Outcome = winner === 'draw' ? 'draw' : vsBot && winner === 'O' ? 'loss' : 'win';
+  const beaten = vsBot && outcome === 'win' && reason !== 'timeout';
+  const loser = outcome === 'loss' ? null : winner === 'X' ? nameO : nameX;
+  const harder = vsBot && outcome === 'win' ? nextLevel(botLevel) : null;
+
+  const rematch: ResultAction = {
+    icon: 'replay',
+    label: t('result.rematch'),
+    detail: vsBot ? botText(botLevel) : t('result.versus', { x: nameX, o: nameO }),
+    onPress: onRematch,
+  };
+  const primary: ResultAction = harder === null ? rematch : { icon: 'up', label: t('result.levelUp'), detail: botText(harder), onPress: () => onPlayLevel(harder) };
+  const secondary: ResultAction = harder !== null
+    ? { ...rematch, detail: undefined }
+    : { icon: vsBot ? 'cpu' : 'user-plus', label: t(vsBot ? 'result.otherLevel' : 'result.otherPlayers'), onPress: onChoose };
+
   return (
-    <FormScreen
-      contentStyle={[s.content, s.center]}
-      footer={
-        <>
-          <Button label={t('local.rematch')} onPress={onRematch} />
-          <View style={s.row}>
-            <Button kind="secondary" style={s.half} label={t('common.home')} onPress={onHome} />
-            <Button kind="secondary" style={s.half} label={t('local.viewBoard')} onPress={onViewBoard} />
-          </View>
-        </>
-      }
-    >
-      <View testID="local-result" style={{ alignSelf: 'stretch', alignItems: 'center', gap: 16 }}>
-        {winner !== 'draw' && <Mark player={winner} size={72} />}
-        <Text
-          style={{ color: winner === 'draw' ? colors.text : winner === 'X' ? colors.blueHi : colors.redHi, fontSize: 28, fontWeight: '800', textAlign: 'center' }}
-          accessibilityRole="header"
-          accessibilityLiveRegion="polite"
-        >
-          {title}
-        </Text>
-        <MatchStats {...stats} />
-        <SaveActions save={save} onSignIn={onSignIn} />
-      </View>
-    </FormScreen>
+    <ResultView
+      game={game}
+      winner={winner}
+      outcome={outcome}
+      title={vsBot || winner === 'draw' ? outcomeTitle(outcome, t) : winnerTitle(winner, nameX, nameO, t)}
+      line={joinLine(beaten ? t('result.beatLevel', { level: t(`bot.${botLevel}`) }) : endingText(outcome, reason, loser, t), shortDuration(stats.durationSeconds))}
+      left={{ side: 'X', name: nameX, boards: stats.boardsX, avatarUrl: vsBot ? myAvatar : null }}
+      right={{ side: 'O', name: nameO, boards: stats.boardsO, bot: botLevel }}
+      notice={<SaveFailed save={save} />}
+      primary={primary}
+      secondary={secondary}
+      onHome={onHome}
+      onViewBoard={onViewBoard}
+      animate={animate}
+    />
   );
 };

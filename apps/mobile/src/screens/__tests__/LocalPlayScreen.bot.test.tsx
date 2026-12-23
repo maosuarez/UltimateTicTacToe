@@ -51,12 +51,12 @@ describe('playing against a bot', () => {
     expect(mockChoose).not.toHaveBeenCalled();
 
     await press(screen.getByTestId('cell-0-4'));
-    expect(screen.getByText('Strategist (Hard) is thinking…')).toBeTruthy();
+    expect(screen.getByText('Thinking…')).toBeTruthy();
     expect(screen.getByTestId('cell-4-4').props.accessibilityState?.disabled ?? screen.getByTestId('cell-4-4').props['aria-disabled']).toBe(true);
     await waitFor(() => expect(store().game.history).toHaveLength(2));
     expect(mockChoose).toHaveBeenCalledTimes(1);
     expect(store().game.lastMove).toEqual({ sb: 4, cell: 0 });
-    expect(screen.getByText("Ana's turn")).toBeTruthy();
+    expect(screen.getByText('Your turn')).toBeTruthy();
   });
 
   it('drops the answer of a game that was left', async () => {
@@ -73,12 +73,12 @@ describe('playing against a bot', () => {
     expect(store().game.history).toHaveLength(0);
   });
 
-  it('says Defeat, saves on the phone as the player\'s own loss and offers a rematch with the same bot', async () => {
+  it('says it was lost, saves by itself on the phone as the player\'s own loss and offers a rematch with the same bot', async () => {
     store().startAiGame('Ana', 'medium');
     await render(<LocalPlayScreen vsBot onNavigate={jest.fn()} />);
     await act(async () => { store().applyServerTermination('O', 'resignation'); });
-    expect(screen.getByText('Defeat')).toBeTruthy();
-    await press(screen.getByText('Save match'));
+    expect(screen.getByText('You lost')).toBeTruthy();
+    expect(screen.getByText('Another level')).toBeTruthy();
     const saved = await storageService.getMatchHistory();
     expect(saved).toMatchObject([{ mode: 'ai', mySide: 'X', playerOName: 'Tactician (Medium)', result: 'o' }]);
     expect(buildHistoryRows(null, saved, null)[0]).toMatchObject({ mode: 'ai', label: { kind: 'defeat' }, tone: 'loss' });
@@ -92,9 +92,22 @@ describe('playing against a bot', () => {
     store().startAiGame('nova', 'easy');
     await render(<LocalPlayScreen vsBot onNavigate={jest.fn()} />);
     await act(async () => { store().applyServerTermination('X', 'resignation'); });
-    expect(screen.getByText('Victory')).toBeTruthy();
-    await press(screen.getByText('Save match'));
+    expect(screen.getByText('You won!')).toBeTruthy();
     expect(mockSaveMatch).toHaveBeenCalledWith(expect.objectContaining({ mode: 'ai', playerXId: 'u1', playerOId: null, playerOName: 'Flattie (Easy)', result: 'x_wins' }));
+  });
+
+  it('leads a winner to the next level, and after the last one to a rematch', async () => {
+    store().startAiGame('Ana', 'medium');
+    await render(<LocalPlayScreen vsBot onNavigate={jest.fn()} />);
+    await act(async () => { store().applyServerTermination('X', 'resignation'); });
+    expect(screen.getByText('Strategist · Hard')).toBeTruthy();
+    await press(screen.getByText('Level up'));
+    expect(store()).toMatchObject({ mode: 'ai', botLevel: 'hard', playerX: 'Ana', gameWinner: null });
+    await act(async () => { store().applyServerTermination('X', 'resignation'); });
+    expect(screen.queryByText('Level up')).toBeNull();
+    expect(screen.getByText('Rematch')).toBeTruthy();
+    await press(screen.getByText('Another level'));
+    expect(store().isActive).toBe(false);
   });
 
   it('leaves no bot behind in the two-player form', async () => {

@@ -70,7 +70,7 @@ describe('Rated and Casual labels', () => {
 
 describe('OnlineMenu rated choice', () => {
   const create = async (onCreate: jest.Mock) => {
-    await render(<OnlineMenu defaultName="Gus" onCreate={onCreate} onJoin={jest.fn()} onBack={jest.fn()} />);
+    await render(<OnlineMenu onCreate={onCreate} onJoin={jest.fn()} onBack={jest.fn()} />);
   };
 
   it('creates a casual private room by default', async () => {
@@ -78,7 +78,7 @@ describe('OnlineMenu rated choice', () => {
     await create(onCreate);
     expect(screen.getByText('Casual: ratings stay the same.')).toBeTruthy();
     await fireEvent.press(screen.getByText('Create room'));
-    expect(onCreate).toHaveBeenCalledWith('Gus', false, expect.anything(), false);
+    expect(onCreate).toHaveBeenCalledWith(false, expect.anything(), false);
   });
 
   it('creates a rated private room when switched on', async () => {
@@ -86,7 +86,7 @@ describe('OnlineMenu rated choice', () => {
     await create(onCreate);
     await fireEvent.press(screen.getByLabelText('Rated match'));
     await fireEvent.press(screen.getByText('Create room'));
-    expect(onCreate).toHaveBeenCalledWith('Gus', false, expect.anything(), true);
+    expect(onCreate).toHaveBeenCalledWith(false, expect.anything(), true);
   });
 
   it('offers no choice for a public room', async () => {

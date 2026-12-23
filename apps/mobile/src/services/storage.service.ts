@@ -11,11 +11,13 @@
 // this small. Revisit with SQLite only if match history needs querying/joins
 // that outgrow a flat list.
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { parseGamePrefs, type GamePrefs } from '../utils/gamePrefs';
 
 const KEYS = {
   theme: '@ultimate-tricki/theme',
   language: '@ultimate-tricki/language',
   matchHistory: '@ultimate-tricki/match-history',
+  gamePrefs: '@ultimate-tricki/game-prefs',
 } as const;
 
 export type ThemePreference = 'dark' | 'light';
@@ -87,6 +89,19 @@ export const storageService = {
 
   async setLanguagePreference(language: LanguagePreference): Promise<void> {
     await AsyncStorage.setItem(KEYS.language, language);
+  },
+
+  /** Only what was stored and can be read; the caller has the defaults. */
+  async getGamePrefs(): Promise<Partial<GamePrefs>> {
+    try {
+      return parseGamePrefs(JSON.parse((await AsyncStorage.getItem(KEYS.gamePrefs)) ?? '{}'));
+    } catch {
+      return {};
+    }
+  },
+
+  async setGamePrefs(prefs: GamePrefs): Promise<void> {
+    await AsyncStorage.setItem(KEYS.gamePrefs, JSON.stringify(prefs));
   },
 
   async getMatchHistory(): Promise<LocalMatchRecord[]> {

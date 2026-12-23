@@ -33,7 +33,6 @@ import type { AuthSession } from '../../services/supabase.service';
 
 const account: AuthSession = { userId: 'u1', email: 'a@b.c', accessToken: 't', refreshToken: 'r', expiresAt: 0, isAnonymous: false };
 const press = async (text: string): Promise<void> => { await act(async () => { fireEvent.press(screen.getByText(text)); }); };
-const flush = (): Promise<void> => act(async () => {});
 
 /** A finished game: X took boards 0-2 and the game, O took board 3; 125 s long. */
 function finish(winner: 'X' | 'O' | 'draw'): void {
@@ -57,33 +56,32 @@ beforeEach(async () => {
   useGameStore.getState().startLocalGame('Ana', 'Ben', timed(180));
 });
 
-const render_ = async (nav = jest.fn()) => { await render(<LocalPlayScreen onNavigate={nav} />); return nav; };
+const render_ = async (nav = jest.fn()) => { await render(<LocalPlayScreen onNavigate={nav} />); await act(async () => {}); return nav; };
 
-describe('local result summary', () => {
-  it('shows the winner by name, boards, moves and real duration after a win', async () => {
+const history = () => storageService.getMatchHistory();
+
+describe('local result', () => {
+  it('shows the winner by name, the score and the real duration, with what to play next', async () => {
     finish('X');
     await render_();
-    expect(screen.getByText('X (Ana) won')).toBeTruthy();
-    expect(screen.getByLabelText('Moves: 31')).toBeTruthy();
-    expect(screen.getByLabelText('Boards X: 3')).toBeTruthy();
-    expect(screen.getByLabelText('Boards O: 1')).toBeTruthy();
-    expect(screen.getByLabelText('Duration: 02:05')).toBeTruthy();
-    expect(screen.getByText('Rematch')).toBeTruthy();
-    expect(screen.getByText('Save match')).toBeTruthy();
-    expect(screen.getByText('Home')).toBeTruthy();
+    expect(screen.getByText('Ana won!')).toBeTruthy();
+    expect(screen.getByLabelText('Ana 3, Ben 1')).toBeTruthy();
+    expect(screen.getByText('Three boards in a row · 2:05')).toBeTruthy();
+    expect(screen.getByText('Ana vs. Ben')).toBeTruthy();
+    for (const action of ['Rematch', 'Other players', 'Home', 'View board']) expect(screen.getByText(action)).toBeTruthy();
   });
 
   it('shows a draw without a winner', async () => {
     finish('draw');
     await render_();
     expect(screen.getByText('Draw')).toBeTruthy();
-    expect(screen.getByLabelText('Boards X: 0')).toBeTruthy();
+    expect(screen.getByText('Nobody made a line · 2:05')).toBeTruthy();
   });
 
   it('announces the result as a header and live region', async () => {
     finish('O');
     await render_();
-    const title = screen.getByText('O (Ben) won');
+    const title = screen.getByText('Ben won!');
     expect(title.props.accessibilityRole).toBe('header');
     expect(title.props.accessibilityLiveRegion).toBe('polite');
   });
@@ -96,6 +94,14 @@ describe('local result summary', () => {
     expect([s.playerX, s.playerO, s.gameWinner, s.isActive, s.game.history.length]).toEqual(['Ana', 'Ben', null, true, 0]);
     expect(s.timeControl).toEqual(timed(180));
     expect(screen.queryByText('Rematch')).toBeNull();
+  });
+
+  it('Other players goes back to the names', async () => {
+    finish('X');
+    await render_();
+    await press('Other players');
+    expect(useGameStore.getState().isActive).toBe(false);
+    expect(screen.getByText('Start game')).toBeTruthy();
   });
 
   it('Home leaves without asking', async () => {
@@ -115,89 +121,83 @@ describe('local result summary', () => {
     expect(nav).toHaveBeenCalledWith('home');
   });
 
-  it('keeps the final board reachable', async () => {
+  it('opens the final board and comes back', async () => {
     finish('X');
     await render_();
-    await press('View final board');
+    await press('View board');
     expect(screen.getByText('Back to result')).toBeTruthy();
     await press('Back to result');
     expect(screen.getByText('Rematch')).toBeTruthy();
   });
 });
 
-describe('local result Save', () => {
-  it('goes to the cloud for a signed-in account, once even when tapped twice', async () => {
-    useUserStore.setState({ session: account, isGuest: false });
+describe('local result saving', () => {
+  const signIn = (): void => useUserStore.setState({ session: account, isGuest: false });
+  const offline = new TypeError('Network request failed');
+
+  it('goes by itself to the cloud for a signed-in account, once', async () => {
+    signIn();
     mockSave.mockResolvedValue({});
     finish('X');
     await render_();
-    expect(screen.getByText('Saves to your account')).toBeTruthy();
-    await act(async () => { fireEvent.press(screen.getByText('Save match')); fireEvent.press(screen.getByText('Save match')); });
     expect(mockSave).toHaveBeenCalledTimes(1);
     expect(mockSave.mock.calls[0][0]).toMatchObject({
       id: 'match-1', mode: 'local', playerXId: 'u1', playerOId: null, playerXName: 'Ana', playerOName: 'Ben', result: 'x_wins', totalMoves: 31, durationSeconds: 125,
     });
-    expect(screen.getByText('Saved to your account')).toBeTruthy();
-    expect(await storageService.getMatchHistory()).toEqual([]);
+    expect(screen.queryByText(/save/i)).toBeNull();
+    expect(await history()).toEqual([]);
   });
 
-  it('goes to the phone for a guest, once', async () => {
+  it('goes to the phone for a guest, once, even after looking at the board', async () => {
     finish('O');
     await render_();
-    expect(screen.getByText('Saves on this device')).toBeTruthy();
-    await act(async () => { fireEvent.press(screen.getByText('Save match')); fireEvent.press(screen.getByText('Save match')); });
+    await press('View board');
+    await press('Back to result');
     expect(mockSave).not.toHaveBeenCalled();
-    expect(screen.getByText('Saved on this device')).toBeTruthy();
-    expect(await storageService.getMatchHistory()).toEqual([
-      expect.objectContaining({ id: 'match-1', result: 'o', totalMoves: 31, mode: 'local', ownerId: null }),
-    ]);
+    expect(await history()).toEqual([expect.objectContaining({ id: 'match-1', result: 'o', totalMoves: 31, mode: 'local', ownerId: null })]);
   });
 
   it('keeps an anonymous session on the phone', async () => {
     useUserStore.setState({ session: { ...account, isAnonymous: true }, isGuest: false });
     finish('X');
     await render_();
-    await press('Save match');
     expect(mockSave).not.toHaveBeenCalled();
-    expect(await storageService.getMatchHistory()).toHaveLength(1);
+    expect(await history()).toHaveLength(1);
   });
 
   it('reports a failed cloud save readably, retries with the same id, then succeeds', async () => {
-    useUserStore.setState({ session: account, isGuest: false });
-    mockSave.mockRejectedValueOnce(new TypeError('Network request failed')).mockResolvedValueOnce({});
+    signIn();
+    mockSave.mockRejectedValueOnce(offline).mockResolvedValueOnce({});
     finish('X');
     await render_();
-    await press('Save match');
     expect(screen.getByText(/Could not save to your account\. Could not reach the server/)).toBeTruthy();
     expect(screen.queryByText(/Network request failed/)).toBeNull();
     await press('Retry');
     expect(mockSave).toHaveBeenCalledTimes(2);
     expect(mockSave.mock.calls[1][0].id).toBe(mockSave.mock.calls[0][0].id);
-    expect(screen.getByText('Saved to your account')).toBeTruthy();
+    expect(screen.queryByText(/Could not save/)).toBeNull();
   });
 
   it('treats a retry after a lost answer (id already stored) as saved', async () => {
-    useUserStore.setState({ session: account, isGuest: false });
-    mockSave.mockRejectedValueOnce(new TypeError('Network request failed')).mockRejectedValueOnce({ code: '23505', message: 'duplicate key' });
+    signIn();
+    mockSave.mockRejectedValueOnce(offline).mockRejectedValueOnce({ code: '23505', message: 'duplicate key' });
     finish('X');
     await render_();
-    await press('Save match');
     await press('Retry');
-    expect(screen.getByText('Saved to your account')).toBeTruthy();
+    expect(screen.queryByText(/Could not save/)).toBeNull();
   });
 
   it('stores the moves for replays, and a retry completes them without a second match', async () => {
-    useUserStore.setState({ session: account, isGuest: false });
+    signIn();
     mockSave.mockResolvedValueOnce({}).mockRejectedValueOnce({ code: '23505', message: 'duplicate key' });
-    mockMoves.mockRejectedValueOnce(new TypeError('Network request failed'));
+    mockMoves.mockRejectedValueOnce(offline);
     finish('X');
     const game = useGameStore.getState().game;
     useGameStore.setState({ game: { ...game, history: [{ n: 1, by: 'X', sb: 5, cell: 7 }, { n: 2, by: 'O', sb: 7, cell: 0 }] } });
     await render_();
-    await press('Save match');
-    expect(screen.queryByText('Saved to your account')).toBeNull();
+    expect(screen.getByText(/Could not save/)).toBeTruthy();
     await press('Retry');
-    expect(screen.getByText('Saved to your account')).toBeTruthy();
+    expect(screen.queryByText(/Could not save/)).toBeNull();
     const [id, rows] = mockMoves.mock.calls[1];
     expect(id).toBe(mockSave.mock.calls[0][0].id);
     expect(rows).toMatchObject([
@@ -207,24 +207,26 @@ describe('local result Save', () => {
   });
 
   it('offers the phone after a cloud failure and links the copy to the cloud id', async () => {
-    useUserStore.setState({ session: account, isGuest: false });
-    mockSave.mockRejectedValue(new TypeError('Network request failed'));
+    signIn();
+    mockSave.mockRejectedValue(offline);
     finish('X');
     await render_();
-    await press('Save match');
     await press('Save on this device instead');
-    expect(screen.getByText('Saved on this device')).toBeTruthy();
-    expect(await storageService.getMatchHistory()).toEqual([expect.objectContaining({ id: 'match-1', cloudId: 'match-1', ownerId: 'u1' })]);
+    expect(screen.queryByText(/Could not save/)).toBeNull();
+    expect(await history()).toEqual([expect.objectContaining({ id: 'match-1', cloudId: 'match-1', ownerId: 'u1' })]);
   });
 
-  it('does not carry the saved state into the rematch', async () => {
+  it('saves the next game although the answer for this one is still missing', async () => {
+    signIn();
+    let fail: (e: Error) => void = () => undefined;
+    mockSave.mockReturnValueOnce(new Promise((_, reject) => { fail = reject; })).mockResolvedValueOnce({});
     finish('X');
     await render_();
-    await press('Save match');
     await press('Rematch');
-    finish('O');
-    await act(async () => { useGameStore.setState({ startedAt: new Date(Date.now() - 5_000).toISOString() }); });
-    await flush();
-    expect(screen.getByText('Save match')).toBeTruthy();
+    await act(async () => { finish('O'); useGameStore.setState({ startedAt: new Date(Date.now() - 5_000).toISOString() }); });
+    expect(mockSave.mock.calls.map(([m]) => [m.id, m.result])).toEqual([['match-1', 'x_wins'], ['match-2', 'o_wins']]);
+    // The late failure belongs to the first game, not to the one on screen.
+    await act(async () => { fail(offline); });
+    expect(screen.queryByText(/Could not save/)).toBeNull();
   });
 });

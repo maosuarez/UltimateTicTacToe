@@ -1,20 +1,20 @@
-import type { FC } from 'react';
+import { useState, type FC } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View, Text } from 'react-native';
 import type { GameState, Player } from '@ultimate-tricki/types';
-import { winnerText } from '../../utils/matchSummary';
+import { BOTS, type BotLevel } from '../../services/ai/bots';
+import { useMyAvatar } from '../../hooks/useMatchProfiles';
 import { displayLocalName } from '../../utils/playerName';
-import { FormScreen } from '../ui/FormScreen';
-import { Button } from '../ui/Button';
-import { Board } from '../game/Board';
-import { Mark } from '../game/Mark';
-import { onlineStyles as s } from '../online/styles';
+import { ScoreValue } from '../match/CardValue';
+import { MatchOptionsSheet } from '../match/MatchOptionsSheet';
+import { MatchView, type MatchPlayer } from '../match/MatchView';
 
 interface Props {
   game: GameState;
   winner: Player | 'draw' | null;
   playerX: string;
   playerO: string;
+  /** The rival, in a game against the AI. */
+  botLevel?: BotLevel | null;
   /** The bot is choosing its move: the board waits. */
   botThinking?: boolean;
   onMove: (sb: number, cell: number) => void;
@@ -24,31 +24,54 @@ interface Props {
   onHome: () => void;
 }
 
-// Space the game view keeps besides the board: the turn row and the actions, with their padding.
-const BOARD_CHROME = { width: 12, height: 52 + (12 + 48 + 16) };
-
-export const LocalGameView: FC<Props> = ({ game, winner, playerX, playerO, botThinking = false, onMove, primaryLabel, onPrimary, onHome }) => {
+export const LocalGameView: FC<Props> = ({ game, winner, playerX, playerO, botLevel = null, botThinking = false, onMove, primaryLabel, onPrimary, onHome }) => {
   const { t } = useTranslation();
-  const turnName = displayLocalName(game.turn === 'X' ? playerX : playerO, t);
+  const [options, setOptions] = useState(false);
+  const myAvatar = useMyAvatar();
+  const over = winner !== null;
+  const highlight = over ? (winner === 'draw' ? null : winner) : game.turn;
+
+  const subtitle = (side: Player): string => {
+    if (winner === 'draw') return t('match.draw');
+    if (winner === side) return t('match.won');
+    if (!over && game.turn === side) {
+      if (botLevel === null) return t('match.localTurn');
+      return t(side === 'X' ? 'match.yourTurn' : 'match.thinking');
+    }
+    if (botLevel === null) return t('match.player', { side });
+    return side === 'X' ? t('match.you') : t('match.bot', { level: t(`bot.${botLevel}`) });
+  };
+  const player = (side: Player): MatchPlayer => {
+    const won = game.sb.filter((sb) => sb.winner === side).length;
+    const bot = side === 'O' ? BOTS.find((b) => b.level === botLevel) : undefined;
+    return {
+      side,
+      name: bot?.name ?? displayLocalName(side === 'X' ? playerX : playerO, t),
+      subtitle: subtitle(side),
+      bot: bot?.level,
+      avatarUrl: botLevel !== null && side === 'X' ? myAvatar : null,
+      value: <ScoreValue side={side} won={won} active={highlight === side} />,
+      valueLabel: t('match.boardsWon', { count: won }),
+    };
+  };
+
   return (
-    <FormScreen
-      contentStyle={s.game}
-      header={
-        <View style={[s.row, s.center, { height: 52, gap: 10, paddingHorizontal: 20 }]}>
-          {winner === null && <Mark player={game.turn} size={22} />}
-          <Text style={[s.h2, { flexShrink: 1 }]} numberOfLines={1} accessibilityLiveRegion="polite">
-            {winner === null ? t(botThinking ? 'ai.thinking' : 'local.turn', { name: turnName }) : winnerText(winner, playerX, playerO, t)}
-          </Text>
-        </View>
-      }
-      footer={
-        <View style={s.row}>
-          <Button kind="secondary" style={s.half} label={t('common.home')} onPress={onHome} />
-          <Button kind="secondary" style={s.half} label={primaryLabel} onPress={onPrimary} />
-        </View>
-      }
-    >
-      <Board game={game} canInteract={winner === null && !botThinking} onMove={onMove} chrome={BOARD_CHROME} />
-    </FormScreen>
+    <>
+      <MatchView
+        game={game}
+        over={over}
+        rival={player('O')}
+        me={player('X')}
+        highlight={highlight}
+        canInteract={!over && !botThinking}
+        onMove={onMove}
+        dock={[
+          { icon: 'home', label: t('common.home'), onPress: onHome },
+          { icon: over ? 'flag' : 'replay', label: primaryLabel, onPress: onPrimary },
+          { icon: 'sliders', label: t('settings.title'), onPress: () => setOptions(true) },
+        ]}
+      />
+      <MatchOptionsSheet visible={options} title={t('settings.title')} onClose={() => setOptions(false)} />
+    </>
   );
 };

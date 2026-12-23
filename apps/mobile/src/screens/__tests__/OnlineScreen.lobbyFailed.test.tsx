@@ -11,10 +11,10 @@ jest.mock('react-native', () => {
   return new Proxy(actual, { get: (t, k) => (typeof k === 'string' && k in stand ? stand[k] : t[k as keyof typeof t]) });
 });
 
-let mockMenu: { onJoin: (code: string, name: string) => void; onCreate: (name: string, isPublic: boolean, tc: { timeControl: unknown }, rated: boolean) => void } | null = null;
+let mockMenu: { onJoin: (code: string) => void; onCreate: (isPublic: boolean, tc: { timeControl: unknown }, rated: boolean) => void } | null = null;
 jest.mock('../../components/online/OnlineMenu', () => ({ OnlineMenu: (p: typeof mockMenu) => { mockMenu = p; return null; } }));
 jest.mock('../../components/online/ProfileGate', () => ({ ProfileGate: () => null }));
-jest.mock('../../components/online/ChatPanel', () => ({ ChatPanel: () => null }));
+jest.mock('../../components/chat/ChatPanel', () => ({ ChatPanel: () => null }));
 jest.mock('../../hooks/useMyUsername', () => ({ useMyUsername: () => ({ status: 'ready', username: 'mao', retry: jest.fn() }) }));
 jest.mock('../../hooks/readMyRating', () => ({ readMyRating: async () => 0 }));
 
@@ -51,7 +51,7 @@ import { colors } from '@ultimate-tricki/ui';
 import { MIN_TOUCH } from '../../theme/touch';
 
 const step = (ms: number): Promise<void> => act(async () => { await jest.advanceTimersByTimeAsync(ms); });
-const joinRoom = async (): Promise<void> => { await act(async () => { mockMenu?.onJoin('ABC-DEF', 'Mao'); }); await step(0); };
+const joinRoom = async (): Promise<void> => { await act(async () => { mockMenu?.onJoin('ABC-DEF'); }); await step(0); };
 const back = async (): Promise<boolean> => { let r = false; await act(async () => { r = runBackInterceptors(); }); return r; };
 const failWith = (reason: 'config' | 'broker'): Error => new (WsConnectError as unknown as new (r: string) => Error)(reason);
 
@@ -116,7 +116,7 @@ describe('OnlineScreen lobby failures', () => {
   });
 
   it('a host waiting alone sees no failure', async () => {
-    await act(async () => { mockMenu?.onCreate('Mao', false, { timeControl: { unlimited: true, seconds: 0, increment: 0 } }, true); });
+    await act(async () => { mockMenu?.onCreate(false, { timeControl: { unlimited: true, seconds: 0, increment: 0 } }, true); });
     await step(0);
     await step(JOIN_REPLY_TIMEOUT_MS * 3);
     expect(screen.getByText('Waiting for an opponent to join…')).toBeTruthy();

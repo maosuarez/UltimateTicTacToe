@@ -10,7 +10,7 @@ jest.mock('react-native', () => {
   });
 });
 
-type MenuProps = { defaultName: string; onCreate: (n: string, p: boolean, tc: { timeControl: unknown }, r: boolean) => void; onJoin: (c: string, n: string) => void };
+type MenuProps = { onCreate: (p: boolean, tc: { timeControl: unknown }, r: boolean) => void; onJoin: (c: string) => void };
 let mockMenu: MenuProps | null = null;
 jest.mock('../../components/online/OnlineMenu', () => ({ OnlineMenu: (p: MenuProps) => { mockMenu = p; return null; } }));
 jest.mock('../../components/online/RoomLobby', () => ({ RoomLobby: () => null }));
@@ -42,14 +42,13 @@ beforeEach(() => {
 });
 
 describe('OnlineScreen name', () => {
-  it('defaults to the profile username, not the email prefix, and sends it in create and join', async () => {
+  it('plays with the profile username, not the email prefix, and sends it in create and join', async () => {
     mockGetProfile.mockResolvedValue({ username: 'nova', rating: 1300 });
     await render(<OnlineScreen onNavigate={jest.fn()} />);
     await act(async () => {});
-    expect(mockMenu?.defaultName).toBe('nova');
-    await act(async () => mockMenu?.onCreate('nova', true, { timeControl: 1 }, false));
+    await act(async () => mockMenu?.onCreate(true, { timeControl: 1 }, false));
     expect(mockCreateRoom).toHaveBeenCalledWith('nova', true, 1300, 1, false);
-    mockMenu?.onJoin('ABC-123', 'nova');
+    mockMenu?.onJoin('ABC-123');
     expect(mockJoinRoom).toHaveBeenCalledWith('ABC-123', 'nova');
     expect(JSON.stringify(mockCreateRoom.mock.calls)).not.toContain('jane');
   });
@@ -70,13 +69,15 @@ describe('OnlineScreen name', () => {
 
     mockGetProfile.mockResolvedValueOnce({ username: 'nova', rating: 1000 });
     await act(async () => fireEvent.press(screen.getByText('Retry')));
-    expect(mockMenu?.defaultName).toBe('nova');
+    mockMenu?.onJoin('ABC-123');
+    expect(mockJoinRoom).toHaveBeenCalledWith('ABC-123', 'nova');
   });
 
   it('keeps the guest name for guests', async () => {
     useUserStore.setState({ session: null, isGuest: true, guestName: 'Guest_42' });
     await render(<OnlineScreen onNavigate={jest.fn()} />);
-    expect(mockMenu?.defaultName).toBe('Guest_42');
+    mockMenu?.onJoin('ABC-123');
+    expect(mockJoinRoom).toHaveBeenCalledWith('ABC-123', 'Guest_42');
     expect(mockGetProfile).not.toHaveBeenCalled();
   });
 });

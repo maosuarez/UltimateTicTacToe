@@ -14,6 +14,9 @@ import { render, fireEvent } from '@testing-library/react-native';
 import { Dimensions, StyleSheet } from 'react-native';
 import { initGame } from '@ultimate-tricki/game-core';
 import { Board } from '../Board';
+import { usePrefsStore } from '../../../stores/prefsStore';
+import { DEFAULT_GAME_PREFS } from '../../../utils/gamePrefs';
+import { toneOf } from '../../../theme/playerTones';
 import { computeBoardLayout } from '../../../utils/boardLayout';
 
 describe('Board (React Native)', () => {
@@ -60,6 +63,18 @@ describe('Board (React Native)', () => {
     expect(onMove).not.toHaveBeenCalled();
   });
 
+  it('marks where the next move goes, in the color of who plays, also while the rival plays', async () => {
+    const game = initGame();
+    game.activeSb = 4;
+    game.turn = 'O';
+    const cellBg = (id: string): unknown => StyleSheet.flatten(view.getByTestId(id).props.style).backgroundColor;
+    const view = await render(<Board game={game} canInteract={false} onMove={jest.fn()} />);
+    expect(cellBg('cell-4-0')).toBe(toneOf(DEFAULT_GAME_PREFS.colorO).cell);
+    expect(cellBg('cell-0-0')).not.toBe(toneOf(DEFAULT_GAME_PREFS.colorO).cell);
+    await view.rerender(<Board game={game} canInteract={false} showTarget={false} onMove={jest.fn()} />);
+    expect(cellBg('cell-4-0')).toBe(cellBg('cell-0-0'));
+  });
+
   it('sizes board and cells from the window, keeping 8 points or less of padding', async () => {
     const { getByTestId } = await render(<Board game={initGame()} canInteract onMove={jest.fn()} chrome={{ width: 12, height: 120 }} />);
     const { width, height } = Dimensions.get('window');
@@ -68,5 +83,27 @@ describe('Board (React Native)', () => {
     expect(board).toMatchObject({ width: expected.board, height: expected.board });
     expect(StyleSheet.flatten(getByTestId('cell-4-4').props.style)).toMatchObject({ width: expected.cell, height: expected.cell });
     expect(board.padding).toBeLessThanOrEqual(8);
+  });
+});
+
+describe('Board with the choices of the player', () => {
+  const styleOf = (el: { props: Record<string, unknown> }): { borderColor?: string; backgroundColor?: string } => StyleSheet.flatten(el.props.style as never) ?? {};
+  const border = (el: { props: Record<string, unknown> }): unknown => styleOf(el).borderColor;
+
+  it('marks the last move only when asked to', async () => {
+    const game = initGame();
+    game.sb[0].cells[0] = 'X';
+    game.lastMove = { sb: 0, cell: 0 };
+    const view = await render(<Board game={game} canInteract onMove={jest.fn()} />);
+    expect(border(view.getByTestId('cell-0-0'))).not.toBe('transparent');
+    await view.rerender(<Board game={game} canInteract showLastMove={false} onMove={jest.fn()} />);
+    expect(border(view.getByTestId('cell-0-0'))).toBe('transparent');
+  });
+
+  it('takes the chosen color for the sub-board to play in', async () => {
+    usePrefsStore.setState({ colorX: '#22C55E' });
+    const view = await render(<Board game={initGame()} canInteract onMove={jest.fn()} />);
+    expect(styleOf(view.getByTestId('cell-4-0')).backgroundColor).toBe(toneOf('#22C55E').cell);
+    usePrefsStore.setState({ colorX: DEFAULT_GAME_PREFS.colorX });
   });
 });

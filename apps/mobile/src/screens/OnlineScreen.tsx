@@ -1,39 +1,68 @@
 // Online multiplayer screen: thin orchestrator over src/components/online/*.
 // Same room lifecycle and server-authoritative protocol as apps/web, driven by
 // useOnlineGame (menu -> room lobby -> game -> result).
-import { useState, type FC } from 'react';
+import { useEffect, useState, type FC } from 'react';
+import { timed } from '@ultimate-tricki/game-core';
+import type { TimeControl } from '@ultimate-tricki/types';
+import { useChallengeStore } from '../stores/challenge.store';
 import { useGameStore } from '../stores/gameStore';
+import { useHomeStore } from '../stores/homeStore';
 import { useNetworkStore } from '../stores/network.store';
 import { useUserStore } from '../stores/userStore';
+import { isSupabaseConfigured } from '../services/supabase.service';
 import { useOnlineGame } from '../hooks/useOnlineGame';
+import { useQuickMatch } from '../hooks/useQuickMatch';
+import { useChallengeRoom } from '../hooks/useChallengeRoom';
 import { useOnlineResultSave } from '../hooks/useOnlineResultSave';
 import { useOnlineRatingResult } from '../hooks/useOnlineRatingResult';
+import { useRematchOffer } from '../hooks/useRematchOffer';
 import { useResultStats } from '../hooks/useResultStats';
 import { readMyRating } from '../hooks/readMyRating';
 import { useMyUsername } from '../hooks/useMyUsername';
 import { ProfileGate } from '../components/online/ProfileGate';
 import { OnlineMenu } from '../components/online/OnlineMenu';
+import { QuickSearch } from '../components/online/QuickSearch';
+import { QUICK_MINUTES } from '../components/home/OnlinePicker';
 import { RoomLobby } from '../components/online/RoomLobby';
+import { ChallengeWaiting } from '../components/challenge/ChallengeWaiting';
 import { LobbyFailed } from '../components/online/LobbyFailed';
 import { OnlineGameView } from '../components/online/OnlineGameView';
+import { FinalBoard } from '../components/online/FinalBoard';
 import { OnlineResultView } from '../components/online/OnlineResultView';
 import { LeaveMatchDialog } from '../components/online/LeaveMatchDialog';
 import { useLeaveConfirm } from '../hooks/useLeaveConfirm';
 import { useBackInterceptor } from '../hooks/useBackInterceptor';
 import type { Screen } from '../types/navigation.types';
 
-interface OnlineScreenProps { onNavigate: (screen: Screen) => void }
+interface OnlineScreenProps {
+  onNavigate: (screen: Screen) => void;
+  /** Look for a match with the time chosen on Home instead of showing the menu. */
+  quick?: boolean;
+}
 
-export const OnlineScreen: FC<OnlineScreenProps> = ({ onNavigate }) => {
+const QUICK_TIME = { blitz: timed(QUICK_MINUTES.blitz * 60), rapid: timed(QUICK_MINUTES.rapid * 60), custom: null } as const;
+
+export const OnlineScreen: FC<OnlineScreenProps> = ({ onNavigate, quick = false }) => {
   const [started, setStarted] = useState(false);
   const { guestName } = useUserStore();
-  const { status, roomCode, mySide, players, phase, myPlayerId, isHost, chatItems, activeMatchId, failure, listingFailed } = useNetworkStore();
-  const { game, playerX, playerO, gameWinner, terminationReason, timeX, timeO, timeControl, makeMove, tickTimer } = useGameStore();
+  const { status, roomCode, mySide, players, phase, myPlayerId, isHost, chatItems, activeMatchId, failure, listingFailed, autoStart } = useNetworkStore();
+  const challenging = useChallengeStore((s) => s.outgoing !== null || s.joining !== null);
+  const { game, playerX, playerO, gameWinner, terminationReason, startedAt, timeX, timeO, timeControl, makeMove, tickTimer } = useGameStore();
   const online = useOnlineGame(() => setStarted(true));
   const saveState = useOnlineResultSave();
   const rating = useOnlineRatingResult();
   const stats = useResultStats();
+  const offer = useRematchOffer();
+  // The match whose final board was opened from the result, which then does not play its entrance again.
+  const [board, setBoard] = useState<{ of: string | null; open: boolean }>({ of: null, open: false });
+  const seenBoard = board.of !== null && board.of === startedAt;
+  // The rival's request is answered in the result.
+  useEffect(() => { if (offer.phase === 'invited') setBoard((b) => ({ ...b, open: false })); }, [offer.phase]);
   const me = useMyUsername();
+  const myName = me.status === 'ready' ? guestName ?? (me.username || 'Player') : null;
+  // Without the cloud there is no list of rooms, so the menu is all there is.
+  const [quickTime, setQuickTime] = useState<TimeControl | null>(() => (quick && isSupabaseConfigured() ? QUICK_TIME[useHomeStore.getState().onlineChoice] : null));
+  const searching = useQuickMatch(quickTime, myName, online);
 
   const leaveRoom = (): void => {
     online.cleanupRoom();
@@ -45,38 +74,66 @@ export const OnlineScreen: FC<OnlineScreenProps> = ({ onNavigate }) => {
     leaveRoom();
     onNavigate('home');
   };
+  /** Back from a challenge that did not become a match. */
+  const leaveChallenge = (): void => {
+    useChallengeStore.getState().withdraw();
+    leaveRoom();
+    onNavigate('friends');
+  };
+  useChallengeRoom(myName, { ...online, leaveRoom: () => { leaveRoom(); setQuickTime(null); } });
+
+  /** Somebody else, with the time of the match that ended. */
+  const newRival = (): void => {
+    // A copy: the same time again is still a new search.
+    const time = isSupabaseConfigured() ? { ...useNetworkStore.getState().timeControl } : null;
+    leaveRoom();
+    setQuickTime(time);
+  };
+
+  // A quick match has no menu behind it, so leaving its room goes home.
+  const exitRoom = autoStart ? leaveChallenge : quickTime === null ? leaveRoom : leave;
 
   const playing = phase === 'playing' && started;
   const matchLive = playing && gameWinner === null;
   const leaveConfirm = useLeaveConfirm(matchLive, leave);
-  // A lobby holds nothing worth confirming, so Back there returns to the menu.
+  // A lobby holds nothing worth confirming, so Back there just leaves the room.
   // Menu, ProfileGate and the loading placeholder fall through to App (home).
   useBackInterceptor(() => {
     if (leaveConfirm.dismiss()) return true;
     if (playing) {
       if (gameWinner === null) leaveConfirm.requestLeave();
+      else if (seenBoard && board.open) setBoard({ of: startedAt, open: false });
       else leave();
       return true;
     }
+    if (challenging && !roomCode) { leaveChallenge(); return true; }
     if (roomCode) {
-      leaveRoom();
+      exitRoom();
       return true;
     }
     return false;
   });
 
-  if (playing && gameWinner !== null) {
+  if (playing && gameWinner !== null && stats !== null) {
+    const closeBoard = (): void => setBoard({ of: startedAt, open: false });
+    if (seenBoard && board.open) return <FinalBoard game={game} winner={gameWinner} mySide={mySide} playerX={playerX} playerO={playerO} onBack={closeBoard} onHome={leave} />;
     return (
       <OnlineResultView
+        game={game}
         winner={gameWinner}
         mySide={mySide}
         reason={terminationReason}
-        winnerName={gameWinner === 'X' ? playerX : gameWinner === 'O' ? playerO : null}
-        moves={game.history.length}
+        playerX={playerX}
+        playerO={playerO}
+        stats={stats}
         saveState={saveState}
         rating={rating}
-        stats={stats}
-        onBack={leave}
+        offer={offer}
+        onRematch={online.requestRematch}
+        onNewRival={newRival}
+        onHome={leave}
+        onViewBoard={() => setBoard({ of: startedAt, open: true })}
+        animate={!seenBoard}
       />
     );
   }
@@ -98,6 +155,7 @@ export const OnlineScreen: FC<OnlineScreenProps> = ({ onNavigate }) => {
             online.sendMove(sb, cell);
           }}
           onTick={tickTimer}
+          onChat={online.sendChat}
           onResign={online.sendResign}
         />
         <LeaveMatchDialog visible={leaveConfirm.open} authoritative={!!activeMatchId} onLeave={leaveConfirm.confirmLeave} onStay={leaveConfirm.stay} />
@@ -105,9 +163,17 @@ export const OnlineScreen: FC<OnlineScreenProps> = ({ onNavigate }) => {
     );
   }
 
-  if (roomCode && failure !== null) {
-    return <LobbyFailed reason={failure} roomCode={roomCode} onRetry={online.retryConnection} onLeave={leaveRoom} />;
+  if (myName === null) {
+    return <ProfileGate failed={me.status === 'failed'} onRetry={me.retry} onBack={() => onNavigate('home')} />;
   }
+
+  if (searching) return <QuickSearch onCancel={leave} />;
+
+  if (roomCode && failure !== null) {
+    return <LobbyFailed reason={failure} roomCode={roomCode} onRetry={online.retryConnection} onLeave={exitRoom} />;
+  }
+
+  if (autoStart || challenging) return <ChallengeWaiting onLeave={leaveChallenge} />;
 
   if (roomCode) {
     return (
@@ -122,20 +188,15 @@ export const OnlineScreen: FC<OnlineScreenProps> = ({ onNavigate }) => {
         onReady={online.sendReady}
         onStart={online.sendStartGame}
         onChat={online.sendChat}
-        onLeave={leaveRoom}
+        onLeave={exitRoom}
       />
     );
   }
 
-  if (me.status !== 'ready') {
-    return <ProfileGate failed={me.status === 'failed'} onRetry={me.retry} onBack={() => onNavigate('home')} />;
-  }
-
   return (
     <OnlineMenu
-      defaultName={guestName ?? (me.username || 'Player')}
-      onCreate={(name, isPublic, tc, rated) => void readMyRating().then((elo) => online.createRoom(name, isPublic, elo ?? 0, tc.timeControl, rated))}
-      onJoin={(code, name) => online.joinRoom(code, name)}
+      onCreate={(isPublic, tc, rated) => void readMyRating().then((elo) => online.createRoom(myName, isPublic, elo ?? 0, tc.timeControl, rated))}
+      onJoin={(code) => online.joinRoom(code, myName)}
       onBack={() => onNavigate('home')}
       onPlayLocal={() => onNavigate('local')}
     />

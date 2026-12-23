@@ -1,8 +1,8 @@
-// The single Save of a finished local game or game against a bot. A signed-in account saves to the cloud
+// Saves a finished local game or game against a bot by itself, once. A signed-in account saves to the cloud
 // (like web and desktop: no rating change, and only 'ai' games count in the stats); guests, anonymous
 // sessions and unconfigured builds save on the phone. The match keeps one id for
-// the whole game, so a second tap or a retry after a lost answer never stores it twice.
-import { useRef, useState } from 'react';
+// the whole game, so a retry after a lost answer never stores it twice.
+import { useEffect, useRef, useState } from 'react';
 import type { MoveHistory } from '@ultimate-tricki/types';
 import { useGameStore } from '../stores/gameStore';
 import { useUserStore } from '../stores/userStore';
@@ -15,7 +15,7 @@ export type SaveStatus = 'idle' | 'saving' | 'saved' | 'failed';
 export type SaveTarget = 'account' | 'device';
 
 export interface LocalSave {
-  /** Where Save goes. */
+  /** Where it is saved. */
   target: SaveTarget;
   status: SaveStatus;
   /** Where the match ended up once saved. */
@@ -51,7 +51,8 @@ const IDLE: Outcome = { key: null, status: 'idle', savedTo: null, error: null };
 export function useLocalMatchSave(matchId: string | null, endedAtMs: number | null): LocalSave {
   const session = useUserStore((s) => s.session);
   const [outcome, setOutcome] = useState<Outcome>(IDLE);
-  const busy = useRef(false);
+  // The game being saved: the next one can end before the answer comes.
+  const busy = useRef<string | null>(null);
   const toCloud = !!session && !session.isAnonymous && isSupabaseConfigured();
   // A result of a previous game never carries over to this one.
   const current = outcome.key === matchId ? outcome : IDLE;
@@ -59,8 +60,9 @@ export function useLocalMatchSave(matchId: string | null, endedAtMs: number | nu
   const run = async (cloud: boolean): Promise<void> => {
     const { gameWinner, playerX, playerO, game, startedAt, mode: gameMode } = useGameStore.getState();
     const mode = gameMode === 'ai' ? 'ai' : 'local';
-    if (busy.current || matchId === null || endedAtMs === null || gameWinner === null) return;
-    busy.current = true;
+    if (matchId === null || busy.current === matchId || endedAtMs === null || gameWinner === null) return;
+    busy.current = matchId;
+    const settle = (o: Outcome): void => setOutcome((now) => (now.key === matchId ? o : now));
     setOutcome({ key: matchId, status: 'saving', savedTo: null, error: null });
     const endedAt = new Date(endedAtMs).toISOString();
     try {
@@ -83,14 +85,20 @@ export function useLocalMatchSave(matchId: string | null, endedAtMs: number | nu
           ...(toCloud ? { cloudId: matchId } : {}),
         });
       }
-      setOutcome({ key: matchId, status: 'saved', savedTo: cloud ? 'account' : 'device', error: null });
+      settle({ key: matchId, status: 'saved', savedTo: cloud ? 'account' : 'device', error: null });
     } catch (err) {
       console.error('[matches] save failed:', err);
-      setOutcome({ key: matchId, status: 'failed', savedTo: null, error: errorKeyOf(err) });
+      settle({ key: matchId, status: 'failed', savedTo: null, error: errorKeyOf(err) });
     } finally {
-      busy.current = false;
+      if (busy.current === matchId) busy.current = null;
     }
   };
+
+  useEffect(() => {
+    if (matchId !== null) void run(toCloud);
+    // Once per game: what happens later is up to the player.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [matchId]);
 
   return {
     target: toCloud ? 'account' : 'device',

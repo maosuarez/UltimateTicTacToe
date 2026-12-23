@@ -13,7 +13,7 @@ jest.mock('react-native', () => {
 });
 
 // The screen only wires the menu to useOnlineGame; the menu itself is a stand-in.
-type MenuProps = { onCreate: (name: string, isPublic: boolean, tc: { timeControl: unknown }, rated: boolean) => void };
+type MenuProps = { onCreate: (isPublic: boolean, tc: { timeControl: unknown }, rated: boolean) => void };
 let mockMenu: MenuProps | null = null;
 jest.mock('../../components/online/OnlineMenu', () => ({ OnlineMenu: (p: MenuProps) => { mockMenu = p; return null; } }));
 jest.mock('../../components/online/RoomLobby', () => ({ RoomLobby: () => null }));
@@ -40,25 +40,25 @@ beforeEach(() => {
 
 const create = async (isPublic: boolean, rated = false) => {
   await render(<OnlineScreen onNavigate={jest.fn()} />);
-  await act(async () => mockMenu?.onCreate('Gus', isPublic, { timeControl: timed(300) }, rated));
+  await act(async () => mockMenu?.onCreate(isPublic, { timeControl: timed(300) }, rated));
 };
 
 describe('OnlineScreen room creation', () => {
   it.each([true, false])('creates the room (public: %s) with the host rating read from the profile', async (isPublic) => {
     mockReadMyRating.mockResolvedValue(1234);
     await create(isPublic);
-    expect(mockCreateRoom).toHaveBeenCalledWith('Gus', isPublic, 1234, timed(300), false);
+    expect(mockCreateRoom).toHaveBeenCalledWith('Player', isPublic, 1234, timed(300), false);
   });
 
   it('creates it with 0 when there is no rating to send', async () => {
     mockReadMyRating.mockResolvedValue(null);
     await create(true);
-    expect(mockCreateRoom).toHaveBeenCalledWith('Gus', true, 0, timed(300), false);
+    expect(mockCreateRoom).toHaveBeenCalledWith('Player', true, 0, timed(300), false);
   });
 
   it('passes the rated choice of a private room', async () => {
     mockReadMyRating.mockResolvedValue(1000);
     await create(false, true);
-    expect(mockCreateRoom).toHaveBeenCalledWith('Gus', false, 1000, timed(300), true);
+    expect(mockCreateRoom).toHaveBeenCalledWith('Player', false, 1000, timed(300), true);
   });
 });

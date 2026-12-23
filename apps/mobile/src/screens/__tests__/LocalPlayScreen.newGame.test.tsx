@@ -47,13 +47,20 @@ describe('LocalPlayScreen New game', () => {
     expect(after.timeO).toBe(before.timeO);
   });
 
-  it('confirming discards the game', async () => {
+  it('confirming empties the board and keeps the players', async () => {
     useGameStore.getState().makeMove(4, 4);
     await render(<LocalPlayScreen onNavigate={jest.fn()} />);
     await press('New game');
     await act(async () => { fireEvent.press(screen.getAllByText('New game')[1]); });
-    expect(useGameStore.getState().isActive).toBe(false);
+    expect(useGameStore.getState()).toMatchObject({ isActive: true, playerX: 'A', playerO: 'B' });
     expect(useGameStore.getState().game.history).toHaveLength(0);
+  });
+
+  it('keeps the rival in a game against a bot', async () => {
+    useGameStore.getState().startAiGame('A', 'hard');
+    await render(<LocalPlayScreen vsBot onNavigate={jest.fn()} />);
+    await press('New game');
+    expect(useGameStore.getState()).toMatchObject({ isActive: true, mode: 'ai', botLevel: 'hard', playerX: 'A' });
   });
 
   it('Back closes the question without leaving the game', async () => {
@@ -70,7 +77,7 @@ describe('LocalPlayScreen New game', () => {
     await render(<LocalPlayScreen onNavigate={jest.fn()} />);
     await press('New game');
     expect(screen.queryByText('Start a new game?')).toBeNull();
-    expect(useGameStore.getState().isActive).toBe(false);
+    expect(useGameStore.getState()).toMatchObject({ isActive: true, playerX: 'A', playerO: 'B' });
   });
 
   it('does not ask once the game has ended, and closes the question if it ends under it', async () => {

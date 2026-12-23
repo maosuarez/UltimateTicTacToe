@@ -2,7 +2,13 @@ import { usedSeconds } from '@ultimate-tricki/game-core';
 import { useGameStore } from '../stores/gameStore';
 import { useEndedAt } from './useMatchEnd';
 import { boardsWon, matchSeconds } from '../utils/matchSummary';
-import type { MatchStatsData } from '../components/result/MatchStats';
+
+export interface MatchStatsData {
+  boardsX: number;
+  boardsO: number;
+  /** 0 when unknown. */
+  durationSeconds: number;
+}
 
 /** Figures of the finished game for the result summary; null while it is on. */
 export function useResultStats(): MatchStatsData | null {
@@ -14,5 +20,5 @@ export function useResultStats(): MatchStatsData | null {
   const durationSeconds = mode === 'online' && !timeControl.unlimited
     ? usedSeconds(timeControl, { timeX, timeO }, game.history.length)
     : matchSeconds(startedAt, endedAtMs);
-  return { moves: game.history.length, boardsX: boards.x, boardsO: boards.o, durationSeconds };
+  return { boardsX: boards.x, boardsO: boards.o, durationSeconds };
 }

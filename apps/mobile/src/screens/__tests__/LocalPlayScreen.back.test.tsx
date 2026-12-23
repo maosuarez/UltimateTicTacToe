@@ -91,7 +91,7 @@ describe('LocalPlayScreen Back', () => {
     expect(screen.getByText('Leave this game?')).toBeTruthy();
     await act(async () => { useGameStore.getState().applyServerTermination('X', 'resignation'); });
     expect(screen.queryByText('Leave this game?')).toBeNull();
-    expect(screen.getByText('X (A) won')).toBeTruthy();
+    expect(screen.getByText('A won!')).toBeTruthy();
     expect(nav).not.toHaveBeenCalled();
     expect(await back()).toBe(true);
     expect(nav).toHaveBeenCalledWith('home');

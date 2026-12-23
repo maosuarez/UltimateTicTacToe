@@ -10,15 +10,17 @@ jest.mock('react-native', () => {
 });
 jest.mock('../../services/transport/ws.service', () => ({ wsService: { disconnect: jest.fn() } }));
 jest.mock('expo-status-bar', () => ({ StatusBar: () => null }));
+jest.mock('../../hooks/useFriendsLive', () => ({ useFriendsLive: () => undefined }));
 jest.mock('../../hooks/useAndroidBack', () => ({ useAndroidBack: () => undefined }));
 jest.mock('../../hooks/useAuthSession', () => ({
   useAuthSession: () => ({ authChecked: true, session: { userId: 'u' }, isGuest: false, signIn: jest.fn(), signUp: jest.fn(), enterAsGuest: jest.fn() }),
 }));
 jest.mock('../../services/supabase.service', () => ({
   supabaseService: {
-    profile: { getProfile: async () => null },
-    stats: { getUserStats: async () => null },
-    achievements: { getAll: async () => [] },
+    auth: { getLinkedProviders: async () => [] },
+    matches: { getUserMatches: async () => [] },
+    stats: { getRankingEntry: async () => null },
+    achievements: { getAll: async () => [{ id: 'on_fire', name: '', description: '', isHidden: false, unlocked: false, unlockedAt: null }] },
   },
   isSupabaseConfigured: () => true,
 }));
@@ -40,7 +42,7 @@ jest.mock('../../components/ui/TabBar', () => ({ TabBar: () => null }));
 import App from '../../../App';
 import { useUserStore } from '../../stores/userStore';
 
-const openFromProfile = async (label: string): Promise<void> => {
+const openFromProfile = async (label: RegExp): Promise<void> => {
   await act(async () => { fireEvent.press(screen.getByLabelText(label)); });
 };
 
@@ -50,11 +52,11 @@ describe('back button on secondary screens', () => {
     await render(<App />);
   });
 
-  it.each([['Settings', 'Settings'], ['Achievements', 'Achievements']])('%s returns to the screen that opened it', async (label, title) => {
+  it('Achievements returns to the screen that opened it', async () => {
     await act(async () => { fireEvent.press(screen.getByLabelText('to-profile')); });
     expect(screen.queryByLabelText('Back')).toBeNull(); // Profile is a tab: no back control
-    await openFromProfile(label);
-    expect(screen.getByText(title)).toBeTruthy();
+    await openFromProfile(/See all/);
+    expect(screen.getByText('Achievements')).toBeTruthy();
     await act(async () => { fireEvent.press(screen.getByLabelText('Back')); });
     expect(screen.queryByLabelText('Back')).toBeNull();
     expect(screen.getByText('Profile')).toBeTruthy(); // the screen that opened it, not a fixed one

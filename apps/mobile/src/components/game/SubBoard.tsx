@@ -4,32 +4,41 @@
 import type { FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View, Pressable, StyleSheet } from 'react-native';
-import type { SubBoardState } from '@ultimate-tricki/types';
+import type { Player, SubBoardState } from '@ultimate-tricki/types';
 import { colors, radii } from '@ultimate-tricki/ui';
+import { usePlayerTones } from '../../theme/playerTones';
 import { Mark } from './Mark';
 import { CELL_BORDER, CELL_GAP, SB_BORDER, SB_PAD } from '../../utils/boardLayout';
 
 interface SubBoardProps {
   sbIdx: number;
   sb: SubBoardState;
-  isActive: boolean;
-  isLocked: boolean;
+  turn: Player;
+  /** The next move goes here: it takes the color of who plays. */
+  isTarget: boolean;
+  /** The next move goes here and is made on this phone. */
+  isPlayable: boolean;
+  /** Chosen, waiting for a second tap. */
+  pendingCell: number | null;
   cellSize: number;
   subSize: number;
   lastMove: { sb: number; cell: number } | null;
   onCellClick: (sbIdx: number, cellIdx: number) => void;
 }
 
-export const SubBoard: FC<SubBoardProps> = ({ sbIdx, sb, isActive, isLocked, cellSize, subSize, lastMove, onCellClick }) => {
+export const SubBoard: FC<SubBoardProps> = ({ sbIdx, sb, turn, isTarget, isPlayable, pendingCell, cellSize, subSize, lastMove, onCellClick }) => {
   const { t } = useTranslation();
   const rows = [0, 1, 2];
+  const tone = usePlayerTones()[turn];
+  const winner = sb.winner === 'draw' ? null : sb.winner;
+  const won = winner !== null;
 
   return (
     <View
       style={[
         styles.container,
         { width: subSize, height: subSize },
-        { backgroundColor: isActive ? colors.blueDim : colors.bg, borderColor: isActive ? colors.blue : colors.border },
+        { borderColor: isTarget ? tone.main : colors.bg },
       ]}
     >
       <View style={styles.grid}>
@@ -39,21 +48,21 @@ export const SubBoard: FC<SubBoardProps> = ({ sbIdx, sb, isActive, isLocked, cel
               const cellIdx = row * 3 + col;
               const cell = sb.cells[cellIdx];
               const isLast = lastMove !== null && lastMove.sb === sbIdx && lastMove.cell === cellIdx;
-              const inWin = sb.winLine !== null && sb.winLine.includes(cellIdx);
-              const cellBg = isLast ? 'rgba(245,158,11,.15)' : inWin ? 'rgba(255,255,255,.04)' : colors.surface2;
+              const pending = pendingCell === cellIdx && !cell;
+              const cellBg = won ? 'transparent' : isTarget ? tone.cell : colors.card;
 
               return (
                 <Pressable
                   key={cellIdx}
                   testID={`cell-${sbIdx}-${cellIdx}`}
-                  disabled={!isActive || Boolean(cell)}
+                  disabled={!isPlayable || Boolean(cell)}
                   accessibilityRole="button"
-                  accessibilityLabel={cell ? t('board.cellMarked', { sb: sbIdx + 1, cell: cellIdx + 1, mark: cell }) : t('board.cell', { sb: sbIdx + 1, cell: cellIdx + 1 })}
+                  accessibilityLabel={cell ? t('board.cellMarked', { sb: sbIdx + 1, cell: cellIdx + 1, mark: cell }) : t(pending ? 'board.cellPending' : 'board.cell', { sb: sbIdx + 1, cell: cellIdx + 1 })}
                   onPress={() => onCellClick(sbIdx, cellIdx)}
-                  style={[styles.cell, { width: cellSize, height: cellSize }, { backgroundColor: cellBg, borderColor: isLast ? 'rgba(245,158,11,.5)' : 'transparent' }]}
+                  style={[styles.cell, { width: cellSize, height: cellSize }, { backgroundColor: cellBg, borderColor: pending ? colors.text : isLast ? 'rgba(245,158,11,.7)' : 'transparent' }]}
                 >
-                  {cell && <Mark player={cell} size="72%" />}
-                  {isLast && <View style={styles.lastDot} />}
+                  {cell && <View style={[styles.mark, won && styles.faded]}><Mark player={cell} size="72%" /></View>}
+                  {pending && <View style={styles.mark}><Mark player={turn} size="72%" dim /></View>}
                 </Pressable>
               );
             })}
@@ -61,19 +70,18 @@ export const SubBoard: FC<SubBoardProps> = ({ sbIdx, sb, isActive, isLocked, cel
         ))}
       </View>
 
-      {sb.winner && sb.winner !== 'draw' && (
+      {won && (
         <View style={styles.winnerOverlay} pointerEvents="none">
-          <Mark player={sb.winner} size="90%" dim />
+          <Mark player={winner} size="84%" />
         </View>
       )}
-
-      {isLocked && <View style={styles.lockedOverlay} pointerEvents="none" />}
     </View>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
+    backgroundColor: colors.bg,
     borderWidth: SB_BORDER,
     padding: SB_PAD,
     borderRadius: radii.sm,
@@ -92,15 +100,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  lastDot: {
-    position: 'absolute',
-    top: 3,
-    right: 3,
-    width: 5,
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: 'rgba(245,158,11,1)',
-  },
+  mark: { width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' },
+  // Under the big mark of who won the sub-board.
+  faded: { opacity: 0.14 },
   winnerOverlay: {
     position: 'absolute',
     top: 0,
@@ -109,15 +111,6 @@ const styles = StyleSheet.create({
     bottom: 0,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radii.sm,
-  },
-  lockedOverlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: colors.lockedOverlay,
     borderRadius: radii.sm,
   },
 });

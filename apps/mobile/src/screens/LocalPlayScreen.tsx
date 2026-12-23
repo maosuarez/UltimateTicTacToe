@@ -1,11 +1,10 @@
-// Games on this phone, hot-seat or against a bot (`vsBot`): setup form -> game -> result summary with one Save.
+// Games on this phone, hot-seat or against a bot (`vsBot`): setup form -> game -> result, saved by itself.
 // Same game loop as apps/web/src/app/play/page.tsx via useGameStore/game-core.
 import { useState, type FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import { timed } from '@ultimate-tricki/game-core';
 import { useGameStore } from '../stores/gameStore';
-import { useUserStore } from '../stores/userStore';
-import { isSupabaseConfigured } from '../services/supabase.service';
+import { useHomeStore } from '../stores/homeStore';
 import { useLocalMatchSave } from '../hooks/useLocalMatchSave';
 import { useEndedAt, useMatchId } from '../hooks/useMatchEnd';
 import { useResultStats } from '../hooks/useResultStats';
@@ -17,6 +16,7 @@ import { LocalSetupForm } from '../components/local/LocalSetupForm';
 import { BotSetup } from '../components/local/BotSetup';
 import { LocalGameView } from '../components/local/LocalGameView';
 import { LocalResultView } from '../components/local/LocalResultView';
+import type { BotLevel } from '../services/ai/bots';
 import type { Screen } from '../types/navigation.types';
 
 interface LocalPlayScreenProps {
@@ -26,19 +26,29 @@ interface LocalPlayScreenProps {
 
 export const LocalPlayScreen: FC<LocalPlayScreenProps> = ({ onNavigate, vsBot = false }) => {
   const { t } = useTranslation();
-  const { game, playerX, playerO, gameWinner, isActive, startedAt, timeControl, botLevel, startLocalGame, startAiGame, makeMove, resetGame } = useGameStore();
-  const signedIn = useUserStore((s) => s.session !== null);
+  const { game, playerX, playerO, gameWinner, terminationReason, isActive, startedAt, timeControl, botLevel, startLocalGame, startAiGame, makeMove, resetGame } = useGameStore();
   const botThinking = useBotTurn();
-  // The game whose final board is open instead of the summary.
-  const [boardOf, setBoardOf] = useState<string | null>(null);
-  const showBoard = boardOf !== null && boardOf === startedAt;
+  // The game whose final board was opened from the result, which then does not play its entrance again.
+  const [board, setBoard] = useState<{ of: string | null; open: boolean }>({ of: null, open: false });
+  const seenBoard = board.of !== null && board.of === startedAt;
+  const showBoard = seenBoard && board.open;
+  const closeBoard = (): void => setBoard({ of: startedAt, open: false });
   const endedAtMs = useEndedAt();
   const stats = useResultStats();
   const save = useLocalMatchSave(useMatchId(), endedAtMs);
 
   // Nothing to lose on an empty or finished board, so no confirmation there.
   const inProgress = isActive && gameWinner === null && game.history.length > 0;
-  const newGame = useLeaveConfirm(inProgress, resetGame);
+  /** The same players, or the same rival, on an empty board. */
+  const restart = (): void => {
+    if (botLevel !== null) startAiGame(playerX, botLevel);
+    else startLocalGame(playerX, playerO, timeControl);
+  };
+  const playLevel = (level: BotLevel): void => {
+    useHomeStore.getState().setBotLevel(level);
+    startAiGame(playerX, level);
+  };
+  const newGame = useLeaveConfirm(inProgress, restart);
   const home = (): void => {
     resetGame();
     onNavigate('home');
@@ -48,15 +58,10 @@ export const LocalPlayScreen: FC<LocalPlayScreenProps> = ({ onNavigate, vsBot = 
   useBackInterceptor(() => {
     if (newGame.dismiss() || leaveConfirm.dismiss()) return true;
     if (!isActive) return false;
-    if (gameWinner !== null && showBoard) setBoardOf(null);
+    if (gameWinner !== null && showBoard) closeBoard();
     else leaveConfirm.requestLeave();
     return true;
   });
-
-  const rematch = (): void => {
-    if (botLevel !== null) startAiGame(playerX, botLevel);
-    else startLocalGame(playerX, playerO, timeControl);
-  };
 
   if (!isActive && vsBot) return <BotSetup onStart={startAiGame} onHome={() => onNavigate('home')} />;
   if (!isActive) {
@@ -66,16 +71,20 @@ export const LocalPlayScreen: FC<LocalPlayScreenProps> = ({ onNavigate, vsBot = 
   if (gameWinner !== null && stats !== null && !showBoard) {
     return (
       <LocalResultView
+        game={game}
         winner={gameWinner}
+        reason={terminationReason}
         playerX={playerX}
         playerO={playerO}
-        vsBot={vsBot}
+        botLevel={botLevel}
         stats={stats}
         save={save}
-        onRematch={rematch}
+        onRematch={restart}
+        onPlayLevel={playLevel}
+        onChoose={resetGame}
         onHome={home}
-        onViewBoard={() => setBoardOf(startedAt)}
-        onSignIn={!signedIn && isSupabaseConfigured() ? () => onNavigate('account') : null}
+        onViewBoard={() => setBoard({ of: startedAt, open: true })}
+        animate={!seenBoard}
       />
     );
   }
@@ -88,10 +97,11 @@ export const LocalPlayScreen: FC<LocalPlayScreenProps> = ({ onNavigate, vsBot = 
         winner={gameWinner}
         playerX={playerX}
         playerO={playerO}
+        botLevel={botLevel}
         botThinking={botThinking}
         onMove={makeMove}
         primaryLabel={over ? t('local.backToResult') : t('local.newGame')}
-        onPrimary={over ? () => setBoardOf(null) : newGame.requestLeave}
+        onPrimary={over ? closeBoard : newGame.requestLeave}
         onHome={over ? home : leaveConfirm.requestLeave}
       />
       <ConfirmDialog
