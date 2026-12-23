@@ -20,7 +20,8 @@ class FakeClient implements BrokerClient {
     this.subscribed.push(topic);
   }
   publish(topic: string, payload: string): void { this.published.push({ topic, payload }); }
-  end(): void { this.ended = true; this.connected = false; this.fire('close'); }
+  forced: boolean | undefined;
+  end(force?: boolean): void { this.forced = force; this.ended = true; this.connected = false; this.fire('close'); }
   fire(ev: string, ...a: string[]): void { (this.l[ev] ?? []).slice().forEach((cb) => cb(...a)); }
   open(): void { this.connected = true; this.fire('connect'); }
   deliver(from: string, data: unknown): void { this.fire('message', JSON.stringify({ fromUserId: from, data })); }
@@ -222,5 +223,15 @@ describe('status', () => {
     expect(seen).toEqual(['connected']);
     clients[1].fire('error');
     expect(seen).toEqual(['connected', 'disconnected']);
+  });
+
+  it('closes at once, or after sending what is pending when asked to', async () => {
+    await transport.connect('me', 'ABC-123');
+    transport.disconnect();
+    expect(clients[0].forced).toBe(true);
+    await transport.connect('me', 'ABC-123');
+    transport.send({ type: 'bye' });
+    transport.disconnect(true);
+    expect(clients[1].forced).toBe(false);
   });
 });

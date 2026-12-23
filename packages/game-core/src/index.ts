@@ -10,3 +10,6 @@ export * from './storedMatch';
 export * from './ratingResult';
 export * from './ratedChoice';
 export * from './botName';
+export * from './quickChat';
+export * from './rematch';
+export * from './challenge';

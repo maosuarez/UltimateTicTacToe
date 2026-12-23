@@ -9,6 +9,7 @@
     ".": "./src/tokens.ts",
     "./tokens.css": "./src/tokens.css",
     "./avatars": "./src/avatars.ts",
+    "./stickers": "./src/stickers.ts",
     "./cssVarAudit": "./src/cssVarAudit.ts"
   }
 }

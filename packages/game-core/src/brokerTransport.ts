@@ -135,7 +135,8 @@ export class BrokerTransport<M> {
     if (this.handover?.client.connected) this.handover.client.publish(this.handover.topic, payload);
   }
 
-  disconnect(): void {
+  /** `flush` lets what was just sent reach the broker before closing. */
+  disconnect(flush = false): void {
     const closing = [this.active, this.handover];
     this.active = null; // first, so the closing clients report no status
     this.handover = null;
@@ -145,7 +146,7 @@ export class BrokerTransport<M> {
     if (this.renewTimer) clearTimeout(this.renewTimer);
     if (this.handoverTimer) clearTimeout(this.handoverTimer);
     this.renewTimer = this.handoverTimer = null;
-    for (const live of closing) live?.client.end(true);
+    for (const live of closing) live?.client.end(!flush);
   }
 
   onMessage(h: (msg: M) => void): () => void {
