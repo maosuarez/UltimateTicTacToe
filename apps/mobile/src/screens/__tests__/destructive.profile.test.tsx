@@ -15,17 +15,15 @@ jest.mock('react-native', () => {
   });
 });
 
-let mockCurrent: unknown = null;
 const mockSignOut = jest.fn(() => Promise.resolve());
 jest.mock('../../services/supabase.service', () => ({
-  supabaseService: { auth: { signOut: () => mockSignOut(), getCurrentSession: async () => mockCurrent, onAuthStateChange: () => () => {} }, matches: { getUserMatches: async () => [] }, profile: { getProfile: async () => ({ username: 'nova', rating: 1000 }) } },
+  supabaseService: { auth: { signOut: () => mockSignOut(), getCurrentSession: async () => null, onAuthStateChange: () => () => {}, getLinkedProviders: async () => [] }, matches: { getUserMatches: async () => [] }, stats: { getRankingEntry: async () => ({ profile: { id: 'u1', username: 'nova', avatarUrl: null, rating: 1000 }, stats: {}, rank: 1 }) }, achievements: { getAll: async () => [] } },
   isSupabaseConfigured: () => true,
   isPasswordResetAvailable: () => true,
 }));
 jest.mock('../../services/transport/ws.service', () => ({ wsService: { disconnect: jest.fn() } }));
 
-import { SettingsScreen } from '../SettingsScreen';
-import { AccountScreen } from '../AccountScreen';
+import { ProfileScreen } from '../ProfileScreen';
 import { storageService } from '../../services/storage.service';
 import { useUserStore } from '../../stores/userStore';
 import { useNetworkStore } from '../../stores/network.store';
@@ -40,18 +38,17 @@ const account = { userId: 'u1', email: 'a@b.c' } as unknown as AuthSession;
 
 beforeEach(async () => {
   jest.clearAllMocks();
-  mockCurrent = null;
   await storageService.clearMatchHistory();
   useUserStore.setState({ session: null, isGuest: true, guestName: 'G', authChecked: true });
   useNetworkStore.getState().reset();
   useGameStore.getState().resetGame();
 });
 
-describe('Settings: clear local match history', () => {
+describe('Profile: clear local match history', () => {
   it('names how many matches are lost, keeps cloud ones, and clears on confirm', async () => {
     await storageService.appendMatchHistory(record('1'));
     await storageService.appendMatchHistory(record('2'));
-    await render(<SettingsScreen onBack={jest.fn()} />);
+    await render(<ProfileScreen onNavigate={jest.fn()} />);
     await act(async () => {});
     await press('Clear local match history');
     expect(screen.getByText('This deletes the 2 matches saved on this device. Matches saved to your account are kept.')).toBeTruthy();
@@ -64,7 +61,7 @@ describe('Settings: clear local match history', () => {
 
   it('cancelling keeps the history', async () => {
     await storageService.appendMatchHistory(record('1'));
-    await render(<SettingsScreen onBack={jest.fn()} />);
+    await render(<ProfileScreen onNavigate={jest.fn()} />);
     await act(async () => {});
     await press('Clear local match history');
     expect(screen.getByText(/the 1 match saved/)).toBeTruthy();
@@ -74,7 +71,7 @@ describe('Settings: clear local match history', () => {
   });
 
   it('does not ask when there is nothing to clear', async () => {
-    await render(<SettingsScreen onBack={jest.fn()} />);
+    await render(<ProfileScreen onNavigate={jest.fn()} />);
     await act(async () => {});
     await press('No local match history');
     expect(screen.queryByText('Clear local match history?')).toBeNull();
@@ -82,9 +79,9 @@ describe('Settings: clear local match history', () => {
 });
 
 describe('Sign out', () => {
-  it('Settings: asks first; cancelling keeps the session', async () => {
+  it('Profile: asks first; cancelling keeps the session', async () => {
     useUserStore.setState({ session: account, isGuest: false });
-    await render(<SettingsScreen onBack={jest.fn()} />);
+    await render(<ProfileScreen onNavigate={jest.fn()} />);
     await press('Sign out');
     expect(screen.getByText('Sign out?')).toBeTruthy();
     expect(screen.getByText(/Matches saved to your account and on this device are kept/)).toBeTruthy();
@@ -93,31 +90,17 @@ describe('Sign out', () => {
     expect(useUserStore.getState().session).toBe(account);
   });
 
-  it('Settings: confirming signs out', async () => {
+  it('Profile: confirming signs out', async () => {
     useUserStore.setState({ session: account, isGuest: false });
-    await render(<SettingsScreen onBack={jest.fn()} />);
+    await render(<ProfileScreen onNavigate={jest.fn()} />);
     await press('Sign out');
     await act(async () => { fireEvent.press(screen.getAllByText('Sign out')[1]); });
     expect(mockSignOut).toHaveBeenCalledTimes(1);
     expect(useUserStore.getState().session).toBeNull();
   });
 
-  it('Account: same question; cancel keeps, confirm signs out', async () => {
-    mockCurrent = account;
-    useUserStore.setState({ session: account, isGuest: false });
-    await render(<AccountScreen onBack={jest.fn()} onNavigate={jest.fn()} />);
-    await act(async () => {});
-    await press('Sign out');
-    expect(screen.getByText('Sign out?')).toBeTruthy();
-    await press('Cancel');
-    expect(mockSignOut).not.toHaveBeenCalled();
-    await press('Sign out');
-    await act(async () => { fireEvent.press(screen.getAllByText('Sign out')[1]); });
-    expect(mockSignOut).toHaveBeenCalledTimes(1);
-  });
-
   it('a guest is told only what is true: the name goes, device matches stay', async () => {
-    await render(<SettingsScreen onBack={jest.fn()} />);
+    await render(<ProfileScreen onNavigate={jest.fn()} />);
     await press('Sign out');
     expect(screen.getByText('Your guest session ends and the guest name is discarded. Matches saved on this device stay.')).toBeTruthy();
   });
@@ -126,7 +109,7 @@ describe('Sign out', () => {
     useUserStore.setState({ session: account, isGuest: false });
     useNetworkStore.setState({ phase: 'playing', roomCode: 'ABC-123' });
     useGameStore.getState().startOnlineGame('A', 'B', timed(300));
-    await render(<SettingsScreen onBack={jest.fn()} />);
+    await render(<ProfileScreen onNavigate={jest.fn()} />);
     await press('Sign out');
     await act(async () => { fireEvent.press(screen.getAllByText('Sign out')[1]); });
     expect(wsService.disconnect).toHaveBeenCalled();
