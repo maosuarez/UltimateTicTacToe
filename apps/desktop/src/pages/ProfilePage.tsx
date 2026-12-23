@@ -167,6 +167,7 @@ function PublicProfileView({ userId, navigate, blueColor, redColor }: PublicProf
     isSelf,
     sendFriendRequest,
     requestSent,
+    isFriend,
     requestLoading,
     requestError,
   } = usePublicProfile(userId);
@@ -175,7 +176,9 @@ function PublicProfileView({ userId, navigate, blueColor, redColor }: PublicProf
     return <ProfileLoadState loading={loading} error={error ?? 'errors.generic'} onRetry={reload} onHome={() => navigate('home')} />;
   }
 
-  const friendRequestButton = isSelf ? null : (
+  const friendRequestButton = isSelf ? null : isFriend ? (
+    <span className="chip green"><Icon name="check" size={11} /> {t('friends.isFriend')}</span>
+  ) : (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
       <button
         className="btn primary"

@@ -20,7 +20,7 @@ vi.mock('@/hooks/useReplays', () => ({ useReplays: () => ({ ...replaysState, ref
 vi.mock('@/hooks/useMatchHistory', () => ({ useMatchHistory: () => ({ ...historyState, refresh }) }));
 vi.mock('@/hooks/useRanking', () => ({ useRanking: () => ({ ...rankingState, myEntry: null, refresh }) }));
 vi.mock('@/hooks/useFriends', () => ({
-  useFriends: () => ({ ...friendsState, requests: [], onlineCount: 0, awayCount: 0, offlineCount: 0, refresh, sendRequest, acceptRequest: vi.fn(), rejectRequest: vi.fn() }),
+  useFriends: () => ({ ...friendsState, requests: [], sentRequests: [], onlineCount: 0, awayCount: 0, offlineCount: 0, refresh, sendRequest, acceptRequest: vi.fn(), rejectRequest: vi.fn(), cancelRequest: vi.fn() }),
 }));
 vi.mock('@/components/replay/ReplayThumbnail', () => ({ ReplayThumbnail: () => null }));
 

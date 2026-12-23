@@ -1,0 +1,5 @@
+- [x] Services: read sent requests, cancel only while pending
+- [x] Desktop and web stores, hooks, Friends page and public profile
+- [x] Mobile Friends screen
+- [x] English and Spanish texts, tests
+- [ ] Try it with two real accounts

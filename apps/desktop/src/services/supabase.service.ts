@@ -455,6 +455,22 @@ async function resolveSignInEmail(identifier: string, password: string): Promise
   return data;
 }
 
+/** A pending friendship as the user sees it: with the profile of the other side. */
+function rowToFriendRequest(row: Record<string, unknown>, other: 'requester' | 'addressee'): FriendRequest {
+  return {
+    friendship: {
+      id: row.id as string,
+      requesterId: row.requester_id as string,
+      addresseeId: row.addressee_id as string,
+      status: row.status as Friendship['status'],
+      createdAt: row.created_at as string,
+      updatedAt: row.updated_at as string,
+    },
+    profile: rowToProfile(row[other] as Record<string, unknown>),
+    mutualCount: 0, // mutual friends count not implemented in DB yet
+  };
+}
+
 export const supabaseService = {
 
   // ── Auth ───────────────────────────────────────────────────────────────────
@@ -1632,6 +1648,7 @@ export const supabaseService = {
       }
     },
 
+    /** Requests other players sent to the user. */
     async getRequests(userId: string): Promise<FriendRequest[]> {
       try {
         const { data, error } = await client
@@ -1640,19 +1657,22 @@ export const supabaseService = {
           .eq('addressee_id', userId)
           .eq('status', 'pending');
         if (error) throwAs(error);
+        return (data as Record<string, unknown>[]).map((row) => rowToFriendRequest(row, 'requester'));
+      } catch (err) {
+        throwAs(err);
+      }
+    },
 
-        return (data as Record<string, unknown>[]).map((row): FriendRequest => ({
-          friendship: {
-            id:          row.id           as string,
-            requesterId: row.requester_id as string,
-            addresseeId: row.addressee_id as string,
-            status:      row.status       as Friendship['status'],
-            createdAt:   row.created_at   as string,
-            updatedAt:   row.updated_at   as string,
-          },
-          profile:      rowToProfile(row.requester as Record<string, unknown>),
-          mutualCount:  0, // mutual friends count not implemented in DB yet
-        }));
+    /** Requests the user sent and nobody has answered yet. */
+    async getSentRequests(userId: string): Promise<FriendRequest[]> {
+      try {
+        const { data, error } = await client
+          .from('friendships')
+          .select('*, addressee:profiles!friendships_addressee_id_fkey(*)')
+          .eq('requester_id', userId)
+          .eq('status', 'pending');
+        if (error) throwAs(error);
+        return (data as Record<string, unknown>[]).map((row) => rowToFriendRequest(row, 'addressee'));
       } catch (err) {
         throwAs(err);
       }
@@ -1745,6 +1765,16 @@ export const supabaseService = {
           .from('friendships')
           .delete()
           .eq('id', friendshipId);
+        if (error) throwAs(error);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    /** Withdraws a sent request. One accepted in the meantime is a friendship and stays. */
+    async cancelRequest(friendshipId: string): Promise<void> {
+      try {
+        const { error } = await client.from('friendships').delete().eq('id', friendshipId).eq('status', 'pending');
         if (error) throwAs(error);
       } catch (err) {
         throwAs(err);

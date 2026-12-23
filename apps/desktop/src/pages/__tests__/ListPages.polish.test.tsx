@@ -26,8 +26,8 @@ vi.mock('@/hooks/useReplays', () => ({ useReplays: () => replaysState }));
 vi.mock('@/hooks/useMatchHistory', () => ({ useMatchHistory: () => historyState }));
 vi.mock('@/hooks/useFriends', () => ({
   useFriends: () => ({
-    friends: friendsState.friends, requests: [], suggested: [], onlineCount: 1, awayCount: 0, offlineCount: 0, loading: false,
-    error: friendsState.error, refresh: friendsState.refresh, sendRequest: vi.fn(), acceptRequest: vi.fn(), rejectRequest: vi.fn(),
+    friends: friendsState.friends, requests: [], sentRequests: [], suggested: [], onlineCount: 1, awayCount: 0, offlineCount: 0, loading: false,
+    error: friendsState.error, refresh: friendsState.refresh, sendRequest: vi.fn(), acceptRequest: vi.fn(), rejectRequest: vi.fn(), cancelRequest: vi.fn(),
   }),
 }));
 vi.mock('@/components/replay/ReplayThumbnail', () => ({ ReplayThumbnail: () => null }));

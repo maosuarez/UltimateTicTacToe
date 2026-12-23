@@ -20,14 +20,18 @@ interface UsePublicProfileResult {
   retryStats: () => void;
   isSelf: boolean;
   sendFriendRequest: () => Promise<void>;
+  /** A request to this player is pending. */
   requestSent: boolean;
+  isFriend: boolean;
   requestLoading: boolean;
   requestError: ErrorKey | null;
 }
 
 export function usePublicProfile(userId: string): UsePublicProfileResult {
   const session = useUserStore((s) => s.session);
-  const { sendRequestById } = useFriendsStore();
+  const sendRequestById = useFriendsStore((s) => s.sendRequestById);
+  const requestSent = useFriendsStore((s) => s.sentRequests.some((r) => r.profile.id === userId));
+  const isFriend = useFriendsStore((s) => s.friends.some((f) => f.profile.id === userId));
 
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [stats, setStats] = useState<UserStats | null>(null);
@@ -36,7 +40,6 @@ export function usePublicProfile(userId: string): UsePublicProfileResult {
   const [statsError, setStatsError] = useState<ErrorKey | null>(null);
   const [tick, setTick] = useState(0);
 
-  const [requestSent, setRequestSent] = useState(false);
   const [requestLoading, setRequestLoading] = useState(false);
   const [requestError, setRequestError] = useState<ErrorKey | null>(null);
 
@@ -92,10 +95,9 @@ export function usePublicProfile(userId: string): UsePublicProfileResult {
     setRequestError(null);
     try {
       await sendRequestById(session.userId, userId);
-      setRequestSent(true);
     } catch (err) {
       console.error('[usePublicProfile] friend request failed:', err);
-      setRequestError(errorKeyOf(err));
+      setRequestError(errorKeyOf(err, { friends: true }));
     } finally {
       setRequestLoading(false);
     }
@@ -112,6 +114,7 @@ export function usePublicProfile(userId: string): UsePublicProfileResult {
     isSelf,
     sendFriendRequest,
     requestSent,
+    isFriend,
     requestLoading,
     requestError,
   };

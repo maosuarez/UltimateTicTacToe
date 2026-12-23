@@ -18,7 +18,7 @@ jest.mock('react-native', () => {
 const mockApi = { getFriends: jest.fn(), getRequests: jest.fn(), getUserMatches: jest.fn(), getGlobalRanking: jest.fn(), listWaiting: jest.fn(), getMatchHistory: jest.fn(), getProfile: jest.fn(), getUserStats: jest.fn() };
 jest.mock('../services/supabase.service', () => ({
   supabaseService: {
-    friends: { getFriends: (...a: unknown[]) => mockApi.getFriends(...a), getRequests: (...a: unknown[]) => mockApi.getRequests(...a) },
+    friends: { getFriends: (...a: unknown[]) => mockApi.getFriends(...a), getRequests: (...a: unknown[]) => mockApi.getRequests(...a), getSentRequests: async () => [] },
     matches: { getUserMatches: (...a: unknown[]) => mockApi.getUserMatches(...a) },
     profile: { getProfile: (...a: unknown[]) => mockApi.getProfile(...a) },
     stats: { getGlobalRanking: (...a: unknown[]) => mockApi.getGlobalRanking(...a), getUserStats: (...a: unknown[]) => mockApi.getUserStats(...a) },

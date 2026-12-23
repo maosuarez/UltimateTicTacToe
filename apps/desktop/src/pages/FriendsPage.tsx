@@ -1,9 +1,10 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { Icon, Avatar, LoadFailed, NoResults } from '../components/ui';
+import { Icon, LoadFailed, NoResults } from '../components/ui';
 import { useUserStore } from '@/stores/userStore';
 import { FriendsEmpty } from '../components/friends/FriendsEmpty';
+import { ReceivedRequests, SentRequests } from '../components/friends/RequestCards';
 import { SuggestedList } from '../components/friends/SuggestedList';
 import { FriendRow, FriendSection as Section } from '../components/friends/FriendRow';
 import { errorKeyOf } from '@/utils/errorMessage';
@@ -37,6 +38,7 @@ export function ViewFriends({ navigate, blueColor: _blueColor, redColor: _redCol
   const {
     friends,
     requests,
+    sentRequests,
     suggested,
     onlineCount,
     awayCount,
@@ -47,6 +49,7 @@ export function ViewFriends({ navigate, blueColor: _blueColor, redColor: _redCol
     sendRequest,
     acceptRequest,
     rejectRequest,
+    cancelRequest,
   } = useFriends();
 
   const filtered    = friends.filter(f =>
@@ -183,7 +186,7 @@ export function ViewFriends({ navigate, blueColor: _blueColor, redColor: _redCol
             suggested={suggested}
             suggestError={suggestError}
             onAddFriend={openAdd}
-            onSendRequest={(name) => void handleAddSuggested(name)}
+            onSendRequest={handleAddSuggested}
           />
         )}
 
@@ -196,60 +199,16 @@ export function ViewFriends({ navigate, blueColor: _blueColor, redColor: _redCol
 
       {/* Right column */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14, overflow: 'auto', minHeight: 0 }}>
-        {/* Requests */}
-        <div className="card" style={{ padding: 16 }}>
-          <div className="row" style={{ marginBottom: 12 }}>
-            <div className="t-h3">{t('friends.requests')}</div>
-            {requests.length > 0 && (
-              <span className="chip amber" style={{ marginLeft: 8 }}>{requests.length}</span>
-            )}
-          </div>
-          {requests.length === 0 ? (
-            <div className="t-cap" style={{ color: 'var(--text-3)', fontSize: 13 }}>{t('friends.noRequests')}</div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {requests.map((r, i) => (
-                <div key={r.friendship.id} style={{
-                  display: 'flex', flexDirection: 'column', gap: 8, paddingBottom: 10,
-                  borderBottom: i < requests.length - 1 ? '1px solid var(--border)' : 'none',
-                }}>
-                  <div className="row" style={{ gap: 10 }}>
-                    <Avatar name={r.profile.username} size={32} />
-                    <div style={{ flex: 1 }}>
-                      <div style={{ fontWeight: 600, fontSize: 13 }}>{r.profile.username}</div>
-                      <div className="t-cap">{t('friends.elo', { rating: r.profile.rating })}</div>
-                    </div>
-                  </div>
-                  <div className="row" style={{ gap: 6 }}>
-                    <button
-                      className="btn primary sm"
-                      style={{ flex: 1 }}
-                      onClick={() => void acceptRequest(r.friendship.id)}
-                    >
-                      <Icon name="check" size={12}/> {t('friends.accept')}
-                    </button>
-                    <button
-                      className="btn ghost sm"
-                      style={{ flex: 1 }}
-                      onClick={() => void rejectRequest(r.friendship.id)}
-                    >
-                      <Icon name="x" size={12}/> {t('friends.decline')}
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        <ReceivedRequests requests={requests} onAccept={(id) => void acceptRequest(id)} onDecline={(id) => void rejectRequest(id)} />
+        <SentRequests requests={sentRequests} onCancel={cancelRequest} />
 
-        {/* Suggested */}
         {!suggestedInMain && (
           <div className="card" style={{ padding: 16 }}>
             <div className="t-h3" style={{ marginBottom: 12 }}>{t('friends.suggested')}</div>
             {suggested.length === 0 ? (
               <div className="t-cap" style={{ color: 'var(--text-3)', fontSize: 13 }}>{t('friends.noSuggestions')}</div>
             ) : (
-              <SuggestedList suggested={suggested} onAdd={(name) => { void handleAddSuggested(name); }} />
+              <SuggestedList suggested={suggested} onAdd={handleAddSuggested} />
             )}
             {suggestError && (
               <div className="t-cap" style={{ marginTop: 8, color: 'var(--danger-text)' }}>{suggestError}</div>

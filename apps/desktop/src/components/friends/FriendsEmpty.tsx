@@ -9,7 +9,7 @@ interface FriendsEmptyProps {
   isGuest: boolean;
   suggested: UserProfile[];
   onAddFriend: () => void;
-  onSendRequest: (username: string) => void;
+  onSendRequest: (username: string) => Promise<void>;
   /** Readable failure of the last suggested request. */
   suggestError?: string | null;
 }

@@ -26,6 +26,26 @@ export const RequestRow: FC<RequestProps> = ({ request: r, onAccept, onDecline }
   );
 };
 
+interface SentProps {
+  request: FriendRequest;
+  onCancel: () => void;
+}
+
+/** A request the user sent, pending until the other player answers. */
+export const SentRow: FC<SentProps> = ({ request: r, onCancel }) => {
+  const { t } = useTranslation();
+  return (
+  <View style={styles.row}>
+    <Avatar name={r.profile.username} size={36} />
+    <View style={{ flex: 1 }}>
+      <Text style={styles.name} numberOfLines={1}>{r.profile.username}</Text>
+      <Text style={styles.meta}>{t('friends.pending')}</Text>
+    </View>
+    <Button kind="quiet" muted label={t('friends.cancelRequest')} accessibilityLabel={t('friends.cancelName', { name: r.profile.username })} onPress={onCancel} />
+  </View>
+  );
+};
+
 interface FriendProps {
   friend: FriendEntry;
   onRemove: () => void;

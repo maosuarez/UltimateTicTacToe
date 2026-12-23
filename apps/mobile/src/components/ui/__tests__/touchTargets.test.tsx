@@ -24,6 +24,7 @@ jest.mock('../../../services/supabase.service', () => ({
     friends: {
       getFriends: async () => [{ friendship: { id: 'f1' }, profile: { username: 'ann', displayName: 'Ann', rating: 1200 } }],
       getRequests: async () => [{ friendship: { id: 'r1' }, profile: { username: 'bob' } }],
+      getSentRequests: async () => [{ friendship: { id: 's1' }, profile: { username: 'eve' } }],
     },
     profile: { getProfile: async () => null },
     matches: { getUserMatches: async () => [] },

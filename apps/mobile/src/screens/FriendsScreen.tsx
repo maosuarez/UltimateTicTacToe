@@ -14,7 +14,7 @@ import { GUTTER } from '../theme/layout';
 import { MIN_TOUCH } from '../theme/touch';
 import { EmptyState } from '../components/ui/EmptyState';
 import { LoadFailed } from '../components/ui/LoadFailed';
-import { FriendRow, RequestRow } from '../components/friends/FriendRows';
+import { FriendRow, RequestRow, SentRow } from '../components/friends/FriendRows';
 import { errorKeyOf } from '../utils/errorMessage';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useMyUsername } from '../hooks/useMyUsername';
@@ -34,21 +34,31 @@ export const FriendsScreen: FC<Props> = ({ onNavigate }) => {
   const myName = me.status === 'ready' ? me.username : '';
   const friends = useAsyncData(() => supabaseService.friends.getFriends(uid), !!session, [uid]);
   const requests = useAsyncData(() => supabaseService.friends.getRequests(uid), !!session, [uid]);
+  const sent = useAsyncData(() => supabaseService.friends.getSentRequests(uid), !!session, [uid]);
 
   // `ok` is the key of the success message; a failure shows the key its error maps to.
   const act = async (fn: () => Promise<void>, ok: string): Promise<void> => {
-    try { await fn(); setNotice({ key: ok, failed: false }); friends.reload(); requests.reload(); }
+    try { await fn(); setNotice({ key: ok, failed: false }); }
     catch (e) {
       console.warn('[friends] action failed:', e);
       setNotice({ key: errorKeyOf(e, { friends: true }), name: username.trim(), failed: true });
     }
+    // After a failure too: "already sent" means these lists are old.
+    friends.reload(); requests.reload(); sent.reload();
   };
 
   const add = (): void => {
-    if (username.trim()) void act(async () => { await supabaseService.friends.sendRequest(uid, username); setUsername(''); }, 'friends.requestSent');
+    const wanted = username.trim().toLowerCase();
+    if (!wanted) return;
+    // Asking someone who already asked is a yes, not a second request in the other direction.
+    const received = requests.data?.find((r) => r.profile.username.toLowerCase() === wanted);
+    if (received) void act(async () => { await supabaseService.friends.acceptRequest(received.friendship.id); setUsername(''); }, 'friends.friendAdded');
+    else void act(async () => { await supabaseService.friends.sendRequest(uid, username); setUsername(''); }, 'friends.requestSent');
   };
-  // One Retry covers both lists: when the server is down they fail together.
-  const retryAll = (): void => { friends.retry(); if (requests.error) requests.retry(); };
+  // One Retry covers every list: when the server is down they fail together.
+  const pendingError = requests.error ?? sent.error;
+  const retryPending = (): void => { if (requests.error) requests.retry(); if (sent.error) sent.retry(); };
+  const retryAll = (): void => { friends.retry(); retryPending(); };
 
   // Guests and accounts without a loaded username have nothing to share.
   const shareUsername = async (): Promise<void> => {
@@ -95,16 +105,22 @@ export const FriendsScreen: FC<Props> = ({ onNavigate }) => {
           </>
         }
       >
-        {requests.error && !friends.error ? <LoadFailed compact message={t(requests.error)} onRetry={requests.retry} retrying={requests.loading} /> : null}
-        {(requests.data ?? []).length > 0 && <Text style={styles.section}>{t('friends.requests')}</Text>}
+        {pendingError && !friends.error ? <LoadFailed compact message={t(pendingError)} onRetry={retryPending} retrying={requests.loading || sent.loading} /> : null}
+        {(requests.data ?? []).length > 0 && <Text style={styles.section} accessibilityRole="header">{t('friends.requests')}</Text>}
         {(requests.data ?? []).map((r) => (
           <RequestRow key={r.friendship.id} request={r}
             onAccept={() => void act(() => supabaseService.friends.acceptRequest(r.friendship.id), 'friends.friendAdded')}
             onDecline={() => void act(() => supabaseService.friends.rejectRequest(r.friendship.id), 'friends.requestDeclined')} />
         ))}
 
-        {(requests.data ?? []).length > 0 && <Text style={styles.section} accessibilityRole="header">{t('friends.all')}</Text>}
-        {friends.error ? <LoadFailed compact={friends.data !== null} message={t(friends.error)} onRetry={retryAll} retrying={friends.loading || requests.loading} /> : null}
+        {(sent.data ?? []).length > 0 && <Text style={styles.section} accessibilityRole="header">{t('friends.sent')}</Text>}
+        {(sent.data ?? []).map((r) => (
+          <SentRow key={r.friendship.id} request={r}
+            onCancel={() => void act(() => supabaseService.friends.cancelRequest(r.friendship.id), 'friends.requestCanceled')} />
+        ))}
+
+        {(requests.data ?? []).length + (sent.data ?? []).length > 0 && <Text style={styles.section} accessibilityRole="header">{t('friends.all')}</Text>}
+        {friends.error ? <LoadFailed compact={friends.data !== null} message={t(friends.error)} onRetry={retryAll} retrying={friends.loading || requests.loading || sent.loading} /> : null}
         {friends.data === null ? (
           friends.loading ? <EmptyState title={t('common.loading')} loading /> : null
         ) : friends.data.length === 0 ? (

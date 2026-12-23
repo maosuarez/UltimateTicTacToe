@@ -11,6 +11,7 @@ import type { UserProfile } from '@/types/user.types';
 interface UseFriendsResult {
   friends: FriendEntry[];
   requests: FriendRequest[];
+  sentRequests: FriendRequest[];
   suggested: UserProfile[];
   onlineCount: number;
   awayCount: number;
@@ -22,6 +23,7 @@ interface UseFriendsResult {
   sendRequest: (username: string) => Promise<void>;
   acceptRequest: (friendshipId: string) => Promise<void>;
   rejectRequest: (friendshipId: string) => Promise<void>;
+  cancelRequest: (friendshipId: string) => Promise<void>;
 }
 
 export function useFriends(): UseFriendsResult {
@@ -29,6 +31,7 @@ export function useFriends(): UseFriendsResult {
   const {
     friends,
     requests,
+    sentRequests,
     suggested,
     loading,
     error,
@@ -38,6 +41,7 @@ export function useFriends(): UseFriendsResult {
     sendRequest: storeSendRequest,
     acceptRequest: storeAcceptRequest,
     rejectRequest: storeRejectRequest,
+    cancelRequest: storeCancelRequest,
     subscribe,
   } = useFriendsStore();
 
@@ -87,6 +91,14 @@ export function useFriends(): UseFriendsResult {
     [session?.userId, storeRejectRequest]
   );
 
+  const cancelRequest = useCallback(
+    async (friendshipId: string): Promise<void> => {
+      if (!session?.userId) return;
+      await storeCancelRequest(friendshipId, session.userId);
+    },
+    [session?.userId, storeCancelRequest]
+  );
+
   const onlineCount  = friends.filter((f) => f.onlineStatus === 'online').length;
   const awayCount    = friends.filter((f) => f.onlineStatus === 'away').length;
   const offlineCount = friends.filter((f) => f.onlineStatus === 'offline').length;
@@ -94,6 +106,7 @@ export function useFriends(): UseFriendsResult {
   return {
     friends,
     requests,
+    sentRequests,
     suggested,
     onlineCount,
     awayCount,
@@ -104,5 +117,6 @@ export function useFriends(): UseFriendsResult {
     sendRequest,
     acceptRequest,
     rejectRequest,
+    cancelRequest,
   };
 }

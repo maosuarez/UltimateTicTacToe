@@ -24,7 +24,7 @@ const mockApi = {
 jest.mock('../../services/supabase.service', () => ({
   supabaseService: {
     friends: {
-      getFriends: (...a: unknown[]) => mockApi.getFriends(...a), getRequests: (...a: unknown[]) => mockApi.getRequests(...a),
+      getFriends: (...a: unknown[]) => mockApi.getFriends(...a), getRequests: (...a: unknown[]) => mockApi.getRequests(...a), getSentRequests: async () => [],
       sendRequest: (...a: unknown[]) => mockApi.sendRequest(...a), acceptRequest: (...a: unknown[]) => mockApi.acceptRequest(...a),
       rejectRequest: jest.fn(), removeFriend: jest.fn(),
     },

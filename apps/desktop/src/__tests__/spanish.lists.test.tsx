@@ -32,8 +32,8 @@ vi.mock('@/hooks/useMatchHistory', () => ({ useMatchHistory: () => ({ matches: M
 vi.mock('@/hooks/useRanking', () => ({ useRanking: () => ({ entries: ranking, myEntry: ranking[0], loading: false, error: null, refresh: vi.fn() }) }));
 vi.mock('@/hooks/useFriends', () => ({
   useFriends: () => ({
-    friends: [friend], requests: [], suggested: [], onlineCount: 0, awayCount: 0, offlineCount: 1, loading: false, error: null,
-    refresh: vi.fn(), sendRequest: vi.fn(), acceptRequest: vi.fn(), rejectRequest: vi.fn(),
+    friends: [friend], requests: [], sentRequests: [], suggested: [], onlineCount: 0, awayCount: 0, offlineCount: 1, loading: false, error: null,
+    refresh: vi.fn(), sendRequest: vi.fn(), acceptRequest: vi.fn(), rejectRequest: vi.fn(), cancelRequest: vi.fn(),
   }),
 }));
 vi.mock('@/hooks/useCurrentUser', () => ({

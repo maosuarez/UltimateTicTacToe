@@ -22,7 +22,7 @@ const mockApi = {
 const mockLive: { insert: ((r: unknown) => void) | null; stop: jest.Mock } = { insert: null, stop: jest.fn() };
 jest.mock('../../services/supabase.service', () => ({
   supabaseService: {
-    friends: { getFriends: (...a: unknown[]) => mockApi.getFriends(...a), getRequests: (...a: unknown[]) => mockApi.getRequests(...a), sendRequest: jest.fn() },
+    friends: { getFriends: (...a: unknown[]) => mockApi.getFriends(...a), getRequests: (...a: unknown[]) => mockApi.getRequests(...a), getSentRequests: async () => [], sendRequest: jest.fn() },
     matches: { getUserMatches: (...a: unknown[]) => mockApi.getUserMatches(...a) },
     profile: { getProfile: (...a: unknown[]) => mockApi.getProfile(...a) },
     stats: { getGlobalRanking: (...a: unknown[]) => mockApi.getGlobalRanking(...a) },
