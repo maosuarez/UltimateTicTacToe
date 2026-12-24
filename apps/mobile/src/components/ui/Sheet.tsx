@@ -15,17 +15,20 @@ interface Props {
   title: string;
   /** Beside the close button. */
   action?: ReactNode;
+  /** Darkens what is behind, where it is not needed while the panel is open. */
+  dim?: boolean;
   onClose: () => void;
   children: ReactNode;
 }
 
-export const Sheet: FC<Props> = ({ visible, title, action, onClose, children }) => {
+export const Sheet: FC<Props> = ({ visible, title, action, dim = false, onClose, children }) => {
   const { t } = useTranslation();
   const reduced = useReduceMotion();
   return (
     <Modal visible={visible} transparent animationType={reduced === false ? 'slide' : 'none'} statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
       <SafeAreaProvider>
-        <View style={styles.root}>
+        {/* However much it holds, a panel stays under the status bar. */}
+        <SafeAreaView edges={['top']} style={[styles.root, dim && styles.dim]}>
           <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessible={false} testID="sheet-backdrop" />
           <SafeAreaView edges={['bottom', 'left', 'right']} style={styles.sheet} role="dialog" aria-modal accessibilityLabel={title} accessibilityViewIsModal>
             <View style={styles.head}>
@@ -37,7 +40,7 @@ export const Sheet: FC<Props> = ({ visible, title, action, onClose, children }) 
             </View>
             <View style={styles.body}>{children}</View>
           </SafeAreaView>
-        </View>
+        </SafeAreaView>
       </SafeAreaProvider>
     </Modal>
   );
@@ -45,9 +48,10 @@ export const Sheet: FC<Props> = ({ visible, title, action, onClose, children }) 
 
 const styles = StyleSheet.create({
   root: { flex: 1, justifyContent: 'flex-end' },
-  sheet: { width: '100%', maxWidth: MAX_CONTENT, alignSelf: 'center', backgroundColor: colors.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 1, borderBottomWidth: 0, borderColor: colors.borderHi },
+  dim: { backgroundColor: colors.overlay },
+  sheet: { width: '100%', maxHeight: '100%', maxWidth: MAX_CONTENT, alignSelf: 'center', backgroundColor: colors.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 1, borderBottomWidth: 0, borderColor: colors.borderHi },
   head: { flexDirection: 'row', alignItems: 'center', paddingLeft: 18, paddingRight: 8, paddingTop: 8 },
   title: { flex: 1, color: colors.text, fontSize: 17, fontWeight: '700' },
   close: { ...touchBox, alignItems: 'center' },
-  body: { paddingHorizontal: 16, paddingBottom: 14, gap: 10 },
+  body: { flexShrink: 1, paddingHorizontal: 16, paddingBottom: 14, gap: 10 },
 });
