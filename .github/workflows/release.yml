@@ -38,7 +38,7 @@ jobs:
           workspaces: './apps/desktop/src-tauri -> target'
 
       - name: Install frontend dependencies
-        run: pnpm install
+        run: pnpm install --frozen-lockfile
 
       - name: Build Tauri app
         run: pnpm tauri build
@@ -88,7 +88,7 @@ jobs:
           workspaces: './apps/desktop/src-tauri -> target'
 
       - name: Install frontend dependencies
-        run: pnpm install
+        run: pnpm install --frozen-lockfile
 
       - name: Build Tauri app
         run: pnpm tauri build
@@ -148,7 +148,7 @@ jobs:
             patchelf
 
       - name: Install frontend dependencies
-        run: pnpm install
+        run: pnpm install --frozen-lockfile
 
       - name: Build Tauri app
         run: pnpm tauri build
