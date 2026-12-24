@@ -57,7 +57,7 @@ ultimate-tricki-app/
 │   ├── hooks/                    # Custom hooks by domain
 │   ├── stores/                   # Modular Zustand stores
 │   ├── services/                 # Pure TypeScript services and transport wrappers
-│   │   └── transport/            # IGameTransport, LocalTransport, WebSocketTransport, localTransport
+│   │   └── transport/            # ws.service (MQTT over game-core BrokerTransport), localTransport
 │   ├── types/                    # Global TypeScript definitions
 │   ├── utils/                    # Pure utility functions (boardUtils.ts)
 │   └── styles/                   # globals.css and themes

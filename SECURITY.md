@@ -4,10 +4,10 @@
 
 We actively provide security updates and bug fixes to the latest versions of **Ultimate Tic Tac Toe**.
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 0.1.x   | :white_check_mark: |
-| < 0.1.0 | :x:                |
+| Version        | Supported          |
+| -------------- | ------------------ |
+| Latest release | :white_check_mark: |
+| Older releases | :x:                |
 
 ---
 
