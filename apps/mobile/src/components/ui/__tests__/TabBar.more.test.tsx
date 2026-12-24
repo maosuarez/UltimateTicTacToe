@@ -45,6 +45,12 @@ describe('TabBar', () => {
     expect(onNavigate).not.toHaveBeenCalled();
   });
 
+  it('lights one tab at a time, also with the menu open', async () => {
+    await open('ranking');
+    expect(screen.getAllByTestId('tab-pill')).toHaveLength(1);
+    expect(screen.getByLabelText('Ranking').props.accessibilityState).toMatchObject({ selected: true });
+  });
+
   it('marks More, and the section inside it, when that section is on screen', async () => {
     await open('achievements');
     expect(screen.getAllByLabelText('More')[0].props.accessibilityState).toMatchObject({ selected: true });

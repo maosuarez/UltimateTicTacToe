@@ -2,6 +2,7 @@
 import { useState, type FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
+import Svg, { Rect } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '@ultimate-tricki/ui';
 import { touchBox } from '../../theme/touch';
@@ -26,9 +27,18 @@ interface TabBarProps {
   onNavigate: (screen: Screen) => void;
 }
 
+const PILL = { width: 60, height: 32 };
+
+// Drawn, not a background: Android sometimes leaves the corners of a view's background square.
+const Pill: FC = () => (
+  <Svg testID="tab-pill" style={StyleSheet.absoluteFill} width={PILL.width} height={PILL.height}>
+    <Rect x={0.5} y={0.5} width={PILL.width - 1} height={PILL.height - 1} rx={(PILL.height - 1) / 2} fill={colors.blue} fillOpacity={0.18} stroke={colors.blue} strokeOpacity={0.55} />
+  </Svg>
+);
+
 const TabFace: FC<{ icon: IconName; label: string; active: boolean }> = ({ icon, label, active }) => (
   <>
-    <View style={[styles.pill, active && styles.pillOn]}><Icon name={icon} size={22} color={active ? colors.blueHi : colors.text2} /></View>
+    <View style={styles.pill}>{active ? <Pill /> : null}<Icon name={icon} size={22} color={active ? colors.blueHi : colors.text2} /></View>
     <Text style={[styles.label, active && styles.active]} numberOfLines={1} maxFontSizeMultiplier={1.3}>{label}</Text>
   </>
 );
@@ -47,9 +57,10 @@ export const TabBar: FC<TabBarProps> = ({ current, onNavigate }) => {
     <View testID="tabbar" style={[styles.bar, { paddingBottom: 6 + bottom }]} onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
       <View testID="tabbar-tabs" style={styles.inner}>
         {TABS.map((tab) => {
-          const active = tab.match.includes(current);
+          // One tab lit at a time: More while its menu is open.
+          const active = !open && tab.match.includes(current);
           return (
-            <Pressable key={tab.screen} style={({ pressed }) => [styles.tab, pressed && styles.pressed]} onPress={() => onNavigate(tab.screen)} accessibilityRole="tab" accessibilityLabel={t(tab.labelKey)} accessibilityState={{ selected: active }}>
+            <Pressable key={tab.screen} style={({ pressed }) => [styles.tab, pressed && styles.pressed]} onPress={() => onNavigate(tab.screen)} accessibilityRole="tab" accessibilityLabel={t(tab.labelKey)} accessibilityState={{ selected: tab.match.includes(current) }}>
               <TabFace icon={tab.icon} label={t(tab.labelKey)} active={active} />
             </Pressable>
           );
@@ -67,10 +78,9 @@ const styles = StyleSheet.create({
   // The bar's background spans the screen; its tabs stay in the content column.
   bar: { backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border },
   inner: { flexDirection: 'row', width: '100%', maxWidth: MAX_CONTENT, alignSelf: 'center' },
-  tab: { ...touchBox, flex: 1, alignItems: 'center', paddingTop: 6, gap: 2 },
+  tab: { ...touchBox, flex: 1, alignItems: 'center', paddingTop: 6, gap: 3 },
   pressed: { opacity: 0.7 },
-  pill: { width: 56, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  pillOn: { backgroundColor: colors.blueDim },
+  pill: { ...PILL, alignItems: 'center', justifyContent: 'center' },
   label: { color: colors.text2, fontSize: 12, fontWeight: '600' },
   active: { color: colors.blueHi },
 });
