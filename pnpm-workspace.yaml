@@ -11,3 +11,7 @@ minimumReleaseAgeExclude:
   - '@expo/router-server@57.0.10'
   - babel-preset-expo@57.0.12
   - expo@57.0.23
+
+overrides:
+  # Next.js 15 pins a postcss with known path traversal advisories.
+  'next>postcss': ^8.5.23
