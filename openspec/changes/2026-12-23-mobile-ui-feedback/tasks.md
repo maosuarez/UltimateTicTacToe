@@ -1,0 +1,6 @@
+- [x] Home: height threshold, avatar in the header, custom match in one tap
+- [x] Online menu: shared time presets, time editor, code boxes, public games under them
+- [x] Quick matches of 5+3 and 10+5
+- [x] Tab bar mark, sheet limits and profile sheet
+- [x] English and Spanish texts, tests
+- [ ] Check the screens on a real Android phone
