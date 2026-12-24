@@ -10,6 +10,8 @@ interface CellProps {
   playable: boolean;
   /** Player whose mark previews on hover and focus; only for a playable cell. */
   preview: Player | null;
+  /** Chosen: the next click on it plays. */
+  pending: boolean;
   isTabStop: boolean;
   isLast: boolean;
   inWin: boolean;
@@ -24,7 +26,7 @@ interface CellProps {
  * keeps the focus, so the arrow keys can cross the whole board.
  */
 export const Cell = memo(function Cell({
-  sbIdx, cellIdx, value, label, playable, preview, isTabStop, isLast, inWin, showCoordinate, blueColor, redColor, onPlay,
+  sbIdx, cellIdx, value, label, playable, preview, pending, isTabStop, isLast, inWin, showCoordinate, blueColor, redColor, onPlay,
 }: CellProps): React.ReactElement {
   const style: CSSProperties = {
     background: isLast ? 'rgba(245,158,11,.15)' : inWin ? 'rgba(255,255,255,.04)' : 'var(--surface-2)',
@@ -35,7 +37,7 @@ export const Cell = memo(function Cell({
   return (
     <button
       type="button"
-      className="board-cell"
+      className={`board-cell${pending ? ' pending' : ''}`}
       style={style}
       data-testid={`cell-${sbIdx}-${cellIdx}`}
       data-cell={`${sbIdx}-${cellIdx}`}

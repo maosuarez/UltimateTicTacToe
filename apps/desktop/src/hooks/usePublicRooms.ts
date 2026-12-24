@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { joinableRooms } from '@ultimate-tricki/game-core';
+import { useUserStore } from '@/stores/userStore';
 import { supabaseService } from '@/services/supabase.service';
 import type { RoomListing } from '@/types/api.types';
 import { errorKeyOf, type ErrorKey } from '@/utils/errorMessage';
@@ -11,12 +13,13 @@ interface PublicRooms {
   retry: () => void;
 }
 
-/** Waiting public rooms: an initial list plus the live subscription, so new rooms appear by themselves. */
+/** Waiting public rooms of other players: an initial list plus the live subscription, so new rooms appear by themselves. */
 export function usePublicRooms(): PublicRooms {
   const [rooms, setRooms] = useState<RoomListing[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ErrorKey | null>(null);
   const [tick, setTick] = useState(0);
+  const myUserId = useUserStore((s) => s.session?.userId);
   // What the subscription said since the running load started (null: closed). It is
   // newer than the answer of that load; anything older is replaced by the answer.
   const live = useRef(new Map<string, RoomListing | null>());
@@ -55,5 +58,5 @@ export function usePublicRooms(): PublicRooms {
     return supabaseService.rooms.subscribeToWaiting(upsert, remove, upsert);
   }, []);
 
-  return { rooms, loading, error, retry };
+  return { rooms: joinableRooms(rooms, myUserId), loading, error, retry };
 }

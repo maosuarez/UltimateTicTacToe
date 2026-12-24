@@ -14,6 +14,8 @@ interface UltimateBoardProps {
   highlightLastMove: boolean;
   /** The game is over: no sub-board is the one to play in any more. */
   finished?: boolean;
+  /** Cell chosen and not played yet, when each move is confirmed. */
+  pending?: { sb: number; cell: number } | null;
 }
 
 // minmax(0, 1fr) tracks + border-box keep the 3x3 grid exactly square: plain `1fr`
@@ -35,7 +37,7 @@ const CONTAINER_STYLE: React.CSSProperties = {
 };
 
 export const UltimateBoard: FC<UltimateBoardProps> = ({
-  game, blueColor, redColor, canInteract, onMove, showCoordinates, highlightLastMove, finished = false,
+  game, blueColor, redColor, canInteract, onMove, showCoordinates, highlightLastMove, finished = false, pending = null,
 }) => {
   const { t } = useTranslation();
   const { tabStop, boardProps } = useBoardKeyboard(game);
@@ -63,6 +65,7 @@ export const UltimateBoard: FC<UltimateBoardProps> = ({
             playable={isActive}
             turn={game.turn}
             lastCell={game.lastMove?.sb === i ? game.lastMove.cell : null}
+            pendingCell={pending?.sb === i ? pending.cell : null}
             tabStop={tabStop.sb === i ? tabStop.cell : null}
             onCellClick={playCell}
             blueColor={blueColor}

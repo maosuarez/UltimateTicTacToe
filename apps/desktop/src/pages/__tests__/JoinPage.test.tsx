@@ -6,7 +6,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 const room = (id: string, timeControl: string, exactTime: string | null) =>
   ({ id, code: id, hostName: id, hostElo: 0, timeControl, exactTime, status: 'waiting', createdAt: new Date().toISOString(), isPublic: true });
 vi.mock('@/hooks/useActiveMatchGuard', () => ({
-  useActiveMatchGuard: () => ({ isBlocked: false, closeBlockedModal: vi.fn() }), resumeIfActiveMatchExists: vi.fn(),
+  useActiveMatchGuard: () => ({ isBlocked: false, closeBlockedModal: vi.fn() }),
 }));
 vi.mock('@/services/supabase.service', () => ({
   supabaseService: {

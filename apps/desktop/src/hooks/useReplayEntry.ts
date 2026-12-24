@@ -1,5 +1,5 @@
 // useReplayEntry.ts — the one place that opens the replay page. Every entry
-// point (result window, Home, History, Saved Replays) goes through `openReplay`,
+// point (result window, Home, History) goes through `openReplay`,
 // and a screen change to the page without a match is redirected, so it is never empty.
 
 import { useCallback, useRef, useState } from 'react';
@@ -16,7 +16,7 @@ export function useReplayEntry(screen: ScreenName, navigate: (screen: ScreenName
   /** Replays the game in the store, which must have ended. */
   openFinishedReplay: () => void;
   closeReplay: () => void;
-  /** Maps the replay page to the replays list when no match was chosen. */
+  /** Maps the replay page to History when no match was chosen. */
   guardTarget: (target: ScreenName) => ScreenName;
 } {
   const [replay, setReplay] = useState<ReplayRequest | null>(null);
@@ -36,13 +36,13 @@ export function useReplayEntry(screen: ScreenName, navigate: (screen: ScreenName
   };
 
   const closeReplay = (): void => {
-    const from = replay?.from ?? 'replays';
+    const from = replay?.from ?? 'history';
     // A finished game that was torn down meanwhile has nothing to go back to.
     navigate(from === 'game' && useGameStore.getState().gameWinner === null ? 'home' : from);
   };
 
   const guardTarget = useCallback(
-    (target: ScreenName): ScreenName => (target === 'replay' && current.current === null ? 'replays' : target),
+    (target: ScreenName): ScreenName => (target === 'replay' && current.current === null ? 'history' : target),
     [],
   );
 

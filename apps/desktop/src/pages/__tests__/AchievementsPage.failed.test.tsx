@@ -14,7 +14,7 @@ afterEach(cleanup);
 
 describe('ViewAchievements failure', () => {
   it('shows a readable message and a Retry that refetches', () => {
-    render(<ViewAchievements navigate={vi.fn()} blueColor="#00f" redColor="#f00" />);
+    render(<ViewAchievements navigate={vi.fn()} />);
     expect(screen.getByText('The request took too long. Try again.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(retry).toHaveBeenCalledTimes(1);

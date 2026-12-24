@@ -34,7 +34,8 @@
       "anyBoard": "{{name}} puede jugar en cualquier tablero abierto.",
       "matchWon": "{{name}} gana la partida.",
       "matchDrawn": "La partida terminó en empate."
-    }
+    },
+    "chosen": "elegida, selecciónala de nuevo para jugar"
   },
   "a11y": {
     "sidebar": "Navegación principal",
@@ -46,7 +47,6 @@
     "searchHosts": "Buscar por anfitrión",
     "roomFilter": "Filtrar salas",
     "joinHost": "Unirse a {{name}}",
-    "quickSettings": "Ajustes rápidos",
     "matchPanel": "Información de la partida",
     "colors": {
       "blue": "Azul",
@@ -123,12 +123,6 @@
     "title": "Historial",
     "loadingMatches": "Cargando partidas…",
     "loading": "Cargando el historial…",
-    "exportPgn": "Exportar PGN",
-    "groups": {
-      "today": "hoy",
-      "yesterday": "ayer",
-      "thisWeek": "esta semana"
-    },
     "modes": {
       "online": "En línea",
       "ai": "vs IA",
@@ -136,7 +130,39 @@
     },
     "count_one": "{{count}} partida",
     "count_many": "{{count}} partidas",
-    "count_other": "{{count}} partidas"
+    "count_other": "{{count}} partidas",
+    "subtitle": "Abre una partida para volver a verla, movimiento a movimiento.",
+    "filter": {
+      "label": "Qué partidas mostrar",
+      "all": "Todas",
+      "online": "En línea",
+      "ai": "IA",
+      "local": "Local"
+    },
+    "wins": "Victorias",
+    "draws": "Empates",
+    "losses": "Derrotas",
+    "sideWins": "Ganó {{side}}",
+    "nameWon": "Ganó {{name}}",
+    "abandoned": "Abandonada",
+    "today": "Hoy",
+    "yesterday": "Ayer",
+    "replay": "Repetición",
+    "openReplay": "{{x}} contra {{o}}, {{result}}. Ver la repetición",
+    "played_one": "partida jugada",
+    "played_many": "partidas jugadas",
+    "played_other": "partidas jugadas",
+    "localNote_one": "La partida local no suma victorias ni derrotas",
+    "localNote_many": "Las {{count}} locales no suman victorias ni derrotas",
+    "localNote_other": "Las {{count}} locales no suman victorias ni derrotas",
+    "showMore_one": "Mostrar {{count}} partida más",
+    "showMore_many": "Mostrar más (quedan {{count}})",
+    "showMore_other": "Mostrar más (quedan {{count}})",
+    "emptyFilter": {
+      "online": "Aún no tienes partidas en línea",
+      "ai": "Aún no has jugado contra la IA",
+      "local": "Aún no tienes partidas locales"
+    }
   },
   "home": {
     "welcomeBack": "Bienvenido de nuevo",
@@ -214,13 +240,15 @@
       "joined": "{{name}} se unió",
       "synced": "Sala sincronizada"
     },
-    "noRoomTitle": "No estás en ninguna sala"
+    "noRoomTitle": "No estás en ninguna sala",
+    "selfTitle": "Esta sala es tuya",
+    "selfBody": "La abriste en otro dispositivo. Comparte el código para que entre otra persona.",
+    "busyTitle": "No se pudo empezar la partida",
+    "busyBody": "Uno de los dos ya está jugando otra partida."
   },
   "empty": {
     "replays": {
-      "title": "Tus mejores partidas vivirán aquí",
-      "body": "Termina una partida y guárdala para volver a verla, jugada a jugada.",
-      "play": "Jugar una partida"
+      "title": "Tus mejores partidas vivirán aquí"
     },
     "friends": {
       "title": "Toda X necesita una O",
@@ -245,8 +273,7 @@
       "clear": "Quitar filtros"
     },
     "history": {
-      "title": "Aún no hay partidas",
-      "body": "Juega una partida y aparecerá aquí.",
+      "body": "Las partidas terminadas aparecen aquí, listas para volver a verlas.",
       "play": "Jugar una partida"
     },
     "recent": {
@@ -290,7 +317,6 @@
     "achievements": "Logros",
     "ranking": "Ranking Global",
     "friends": "Amigos",
-    "replays": "Repeticiones Guardadas",
     "aiBuilder": "Creador de IA",
     "tournament": "Torneo",
     "developerAgents": "Agentes Desarrollador",
@@ -370,7 +396,9 @@
       "highlightLastMove": "Resaltar último movimiento",
       "highlightLastMoveDesc": "Marcar visualmente el movimiento anterior",
       "confirmResign": "Confirmar rendición",
-      "confirmResignDesc": "Mostrar diálogo de confirmación antes de rendirse"
+      "confirmResignDesc": "Mostrar diálogo de confirmación antes de rendirse",
+      "confirmMoves": "Confirmar cada jugada",
+      "confirmMovesDesc": "El primer clic elige la casilla y el segundo juega"
     },
     "a11y": {
       "title": "Accesibilidad",
@@ -393,7 +421,19 @@
       "eloRating": "Clasificación ELO",
       "session": "Sesión",
       "signOut": "Cerrar Sesión",
-      "signOutDesc": "Cerrar la sesión de tu cuenta en este dispositivo"
+      "signOutDesc": "Cerrar la sesión de tu cuenta en este dispositivo",
+      "access": "Formas de entrar",
+      "linked": "Conectado",
+      "changePassword": "Cambiar contraseña",
+      "newPassword": "Contraseña nueva",
+      "passwordSaved": "Contraseña cambiada",
+      "passwordShort": "Usa al menos 8 caracteres.",
+      "delete": "Eliminar cuenta",
+      "deleteDesc": "Borra tu cuenta y sus datos para siempre",
+      "deleteBusy": "Sal primero de tu partida o sala",
+      "deleteTitle": "¿Eliminar tu cuenta?",
+      "deleteBody": "Tu cuenta y sus datos se eliminarán para siempre. No se puede deshacer.",
+      "deleteConfirm": "Eliminar para siempre"
     },
     "application": {
       "title": "Aplicación",
@@ -499,15 +539,7 @@
   "game": {
     "youName": "Tú",
     "thisDevice": "Este dispositivo",
-    "vsAi": "vs IA · {{name}}",
-    "vsName": "vs {{name}}",
-    "modeBadgeOnline": "EN LÍNEA",
     "modeBadgeAi": "IA",
-    "modeBadgeLocal": "LOCAL",
-    "modeLabel": "Modo",
-    "onlineRated": "En línea · Clasificada",
-    "onlineCasual": "En línea · Casual",
-    "turnOf": "Turno de {{name}}",
     "thinking": "Pensando...",
     "aiStartFailed": "La IA no pudo iniciar:",
     "mustPlayIn": "Debes jugar en el subtablero {{board}}",
@@ -519,7 +551,6 @@
     "victory": "Victoria",
     "defeat": "Derrota",
     "modeOnline": "En línea",
-    "modeLocal": "Local",
     "resignTitle": "¿Rendirte?",
     "resignLocal": "La partida termina sin penalización de clasificación.",
     "resignRated": "Pierdes la partida por abandono y tu clasificación cambia.",
@@ -538,7 +569,8 @@
     "ratingLabel": "Clasificación",
     "ratingNow": "Nueva clasificación {{rating}}",
     "ratingWaiting": "Actualizando tu clasificación…",
-    "ratingUnrated": "Sin clasificación: esta partida no cambia tu ELO."
+    "ratingUnrated": "Sin clasificación: esta partida no cambia tu ELO.",
+    "options": "Opciones"
   },
   "auth": {
     "guestMode": "Modo invitado",
@@ -590,9 +622,7 @@
     "current": "actual",
     "record": "{{wins}} V · {{losses}} D · {{draws}} E",
     "recordNone": "— V · — D · — E",
-    "ratingSoon": "El gráfico del historial de ELO estará disponible pronto",
-    "playstyle": "Análisis de estilo de juego",
-    "playstyleSoon": "El análisis de estilo de juego estará disponible pronto",
+    "playstyle": "Estilo de juego",
     "loadingProfile": "Cargando perfil…",
     "requestSent": "Solicitud enviada",
     "matches": "Partidas",
@@ -632,39 +662,112 @@
         "diver": "Buzo",
         "oni": "Oni"
       }
+    },
+    "position": "Puesto",
+    "best": "Mejor marca",
+    "headToHead": "Entre ustedes dos",
+    "noRated": "Aún no hay partidas con ELO en línea. El progreso se dibujará aquí.",
+    "lastMatches_one": "última partida",
+    "lastMatches_many": "últimas {{count}}",
+    "lastMatches_other": "últimas {{count}}",
+    "line_one": "El ELO pasó de {{from}} a {{to}} en {{count}} partida",
+    "line_many": "El ELO pasó de {{from}} a {{to}} en {{count}} partidas",
+    "line_other": "El ELO pasó de {{from}} a {{to}} en {{count}} partidas",
+    "style": {
+      "few_one": "Hace falta al menos {{count}} partida contra otros o la IA para describir un estilo.",
+      "few_many": "Hacen falta al menos {{count}} partidas contra otros o la IA para describir un estilo.",
+      "few_other": "Hacen falta al menos {{count}} partidas contra otros o la IA para describir un estilo.",
+      "sprinter": "Velocista",
+      "sprinterBody": "Cierra las partidas pronto, en pocos movimientos.",
+      "strategist": "Estratega",
+      "strategistBody": "Construye partidas largas y las gana al final.",
+      "balanced": "Equilibrado",
+      "balancedBody": "Se adapta a partidas cortas y largas.",
+      "as": "Victorias como {{side}}",
+      "record_one": "{{won}} de {{count}} partida",
+      "record_many": "{{won}} de {{count}} partidas",
+      "record_other": "{{won}} de {{count}} partidas",
+      "averageMoves": "Movimientos por partida",
+      "fastestWin": "Victoria más corta (movimientos)",
+      "moveTime": "Tiempo por movimiento",
+      "source_one": "Según la última partida.",
+      "source_many": "Según las últimas {{count}} partidas.",
+      "source_other": "Según las últimas {{count}} partidas."
     }
   },
   "achievements": {
     "title": "Logros",
-    "backToHome": "Inicio",
     "unlockedCount": "{{unlocked}} / {{total}} desbloqueados",
     "totalProgress": "Progreso Total",
-    "unlockedChip": "Desbloqueado",
     "lockedChip": "Bloqueado",
     "loading": "Cargando…",
-    "time": {
-      "today": "hoy",
-      "yesterday": "ayer",
-      "daysAgo": "hace {{count}} días",
-      "weekAgo": "hace 1 semana",
-      "weeksAgo": "hace {{count}} semanas"
-    },
     "items": {
-      "first_blood": { "name": "Primera sangre", "description": "Gana tu primera partida" },
-      "speedster": { "name": "Velocista", "description": "Gana en menos de 30 movimientos" },
-      "good_loser": { "name": "Buen perdedor", "description": "Pierde 5 partidas sin rendirte" },
-      "on_fire": { "name": "En racha", "description": "Gana 5 partidas seguidas" },
-      "centurion": { "name": "Centurión", "description": "Juega 100 partidas" },
-      "early_bird": { "name": "Madrugador", "description": "Juega antes de las 7:00 AM" },
-      "showtime": { "name": "Espectáculo", "description": "Gana un subtablero en 3 movimientos" },
-      "defender": { "name": "Defensor", "description": "Bloquea 20 subtableros al oponente" },
-      "undefeated": { "name": "Sin derrota", "description": "Gana 10 partidas consecutivas" },
-      "grandmaster": { "name": "Gran maestro", "description": "Alcanza 2000 de ELO" },
-      "traveler": { "name": "Viajero", "description": "Juega contra 10 países distintos" },
-      "diamond": { "name": "Diamante", "description": "Llega al Top 100 del ranking" },
-      "terminator": { "name": "Terminator", "description": "Vence a la IA Experta" },
-      "precision": { "name": "Precisión", "description": "Gana sin perder ningún subtablero" }
-    }
+      "first_blood": {
+        "name": "Primera sangre",
+        "description": "Gana tu primera partida"
+      },
+      "speedster": {
+        "name": "Velocista",
+        "description": "Gana en el tablero en menos de 30 movimientos"
+      },
+      "good_loser": {
+        "name": "Buen perdedor",
+        "description": "Pierde 5 partidas en el tablero, sin rendirte"
+      },
+      "on_fire": {
+        "name": "En racha",
+        "description": "Gana 5 partidas seguidas"
+      },
+      "centurion": {
+        "name": "Centurión",
+        "description": "Juega 100 partidas"
+      },
+      "early_bird": {
+        "name": "Madrugador",
+        "description": "Juega entre las 4:00 y las 7:00 de la mañana"
+      },
+      "showtime": {
+        "name": "Espectáculo",
+        "description": "Gana un subtablero en 3 movimientos"
+      },
+      "defender": {
+        "name": "Defensor",
+        "description": "Bloquea 20 subtableros al oponente"
+      },
+      "undefeated": {
+        "name": "Sin derrota",
+        "description": "Gana 10 partidas consecutivas"
+      },
+      "grandmaster": {
+        "name": "Gran maestro",
+        "description": "Alcanza 2000 de ELO"
+      },
+      "traveler": {
+        "name": "Viajero",
+        "description": "Juega contra 10 países distintos"
+      },
+      "diamond": {
+        "name": "Diamante",
+        "description": "Llega al Top 100 con 10 partidas clasificadas"
+      },
+      "terminator": {
+        "name": "Terminator",
+        "description": "Vence a Strategist, el bot más difícil"
+      },
+      "precision": {
+        "name": "Precisión",
+        "description": "Gana sin perder ningún subtablero"
+      }
+    },
+    "hidden": "Oculto",
+    "hiddenBody": "Sigue jugando para revelarlo.",
+    "earned": "Conseguido",
+    "earnedOn": "Conseguido el {{date}}",
+    "progress": "{{done}} de {{goal}}",
+    "news_one": "Logro conseguido",
+    "news_many": "{{count}} logros conseguidos",
+    "news_other": "{{count}} logros conseguidos",
+    "see": "Ver logros"
   },
   "builder": {
     "defaultModelName": "Mi IA",
@@ -1260,7 +1363,8 @@
     "failed": "No se pudo enviar el reto a {{name}}",
     "back": "Volver a Amigos",
     "busy": "Primero termina o deja tu partida en línea.",
-    "leavesMatch": "Dejarás la partida que tienes a medias."
+    "leavesMatch": "Dejarás la partida que tienes a medias.",
+    "onlyOnline": "Podrás retar a esta persona cuando esté en línea."
   },
   "friends": {
     "title": "Mis amigos",
@@ -1274,7 +1378,6 @@
     "noSentRequests": "No hay solicitudes esperando respuesta",
     "pending": "Pendiente",
     "cancelRequestTo": "Cancelar la solicitud a {{name}}",
-    "isFriend": "Amigos",
     "noRequests": "No hay solicitudes pendientes",
     "accept": "Aceptar",
     "decline": "Rechazar",
@@ -1292,7 +1395,14 @@
       "unknown": "Estado no disponible"
     },
     "summary": "{{online}} en línea · {{away}} ausentes · {{offline}} desconectados — {{total}} amigos en total",
-    "elo": "ELO {{rating}}"
+    "elo": "ELO {{rating}}",
+    "youWon": "Ganaste",
+    "draws": "Empates",
+    "theyWon": "Ganó {{name}}",
+    "removeFriend": "Eliminar amigo",
+    "remove": "Eliminar",
+    "removeTitle": "¿Eliminar a {{name}}?",
+    "removeBody": "Se eliminará de tu lista de amigos. Puedes enviar otra solicitud más adelante."
   },
   "pageTitle": {
     "template": "{{page}} · Ultimate Tic Tac Toe",
@@ -1308,7 +1418,6 @@
     "achievements": "Logros",
     "ranking": "Ranking global",
     "friends": "Amigos",
-    "replays": "Repeticiones guardadas",
     "developer-agents": "Agentes de Python",
     "ai-builder": "Creador de IA",
     "tournament": "Torneo"
@@ -1382,18 +1491,12 @@
     "boards_other": "{{count}} tableros",
     "idleTitle": "Ninguna partida activa",
     "idleBody": "Crea una partida nueva o únete a una sala existente para empezar a jugar.",
-    "tabEvents": "Eventos",
     "tabMoves": "Movimientos",
     "movesTitle": "Movimientos · {{count}}",
-    "turnCount": "turno {{count}}",
-    "startedOnline": "Partida iniciada · En línea",
-    "startedLocal": "Partida iniciada · Local",
-    "startedAi": "Partida iniciada · Contra la IA",
-    "overview": "Resumen",
-    "open": "Abiertos",
     "noMatch": "Ninguna partida en curso",
     "waitingFirst": "Esperando el primer movimiento…",
-    "moveToMove": "Movimiento {{move}} - le toca a {{name}}"
+    "moveToMove": "Movimiento {{move}} - le toca a {{name}}",
+    "tabChat": "Chat"
   },
   "blocked": {
     "title": "Partida en curso",
@@ -1416,17 +1519,14 @@
       "private": "Sala privada",
       "privateDesc": "Con código de invitación"
     },
-    "badgeBeta": "Beta",
-    "badgeSoon": "Próximamente",
     "diff": {
       "easy": "Fácil",
       "med": "Medio",
       "hard": "Difícil",
-      "expert": "Experto",
-      "expertDesc": "Búsqueda de árbol Monte Carlo",
       "easyDesc": "Monte Carlo simple · ideal para aprender",
       "medDesc": "Minimax, 3 jugadas por delante",
-      "hardDesc": "Minimax + poda alfa-beta, 5 jugadas por delante"
+      "hardDesc": "Minimax + poda alfa-beta, 5 jugadas por delante",
+      "expert": "Experto"
     },
     "times": {
       "none": "Sin límite",
@@ -1445,10 +1545,8 @@
     "summaryDifficulty": "Dificultad",
     "summaryTime": "Tiempo",
     "summaryRatingImpact": "Impacto en la clasificación",
-    "summarySpectators": "Espectadores",
     "yesRatingImpact": "Sí, según la clasificación de ambos",
     "noRatingImpact": "No, las clasificaciones no cambian",
-    "allowed": "Permitidos",
     "noLimit": "Sin límite",
     "createPublicRoom": "Crear sala pública",
     "createPrivateRoom": "Crear sala privada",
@@ -1469,17 +1567,20 @@
     "shortcutsTitle": "Atajos de teclado",
     "shortcutCreate": "Crear partida",
     "profileFailed": "No se pudo cargar tu nombre de usuario. Las partidas en línea lo necesitan.",
-    "profileLoading": "Cargando tu nombre de usuario…"
-  },
-  "replays": {
-    "loadingReplay": "Cargando repetición…",
-    "title": "Repeticiones guardadas",
-    "saved_one": "{{count}} guardada",
-    "saved_many": "{{count}} guardadas",
-    "saved_other": "{{count}} guardadas",
-    "noMore": "No hay más repeticiones guardadas",
-    "vs": "vs {{name}}",
-    "viewReplay": "Ver repetición"
+    "profileLoading": "Cargando tu nombre de usuario…",
+    "chooseRival": "Elige a tu rival",
+    "anyRival": "Cualquier rival",
+    "yourGuest": "Tu invitado",
+    "findRival": "Buscar rival",
+    "searching": "Buscando…",
+    "findRivalHint": "Entra a una sala que espera con tu tiempo o abre una para ti.",
+    "versus": "VS",
+    "intro": {
+      "local": "Dos personas se turnan en este computador. Funciona sin conexión.",
+      "ai": "Practica contra uno de los tres bots. Funciona sin conexión.",
+      "online": "Juega contra otra persona. Busca rival ya o abre una sala y espera.",
+      "private": "Recibes un código para compartir. Solo quien lo tenga puede entrar."
+    }
   },
   "replay": {
     "thumbLoading": "Cargando el tablero final",
@@ -1495,12 +1596,13 @@
   },
   "ranking": {
     "title": "Ranking global",
-    "currentSeason": "Temporada actual",
-    "winRate": "{{percent}} vict.",
-    "matches_one": "{{count}} partida",
-    "matches_many": "{{count}} partidas",
-    "matches_other": "{{count}} partidas",
-    "you": "TÚ"
+    "you": "TÚ",
+    "subtitle": "Los mejores jugadores, por ELO.",
+    "noMatches": "Aún sin partidas",
+    "meta_one": "{{count}} partida · {{percent}} victorias",
+    "meta_many": "{{count}} partidas · {{percent}} victorias",
+    "meta_other": "{{count}} partidas · {{percent}} victorias",
+    "place": "{{rank}}. {{name}}, ELO {{rating}}"
   },
   "join": {
     "title": "Unirse a una partida",
@@ -1910,5 +2012,16 @@
     "invited": "{{name}} quiere jugar otra vez",
     "starting": "Empieza la revancha…",
     "left": "{{name}} se fue"
+  },
+  "replays": {
+    "loadingReplay": "Cargando repetición…",
+    "vs": "vs {{name}}"
+  },
+  "liveMatch": {
+    "title": "Tienes una partida en curso",
+    "body": "Contra {{name}}, en otro dispositivo.",
+    "blockedTitle": "Ya estás jugando una partida",
+    "blockedBody": "Juegas contra {{name}} en otro dispositivo. Continúa aquí o termínala antes de empezar otra.",
+    "continue": "Continuar aquí"
   }
 }

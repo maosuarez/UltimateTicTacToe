@@ -22,7 +22,7 @@ export function ProfileStats({ profile, stats, statsError, onRetryStats, blueCol
 
   return (
     <>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
+      <div className="card profile-stats">
         <Stat label="ELO" value={format.number(profile.rating)} sub={t('home.stats.currentRating')} accent="var(--blue-text)" />
         <Stat label={t('profile.matches')} value={stats ? format.number(stats.totalMatches) : '—'} sub={t('profile.total')} />
         <Stat

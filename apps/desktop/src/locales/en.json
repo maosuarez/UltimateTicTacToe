@@ -34,7 +34,8 @@
       "anyBoard": "{{name}} can play in any open board.",
       "matchWon": "{{name}} wins the match.",
       "matchDrawn": "The match is a draw."
-    }
+    },
+    "chosen": "chosen, select it again to play"
   },
   "a11y": {
     "sidebar": "Main navigation",
@@ -46,7 +47,6 @@
     "searchHosts": "Search by host",
     "roomFilter": "Filter rooms",
     "joinHost": "Join {{name}}",
-    "quickSettings": "Quick settings",
     "matchPanel": "Match information",
     "colors": {
       "blue": "Blue",
@@ -123,19 +123,42 @@
     "title": "History",
     "loadingMatches": "Loading matches…",
     "loading": "Loading history…",
-    "exportPgn": "Export PGN",
-    "groups": {
-      "today": "today",
-      "yesterday": "yesterday",
-      "thisWeek": "this week"
-    },
     "modes": {
       "online": "Online",
       "ai": "vs AI",
       "local": "Local"
     },
     "count_one": "{{count}} match",
-    "count_other": "{{count}} matches"
+    "count_other": "{{count}} matches",
+    "subtitle": "Open a match to watch it again, move by move.",
+    "filter": {
+      "label": "Which matches to show",
+      "all": "All",
+      "online": "Online",
+      "ai": "AI",
+      "local": "Local"
+    },
+    "wins": "Wins",
+    "draws": "Draws",
+    "losses": "Losses",
+    "sideWins": "{{side}} won",
+    "nameWon": "{{name}} won",
+    "abandoned": "Abandoned",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "replay": "Replay",
+    "openReplay": "{{x}} versus {{o}}, {{result}}. Watch the replay",
+    "played_one": "match played",
+    "played_other": "matches played",
+    "localNote_one": "The local match does not count as a win or a loss",
+    "localNote_other": "The {{count}} local matches do not count as wins or losses",
+    "showMore_one": "Show {{count}} more match",
+    "showMore_other": "Show more ({{count}} left)",
+    "emptyFilter": {
+      "online": "No online matches yet",
+      "ai": "No matches against the AI yet",
+      "local": "No local matches yet"
+    }
   },
   "home": {
     "welcomeBack": "Welcome back",
@@ -212,13 +235,15 @@
       "joined": "{{name}} joined",
       "synced": "Room synced"
     },
-    "noRoomTitle": "You are not in a room"
+    "noRoomTitle": "You are not in a room",
+    "selfTitle": "This room is yours",
+    "selfBody": "You opened it on another device. Share the code so somebody else can join.",
+    "busyTitle": "The match could not start",
+    "busyBody": "One of you is already playing another match."
   },
   "empty": {
     "replays": {
-      "title": "Your best games will live here",
-      "body": "Finish a match and save it to watch it again, move by move.",
-      "play": "Play a game"
+      "title": "Your best games will live here"
     },
     "friends": {
       "title": "Every X needs an O",
@@ -243,8 +268,7 @@
       "clear": "Clear filters"
     },
     "history": {
-      "title": "No matches yet",
-      "body": "Play a game and it will show up here.",
+      "body": "Finished games show up here, ready to watch again.",
       "play": "Play a game"
     },
     "recent": {
@@ -288,7 +312,6 @@
     "achievements": "Achievements",
     "ranking": "Global Ranking",
     "friends": "Friends",
-    "replays": "Saved Replays",
     "aiBuilder": "AI Builder",
     "tournament": "Tournament",
     "developerAgents": "Developer Agents",
@@ -368,7 +391,9 @@
       "highlightLastMove": "Highlight last move",
       "highlightLastMoveDesc": "Visually mark the previous move",
       "confirmResign": "Confirm resignation",
-      "confirmResignDesc": "Show confirmation dialog before resigning"
+      "confirmResignDesc": "Show confirmation dialog before resigning",
+      "confirmMoves": "Confirm each move",
+      "confirmMovesDesc": "The first click chooses the cell and the second one plays"
     },
     "a11y": {
       "title": "Accessibility",
@@ -391,7 +416,19 @@
       "eloRating": "ELO Rating",
       "session": "Session",
       "signOut": "Sign Out",
-      "signOutDesc": "Sign out of your account on this device"
+      "signOutDesc": "Sign out of your account on this device",
+      "access": "Sign-in methods",
+      "linked": "Connected",
+      "changePassword": "Change password",
+      "newPassword": "New password",
+      "passwordSaved": "Password changed",
+      "passwordShort": "Use at least 8 characters.",
+      "delete": "Delete account",
+      "deleteDesc": "Erases your account and its data for good",
+      "deleteBusy": "Leave your match or room first",
+      "deleteTitle": "Delete your account?",
+      "deleteBody": "Your account and its data will be deleted for good. This cannot be undone.",
+      "deleteConfirm": "Delete for good"
     },
     "application": {
       "title": "Application",
@@ -497,15 +534,7 @@
   "game": {
     "youName": "You",
     "thisDevice": "This device",
-    "vsAi": "vs AI · {{name}}",
-    "vsName": "vs {{name}}",
-    "modeBadgeOnline": "ONLINE",
     "modeBadgeAi": "AI",
-    "modeBadgeLocal": "LOCAL",
-    "modeLabel": "Mode",
-    "onlineRated": "Online · Rated",
-    "onlineCasual": "Online · Casual",
-    "turnOf": "{{name}}'s Turn",
     "thinking": "Thinking...",
     "aiStartFailed": "The AI could not start:",
     "mustPlayIn": "You must play in sub-board {{board}}",
@@ -517,7 +546,6 @@
     "victory": "Victory",
     "defeat": "Defeat",
     "modeOnline": "Online",
-    "modeLocal": "Local",
     "resignTitle": "Resign Match?",
     "resignLocal": "The match will end without rating penalty.",
     "resignRated": "You lose the match by resignation, and your rating changes.",
@@ -536,7 +564,8 @@
     "ratingLabel": "Rating",
     "ratingNow": "New rating {{rating}}",
     "ratingWaiting": "Updating your rating…",
-    "ratingUnrated": "Not rated: this match does not change your rating."
+    "ratingUnrated": "Not rated: this match does not change your rating.",
+    "options": "Options"
   },
   "auth": {
     "guestMode": "Guest Mode",
@@ -588,9 +617,7 @@
     "current": "current",
     "record": "{{wins}} W · {{losses}} L · {{draws}} D",
     "recordNone": "— W · — L · — D",
-    "ratingSoon": "Rating history graph will be available soon",
-    "playstyle": "Playstyle Insights",
-    "playstyleSoon": "Playstyle insights will be available soon",
+    "playstyle": "Playstyle",
     "loadingProfile": "Loading profile…",
     "requestSent": "Request Sent",
     "matches": "Matches",
@@ -630,39 +657,106 @@
         "diver": "Diver",
         "oni": "Oni"
       }
+    },
+    "position": "Position",
+    "best": "Best",
+    "headToHead": "Between you two",
+    "noRated": "There are no rated online matches yet. The progress will be drawn here.",
+    "lastMatches_one": "last match",
+    "lastMatches_other": "last {{count}}",
+    "line_one": "The rating went from {{from}} to {{to}} in {{count}} match",
+    "line_other": "The rating went from {{from}} to {{to}} in {{count}} matches",
+    "style": {
+      "few_one": "It takes at least {{count}} match against others or the AI to describe a playstyle.",
+      "few_other": "It takes at least {{count}} matches against others or the AI to describe a playstyle.",
+      "sprinter": "Sprinter",
+      "sprinterBody": "Closes games early, in few moves.",
+      "strategist": "Strategist",
+      "strategistBody": "Builds long games and wins them at the end.",
+      "balanced": "Balanced",
+      "balancedBody": "Adapts to both short and long games.",
+      "as": "Wins as {{side}}",
+      "record_one": "{{won}} of {{count}} match",
+      "record_other": "{{won}} of {{count}} matches",
+      "averageMoves": "Moves per match",
+      "fastestWin": "Fewest moves in a win",
+      "moveTime": "Time per move",
+      "source_one": "From the last {{count}} match.",
+      "source_other": "From the last {{count}} matches."
     }
   },
   "achievements": {
     "title": "Achievements",
-    "backToHome": "Home",
     "unlockedCount": "{{unlocked}} / {{total}} unlocked",
     "totalProgress": "Total Progress",
-    "unlockedChip": "Unlocked",
     "lockedChip": "Locked",
     "loading": "Loading…",
-    "time": {
-      "today": "today",
-      "yesterday": "yesterday",
-      "daysAgo": "{{count}} days ago",
-      "weekAgo": "1 week ago",
-      "weeksAgo": "{{count}} weeks ago"
-    },
     "items": {
-      "first_blood": { "name": "First Blood", "description": "Win your first match" },
-      "speedster": { "name": "Speedster", "description": "Win in fewer than 30 moves" },
-      "good_loser": { "name": "Good Sport", "description": "Lose 5 matches without resigning" },
-      "on_fire": { "name": "On Fire", "description": "Win 5 matches in a row" },
-      "centurion": { "name": "Centurion", "description": "Play 100 matches" },
-      "early_bird": { "name": "Early Bird", "description": "Play before 7:00 AM" },
-      "showtime": { "name": "Showtime", "description": "Win a small board in 3 moves" },
-      "defender": { "name": "Defender", "description": "Block 20 small boards from the opponent" },
-      "undefeated": { "name": "Undefeated", "description": "Win 10 matches in a row" },
-      "grandmaster": { "name": "Grandmaster", "description": "Reach 2000 ELO" },
-      "traveler": { "name": "Globetrotter", "description": "Play against 10 different countries" },
-      "diamond": { "name": "Diamond", "description": "Reach the Top 100 on the leaderboard" },
-      "terminator": { "name": "Terminator", "description": "Defeat the Expert AI" },
-      "precision": { "name": "Flawless", "description": "Win without losing any small board" }
-    }
+      "first_blood": {
+        "name": "First Blood",
+        "description": "Win your first match"
+      },
+      "speedster": {
+        "name": "Speedster",
+        "description": "Win on the board in fewer than 30 moves"
+      },
+      "good_loser": {
+        "name": "Good Sport",
+        "description": "Lose 5 matches on the board, without resigning"
+      },
+      "on_fire": {
+        "name": "On Fire",
+        "description": "Win 5 matches in a row"
+      },
+      "centurion": {
+        "name": "Centurion",
+        "description": "Play 100 matches"
+      },
+      "early_bird": {
+        "name": "Early Bird",
+        "description": "Play between 4:00 and 7:00 in the morning"
+      },
+      "showtime": {
+        "name": "Showtime",
+        "description": "Win a small board in 3 moves"
+      },
+      "defender": {
+        "name": "Defender",
+        "description": "Block 20 small boards from the opponent"
+      },
+      "undefeated": {
+        "name": "Undefeated",
+        "description": "Win 10 matches in a row"
+      },
+      "grandmaster": {
+        "name": "Grandmaster",
+        "description": "Reach 2000 ELO"
+      },
+      "traveler": {
+        "name": "Globetrotter",
+        "description": "Play against 10 different countries"
+      },
+      "diamond": {
+        "name": "Diamond",
+        "description": "Reach the Top 100 with 10 rated matches"
+      },
+      "terminator": {
+        "name": "Terminator",
+        "description": "Beat Strategist, the hardest bot"
+      },
+      "precision": {
+        "name": "Flawless",
+        "description": "Win without losing any small board"
+      }
+    },
+    "hidden": "Hidden",
+    "hiddenBody": "Keep playing to reveal.",
+    "earned": "Earned",
+    "earnedOn": "Earned on {{date}}",
+    "progress": "{{done}} of {{goal}}",
+    "news_one": "Achievement earned",
+    "news_other": "{{count}} achievements earned",
+    "see": "See achievements"
   },
   "builder": {
     "defaultModelName": "My AI",
@@ -1253,7 +1347,8 @@
     "failed": "Could not send the challenge to {{name}}",
     "back": "Back to Friends",
     "busy": "Finish or leave your online match first.",
-    "leavesMatch": "You will leave the match you have in progress."
+    "leavesMatch": "You will leave the match you have in progress.",
+    "onlyOnline": "You can challenge them when they are online."
   },
   "friends": {
     "title": "My Friends",
@@ -1267,7 +1362,6 @@
     "noSentRequests": "No requests waiting for an answer",
     "pending": "Pending",
     "cancelRequestTo": "Cancel request to {{name}}",
-    "isFriend": "Friends",
     "noRequests": "No pending requests",
     "accept": "Accept",
     "decline": "Decline",
@@ -1285,7 +1379,14 @@
       "unknown": "Status unavailable"
     },
     "summary": "{{online}} online · {{away}} away · {{offline}} offline — {{total}} friends total",
-    "elo": "ELO {{rating}}"
+    "elo": "ELO {{rating}}",
+    "youWon": "You won",
+    "draws": "Draws",
+    "theyWon": "{{name}} won",
+    "removeFriend": "Remove friend",
+    "remove": "Remove",
+    "removeTitle": "Remove {{name}}?",
+    "removeBody": "They will be removed from your friends list. You can send a new request later."
   },
   "pageTitle": {
     "template": "{{page}} · Ultimate Tic Tac Toe",
@@ -1301,7 +1402,6 @@
     "achievements": "Achievements",
     "ranking": "Global Ranking",
     "friends": "Friends",
-    "replays": "Saved Replays",
     "developer-agents": "Python Agents",
     "ai-builder": "AI Builder",
     "tournament": "Tournament"
@@ -1374,18 +1474,12 @@
     "boards_other": "{{count}} boards",
     "idleTitle": "No Active Game",
     "idleBody": "Create a new game or join an existing room to start playing.",
-    "tabEvents": "Events",
     "tabMoves": "Moves",
     "movesTitle": "Moves · {{count}}",
-    "turnCount": "turn {{count}}",
-    "startedOnline": "Game started · Online",
-    "startedLocal": "Game started · Local",
-    "startedAi": "Game started · Against the AI",
-    "overview": "Overview",
-    "open": "Open",
     "noMatch": "No match running",
     "waitingFirst": "Waiting for the first move...",
-    "moveToMove": "Move {{move}} - {{name}} to move"
+    "moveToMove": "Move {{move}} - {{name}} to move",
+    "tabChat": "Chat"
   },
   "blocked": {
     "title": "Match in Progress",
@@ -1408,17 +1502,14 @@
       "private": "Private Room",
       "privateDesc": "With invite code"
     },
-    "badgeBeta": "Beta",
-    "badgeSoon": "Coming Soon",
     "diff": {
       "easy": "Easy",
       "med": "Medium",
       "hard": "Hard",
-      "expert": "Expert",
-      "expertDesc": "Monte Carlo Tree Search",
       "easyDesc": "Flat Monte Carlo · ideal for learning",
       "medDesc": "Minimax, 3 moves ahead",
-      "hardDesc": "Minimax + alpha-beta, 5 moves ahead"
+      "hardDesc": "Minimax + alpha-beta, 5 moves ahead",
+      "expert": "Expert"
     },
     "times": {
       "none": "No Limit",
@@ -1437,10 +1528,8 @@
     "summaryDifficulty": "Difficulty",
     "summaryTime": "Time",
     "summaryRatingImpact": "Rating Impact",
-    "summarySpectators": "Spectators",
     "yesRatingImpact": "Yes, depends on both ratings",
     "noRatingImpact": "No, ratings stay the same",
-    "allowed": "Allowed",
     "noLimit": "No limit",
     "createPublicRoom": "Create Public Room",
     "createPrivateRoom": "Create Private Room",
@@ -1461,16 +1550,20 @@
     "shortcutsTitle": "Keyboard Shortcuts",
     "shortcutCreate": "Create game",
     "profileFailed": "Could not load your username. Online games need it.",
-    "profileLoading": "Loading your username…"
-  },
-  "replays": {
-    "loadingReplay": "Loading replay…",
-    "title": "Saved Replays",
-    "saved_one": "{{count}} saved",
-    "saved_other": "{{count}} saved",
-    "noMore": "No more saved replays",
-    "vs": "vs {{name}}",
-    "viewReplay": "View Replay"
+    "profileLoading": "Loading your username…",
+    "chooseRival": "Choose your rival",
+    "anyRival": "Any rival",
+    "yourGuest": "Your guest",
+    "findRival": "Find a rival",
+    "searching": "Searching…",
+    "findRivalHint": "Joins a room that is waiting with your time, or opens one for you.",
+    "versus": "VS",
+    "intro": {
+      "local": "Two people take turns on this computer. It works without a connection.",
+      "ai": "Practise against one of the three bots. It works without a connection.",
+      "online": "Play against somebody else. Find a rival now or open a room and wait.",
+      "private": "You get a code to share. Only the person who has it can join."
+    }
   },
   "replay": {
     "thumbLoading": "Loading final board",
@@ -1486,11 +1579,12 @@
   },
   "ranking": {
     "title": "Global Ranking",
-    "currentSeason": "Current Season",
-    "winRate": "{{percent}} WR",
-    "matches_one": "{{count}} match",
-    "matches_other": "{{count}} matches",
-    "you": "YOU"
+    "you": "YOU",
+    "subtitle": "The best players, by ELO.",
+    "noMatches": "No matches yet",
+    "meta_one": "{{count}} match · {{percent}} wins",
+    "meta_other": "{{count}} matches · {{percent}} wins",
+    "place": "{{rank}}. {{name}}, ELO {{rating}}"
   },
   "join": {
     "title": "Join Game",
@@ -1895,5 +1989,16 @@
     "invited": "{{name}} wants to play again",
     "starting": "Starting the rematch…",
     "left": "{{name}} has left"
+  },
+  "replays": {
+    "loadingReplay": "Loading replay…",
+    "vs": "vs {{name}}"
+  },
+  "liveMatch": {
+    "title": "You have a match in progress",
+    "body": "Against {{name}}, on another device.",
+    "blockedTitle": "You are already playing a match",
+    "blockedBody": "You are playing {{name}} on another device. Continue here, or finish it before starting another one.",
+    "continue": "Continue here"
   }
 }

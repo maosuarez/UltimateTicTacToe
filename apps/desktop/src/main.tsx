@@ -5,6 +5,7 @@ import i18n from "./services/i18n";
 import App from "./App";
 import { ErrorBoundary } from "./components/ui/ErrorBoundary";
 import './styles/globals.css';
+import '@ultimate-tricki/ui/screens.css';
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>

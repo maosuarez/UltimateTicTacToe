@@ -12,6 +12,9 @@ import { useUpdaterStore } from '@/stores/updaterStore';
 import { UsernameEditor } from '@/components/settings/UsernameEditor';
 import { AdminSection } from '@/components/settings/admin/AdminSection';
 import { useAdmin } from '@/hooks/useAdmin';
+import { AccountAccess } from '@/components/settings/AccountAccess';
+import { DeleteAccount } from '@/components/settings/DeleteAccount';
+import { SettingsGroup, SettingsRow } from '@/components/settings/SettingsGroup';
 
 export interface ViewSettingsProps {
   navigate: (screen: ScreenName) => void;
@@ -38,48 +41,6 @@ const SECTIONS: SectionDef[] = [
 
 /** Listed only when the server confirms the user is an admin (see useAdmin). */
 const ADMIN_SECTION: SectionDef = { k: 'admin', icon: 'shield', labelKey: 'settings.sections.admin' };
-
-
-interface SettingsGroupProps {
-  title: string;
-  children: React.ReactNode;
-}
-
-function SettingsGroup({ title, children }: SettingsGroupProps): React.ReactElement {
-  return (
-    <div style={{ marginBottom: 28 }}>
-      <div className="t-h3" style={{ marginBottom: 12 }}>{title}</div>
-      <div className="card" style={{ overflow: 'hidden' }}>{children}</div>
-    </div>
-  );
-}
-
-interface SettingsRowProps {
-  label: string;
-  desc?: string;
-  control: React.ReactNode;
-  last?: boolean;
-}
-
-function SettingsRow({ label, desc, control, last }: SettingsRowProps): React.ReactElement {
-  return (
-    <div
-      className="row"
-      style={{
-        padding: '14px 18px',
-        borderBottom: last ? 'none' : '1px solid var(--border)',
-        gap: 16,
-      }}
-    >
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 13.5, fontWeight: 600 }}>{label}</div>
-        {desc && <div className="t-cap" style={{ marginTop: 2 }}>{desc}</div>}
-      </div>
-      {control}
-    </div>
-  );
-}
-
 
 const COLORS_X = { '#3B82F6': 'blue', '#06B6D4': 'cyan', '#8B5CF6': 'violet', '#22C55E': 'green' } as const;
 const COLORS_O = { '#EF4444': 'red', '#F59E0B': 'amber', '#EC4899': 'pink', '#71717A': 'grey' } as const;
@@ -253,9 +214,11 @@ function SettingsGameplay(): React.ReactElement {
     showCoordinates,
     highlightLastMove,
     confirmResign,
+    confirmMoves,
     setShowCoordinates,
     setHighlightLastMove,
     setConfirmResign,
+    setConfirmMoves,
   } = useSettingsStore();
 
   return (
@@ -271,6 +234,11 @@ function SettingsGameplay(): React.ReactElement {
           label={t('settings.gameplay.highlightLastMove')}
           desc={t('settings.gameplay.highlightLastMoveDesc')}
           control={<Switch on={highlightLastMove} onChange={setHighlightLastMove} label={t('settings.gameplay.highlightLastMove')} />}
+        />
+        <SettingsRow
+          label={t('settings.gameplay.confirmMoves')}
+          desc={t('settings.gameplay.confirmMovesDesc')}
+          control={<Switch on={confirmMoves} onChange={setConfirmMoves} label={t('settings.gameplay.confirmMoves')} />}
         />
         <SettingsRow
           label={t('settings.gameplay.confirmResign')}
@@ -365,17 +333,18 @@ function SettingsAccount(): React.ReactElement {
           control={<span className="t-mono">{rating}</span>}
         />
       </SettingsGroup>
+      <AccountAccess userId={session?.userId ?? null} />
       <SettingsGroup title={t('settings.account.session')}>
         <SettingsRow
           label={t('settings.account.signOut')}
           desc={t('settings.account.signOutDesc')}
-          last
           control={
             <button className="btn sm" onClick={requestSignOut}>
               {t('settings.account.signOut')}
             </button>
           }
         />
+        <DeleteAccount />
       </SettingsGroup>
     </div>
   );

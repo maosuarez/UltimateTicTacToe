@@ -1,7 +1,7 @@
 import { type FC, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ScreenName } from '@ultimate-tricki/types';
-import { Icon, TabList, TabPanel } from '../components/ui';
+import { PageHeader, TabList, TabPanel } from '../components/ui';
 import { OnlineTournamentDashboard } from '@/components/tournament/OnlineTournamentDashboard';
 import { OnlineTournamentLobby } from '@/components/tournament/OnlineTournamentLobby';
 import { TournamentDashboard } from '@/components/tournament/TournamentDashboard';
@@ -52,12 +52,7 @@ export const TournamentPage: FC<TournamentPageProps> = ({ navigate, blueColor, r
 
   return (
     <div className="fade-in tournament-page">
-      <div className="row">
-        <button className="btn ghost sm" onClick={() => navigate('home')}>
-          <Icon name="arrow-l" size={14} /> {t('nav.home')}
-        </button>
-        <h1 className="t-h1">{t('nav.tournament')}</h1>
-      </div>
+      <PageHeader title={t('nav.tournament')} onBack={() => navigate('home')} />
 
       <TabList
         id="tournament"

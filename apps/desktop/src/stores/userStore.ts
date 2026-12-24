@@ -48,6 +48,10 @@ interface UserStoreState {
   /** Resolves `true` if signed in immediately, `false` if the project requires email confirmation first. */
   signUp: (email: string, password: string, username: string) => Promise<boolean>;
   signOut: () => Promise<void>;
+  /** Rejects with the reason; the account and the session stay as they were. */
+  deleteAccount: () => Promise<void>;
+  /** Rejects with the reason; the password stays as it was. */
+  updatePassword: (password: string) => Promise<void>;
   enterAsGuest: () => Promise<void>;
   openLogin: () => void;
   /** Leaves the login page without touching the guest session. */
@@ -175,6 +179,14 @@ export const useUserStore = create<UserStoreState>()(
         get().clearUser();
         set({ session: null, isGuest: false, guestName: null, loginOpen: false, signOutDialogOpen: false });
       },
+
+      deleteAccount: async () => {
+        await supabaseService.auth.deleteAccount();
+        get().clearUser();
+        set({ session: null, isGuest: false, guestName: null });
+      },
+
+      updatePassword: (password) => supabaseService.auth.updatePassword(password),
 
       enterAsGuest: async () => {
         set({ error: null });

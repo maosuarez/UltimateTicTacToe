@@ -7,6 +7,7 @@ export { default as ProgressBar } from './ProgressBar';
 export { default as Stat } from './Stat';
 export { default as Kbd } from './Kbd';
 export { ErrorBoundary } from './ErrorBoundary';
+export { PageHeader, BackButton } from './PageHeader';
 export { LoadFailed } from './LoadFailed';
 export { Dialog, DialogFrame } from './Dialog';
 export { Switch } from './Switch';

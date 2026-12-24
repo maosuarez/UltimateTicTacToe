@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { MoveHistory, Player } from '@ultimate-tricki/types';
+import { useAchievementNewsStore } from '@/stores/achievementNews.store';
 import { useGameStore } from '@/stores/gameStore';
 import { useNetworkStore } from '@/stores/network.store';
 import { useUserStore } from '@/stores/userStore';
@@ -65,7 +66,7 @@ export function useSaveRelayedOnlineMatch(gameWinner: Player | 'draw' | null): v
         // Per-move timing isn't tracked, so moves are spread evenly.
         timestampMs: Math.round((durationSeconds * 1000 * (i + 1)) / history.length),
       }));
-      supabaseService.matches.saveMatchMoves(saved.id, moveRows).catch((err: unknown) => {
+      supabaseService.matches.saveMatchMoves(saved.id, moveRows).then(() => useAchievementNewsStore.getState().check()).catch((err: unknown) => {
         console.error('[useSaveRelayedOnlineMatch] Failed to persist moves:', err);
       });
     }).catch((err: unknown) => {

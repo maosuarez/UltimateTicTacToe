@@ -23,7 +23,7 @@ export const ReplayMoveList: FC<ReplayMoveListProps> = ({ moves, currentMoveInde
   return (
     <div className="card game-panel-right" style={{ padding: 14, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
       <div className="t-tag" style={{ marginBottom: 10 }}>{t('play.tabMoves')}</div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr 1fr', rowGap: 3, fontSize: 12, fontFamily: 'var(--font-mono)', overflow: 'auto', minHeight: 0 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr 1fr', alignItems: 'center', rowGap: 3, fontSize: 12, fontFamily: 'var(--font-mono)', overflow: 'auto', minHeight: 0 }}>
         {buildMovePairs(moves).map((pair, pairIdx) => {
           const xMoveIdx = pair.xMove ? moves.indexOf(pair.xMove) : -1;
           const oMoveIdx = pair.oMove ? moves.indexOf(pair.oMove) : -1;

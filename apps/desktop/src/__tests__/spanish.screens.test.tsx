@@ -6,7 +6,7 @@ import { cleanup, render } from '@testing-library/react';
 import i18n, { setAppLanguage } from '@/services/i18n';
 
 vi.mock('@/hooks/useActiveMatchGuard', () => ({
-  useActiveMatchGuard: () => ({ isBlocked: false, closeBlockedModal: vi.fn() }), resumeIfActiveMatchExists: vi.fn(),
+  useActiveMatchGuard: () => ({ isBlocked: false, closeBlockedModal: vi.fn() }),
 }));
 vi.mock('@/services/supabase.service', () => ({
   supabaseService: {

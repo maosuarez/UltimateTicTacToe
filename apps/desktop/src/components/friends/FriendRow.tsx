@@ -1,8 +1,7 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon, Avatar } from '../ui';
-import { ChallengeDialog } from '@/components/challenge/ChallengeDialog';
-import { useMatchBusy } from '@/hooks/useMatchBusy';
+import { ChallengeButton } from '@/components/challenge/ChallengeButton';
 import type { FriendWithStatus } from '@/types/friends.types';
 
 interface FriendRowProps {
@@ -14,8 +13,6 @@ interface FriendRowProps {
 
 export function FriendRow({ friend, onChallenge, onViewProfile }: FriendRowProps): React.ReactElement {
   const { t } = useTranslation();
-  const busy = useMatchBusy();
-  const [challenging, setChallenging] = useState(false);
   return (
     <div className="row" style={{
       padding: '10px 12px', borderRadius: 8,
@@ -30,11 +27,7 @@ export function FriendRow({ friend, onChallenge, onViewProfile }: FriendRowProps
           {t(`friends.status.${friend.onlineStatus ?? 'unknown'}`)}
         </div>
       </div>
-      {friend.onlineStatus === 'online' && (
-        <button className="btn primary sm" disabled={busy} title={busy ? t('challenge.busy') : undefined} aria-label={t('challenge.challengeName', { name: friend.profile.username })} onClick={() => setChallenging(true)}>
-          <Icon name="swords" size={13}/> {t('challenge.challenge')}
-        </button>
-      )}
+      <ChallengeButton friend={friend.profile} status={friend.onlineStatus} onChallenge={onChallenge} />
       <button
         className="btn icon ghost"
         title={t('friends.viewProfile')}
@@ -43,7 +36,6 @@ export function FriendRow({ friend, onChallenge, onViewProfile }: FriendRowProps
       >
         <Icon name="user" size={14}/>
       </button>
-      {challenging && <ChallengeDialog friend={friend.profile} onClose={() => setChallenging(false)} onChallenge={onChallenge} />}
     </div>
   );
 }

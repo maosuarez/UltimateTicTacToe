@@ -4,7 +4,8 @@ import { Icon } from '../components/ui';
 import type { ScreenName } from '@ultimate-tricki/types';
 import { DEFAULT_PLAYER_NAME } from '@/utils/playerName';
 import { PublicRooms } from '../components/join/PublicRooms';
-import { useActiveMatchGuard, resumeIfActiveMatchExists } from '@/hooks/useActiveMatchGuard';
+import { useLiveMatchStore } from '@/stores/liveMatch.store';
+import { useActiveMatchGuard } from '@/hooks/useActiveMatchGuard';
 import { useOnlineIdentity } from '@/hooks/useOnlineIdentity';
 import { ProfileNameNotice } from '@/components/create/ProfileNameNotice';
 import { ActiveMatchBlockedModal } from '@/components/ui/ActiveMatchBlockedModal';
@@ -167,20 +168,14 @@ export function ViewJoin({ navigate, blueColor: _blueColor, redColor: _redColor,
 
   async function handleJoinCode(): Promise<void> {
     if (!identity.ready) return;
-    if (await resumeIfActiveMatchExists()) {
-      navigate('game');
-      return;
-    }
+    if (await useLiveMatchStore.getState().blockNewMatch()) return;
     onJoinRoom?.(joinCode, playerName);
     navigate('lobby');
   }
 
   async function handleJoinRoom(code: string): Promise<void> {
     if (!identity.ready) return;
-    if (await resumeIfActiveMatchExists()) {
-      navigate('game');
-      return;
-    }
+    if (await useLiveMatchStore.getState().blockNewMatch()) return;
     onJoinRoom?.(code, playerName);
     navigate('lobby');
   }

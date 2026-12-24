@@ -7,7 +7,7 @@ import { PlayerCard } from '../PlayerCard';
 
 afterEach(cleanup);
 
-const base = { country: '—', color: '#22c55e', timeLabel: '05:00', active: false, captures: 0 };
+const base = { side: 'X' as const, subtitle: 'This device', color: '#22c55e', timeLabel: '05:00', active: false, captures: 0 };
 
 describe('PlayerCard', () => {
   it('truncates a long name with an ellipsis and a title, and never the clock', () => {
@@ -15,14 +15,18 @@ describe('PlayerCard', () => {
 
     const name = screen.getByText('Guest_ABC123_with_a_very_long_name');
     expect(name).toHaveAttribute('title', 'Guest_ABC123_with_a_very_long_name');
-    expect(name.style.textOverflow).toBe('ellipsis');
-    expect(screen.getByText('— Local').style.textOverflow).toBe('ellipsis');
-    expect(name.style.overflow).toBe('hidden');
+    expect(name).toHaveClass('player-name');
+    expect(screen.getByText('This device')).toHaveAttribute('title', 'This device');
     // The chip lives on the second line, so the name has the whole first line.
-    expect(screen.getByText('YOU').style.flexShrink).toBe('0');
     expect(name).not.toContainElement(screen.getByText('YOU'));
     expect(name.nextElementSibling).toContainElement(screen.getByText('YOU'));
-    expect(screen.getByText('05:00').parentElement?.style.flexShrink).toBe('0');
+    expect(screen.getByText('05:00')).toHaveClass('player-clock');
+  });
+
+  it('marks the clock when time runs out and shows what the player just sent', () => {
+    render(<PlayerCard {...base} name="Ada" lowTime message="niceMove" />);
+    expect(screen.getByText('05:00')).toHaveClass('low');
+    expect(screen.getByRole('status')).toHaveTextContent('Nice move');
   });
 
   it('colours the avatar with the colour the player chose, not a fixed red or blue', () => {

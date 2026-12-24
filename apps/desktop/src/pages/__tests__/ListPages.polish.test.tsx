@@ -18,11 +18,9 @@ const friend: FriendWithStatus = {
   onlineStatus: 'online',
 };
 
-const replaysState: { replays: RemoteMatch[]; loading: boolean; error: ErrorKey | null; refresh: () => void } = { replays: [], loading: false, error: null, refresh: vi.fn() };
 const historyState: { matches: RemoteMatch[]; loading: boolean; error: ErrorKey | null; refresh: () => void } = { matches: [], loading: false, error: null, refresh: vi.fn() };
 const friendsState: { friends: FriendWithStatus[]; error: ErrorKey | null; refresh: () => void } = { friends: [], error: null, refresh: vi.fn() };
 
-vi.mock('@/hooks/useReplays', () => ({ useReplays: () => replaysState }));
 vi.mock('@/hooks/useMatchHistory', () => ({ useMatchHistory: () => historyState }));
 vi.mock('@/hooks/useFriends', () => ({
   useFriends: () => ({
@@ -33,7 +31,6 @@ vi.mock('@/hooks/useFriends', () => ({
 vi.mock('@/components/replay/ReplayThumbnail', () => ({ ReplayThumbnail: () => null }));
 
 const { useUserStore } = await import('@/stores/userStore');
-const { ViewReplays } = await import('../ReplaysPage');
 const { ViewHistory } = await import('../HistoryPage');
 const { ViewFriends } = await import('../FriendsPage');
 
@@ -41,43 +38,29 @@ const nav = { navigate: vi.fn(), blueColor: '#00f', redColor: '#f00' };
 
 afterEach(() => {
   cleanup();
-  Object.assign(replaysState, { replays: [], loading: false, error: null, refresh: vi.fn() });
   Object.assign(historyState, { matches: [], loading: false, error: null, refresh: vi.fn() });
   Object.assign(friendsState, { friends: [], error: null, refresh: vi.fn() });
 });
 
-describe('Saved Replays', () => {
-  it('has only controls that do something: no Rename, no delete cross, no Import PGN', () => {
+describe('History', () => {
+  it('has only controls that do something: the way back, the filters and the replay', () => {
     useUserStore.setState({ session: null });
-    replaysState.replays = [match];
+    historyState.matches = [match];
     const onSelectReplay = vi.fn();
-    render(<ViewReplays {...nav} onSelectReplay={onSelectReplay} />);
-
-    expect(screen.queryByText(/rename/i)).toBeNull();
-    expect(screen.queryByText(/import pgn/i)).toBeNull();
-    // Home + View Replay are the only buttons left.
-    expect(screen.getAllByRole('button').map((b) => b.textContent?.trim())).toEqual(['Home', 'View Replay']);
-    fireEvent.click(screen.getByRole('button', { name: /view replay/i }));
+    render(<ViewHistory {...nav} onSelectReplay={onSelectReplay} />);
+    const cards = screen.getAllByRole('button');
+    expect(cards).toHaveLength(2);
+    expect(cards[0]).toHaveTextContent('Home');
+    fireEvent.click(cards[1]);
     expect(onSelectReplay).toHaveBeenCalledWith(match);
   });
 
-  it('shows a readable failure with a Retry that refetches', () => {
-    replaysState.error = 'errors.offline';
-    render(<ViewReplays {...nav} onSelectReplay={vi.fn()} />);
-
-    expect(screen.getByText('No connection. Check your network and try again.')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-    expect(replaysState.refresh).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('History', () => {
-  it('only describes what the page does', () => {
-    historyState.matches = [match];
+  it('filters by mode', () => {
+    historyState.matches = [match, { ...match, id: 'm2', mode: 'local', playerOName: 'Friend' }];
     render(<ViewHistory {...nav} onSelectReplay={vi.fn()} />);
-
-    expect(screen.getByText('1 match')).toBeInTheDocument();
-    expect(screen.queryByText(/filter/i)).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: 'Local' }));
+    expect(screen.getByText('Friend')).toBeInTheDocument();
+    expect(screen.queryByText('Opp')).toBeNull();
   });
 
   it('fails with a readable message and Retry', () => {

@@ -4,7 +4,7 @@
 
 import { createClient, type SupabaseClient, type AuthChangeEvent, type Session } from '@supabase/supabase-js';
 import type { AdminCount, AdminListUsersQuery, AdminUsageMetrics, AdminUserPage, AdminUserRow, DownloadMetrics } from '@ultimate-tricki/types';
-import { listedTimeLabel, ratedFromWire, timeControlFromWire, timeControlKey, timeControlToWire } from '@ultimate-tricki/game-core';
+import { headToHead, type HeadToHead, listedTimeLabel, ratedFromWire, timeControlFromWire, timeControlKey, timeControlToWire, startSeconds, TIME_PRESETS } from '@ultimate-tricki/game-core';
 import { ADMIN_USERS_PAGE_SIZE } from '@ultimate-tricki/types';
 import type { Player, ActiveMatchSnapshot, OnlineMoveResult, MatchTerminationResult, TimeControl, RegisterModelResult, TournamentResultsUpload, SubmitTournamentResultsResult, VerifiedTournamentStanding } from '@ultimate-tricki/types';
 import { TOURNAMENT_BUS_EVENTS } from '@ultimate-tricki/types';
@@ -412,6 +412,12 @@ function jsonToDownloadMetrics(json: unknown): DownloadMetrics {
   return invalidResponse('admin_download_metrics');
 }
 
+/** Rooms listed by older versions only say their time class. */
+function listedBaseSeconds(timeClass: string, stored: number | null): number | null {
+  if (stored !== null || (timeClass !== 'blitz' && timeClass !== 'rapid')) return stored;
+  return startSeconds(TIME_PRESETS[timeClass]);
+}
+
 function rowToRoomListing(row: Record<string, unknown>): RoomListing {
   return {
     id:          row.id           as string,
@@ -424,6 +430,7 @@ function rowToRoomListing(row: Record<string, unknown>): RoomListing {
       (row.base_seconds as number | null | undefined) ?? null,
       (row.increment_seconds as number | null | undefined) ?? null,
     ),
+    baseSeconds: listedBaseSeconds(row.time_control as string, (row.base_seconds as number | null | undefined) ?? null),
     status:      row.status       as RoomListing['status'],
     createdAt:   row.created_at   as string,
     isPublic:    (row.is_public as boolean) ?? false,
@@ -630,6 +637,38 @@ export const supabaseService = {
         throwAs(err);
       }
     },
+
+    /** Providers the signed-in account can enter with. */
+    async getLinkedProviders(): Promise<OAuthProvider[]> {
+      try {
+        const { data, error } = await client.auth.getUserIdentities();
+        if (error) throwAs(error);
+        return (['google', 'github'] as const).filter((p) => data.identities.some((i) => i.provider === p));
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    async updatePassword(newPassword: string): Promise<void> {
+      try {
+        const { error } = await client.auth.updateUser({ password: newPassword });
+        if (error) throwAs(error);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    // Deletes the account and its data on the server for good, then the stored session.
+    async deleteAccount(): Promise<void> {
+      try {
+        const { error } = await client.rpc('delete_my_account');
+        if (error) throwAs(error);
+      } catch (err) {
+        throwAs(err);
+      }
+      // The user is already gone: a failure here must not look like a failed deletion.
+      await client.auth.signOut({ scope: 'local' }).catch(() => undefined);
+    },
   },
 
   // ── Profile ────────────────────────────────────────────────────────────────
@@ -742,6 +781,41 @@ export const supabaseService = {
           stats:   rowToStatsOrDefault(row.id as string, row.user_stats),
           rank:    offset + index + 1,
         }));
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    /** Online matches between two accounts, from the side of the first. */
+    async getHeadToHead(userId: string, friendId: string): Promise<HeadToHead> {
+      try {
+        const { data, error } = await client
+          .from('matches')
+          .select('player_x_id, result')
+          .eq('mode', 'online')
+          .or(`and(player_x_id.eq.${userId},player_o_id.eq.${friendId}),and(player_x_id.eq.${friendId},player_o_id.eq.${userId})`);
+        if (error) throwAs(error);
+        return headToHead((data as Array<{ player_x_id: string | null; result: string }>).map((m) => ({ playerXId: m.player_x_id, result: m.result })), userId);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    /** One account's row of the ranking, with its real position however far down it is. */
+    async getRankingEntry(userId: string): Promise<RankingEntry> {
+      try {
+        const { data, error } = await client.from('profiles').select('*, user_stats(*)').eq('id', userId).single();
+        if (error) throwAs(error);
+        const row = data as Record<string, unknown>;
+        const profile = rowToProfile(row);
+        // Same order as the list: rating, then id.
+        const above = await client
+          .from('profiles')
+          .select('id', { count: 'exact', head: true })
+          .eq('is_guest', false)
+          .or(`rating.gt.${profile.rating},and(rating.eq.${profile.rating},id.lt.${profile.id})`);
+        if (above.error) throwAs(above.error);
+        return { profile, stats: rowToStatsOrDefault(profile.id, row.user_stats), rank: (above.count ?? 0) + 1 };
       } catch (err) {
         throwAs(err);
       }
@@ -1611,14 +1685,10 @@ export const supabaseService = {
       }
     },
 
-    async unlock(userId: string, achievementId: string): Promise<void> {
+    /** The hour and the country some achievements need. Only the server reads it. */
+    async setMyTimezone(timezone: string): Promise<void> {
       try {
-        const { error } = await client
-          .from('user_achievements')
-          .upsert(
-            { user_id: userId, achievement_id: achievementId },
-            { onConflict: 'user_id,achievement_id', ignoreDuplicates: true }
-          );
+        const { error } = await client.rpc('set_my_timezone', { p_timezone: timezone });
         if (error) throwAs(error);
       } catch (err) {
         throwAs(err);

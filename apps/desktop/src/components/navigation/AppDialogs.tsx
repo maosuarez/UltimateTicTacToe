@@ -1,6 +1,7 @@
 import { useEffect, useState, type FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ScreenName } from '@ultimate-tricki/types';
+import { useGameStore } from '@/stores/gameStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { Dialog, Icon, ProgressBar, Switch } from '@/components/ui';
 
@@ -66,19 +67,25 @@ interface QuickSettingsDialogProps {
 
 export const QuickSettingsDialog: FC<QuickSettingsDialogProps> = ({ onClose }) => {
   const { t } = useTranslation();
-  const { showCoordinates, setShowCoordinates, highlightLastMove, setHighlightLastMove, mutedAll, setMutedAll } = useSettingsStore();
-  const rows = [
-    { label: t('dialogs.showCoordinates'), value: showCoordinates, onChange: setShowCoordinates },
-    { label: t('dialogs.highlightLastMove'), value: highlightLastMove, onChange: setHighlightLastMove },
-    { label: t('dialogs.muteAudio'), value: mutedAll, onChange: setMutedAll },
+  const settings = useSettingsStore();
+  const mode = useGameStore((s) => s.mode);
+  const rows: Array<{ label: string; hint?: string; value: boolean; onChange: (on: boolean) => void }> = [
+    { label: t('settings.gameplay.confirmMoves'), hint: t('settings.gameplay.confirmMovesDesc'), value: settings.confirmMoves, onChange: settings.setConfirmMoves },
+    { label: t('dialogs.highlightLastMove'), value: settings.highlightLastMove, onChange: settings.setHighlightLastMove },
+    { label: t('dialogs.showCoordinates'), value: settings.showCoordinates, onChange: settings.setShowCoordinates },
+    // Online always asks, whatever the setting says.
+    ...(mode === 'online' ? [] : [{ label: t('settings.gameplay.confirmResign'), value: settings.confirmResign, onChange: settings.setConfirmResign }]),
+    { label: t('dialogs.muteAudio'), value: settings.mutedAll, onChange: settings.setMutedAll },
   ];
   return (
-    <Dialog labelledBy="quick-settings-title" onClose={onClose} width="340px" style={{ padding: 24, gap: 4 }}>
+    <Dialog labelledBy="quick-settings-title" onClose={onClose} width="380px" style={{ padding: 24, gap: 4 }}>
       <h2 id="quick-settings-title" style={{ margin: '0 0 8px', fontWeight: 700, fontSize: 15 }}>{t('dialogs.quickSettings')}</h2>
       {rows.map((row) => (
         <div key={row.label} className="row" style={{ padding: '8px 0' }}>
-          <span style={{ fontSize: 13.5 }}>{row.label}</span>
-          <div className="spacer" />
+          <div style={{ flex: 1 }}>
+            <div style={{ fontSize: 13.5 }}>{row.label}</div>
+            {row.hint !== undefined && <div className="t-cap">{row.hint}</div>}
+          </div>
           <Switch on={row.value} onChange={row.onChange} label={row.label} />
         </div>
       ))}

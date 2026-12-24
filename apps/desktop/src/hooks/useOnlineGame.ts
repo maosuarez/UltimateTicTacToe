@@ -7,8 +7,9 @@ import { useNetworkStore } from '@/stores/network.store';
 import { useGameStore } from '@/stores/gameStore';
 import { useMatchStore } from '@/stores/matchStore';
 import { useUserStore } from '@/stores/userStore';
+import { useLiveMatchStore } from '@/stores/liveMatch.store';
 import { playMatchFound } from '@/services/audio.service';
-import { BrokerConnectError, MoveInbox, SeenIds, guestFromWire, ratedFromWire, TIME_PRESETS, formatTimeControl, timeControlFromWire, timeControlToWire, withoutIncrement, canAskRematch, rematchPhase, startWhenFree, type ChatCode } from '@ultimate-tricki/game-core';
+import { BrokerConnectError, MoveInbox, SeenIds, guestFromWire, ratedFromWire, TIME_PRESETS, formatTimeControl, timeControlFromWire, timeControlToWire, withoutIncrement, canAskRematch, rematchPhase, startWhenFree, answerSession, isAlreadyPlaying, isSameAccount, type ChatCode, type SessionMsg } from '@ultimate-tricki/game-core';
 import { learnHostAccount, noteRatedClaim, playersWithAccounts, verifyStoredRated } from '@/hooks/ratedCheck';
 import type { ScreenName, TimeControl } from '@ultimate-tricki/types';
 
@@ -79,6 +80,35 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
   const moveInboxRef = useRef(new MoveInbox());
   const seenRef = useRef(new SeenIds());
 
+  /** Leaves the room for a reason another try cannot change; a match on screen goes back to the lobby, which says it. */
+  const refuseRoom = (reason: 'self' | 'busy'): void => {
+    const wasPlaying = useNetworkStore.getState().phase === 'playing';
+    wsService.disconnect(true);
+    useNetworkStore.getState().setFailure(reason);
+    if (reason === 'busy') void useLiveMatchStore.getState().refresh();
+    if (!wasPlaying) return;
+    setPhase('lobby');
+    useGameStore.getState().resetGame();
+    useMatchStore.getState().leaveLobby();
+    navigate('lobby');
+  };
+
+  /** The account goes on with this match on another device: nothing is claimed or sent from here any more. */
+  const leaveToOtherDevice = (): void => {
+    wsService.disconnect();
+    useNetworkStore.getState().reset();
+    useGameStore.getState().resetGame();
+    useMatchStore.getState().leaveLobby();
+    useLiveMatchStore.getState().forget();
+    void useLiveMatchStore.getState().refresh();
+    navigate('home');
+  };
+
+  const mySession = (): SessionMsg | null => {
+    const { myUserId, activeMatchId: id, playingSince } = useNetworkStore.getState();
+    return myUserId === null || id === null ? null : { type: 'session', userId: myUserId, since: playingSince };
+  };
+
   // The transport filters out a client's own broadcast messages (no self-echo),
   // so the host must apply 'game_started' locally too when it triggers the
   // broadcast — otherwise the host's own screen never transitions.
@@ -139,6 +169,13 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
           // Non-fatal — the match simply stays peer-relay-only, same as a
           // guest opponent, rather than blocking play.
           console.error('[useOnlineGame] startOnlineMatch failed:', err);
+          if (useNetworkStore.getState().myPlayerId !== myPlayerId) return;
+          // Right after a match its row may still be closing, so a rematch goes on relayed.
+          if (!rematch && isAlreadyPlaying(err)) {
+            wsService.send({ type: 'room_refused', reason: 'busy' });
+            refuseRoom('busy');
+            return;
+          }
           // An older joiner adds no increment to a relayed match.
           if (!useNetworkStore.getState().opponentAppliesIncrement) {
             useGameStore.setState({ timeControl: withoutIncrement(timeControl) });
@@ -153,6 +190,7 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
 
       switch (msg.type) {
         case 'host_joined':
+          if (isSameAccount(msg.userId, useNetworkStore.getState().myUserId)) { refuseRoom('self'); break; }
           addPlayer({ playerId: msg.playerId, name: msg.name, side: msg.side, isHost: true, ready: false, elo: 0, ping: 0 });
           addChatNotice({ key: 'lobby.sys.created', name: msg.name });
           if (msg.userId) useNetworkStore.getState().setOpponentUserId(msg.userId);
@@ -160,6 +198,10 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
           break;
 
         case 'player_joined': {
+          if (isSameAccount(msg.userId, useNetworkStore.getState().myUserId)) {
+            if (isHost) wsService.send({ type: 'room_refused', reason: 'self', playerId: msg.playerId });
+            break;
+          }
           // Received by host — add joiner and broadcast full room state
           const joiner = { playerId: msg.playerId, name: msg.name, side: 'O' as const, isHost: false, ready: false, elo: 0, ping: 0 };
           addPlayer(joiner);
@@ -182,7 +224,26 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
           break;
         }
 
+        case 'room_refused': {
+          const { myPlayerId, activeMatchId: started } = useNetworkStore.getState();
+          if (started !== null || (msg.playerId !== undefined && msg.playerId !== myPlayerId)) break;
+          refuseRoom(msg.reason === 'self' ? 'self' : 'busy');
+          break;
+        }
+
+        case 'session': {
+          const { myUserId, playingSince, activeMatchId: playing } = useNetworkStore.getState();
+          if (playing === null) break;
+          const answer = answerSession(msg, { userId: myUserId, since: playingSince });
+          if (answer === 'yield') leaveToOtherDevice();
+          const claim = answer === 'claim' ? mySession() : null;
+          if (claim) wsService.send(claim);
+          break;
+        }
+
         case 'room_state':
+          // An older host does not refuse its own account.
+          if (!isHost && isSameAccount(msg.players.find((p) => p.isHost)?.userId, useNetworkStore.getState().myUserId)) { refuseRoom('self'); break; }
           useNetworkStore.getState().setFailure(null);
           setPlayers(msg.players);
           if (!isHost) {
@@ -254,7 +315,14 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
       }
     });
 
+    // The page of the match was closed for a while and heard nothing meanwhile.
+    const returning = mySession();
+    if (returning) wsService.send(returning);
+
     const unsubStatus = wsService.onStatus((s) => {
+      // Back from a cut: another device of this account may have the match now.
+      const session = s === 'connected' ? mySession() : null;
+      if (session) wsService.send(session);
       if (s === 'connected') setStatus('connected');
       else if (s === 'disconnected') setStatus('disconnected');
       else setStatus('error');

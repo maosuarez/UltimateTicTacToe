@@ -5,6 +5,7 @@ import { useMatchStore } from '@/stores/matchStore';
 import { useUserStore } from '@/stores/userStore';
 import { useGameStore } from '@/stores/gameStore';
 import { useNetworkStore } from '@/stores/network.store';
+import { useLiveMatchStore } from '@/stores/liveMatch.store';
 import { supabaseService } from '@/services/supabase.service';
 import { wsService } from '@/services/transport/ws.service';
 import { resumedStartMs } from '@/utils/matchDuration';
@@ -44,8 +45,7 @@ let resumeCheckedForSession: string | null = null;
 /**
  * Rebuilds the board, clock and transport connection from a server-issued
  * active-match snapshot instead of starting an empty game. Shared by the
- * boot-time resume check and by `resumeIfActiveMatchExists` (join/create
- * guards), so both rehydrate stores identically.
+ * boot-time check and by `continueActiveMatch`, so both rehydrate stores identically.
  *
  * Reconnects live delivery for the opponent's *next* moves by rejoining the
  * MQTT topic keyed by the match id itself (see useOnlineGame — both sides
@@ -97,35 +97,30 @@ async function rehydrateFromSnapshot(snapshot: ActiveMatchSnapshot, myUserId: st
     timeControl: formatTimeControl(snapshot.timeControl),
   });
 
+  useLiveMatchStore.getState().setElsewhere(null);
+
   try {
     await wsService.connect(useNetworkStore.getState().myPlayerId, snapshot.id);
   } catch (err) {
     console.warn('[useActiveMatchGuard] transport reconnect failed:', err);
   }
+  wsService.send({ type: 'session', userId: myUserId, since: useNetworkStore.getState().playingSince, takeover: true });
 }
 
 /**
- * Fresh, on-demand check (no per-session dedup, unlike the boot-time
- * `useResumeActiveMatch`): asks Postgres whether this account has a live
- * online match right now and, if so, rehydrates the stores/transport from
- * it. Used to guard the join/create flows against a stale room code left
- * over from a match that already started elsewhere.
- *
- * Returns `false` (without hitting the server) for guests and unauthenticated
- * sessions — there is nothing to check for them.
+ * Opens on this device the match the account is playing, wherever it was until
+ * now; the other device leaves it. False when there is none any more.
+ * Throws when the server cannot be asked.
  */
-export async function resumeIfActiveMatchExists(): Promise<boolean> {
+export async function continueActiveMatch(): Promise<boolean> {
   const session = useUserStore.getState().session;
   if (!session) return false;
 
-  let snapshot;
-  try {
-    snapshot = await supabaseService.matches.getActiveMatch();
-  } catch (err) {
-    console.warn('[resumeIfActiveMatchExists] getActiveMatch failed:', err);
+  const snapshot = await supabaseService.matches.getActiveMatch();
+  if (!snapshot) {
+    useLiveMatchStore.getState().setElsewhere(null);
     return false;
   }
-  if (!snapshot) return false;
 
   await rehydrateFromSnapshot(snapshot, session.userId);
   return true;
@@ -143,12 +138,11 @@ function isResumeInFlight(): boolean {
 }
 
 /**
- * Cross-device / reload resume: once per authenticated session, asks Postgres
- * (get_active_match) whether this account has an online match in progress —
- * on any client, not just the one that started it — and, if so, rebuilds the
- * board, clock and transport connection from the server's own record instead
- * of starting an empty game. Call once at app boot (see App.tsx), alongside
- * useCurrentUser.
+ * Once per authenticated session, asks Postgres (get_active_match) whether this
+ * account has an online match in progress. One that was being played on this
+ * device opens by itself, rebuilt from the server's own record; one from another
+ * device is only offered (see LiveMatchNotice), so opening the app never takes a
+ * match away from where it is being played.
  *
  * Returns `resuming: true` while this check is in flight so callers (e.g.
  * App.tsx) can hold off rendering anything until the server has confirmed
@@ -175,7 +169,9 @@ export function useResumeActiveMatch(navigate: (s: ScreenName) => void): ResumeA
     void (async () => {
       try {
         const snapshot = await supabaseService.matches.getActiveMatch();
-        if (snapshot) {
+        if (snapshot && !(await useLiveMatchStore.getState().wasHere(snapshot.id))) {
+          useLiveMatchStore.getState().setElsewhere(snapshot);
+        } else if (snapshot) {
           await rehydrateFromSnapshot(snapshot, session.userId);
           navigate('game');
         }

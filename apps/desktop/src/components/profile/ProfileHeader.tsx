@@ -1,25 +1,23 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Icon } from '../ui';
 import { ProfileAvatarButton } from './ProfileAvatarButton';
 import type { UserProfile } from '@/types/user.types';
 
 interface ProfileHeaderProps {
   profile: UserProfile;
-  isSelf: boolean;
-  friendRequestButton: React.ReactNode;
-  avatarEditable: boolean;
-  onEditAvatar: () => void;
+  actions: React.ReactNode;
+  /** Only on one's own profile. */
+  onEditAvatar?: () => void;
 }
 
-export function ProfileHeader({ profile, isSelf, friendRequestButton, avatarEditable, onEditAvatar }: ProfileHeaderProps): React.ReactElement {
+export function ProfileHeader({ profile, actions, onEditAvatar }: ProfileHeaderProps): React.ReactElement {
   const { t } = useTranslation();
   const displayName = profile.username;
   const joinedYear = profile.createdAt ? new Date(profile.createdAt).getFullYear() : null;
 
   return (
     <div className="card" style={{
-      padding: 0, overflow: 'hidden', marginBottom: 18,
+      padding: 0, overflow: 'hidden', margin: '10px 0 16px',
       background: `radial-gradient(500px 200px at 10% 0%, rgba(59,130,246,.20), transparent 70%), var(--card)`,
     }}>
       <div style={{ height: 80, background: 'linear-gradient(120deg, rgba(59,130,246,.18), rgba(139,92,246,.18))' }}/>
@@ -35,14 +33,13 @@ export function ProfileHeader({ profile, isSelf, friendRequestButton, avatarEdit
           displayName={displayName}
           userId={profile.id}
           avatarUrl={profile.avatarUrl}
-          editable={avatarEditable}
+          editable={onEditAvatar !== undefined}
           editLabel={t('profile.changeAvatar')}
-          onEdit={onEditAvatar}
+          onEdit={() => onEditAvatar?.()}
         />
         <div style={{ paddingBottom: 6 }}>
           <div className="row" style={{ gap: 8 }}>
             <h1 className="t-h1">{displayName}</h1>
-            {profile.username ? <span className="chip blue">@{profile.username}</span> : null}
           </div>
           <div className="row" style={{ gap: 14, marginTop: 6, color: 'var(--text-2)', fontSize: 12 }}>
             {profile.countryCode && <span>{profile.countryCode}</span>}
@@ -58,13 +55,7 @@ export function ProfileHeader({ profile, isSelf, friendRequestButton, avatarEdit
           )}
         </div>
         <div className="row" style={{ paddingBottom: 6, gap: 8 }}>
-          {isSelf ? (
-            <button className="btn" disabled title={t('profile.comingSoon')}>
-              <Icon name="settings" size={14}/> {t('profile.editProfile')}
-            </button>
-          ) : (
-            friendRequestButton
-          )}
+          {actions}
         </div>
       </div>
     </div>

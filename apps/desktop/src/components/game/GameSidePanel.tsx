@@ -1,95 +1,42 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import type { ChatCode } from '@ultimate-tricki/game-core';
 import type { MoveHistory } from '@ultimate-tricki/types';
+import { ChatFeed } from '@/components/chat/ChatFeed';
 import { TabList, TabPanel } from '@/components/ui';
+import { useNetworkStore } from '@/stores/network.store';
+import type { GameMode } from '@/utils/matchStatus';
+import { MoveList } from './MoveList';
 
-interface MovePair {
-  n: number;
-  X: MoveHistory | null;
-  O: MoveHistory | null;
-}
-
-type PanelTab = 'Events' | 'Moves';
-
-function pairMoves(history: MoveHistory[]): MovePair[] {
-  const pairs: MovePair[] = [];
-  let i = 0;
-  let n = Math.floor((history[0]?.n ?? 1) / 2);
-  while (i < history.length) {
-    const x = history[i].by === 'X' ? history[i] : null;
-    let o: MoveHistory | null = null;
-    if (x) {
-      i++;
-      if (history[i] && history[i].by === 'O') { o = history[i]; i++; }
-    } else {
-      o = history[i]; i++;
-    }
-    n++;
-    pairs.push({ n, X: x, O: o });
-  }
-  return pairs.slice(-12);
-}
-
-function moveStr(m: MoveHistory): string {
-  const sbLabels = ['A','B','C','D','E','F','G','H','I'];
-  return `${sbLabels[m.sb]}${m.cell + 1}`;
-}
+type PanelTab = 'chat' | 'moves';
 
 interface GameSidePanelProps {
   history: MoveHistory[];
-  mode: 'local' | 'ai' | 'online' | 'custom_agent';
+  mode: GameMode;
+  onSendChat?: (code: ChatCode) => void;
 }
 
-/** Moves and events of the match, on tabs. */
-export function GameSidePanel({ history, mode }: GameSidePanelProps): React.ReactElement {
+/** The moves of the match and, online, the chat with the rival. */
+export function GameSidePanel({ history, mode, onSendChat }: GameSidePanelProps): React.ReactElement {
   const { t } = useTranslation();
-  const [activeTab, setActiveTab] = React.useState<PanelTab>('Moves');
-
+  const status = useNetworkStore((s) => s.status);
+  const canChat = mode === 'online' && onSendChat !== undefined;
+  const [chosen, setChosen] = React.useState<PanelTab>('chat');
+  const tab = canChat ? chosen : 'moves';
+  const moves = { key: 'moves', label: t('play.movesTitle', { count: history.length }) } as const;
   return (
-    <div className="game-panel-right" style={{ display: 'flex', flexDirection: 'column', gap: 12, minHeight: 0 }}>
-      <TabList
+    <div className="card match-detail">
+      <TabList<PanelTab>
         id="match"
         label={t('a11y.matchPanel')}
-        tabs={[{ key: 'Events', label: t('play.tabEvents') }, { key: 'Moves', label: t('play.tabMoves') }]}
-        value={activeTab}
-        onChange={setActiveTab}
-        className="card"
-        style={{ padding: 4, display: 'flex', gap: 2 }}
-        tabClassName={(on) => `seg-tab${on ? ' active' : ''}`}
+        tabs={canChat ? [{ key: 'chat', label: t('play.tabChat') }, moves] : [moves]}
+        value={tab}
+        onChange={setChosen}
+        className="match-tabs"
+        tabClassName={(on) => `folder-tab${on ? ' active' : ''}`}
       />
-
-      <TabPanel id="match" value={activeTab} className="card" style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, overflow: 'hidden' }}>
-        {activeTab === 'Moves' && (
-          <>
-            <div className="row" style={{ padding: '10px 14px 8px', borderBottom: '1px solid var(--border)' }}>
-              <div className="t-tag">{t('play.movesTitle', { count: history.length })}</div>
-              <div className="spacer" />
-              <span className="chip">{t('play.turnCount', { count: history.length })}</span>
-            </div>
-            <div style={{
-              flex: 1, overflow: 'auto', padding: '10px 14px',
-              display: 'grid', gridTemplateColumns: 'auto 1fr 1fr',
-              rowGap: 3, fontSize: 12, fontFamily: 'var(--font-mono)',
-              alignContent: 'start',
-            }}>
-              {pairMoves(history).map((pair, i) => (
-                <React.Fragment key={i}>
-                  <div style={{ color: 'var(--text-3)', padding: '2px 8px 2px 0' }}>{pair.n}.</div>
-                  <div style={{ color: 'var(--blue-text)', padding: '2px 8px' }}>{pair.X ? moveStr(pair.X) : '—'}</div>
-                  <div style={{ color: 'var(--red-text)', padding: '2px 8px' }}>{pair.O ? moveStr(pair.O) : '—'}</div>
-                </React.Fragment>
-              ))}
-            </div>
-          </>
-        )}
-
-        {activeTab === 'Events' && (
-          <div style={{ flex: 1, overflow: 'auto', padding: 14, display: 'flex', flexDirection: 'column', gap: 8, minHeight: 0 }}>
-            <div className="t-cap" style={{ textAlign: 'center', padding: '4px 0' }}>
-              {t(mode === 'online' ? 'play.startedOnline' : mode === 'local' ? 'play.startedLocal' : 'play.startedAi')}
-            </div>
-          </div>
-        )}
+      <TabPanel id="match" value={tab} className="match-tab-panel">
+        {tab === 'chat' && onSendChat ? <ChatFeed status={status} onSend={onSendChat} /> : <MoveList history={history} />}
       </TabPanel>
     </div>
   );

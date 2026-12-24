@@ -3,6 +3,7 @@ import type { RemoteMatch } from '@/types/match.types';
 import { isRatedMatch, ratingResultFor, waitForStoredMatch } from '@ultimate-tricki/game-core';
 import type { Player } from '@ultimate-tricki/types';
 import { supabaseService } from '@/services/supabase.service';
+import { useAchievementNewsStore } from '@/stores/achievementNews.store';
 import { useGameStore } from '@/stores/gameStore';
 import { useNetworkStore } from '@/stores/network.store';
 import { useRatingResultStore } from '@/stores/ratingResult.store';
@@ -15,6 +16,7 @@ export function awaitStoredMatch(matchId: string): Promise<RemoteMatch | null> {
 
 async function settleRating(matchId: string, side: Player | null): Promise<void> {
   const match = await awaitStoredMatch(matchId);
+  void useAchievementNewsStore.getState().check();
   // Refresh even when the wait gave up: the rating may be stored regardless.
   const { session, isGuest, refreshAfterMatch } = useUserStore.getState();
   if (session && !isGuest) await refreshAfterMatch(session.userId).catch(() => undefined);

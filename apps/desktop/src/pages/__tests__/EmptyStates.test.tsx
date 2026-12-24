@@ -11,12 +11,10 @@ import type { ErrorKey } from '@/utils/errorMessage';
 
 const refresh = vi.hoisted(() => vi.fn());
 const sendRequest = vi.hoisted(() => vi.fn());
-const replaysState: { replays: RemoteMatch[]; loading: boolean; error: ErrorKey | null } = { replays: [], loading: false, error: null };
 const historyState: { matches: RemoteMatch[]; loading: boolean; error: ErrorKey | null } = { matches: [], loading: false, error: null };
 const rankingState: { entries: RankingEntry[]; loading: boolean; error: ErrorKey | null } = { entries: [], loading: false, error: null };
 const friendsState: { friends: FriendWithStatus[]; suggested: UserProfile[]; loading: boolean; error: ErrorKey | null } = { friends: [], suggested: [], loading: false, error: null };
 
-vi.mock('@/hooks/useReplays', () => ({ useReplays: () => ({ ...replaysState, refresh }) }));
 vi.mock('@/hooks/useMatchHistory', () => ({ useMatchHistory: () => ({ ...historyState, refresh }) }));
 vi.mock('@/hooks/useRanking', () => ({ useRanking: () => ({ ...rankingState, myEntry: null, refresh }) }));
 vi.mock('@/hooks/useFriends', () => ({
@@ -25,7 +23,6 @@ vi.mock('@/hooks/useFriends', () => ({
 vi.mock('@/components/replay/ReplayThumbnail', () => ({ ReplayThumbnail: () => null }));
 
 const { useUserStore } = await import('@/stores/userStore');
-const { ViewReplays } = await import('../ReplaysPage');
 const { ViewHistory } = await import('../HistoryPage');
 const { ViewFriends } = await import('../FriendsPage');
 const { ViewRanking } = await import('../RankingPage');
@@ -52,33 +49,24 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   vi.clearAllMocks();
-  Object.assign(replaysState, { replays: [], loading: false, error: null });
   Object.assign(historyState, { matches: [], loading: false, error: null });
   Object.assign(rankingState, { entries: [], loading: false, error: null });
   Object.assign(friendsState, { friends: [], suggested: [], loading: false, error: null });
 });
 
-describe('Saved Replays states', () => {
-  it('is empty: illustration, one h1, and Play a game opens a real screen', () => {
-    render(<ViewReplays {...nav} onSelectReplay={vi.fn()} />);
-    expect(screen.getByRole('heading', { level: 2, name: 'Your best games will live here' })).toBeInTheDocument();
-    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Play a game' }));
-    expect(navigate).toHaveBeenCalledWith('game');
-  });
-
+describe('History states', () => {
   it('is loading, not empty', () => {
-    replaysState.loading = true;
-    render(<ViewReplays {...nav} onSelectReplay={vi.fn()} />);
-    expect(screen.queryByTestId('empty-replays')).toBeNull();
+    historyState.loading = true;
+    render(<ViewHistory {...nav} onSelectReplay={vi.fn()} />);
+    expect(screen.queryByTestId('empty-history')).toBeNull();
     expect(screen.getByRole('status')).toBeInTheDocument();
   });
 
   it('keeps the old list when a refresh fails', () => {
-    replaysState.replays = [match];
-    replaysState.error = 'errors.offline';
-    render(<ViewReplays {...nav} onSelectReplay={vi.fn()} />);
-    expect(screen.getByRole('button', { name: /view replay/i })).toBeInTheDocument();
+    historyState.matches = [match];
+    historyState.error = 'errors.offline';
+    render(<ViewHistory {...nav} onSelectReplay={vi.fn()} />);
+    expect(screen.getByRole('button', { name: /watch the replay/i })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(refresh).toHaveBeenCalled();
   });

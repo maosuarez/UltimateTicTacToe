@@ -18,10 +18,15 @@ import { useUpdaterStore } from './stores/updaterStore';
 import { useCurrentUser } from './hooks/useCurrentUser';
 import { useAudioSync } from './hooks/useAudioSync';
 import { useOnlineGame } from './hooks/useOnlineGame';
+import { useQuickMatch } from './hooks/useQuickMatch';
 import { useResumeActiveMatch } from './hooks/useActiveMatchGuard';
+import { useLiveMatchWatch } from './hooks/useLiveMatchWatch';
+import { useAchievementNews } from './hooks/useAchievementNews';
+import { LiveMatchNotice } from './components/match/LiveMatchNotice';
+import { AchievementToast } from './components/profile/AchievementToast';
 import { useFriends } from './hooks/useFriends';
 import { useAchievements } from './hooks/useAchievements';
-import { useReplays } from './hooks/useReplays';
+import { useMatchHistory } from './hooks/useMatchHistory';
 import { useReplayEntry } from './hooks/useReplayEntry';
 import { useGlobalShortcuts } from './hooks/useGlobalShortcuts';
 import { ReconnectDialog, DisconnectedDialog, QuickSettingsDialog } from './components/navigation/AppDialogs';
@@ -46,7 +51,6 @@ import { useAuthScreenReset } from './hooks/useAuthScreenReset';
 import { ViewAchievements } from './pages/AchievementsPage';
 import { ViewRanking } from './pages/RankingPage';
 import { ViewFriends } from './pages/FriendsPage';
-import { ViewReplays } from './pages/ReplaysPage';
 import { ViewDeveloperAgents } from './pages/DeveloperAgentsPage';
 import { AiBuilderScreen, TournamentPage } from './pages';
 import { LeaveTournamentDialog } from './components/tournament/LeaveTournamentDialog';
@@ -70,41 +74,17 @@ const NAV = [
   { k: 'create', icon: 'plus', labelKey: 'nav.createGame', screen: 'create' },
   { k: 'join', icon: 'users', labelKey: 'nav.joinGame', screen: 'join' },
   { k: 'lobby', icon: 'chat', labelKey: 'nav.lobby', screen: 'lobby' },
-  { k: 'history', icon: 'history', labelKey: 'nav.history', screen: 'history' },
-  { k: 'profile', icon: 'user', labelKey: 'nav.profile', screen: 'profile' },
 ] as const;
 
 const NAV_SUB_BASE: Array<{ k: string; icon: string; labelKey: string; screen: ScreenName }> = [
+  { k: 'profile', icon: 'user', labelKey: 'nav.profile', screen: 'profile' },
+  { k: 'history', icon: 'history', labelKey: 'nav.history', screen: 'history' },
   { k: 'achievements', icon: 'trophy', labelKey: 'nav.achievements', screen: 'achievements' },
   { k: 'ranking', icon: 'medal', labelKey: 'nav.ranking', screen: 'ranking' },
   { k: 'friends', icon: 'users', labelKey: 'nav.friends', screen: 'friends' },
-  { k: 'replays', icon: 'replay', labelKey: 'nav.replays', screen: 'replays' },
   { k: 'ai-builder', icon: 'cpu', labelKey: 'nav.aiBuilder', screen: 'ai-builder' },
   { k: 'tournament', icon: 'trophy', labelKey: 'nav.tournament', screen: 'tournament' },
 ];
-
-
-function getScreenIcon(s: ScreenName): string {
-  const map: Record<ScreenName, string> = {
-    home: 'home',
-    game: 'play',
-    lobby: 'chat',
-    create: 'plus',
-    join: 'users',
-    profile: 'user',
-    history: 'history',
-    replay: 'replay',
-    settings: 'settings',
-    achievements: 'trophy',
-    ranking: 'medal',
-    friends: 'users',
-    replays: 'replay',
-    'developer-agents': 'cpu',
-    'ai-builder': 'cpu',
-    tournament: 'trophy',
-  };
-  return map[s];
-}
 
 export const UnderConstruction: FC<{ label: string; icon: string; navigate: (s: ScreenName) => void }> = ({ label, icon, navigate }) => {
   const { t } = useTranslation();
@@ -136,6 +116,8 @@ function App() {
   /** Where the user was going when asked about the running tournament. */
   const [leavingTo, setLeavingTo] = useState<ScreenName | null>(null);
   const [viewingUserId, setViewingUserId] = useState<string | null>(null);
+  /** Where Back goes from a profile. */
+  const [profileFrom, setProfileFrom] = useState<ScreenName>('home');
   const { replay, openStoredReplay, openFinishedReplay, closeReplay, guardTarget } = useReplayEntry(screen, (s) => navigate(s));
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [showShortcuts, setShowShortcuts] = useState(false);
@@ -173,15 +155,18 @@ function App() {
   const isDeveloperMode = useDeveloperMode();
   const { t } = useTranslation();
 
+
+
+  const { authChecked, session, isGuest, guestName } = useCurrentUser();
+
   const NAV_SUB: Array<{ k: string; icon: string; labelKey: string; screen: ScreenName }> = [
-    ...NAV_SUB_BASE,
+    // A guest has no profile to show.
+    ...NAV_SUB_BASE.filter((n) => n.k !== 'profile' || !isGuest),
     ...(isDeveloperMode
       ? [{ k: 'developer-agents', icon: 'cpu', labelKey: 'nav.developerAgents', screen: 'developer-agents' as ScreenName }]
       : []),
   ];
 
-
-  const { authChecked, session, isGuest, guestName } = useCurrentUser();
   const { profile, signIn, signUp, enterAsGuest, resetPasswordForEmail } = useUserStore();
   const loginOpen = useUserStore((s) => s.loginOpen);
   const closeLogin = useUserStore((s) => s.closeLogin);
@@ -191,7 +176,7 @@ function App() {
 
   const { friends, loading: friendsLoading, error: friendsError, refresh: refreshFriends } = useFriends();
   const { unlocked: achievementsUnlocked, total: achievementsTotal, loading: achievementsLoading } = useAchievements();
-  const { replays, loading: replaysLoading } = useReplays();
+  const { matches, loading: matchesLoading } = useMatchHistory();
 
   useEffect(() => {
     document.documentElement.setAttribute('data-density', density);
@@ -224,7 +209,9 @@ function App() {
   const goTo = (requested: ScreenName) => {
     const s = guardTarget(requested);
     setLeavingTo(null);
-    if (s !== 'profile') setViewingUserId(null);
+    // From the menu the profile is one's own; `navigateToProfile` sets another one after this.
+    setViewingUserId(null);
+    if (s === 'profile') setProfileFrom(screen === 'profile' ? 'home' : screen);
     // Leaving a finished match (sidebar, result modal Home, ...) ends it, so
     // the sidebar returns to Create/Join instead of keeping a stale Play.
     if (shouldTeardownFinishedMatch(s, useGameStore.getState().gameWinner)) {
@@ -242,10 +229,14 @@ function App() {
   };
 
   const { resuming } = useResumeActiveMatch(goTo);
+  useLiveMatchWatch();
+  useAchievementNews();
 
   const navigateToProfile = (userId: string) => {
+    const from = screen === 'profile' ? profileFrom : screen;
+    navigate('profile');
     setViewingUserId(userId);
-    setScreen('profile');
+    setProfileFrom(from);
   };
 
   const handleRematch = () => {
@@ -281,6 +272,7 @@ function App() {
   }, [gameWinner]);
 
   const { createRoom, joinRoom, retryConnection, sendReady, sendStartGame, sendMove, sendResign, sendChat, requestRematch, cleanupRoom, reset: resetOnline } = useOnlineGame(goTo);
+  const quickMatch = useQuickMatch({ createRoom, joinRoom, reset: resetOnline });
   const rematchOffer = useRematchOffer();
 
   // Challenges between friends, on any screen.
@@ -305,8 +297,6 @@ function App() {
   const { resign, requestResign } = useResign({
     navigate, sendResign, closeDialog: () => setModal(null), openDialog: () => setModal('flag'),
   });
-
-  const showTabs = screen === 'profile';
 
   const isAuthenticated = !!session || isGuest;
   useAuthScreenReset(isAuthenticated, isGuest, () => goTo('home'));
@@ -401,7 +391,7 @@ function App() {
         {/* Primary nav */}
         <div className="nav-section">
           {sidebarOpen && <div className="nav-label">{t('nav.gameSection')}</div>}
-          {NAV.slice(0, 5).filter((n) => n.k === 'home' || visibleNavKeys.has(n.k)).map((n) => (
+          {NAV.filter((n) => n.k === 'home' || visibleNavKeys.has(n.k)).map((n) => (
             <button
               key={n.k}
               onClick={() => navigate(n.screen as ScreenName)}
@@ -422,6 +412,8 @@ function App() {
         <div className="nav-section">
           {sidebarOpen && <div className="nav-label">{t('nav.accountSection')}</div>}
           {NAV_SUB.map((n) => {
+            // Somebody else's profile is not "My Profile".
+            const current = screen === n.screen && (n.k !== 'profile' || viewingUserId === null);
             let badge: string | number | undefined;
             if (n.k === 'friends') {
               if (friendsLoading) {
@@ -436,15 +428,15 @@ function App() {
               } else {
                 badge = achievementsTotal > 0 ? `${achievementsUnlocked} / ${achievementsTotal}` : undefined;
               }
-            } else if (n.k === 'replays') {
-              if (replaysLoading) {
+            } else if (n.k === 'history') {
+              if (matchesLoading) {
                 badge = '...';
               } else {
-                badge = replays.length > 0 ? replays.length : undefined;
+                badge = matches.length > 0 ? matches.length : undefined;
               }
             }
             return (
-              <button key={n.k} className={`nav-item ${screen === n.screen ? 'active' : ''}`} aria-current={screen === n.screen ? 'page' : undefined} onClick={() => navigate(n.screen as ScreenName)} title={t(n.labelKey)}>
+              <button key={n.k} className={`nav-item ${current ? 'active' : ''}`} aria-current={current ? 'page' : undefined} onClick={() => navigate(n.screen as ScreenName)} title={t(n.labelKey)}>
                 <Icon name={n.icon} size={16} className="nav-icon" />
                 <span className="nav-text">{t(n.labelKey)}</span>
                 {badge !== undefined && <span className="nav-count">{badge}</span>}
@@ -453,7 +445,7 @@ function App() {
           })}
         </div>
 
-        {sidebarOpen && <NavFriends friends={friends} loading={friendsLoading} error={friendsError} onRetry={refreshFriends} navigate={navigate} />}
+        {sidebarOpen && <NavFriends friends={friends} loading={friendsLoading} error={friendsError} onRetry={refreshFriends} navigate={navigate} onViewProfile={navigateToProfile} />}
 
         <div className="nav-spacer" />
 
@@ -482,16 +474,8 @@ function App() {
 
       {/* Main */}
       <main className="main">
-        {showTabs && (
-          <div className="view-tabs">
-            <div className="view-tab active">
-              <Icon name={getScreenIcon(screen)} size={13} />
-              {t(`pageTitle.${screen}`)}
-            </div>
-            <div className="spacer" />
-          </div>
-        )}
         <UpdateBanner />
+        <LiveMatchNotice onContinued={() => { setModal(null); goTo('game'); }} />
         <ErrorBoundary resetKey={screen} onHome={() => navigate('home')}>
         <div style={{ flex: 1, overflow: 'hidden', position: 'relative' }}>
           {screen === 'home' && (
@@ -506,6 +490,7 @@ function App() {
             openModal={setModal}
             onSendMove={sendMove}
             onResign={requestResign}
+            onSendChat={sendChat}
           />
           {screen === 'lobby' && (
             <ViewLobby
@@ -522,9 +507,9 @@ function App() {
           {screen === 'create' && (
             <ViewCreate
               navigate={navigate}
-              blueColor={accentColor}
               playerName={profile || isGuest ? displayName : DEFAULT_PLAYER_NAME}
               onCreateRoom={createRoom}
+              onQuickMatch={quickMatch}
             />
           )}
           {screen === 'join' && (
@@ -542,6 +527,8 @@ function App() {
               blueColor={accentColor}
               redColor={oColor}
               userId={viewingUserId ?? undefined}
+              onBack={() => navigate(profileFrom)}
+              backLabel={t(`pageTitle.${profileFrom}`)}
             />
           )}
           {screen === 'history' && (
@@ -564,21 +551,13 @@ function App() {
             <ViewSettings navigate={navigate} blueColor={accentColor} />
           )}
           {screen === 'achievements' && (
-            <ViewAchievements navigate={navigate} blueColor={accentColor} redColor={oColor} />
+            <ViewAchievements navigate={navigate} />
           )}
           {screen === 'ranking' && (
-            <ViewRanking navigate={navigate} blueColor={accentColor} redColor={oColor} />
+            <ViewRanking navigate={navigate} blueColor={accentColor} redColor={oColor} navigateToProfile={navigateToProfile} />
           )}
           {screen === 'friends' && (
             <ViewFriends navigate={navigate} blueColor={accentColor} redColor={oColor} navigateToProfile={navigateToProfile} />
-          )}
-          {screen === 'replays' && (
-            <ViewReplays
-              navigate={navigate}
-              blueColor={accentColor}
-              redColor={oColor}
-              onSelectReplay={openStoredReplay}
-            />
           )}
           {screen === 'developer-agents' && isDeveloperMode && (
             <ViewDeveloperAgents navigate={navigate} />
@@ -630,6 +609,7 @@ function App() {
       </main>
 
       <SignOutDialog />
+      <AchievementToast onOpen={() => navigate('achievements')} />
       <IncomingChallenge inMatch={tournamentRunning || (screen === 'game' && isGameActive && gameWinner === null)} onAccepted={() => goTo('lobby')} />
       {loginOpen && <div style={{ position: 'fixed', inset: 0, zIndex: 150, background: 'var(--bg)' }}>{loginView}</div>}
 
@@ -646,7 +626,7 @@ function App() {
         <StatusBarConnection signedIn={!!session && !isGuest} guest={isGuest} />
         <div className="spacer" />
         <div className="pill">
-          <span>{replaysLoading ? '...' : t('history.count', { count: replays.length })}</span>
+          <span>{matchesLoading ? '...' : t('history.count', { count: matches.length })}</span>
         </div>
         <div className="pill">
           <span>ELO {profile?.rating ?? '—'}</span>

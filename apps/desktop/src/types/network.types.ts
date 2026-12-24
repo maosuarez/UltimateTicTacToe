@@ -1,8 +1,9 @@
+import type { RoomRefusedMsg, SessionMsg } from '@ultimate-tricki/game-core';
 import type { Player, RatedWire, TimeControlWire } from '@ultimate-tricki/types';
 
 export type ConnectionStatus = 'idle' | 'connecting' | 'connected' | 'error' | 'disconnected';
-/** Why the room cannot be used: no broker access, no broker connection, or nobody answered the join. */
-export type ConnectionFailure = 'config' | 'broker' | 'no_host';
+/** Why the room cannot be used: no broker access, no broker connection, nobody answered, it is mine, or somebody is in another match. */
+export type ConnectionFailure = 'config' | 'broker' | 'no_host' | 'self' | 'busy';
 export type GamePhase = 'lobby' | 'playing' | 'ended';
 
 export interface RoomPlayer {
@@ -28,6 +29,8 @@ export interface RoomPlayer {
 // pure peer-relay, same as before this change (see
 // openspec/changes/authoritative-atomic-game-sessions/design.md).
 export type GameMsg =
+  | SessionMsg
+  | RoomRefusedMsg
   | { type: 'host_joined'; name: string; playerId: string; side: Player; userId?: string; guest?: boolean }
   // `appliesIncrement` is missing in versions that know no increment (see
   // agreedTimeControl in useOnlineGame).

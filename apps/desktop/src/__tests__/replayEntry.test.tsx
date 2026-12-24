@@ -13,7 +13,6 @@ import { useReplayEntry } from '@/hooks/useReplayEntry';
 import { ViewReplay } from '@/pages/ReplayPage';
 import { ViewDashboard } from '@/pages/HomePage';
 import { ViewHistory } from '@/pages/HistoryPage';
-import { ViewReplays } from '@/pages/ReplaysPage';
 
 const getMatchMoves = vi.fn();
 vi.mock('@/services/supabase.service', () => ({
@@ -33,7 +32,6 @@ vi.mock('@/hooks/useCurrentUser', () => ({
   }),
 }));
 vi.mock('@/hooks/useMatchHistory', () => ({ useMatchHistory: () => ({ matches: [stored], loading: false, error: null }) }));
-vi.mock('@/hooks/useReplays', () => ({ useReplays: () => ({ replays: [stored], loading: false, error: null }) }));
 vi.mock('@/components/replay/ReplayThumbnail', () => ({ ReplayThumbnail: () => null }));
 
 const COLORS = { blueColor: '#3B82F6', redColor: '#EF4444' };
@@ -76,19 +74,11 @@ describe('replay entry points', () => {
     expect(onSelectReplay).toHaveBeenCalledWith(stored);
   });
 
-  it('History opens the match of its row', () => {
-    const onSelectReplay = vi.fn();
-    const { container } = render(<ViewHistory navigate={vi.fn()} {...COLORS} onSelectReplay={onSelectReplay} />);
-    const replayButtons = container.querySelectorAll('button.btn.sm.ghost');
-    fireEvent.click(replayButtons[replayButtons.length - 1]);
-    expect(onSelectReplay).toHaveBeenCalledWith(stored);
-  });
-
-  it('Saved Replays opens the match of its card, without navigating by itself', () => {
+  it('History opens the match of its card, without navigating by itself', () => {
     const onSelectReplay = vi.fn();
     const navigate = vi.fn();
-    render(<ViewReplays navigate={navigate} {...COLORS} onSelectReplay={onSelectReplay} />);
-    fireEvent.click(screen.getByText('View Replay'));
+    render(<ViewHistory navigate={navigate} {...COLORS} onSelectReplay={onSelectReplay} />);
+    fireEvent.click(screen.getByRole('button', { name: /watch the replay/i }));
     expect(onSelectReplay).toHaveBeenCalledWith(stored);
     expect(navigate).not.toHaveBeenCalled();
   });
@@ -121,11 +111,11 @@ describe('replay entry points', () => {
     expect(screen.getByText('go')).toBeInTheDocument();
   });
 
-  it('the replay page without a match is redirected to the replays list', () => {
+  it('the replay page without a match is redirected to the history', () => {
     const seen: ScreenName[] = [];
     render(<Shell onScreen={(s) => seen.push(s)} />);
     fireEvent.click(screen.getByText('open-bare'));
-    expect(seen).toEqual(['replays']);
+    expect(seen).toEqual(['history']);
   });
 });
 

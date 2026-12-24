@@ -39,7 +39,7 @@ const tauriStub = () => {
   window.__TAURI_INTERNALS__ = {
     transformCallback: () => ++n, unregisterCallback() {},
     metadata: { currentWindow: { label: 'main' }, currentWebview: { label: 'main' } },
-    invoke: async (cmd) => (cmd === 'plugin:app|version' ? '0.9.0' : /list|get_current/.test(cmd) ? [] : null),
+    invoke: async (cmd) => (cmd === 'plugin:app|version' ? '0.10.0' : /list|get_current/.test(cmd) ? [] : null),
   };
   window.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener() {} };
 };
@@ -63,16 +63,22 @@ const play = async (page, n) => {
 };
 const closeDialog = (page) => page.keyboard.press('Escape');
 
+const LIVE_MATCH = {
+  id: '11111111-0000-4000-8000-000000000001', playerXId: '00000000-0000-4000-8000-0000000000b2', playerOId: '00000000-0000-4000-8000-0000000000c3',
+  playerXName: 'TheUltimateChampion', playerOName: 'Mao', currentTurn: 'x', timeRemainingX: 300, timeRemainingO: 300, lastTurnStartedAt: '2026-12-24T00:00:00Z',
+  isRated: true, moveCount: 0, moves: [],
+};
+
 /** Screens and dialogs, in the order they are reached; each leaves the app ready for the next. */
 const SCENES = [
   ['home', async (page) => open(page, 'nav.home')],
   ...[['local', 'local'], ['ai', 'against-ai'], ['online', 'online'], ['private', 'private-room']].map(([mode, name]) => [`create-${name}`, async (page) => pickCreate(page, mode)]),
   ['join', async (page) => open(page, 'nav.joinGame')],
   ['friends', async (page) => open(page, 'nav.friends')],
-  ['history', async (page) => { await open(page, 'nav.home'); await click(page, rx('home.viewAll'), main(page)); await idle(page); }],
-  ['replays', async (page) => open(page, 'nav.replays')],
+  ['history', async (page) => open(page, 'nav.history')],
   ['ranking', async (page) => open(page, 'nav.ranking')],
-  ['profile', async (page) => { await open(page, 'nav.friends'); await page.getByTitle(L('friends.viewProfile')).first().click(); await idle(page); }],
+  ['profile', async (page) => open(page, 'nav.profile')],
+  ['profile-friend', async (page) => { await open(page, 'nav.friends'); await page.getByTitle(L('friends.viewProfile')).first().click(); await idle(page); }],
   ['achievements', async (page) => open(page, 'nav.achievements')],
   ['tournament', async (page) => open(page, 'nav.tournament')],
   ['tournament-local', async (page) => { await main(page).getByRole('tab', { name: L('tournament.modes.local') }).click(); await idle(page); }],
@@ -98,8 +104,21 @@ const SCENES = [
     await click(page, rx('common.open', true), main(page));
     await idle(page);
   }],
-  ['game', async (page) => { await startLocal(page); await play(page, 3); }],
-  ['dialog-quick-settings', async (page) => { await click(page, /settings|ajustes/i, main(page)); await idle(page); }],
+  // The same account in a match on another device.
+  ['live-match', async (page) => {
+    await page.route('**/rpc/get_active_match', (r) => r.fulfill({ headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, json: LIVE_MATCH }));
+    await open(page, 'nav.home');
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.getByTestId('live-match').waitFor();
+  }],
+  ['dialog-live-match', async (page) => { await open(page, 'nav.createGame'); await page.keyboard.press('Control+Enter'); await page.getByRole('dialog').waitFor(); }],
+  ['game', async (page) => {
+    await closeDialog(page);
+    await page.unroute('**/rpc/get_active_match');
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.getByTestId('live-match').waitFor({ state: 'detached' });
+    await startLocal(page); await play(page, 3); }],
+  ['dialog-quick-settings', async (page) => { await click(page, rx('game.options', true), main(page)); await idle(page); }],
   ['dialog-resign', async (page) => { await closeDialog(page); await click(page, rx('game.resign'), main(page)); await idle(page); }],
   ['dialog-shortcuts', async (page) => { await closeDialog(page); await page.keyboard.press('Shift+?'); await idle(page); }],
   ['dialog-active-match', async (page) => { await closeDialog(page); await page.keyboard.press('c'); await idle(page); }],
@@ -119,7 +138,7 @@ const SCENES = [
     await idle(page);
   }],
   ['replay', async (page) => { await click(page, rx('result.viewReplay'), page.getByRole('dialog')); await idle(page); }],
-  ['stored-replay', async (page) => { await open(page, 'nav.replays'); await page.locator('.main').getByRole('button', { name: rx('replays.viewReplay') }).first().click(); await idle(page); }],
+  ['stored-replay', async (page) => { await open(page, 'nav.history'); await page.locator('.match-card').first().click(); await idle(page); }],
   ['dialog-login', async (page) => {
     await page.keyboard.press('s');
     await main(page).getByText(L('settings.sections.account'), { exact: true }).first().click();

@@ -28,21 +28,3 @@ export interface AchievementWithStatus extends Achievement {
   unlocked: boolean;
   unlockedAt: string | null;
 }
-
-// Event-driven achievement system
-export type AchievementEventType =
-  | 'GAME_WON'
-  | 'GAME_LOST'
-  | 'GAME_PLAYED'
-  | 'STREAK_UPDATED'
-  | 'RATING_UPDATED'
-  | 'AI_BEATEN'
-  | 'SUBBOARD_WON_FAST'
-  | 'SUBBOARDS_BLOCKED';
-
-export interface AchievementEvent {
-  type: AchievementEventType;
-  payload: Record<string, unknown>;
-  userId: string;
-  timestamp: number;
-}

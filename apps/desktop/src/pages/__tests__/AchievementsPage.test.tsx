@@ -69,24 +69,24 @@ afterEach(cleanup);
 
 describe('ViewAchievements (English locale)', () => {
   it('renders English titles and descriptions for achievement cards, not the raw Spanish DB values', () => {
-    render(<ViewAchievements navigate={vi.fn()} blueColor="#00f" redColor="#f00" />);
+    render(<ViewAchievements navigate={vi.fn()} />);
 
     expect(screen.getByText('First Blood')).toBeInTheDocument();
     expect(screen.getByText('Win your first match')).toBeInTheDocument();
     expect(screen.getByText('Speedster')).toBeInTheDocument();
-    expect(screen.getByText('Win in fewer than 30 moves')).toBeInTheDocument();
+    expect(screen.getByText('Win on the board in fewer than 30 moves')).toBeInTheDocument();
 
     expect(screen.queryByText('Primera sangre')).toBeNull();
     expect(screen.queryByText('Gana tu primera partida')).toBeNull();
   });
 
   it('localizes the page chrome', () => {
-    render(<ViewAchievements navigate={vi.fn()} blueColor="#00f" redColor="#f00" />);
+    render(<ViewAchievements navigate={vi.fn()} />);
 
     expect(screen.getByText('Achievements')).toBeInTheDocument();
     expect(screen.getByText('Total Progress')).toBeInTheDocument();
     expect(screen.getByText('1 / 2 unlocked')).toBeInTheDocument();
-    expect(screen.getByText('Unlocked')).toBeInTheDocument();
+    expect(screen.getByText(/^Earned on /)).toBeInTheDocument();
     expect(screen.getByText('Locked')).toBeInTheDocument();
   });
 });

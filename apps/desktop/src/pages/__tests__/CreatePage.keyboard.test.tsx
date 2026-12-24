@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import '@/services/i18n';
 
 vi.mock('@/hooks/useActiveMatchGuard', () => ({
   useActiveMatchGuard: () => ({ isBlocked: false, closeBlockedModal: vi.fn() }),
-  resumeIfActiveMatchExists: vi.fn(async () => false),
 }));
 const startLocalGame = vi.fn();
 vi.mock('../../stores/gameStore', () => ({
@@ -21,7 +20,7 @@ const navigate = vi.fn();
 beforeEach(() => useUserStore.setState({ profile: { rating: 0 } as never, isGuest: false, error: null, isLoading: false }));
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
-const renderCreate = (): void => { render(<ViewCreate navigate={navigate} blueColor="#00f" playerName="Ana" />); };
+const renderCreate = (): void => { render(<ViewCreate navigate={navigate} playerName="Ana" />); };
 
 describe('Create Game with the keyboard', () => {
   it('offers mode and time as groups of radio buttons that a screen reader can name', () => {
@@ -50,10 +49,12 @@ describe('Create Game with the keyboard', () => {
     expect(startLocalGame).not.toHaveBeenCalled();
   });
 
-  it('cannot choose an option that is not available yet', () => {
+  it('offers only the rivals that can be played', () => {
     renderCreate();
     fireEvent.click(screen.getByRole('radio', { name: /^Against AI,/ }));
-    expect(screen.getByRole('radio', { name: /^Expert,/ })).toBeDisabled();
+    const levels = within(screen.getByRole('radiogroup', { name: 'Choose your rival' })).getAllByRole('radio');
+    expect(levels.map((r) => r.getAttribute('aria-label')?.split(',')[0])).toEqual(['Flattie', 'Tactician', 'Strategist']);
+    for (const level of levels) expect(level).toBeEnabled();
   });
 
   it('Escape leaves for Home, but not while a dialog owns the keyboard', () => {

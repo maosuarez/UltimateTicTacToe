@@ -24,7 +24,7 @@ export function ChallengeDialog({ friend, onClose, onChallenge }: ChallengeDialo
     onChallenge();
   };
   return (
-    <Dialog label={t('challenge.challengeName', { name })} onClose={onClose} width="380px" style={{ padding: 24 }}>
+    <Dialog label={t('challenge.challengeName', { name })} onClose={onClose} over="window" zIndex={120} width="380px" style={{ padding: 24 }}>
       <div className="row" style={{ gap: 14 }}>
         <Avatar name={name} userId={friend.id} avatarUrl={friend.avatarUrl} size={56} />
         <div style={{ minWidth: 0 }}>

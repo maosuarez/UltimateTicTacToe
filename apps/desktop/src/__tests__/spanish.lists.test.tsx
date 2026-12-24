@@ -27,7 +27,6 @@ const ranking: RankingEntry[] = [1, 2, 3, 4].map((rank) => ({
   stats: { totalMatches: 40, wins: 25 } as unknown as UserStats,
 }));
 
-vi.mock('@/hooks/useReplays', () => ({ useReplays: () => ({ replays: MATCHES, loading: false, error: null, refresh: vi.fn() }) }));
 vi.mock('@/hooks/useMatchHistory', () => ({ useMatchHistory: () => ({ matches: MATCHES, loading: false, error: null, refresh: vi.fn() }) }));
 vi.mock('@/hooks/useRanking', () => ({ useRanking: () => ({ entries: ranking, myEntry: ranking[0], loading: false, error: null, refresh: vi.fn() }) }));
 vi.mock('@/hooks/useFriends', () => ({
@@ -51,7 +50,6 @@ vi.mock('@/components/game/MetaBoard', () => ({ MetaBoard: () => null }));
 const { useUserStore } = await import('@/stores/userStore');
 const { ViewDashboard } = await import('@/pages/HomePage');
 const { ViewHistory } = await import('@/pages/HistoryPage');
-const { ViewReplays } = await import('@/pages/ReplaysPage');
 const { ViewFriends } = await import('@/pages/FriendsPage');
 const { ViewRanking } = await import('@/pages/RankingPage');
 
@@ -59,7 +57,6 @@ const nav = { navigate: vi.fn(), blueColor: '#00f', redColor: '#f00' };
 const screens = {
   Home: () => <ViewDashboard {...nav} onSelectReplay={vi.fn()} />,
   History: () => <ViewHistory {...nav} onSelectReplay={vi.fn()} />,
-  'Saved replays': () => <ViewReplays {...nav} onSelectReplay={vi.fn()} />,
   Friends: () => <ViewFriends {...nav} />,
   Ranking: () => <ViewRanking {...nav} />,
 } as const;
@@ -87,22 +84,26 @@ describe.each(Object.entries(screens))('%s', (_name, screen) => {
 });
 
 describe('AI opponents stored before and after the change', () => {
-  it.each([['History'], ['Saved replays'], ['Home']] as const)('%s shows the difficulty in the viewer\'s language', async (name) => {
+  // History puts the level on its own line.
+  it.each([
+    ['History', (name: string, level: string) => `${name}${level}`],
+    ['Home', (name: string, level: string) => `${name} (${level})`],
+  ] as const)('%s shows the difficulty in the viewer\'s language', async (name, bot) => {
     await setAppLanguage('es');
     const es = render(screens[name]());
-    expect(es.container.textContent).toContain('Flattie (Difícil)');
-    expect(es.container.textContent).toContain('Tactician (Medio)');
-    expect(es.container.textContent).toContain('Strategist (Difícil)');
-    expect(es.container.textContent).toContain('Neural Master (Difícil)');
+    expect(es.container.textContent).toContain(bot('Flattie', 'Difícil'));
+    expect(es.container.textContent).toContain(bot('Tactician', 'Medio'));
+    expect(es.container.textContent).toContain(bot('Strategist', 'Difícil'));
+    expect(es.container.textContent).toContain(bot('Neural Master', 'Difícil'));
     cleanup();
 
     await setAppLanguage('en');
     const en = render(screens[name]());
-    expect(en.container.textContent).toContain('Flattie (Hard)');
-    expect(en.container.textContent).toContain('Tactician (Medium)');
-    expect(en.container.textContent).toContain('Strategist (Hard)');
+    expect(en.container.textContent).toContain(bot('Flattie', 'Hard'));
+    expect(en.container.textContent).toContain(bot('Tactician', 'Medium'));
+    expect(en.container.textContent).toContain(bot('Strategist', 'Hard'));
     // A custom agent keeps the name its author gave it, whatever the language.
-    expect(en.container.textContent).toContain('Neural Master (Difícil)');
+    expect(en.container.textContent).toContain(bot('Neural Master', 'Difícil'));
   });
 });
 

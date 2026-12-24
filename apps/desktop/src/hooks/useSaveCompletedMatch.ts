@@ -7,6 +7,7 @@ import { useEffect, useRef } from 'react';
 import type { Player, MoveHistory } from '@ultimate-tricki/types';
 import { botStoredName, type BotDifficulty } from '@ultimate-tricki/game-core';
 import type { MatchResult } from '@/types/match.types';
+import { useAchievementNewsStore } from '@/stores/achievementNews.store';
 import { useGameStore } from '@/stores/gameStore';
 import { useUserStore } from '@/stores/userStore';
 import { useMatchStore } from '@/stores/matchStore';
@@ -115,7 +116,7 @@ export function useSaveCompletedMatch(gameWinner: Player | 'draw' | null): void 
         // Per-move timing isn't tracked, so moves are spread evenly.
         timestampMs: Math.round((durationSeconds * 1000 * (i + 1)) / historySnapshot.length),
       }));
-      supabaseService.matches.saveMatchMoves(saved.id, moveRows).catch((err: unknown) => {
+      supabaseService.matches.saveMatchMoves(saved.id, moveRows).then(() => useAchievementNewsStore.getState().check()).catch((err: unknown) => {
         console.error('[useSaveCompletedMatch] Failed to persist moves:', err);
       });
     }).catch((err: unknown) => {

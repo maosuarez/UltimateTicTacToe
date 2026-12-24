@@ -34,6 +34,8 @@ interface FriendsStore {
   rejectRequest: (friendshipId: string, userId: string) => Promise<void>;
   /** Withdraws a sent request; rejects on failure. */
   cancelRequest: (friendshipId: string, userId: string) => Promise<void>;
+  /** Ends a friendship; rejects on failure. */
+  removeFriend: (friendshipId: string, userId: string) => Promise<void>;
   setVisibleFriends: (friendIds: string[]) => void;
   /**
    * Live-refreshes friends and requests on friendship changes, shares the user's
@@ -164,6 +166,11 @@ export const useFriendsStore = create<FriendsStore>()(
         } catch (err) {
           set({ error: failure('rejectRequest', err) });
         }
+      },
+
+      removeFriend: async (friendshipId, userId) => {
+        await supabaseService.friends.removeFriend(friendshipId);
+        await Promise.all([get().fetchFriends(userId), get().fetchSuggested(userId)]);
       },
 
       setVisibleFriends: (visibleFriendIds) => set({ visibleFriendIds }),

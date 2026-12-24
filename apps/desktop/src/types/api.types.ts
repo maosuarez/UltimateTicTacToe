@@ -32,6 +32,8 @@ export type RoomListing = {
   timeControl: 'none' | 'blitz' | 'rapid' | 'custom';
   /** Exact time, e.g. "7+4", when the class label doesn't already say it. */
   exactTime: string | null;
+  /** Clock each side starts with, in seconds; null when an old client did not say it. */
+  baseSeconds: number | null;
   status: 'waiting' | 'playing' | 'finished';
   createdAt: string;
   isPublic: boolean;

@@ -38,7 +38,7 @@ export const ReplayThumbnail = React.memo(function ReplayThumbnail({
         transition: 'opacity var(--t-fast) var(--ease)',
       }}
     >
-      <MetaBoard game={ready ? board : EMPTY_BOARD} size={size - 6} blueColor={blueColor} redColor={redColor} />
+      <MetaBoard game={ready ? board : EMPTY_BOARD} size={size - 6} finished blueColor={blueColor} redColor={redColor} />
     </div>
   );
 });

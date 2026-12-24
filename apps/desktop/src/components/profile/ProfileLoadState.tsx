@@ -7,11 +7,12 @@ interface ProfileLoadStateProps {
   loading: boolean;
   error: ErrorKey;
   onRetry: () => void;
-  onHome: () => void;
+  onBack: () => void;
+  backLabel: string;
 }
 
 /** Loading, or a failed profile load with Retry and a way back. */
-export function ProfileLoadState({ loading, error, onRetry, onHome }: ProfileLoadStateProps): React.ReactElement {
+export function ProfileLoadState({ loading, error, onRetry, onBack, backLabel }: ProfileLoadStateProps): React.ReactElement {
   const { t } = useTranslation();
   return (
     <div className="fade-in" style={{ display: 'grid', placeItems: 'center', height: '100%' }}>
@@ -20,8 +21,8 @@ export function ProfileLoadState({ loading, error, onRetry, onHome }: ProfileLoa
       ) : (
         <div style={{ textAlign: 'center' as const }}>
           <LoadFailed error={error} onRetry={onRetry} compact />
-          <button className="btn ghost sm" onClick={onHome}>
-            <Icon name="arrow-l" size={13}/> {t('nav.home')}
+          <button className="btn ghost sm" onClick={onBack}>
+            <Icon name="arrow-l" size={13}/> {backLabel}
           </button>
         </div>
       )}

@@ -15,6 +15,8 @@ interface SubBoardProps {
   turn: Player;
   /** Cell of the last move, when it was played here. */
   lastCell: number | null;
+  /** Cell chosen and waiting for its confirmation, when it is here. */
+  pendingCell: number | null;
   /** Cell reached with the Tab key, when it is here. */
   tabStop: number | null;
   onCellClick: (sbIdx: number, cellIdx: number) => void;
@@ -26,7 +28,7 @@ interface SubBoardProps {
 
 /** Memoized: a move only renders again the sub-boards it changes. */
 export const SubBoard = memo(function SubBoard({
-  sbIdx, sb, isActive, isLocked, playable: canPlay, turn, lastCell, tabStop, onCellClick, blueColor, redColor, showCoordinates, highlightLastMove,
+  sbIdx, sb, isActive, isLocked, playable: canPlay, turn, lastCell, pendingCell, tabStop, onCellClick, blueColor, redColor, showCoordinates, highlightLastMove,
 }: SubBoardProps): React.ReactElement {
   const { t } = useTranslation();
   const board = sbIdx + 1;
@@ -57,9 +59,10 @@ export const SubBoard = memo(function SubBoard({
               sbIdx={sbIdx}
               cellIdx={cellIdx}
               value={value}
-              label={t('board.cell', { board, cell: cellIdx + 1, content: value ?? t('board.empty') })}
+              label={t('board.cell', { board, cell: cellIdx + 1, content: value ?? t(canPlay && pendingCell === cellIdx ? 'board.chosen' : 'board.empty') })}
               playable={playable}
               preview={playable ? turn : null}
+              pending={playable && pendingCell === cellIdx}
               isTabStop={tabStop === cellIdx}
               isLast={highlightLastMove && lastCell === cellIdx}
               inWin={sb.winLine !== null && sb.winLine.includes(cellIdx)}

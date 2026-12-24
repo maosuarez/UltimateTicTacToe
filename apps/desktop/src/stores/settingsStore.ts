@@ -23,6 +23,8 @@ interface SettingsState {
   showCoordinates: boolean;
   highlightLastMove: boolean;
   confirmResign: boolean;
+  /** The first click chooses the cell and the second one plays. */
+  confirmMoves: boolean;
 
   // Accesibilidad
   reduceMotion: boolean;
@@ -44,6 +46,7 @@ interface SettingsState {
   setShowCoordinates: (v: boolean) => void;
   setHighlightLastMove: (v: boolean) => void;
   setConfirmResign: (v: boolean) => void;
+  setConfirmMoves: (v: boolean) => void;
   setReduceMotion: (v: boolean) => void;
   setDeveloperMode: (v: boolean) => void;
   trustPythonAgents: () => void;
@@ -67,6 +70,7 @@ export const useSettingsStore = create<SettingsState>()(
         showCoordinates: true,
         highlightLastMove: true,
         confirmResign: true,
+        confirmMoves: false,
 
         reduceMotion: false,
 
@@ -88,6 +92,7 @@ export const useSettingsStore = create<SettingsState>()(
         setShowCoordinates: (showCoordinates) => set({ showCoordinates }),
         setHighlightLastMove: (highlightLastMove) => set({ highlightLastMove }),
         setConfirmResign: (confirmResign) => set({ confirmResign }),
+        setConfirmMoves: (confirmMoves) => set({ confirmMoves }),
         setReduceMotion: (reduceMotion) => set({ reduceMotion }),
         setDeveloperMode: (developerMode) => set({ developerMode }),
         trustPythonAgents: () => set({ pythonAgentsTrusted: true }),

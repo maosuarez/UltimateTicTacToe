@@ -68,7 +68,7 @@ describe('other dialogs', () => {
     const onClose = vi.fn();
     render(<QuickSettingsDialog onClose={onClose} />);
     expect(screen.getByRole('dialog', { name: 'Quick Settings' })).toBeInTheDocument();
-    expect(screen.getAllByRole('switch').map((s) => s.getAttribute('aria-label'))).toEqual(['Show coordinates', 'Highlight last move', 'Mute audio']);
+    expect(screen.getAllByRole('switch').map((s) => s.getAttribute('aria-label'))).toEqual(['Confirm each move', 'Highlight last move', 'Show coordinates', 'Confirm resignation', 'Mute audio']);
     press('Escape');
     expect(onClose).toHaveBeenCalled();
   });
