@@ -87,20 +87,20 @@ describe('CreatePage (web)', () => {
     expect(push).toHaveBeenCalledWith('/play');
   });
 
-  it('returns home on Escape or the Cancel row', () => {
+  it('returns home on Escape or the back button', () => {
     render(<CreatePage />);
 
     expect(fireEvent.keyDown(document, { key: 'Escape' })).toBe(false);
-    fireEvent.click(screen.getByRole('button', { name: /cancel/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Home' }));
 
     expect(push).toHaveBeenCalledTimes(2);
     expect(push).toHaveBeenCalledWith('/');
   });
 
-  it('creates the game when the shortcut row is clicked', () => {
+  it('creates the game when the button is clicked', () => {
     render(<CreatePage />);
 
-    fireEvent.click(screen.getByRole('button', { name: /create game/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Start Local Game' }));
 
     expect(startLocalGame).toHaveBeenCalledTimes(1);
   });
@@ -136,7 +136,7 @@ describe('CreatePage (web)', () => {
       fireEvent.click(screen.getByRole('radio', { name: /^Private Room/ }));
       expect(screen.getByRole('radio', { name: /^Casual/ })).toBeChecked();
       expect(screen.getByRole('radio', { name: /^Rated/ })).not.toBeChecked();
-      expect(screen.getByText('No, ratings stay the same')).toBeInTheDocument();
+      expect(screen.getByText('Private · Casual')).toBeInTheDocument();
     });
 
     it('creates a rated private room when chosen', async () => {
@@ -144,7 +144,7 @@ describe('CreatePage (web)', () => {
       render(<CreatePage />);
       fireEvent.click(screen.getByRole('radio', { name: /^Private Room/ }));
       fireEvent.click(screen.getByRole('radio', { name: /^Rated/ }));
-      expect(screen.getByText('Yes, depends on both ratings')).toBeInTheDocument();
+      expect(screen.getByText('Private · Rated')).toBeInTheDocument();
       fireEvent.keyDown(document, { key: 'Enter', ctrlKey: true });
       await waitFor(() => expect(createRoom).toHaveBeenCalledWith('nova', false, 1000, TIME_PRESETS.blitz, true));
     });
@@ -163,7 +163,7 @@ describe('CreatePage (web)', () => {
   it('never promises a number of rating points', () => {
     render(<CreatePage />);
     fireEvent.click(screen.getByRole('radio', { name: /^Online/ }));
-    expect(screen.getByText('Yes, depends on both ratings')).toBeInTheDocument();
+    expect(screen.getByText('Online · Rated')).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/±\s*\d/);
   });
 
@@ -172,20 +172,20 @@ describe('CreatePage (web)', () => {
     useUserStore.setState({ username: null });
     render(<CreatePage />);
 
-    expect(screen.getByRole('button', { name: /create game/i })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Start Local Game' })).toBeEnabled();
     fireEvent.keyDown(document, { key: 'Enter', ctrlKey: true });
 
     expect(startLocalGame).toHaveBeenCalledWith('Guest', 'Player 2', TIME_PRESETS.blitz);
   });
 
-  it('starts a custom game with the time shown in the summary', () => {
+  it('starts a custom game with the time shown in its fields', () => {
     render(<CreatePage />);
     fireEvent.click(screen.getByText('Custom'));
     const [minutes, increment] = screen.getAllByRole('spinbutton');
     fireEvent.change(minutes, { target: { value: '12' } });
     fireEvent.change(increment, { target: { value: '90' } });
 
-    expect(screen.getByText('12+60', { selector: 'dd' })).toBeInTheDocument();
+    expect([minutes, increment].map((i) => (i as HTMLInputElement).value)).toEqual(['12', '60']);
     fireEvent.keyDown(document, { key: 'Enter', ctrlKey: true });
     expect(startLocalGame).toHaveBeenCalledWith('nova', 'Player 2', timed(720, 60));
   });
@@ -219,7 +219,6 @@ describe('CreatePage (web)', () => {
       fireEvent.click(screen.getByRole('radio', { name: new RegExp(`^${radio}`) }));
       expect(screen.getByText('Loading your username…')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /create (public|private) room/i })).toBeDisabled();
-      expect(screen.getByRole('button', { name: /create game/i })).toBeDisabled();
       fireEvent.keyDown(document, { key: 'Enter', ctrlKey: true });
       expect(createRoom).not.toHaveBeenCalled();
       expect(document.body.textContent).not.toContain('jane.doe');

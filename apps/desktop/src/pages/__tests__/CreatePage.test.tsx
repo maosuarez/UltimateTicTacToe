@@ -66,7 +66,7 @@ describe('ViewCreate', () => {
       fireEvent.click(screen.getByText('Private Room'));
       expect(screen.getByRole('radio', { name: /^Casual,/ })).toBeChecked();
       expect(screen.getByRole('radio', { name: /^Rated,/ })).not.toBeChecked();
-      expect(screen.getByText('No, ratings stay the same')).toBeInTheDocument();
+      expect(screen.getByText('Private · Casual')).toBeInTheDocument();
     });
 
     it('creates a rated private room when chosen', async () => {
@@ -86,7 +86,7 @@ describe('ViewCreate', () => {
     const onCreateRoom = vi.fn(() => 'ABC-123');
     render(<ViewCreate navigate={navigate} playerName="Ana" onCreateRoom={onCreateRoom} />);
     fireEvent.click(screen.getByText('Online'));
-    expect(screen.getByText('Yes, depends on both ratings')).toBeInTheDocument();
+    expect(screen.getByText('Online · Rated')).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/±\s*\d/);
     fireEvent.keyDown(document, { key: 'Enter', ctrlKey: true });
 
@@ -134,10 +134,10 @@ describe('ViewCreate', () => {
     expect(startLocalGame).toHaveBeenCalledWith('Mao', 'Player 2', TIME_PRESETS.rapid);
   });
 
-  it('starts a custom game with the time shown in the summary', () => {
+  it('starts a custom game with the time shown in its fields', () => {
     render(<ViewCreate navigate={navigate} playerName="Mao" />);
     fireEvent.click(screen.getByText('Custom'));
-    expect(screen.getByText('7+4')).toBeInTheDocument();
+    expect(screen.getAllByRole('spinbutton').map((i) => (i as HTMLInputElement).value)).toEqual(['7', '4']);
     fireEvent.keyDown(document, { key: 'Enter', ctrlKey: true });
     expect(startLocalGame).toHaveBeenCalledWith('Mao', 'Player 2', timed(420, 4));
   });
@@ -151,14 +151,23 @@ describe('ViewCreate', () => {
     expect(navigate).toHaveBeenCalledWith('home');
   });
 
-  it('triggers the same actions when the shortcut rows are clicked', () => {
+  it('starts and leaves with the mouse too', () => {
     render(<ViewCreate navigate={navigate} playerName="Mao" />);
 
-    fireEvent.click(screen.getByRole('button', { name: /create game/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Start Local Game' }));
     expect(startLocalGame).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByRole('button', { name: /cancel/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Home' }));
     expect(navigate).toHaveBeenLastCalledWith('home');
+  });
+
+  it('shows who plays whom', () => {
+    useUserStore.setState({ profile: { rating: 1234 } as never });
+    render(<ViewCreate navigate={navigate} playerName="Mao" />);
+    expect(screen.getByText('ELO 1234')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Against AI'));
+    expect(screen.getByTitle('Flattie')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Play against Flattie' })).toBeEnabled();
   });
 
   it('does nothing on the create shortcut when creation is disabled', () => {
@@ -167,7 +176,7 @@ describe('ViewCreate', () => {
 
     fireEvent.keyDown(document, { key: 'Enter', ctrlKey: true });
 
-    expect(screen.getByRole('button', { name: /create game/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Create Public Room' })).toBeDisabled();
     expect(blockNewMatch).not.toHaveBeenCalled();
     expect(navigate).not.toHaveBeenCalled();
   });

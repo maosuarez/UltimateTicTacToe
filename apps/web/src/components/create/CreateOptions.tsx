@@ -15,12 +15,12 @@ const TIMES: readonly TimeControlKey[] = ['none', 'blitz', 'rapid', 'custom'];
 
 const clamp = (value: string, min: number, max: number): number => Math.min(max, Math.max(min, parseInt(value) || min));
 
-/** Everything the player decides before a match: the mode on the left and what it needs on the right. */
+/** Everything the player decides before a match: the mode as tabs and, below, what it needs. */
 export function CreateOptions({ form }: { form: CreateGame }): ReactElement {
   const { t } = useTranslation();
   const { mode, time, custom, rated } = form;
   return (
-    <div className="create-options card">
+    <>
       <OptionGroup title={t('create.gameMode')} shape="rail">
         {MODES.map((m) => (
           <OptionCard key={m.mode} group="mode" shape="rail" active={mode === m.mode} onSelect={() => form.setMode(m.mode)}
@@ -64,6 +64,6 @@ export function CreateOptions({ form }: { form: CreateGame }): ReactElement {
           </OptionGroup>
         )}
       </div>
-    </div>
+    </>
   );
 }

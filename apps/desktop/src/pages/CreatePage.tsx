@@ -3,9 +3,9 @@ import { useTranslation } from 'react-i18next';
 import type { ScreenName } from '@ultimate-tricki/types';
 import { PageHeader } from '../components/ui';
 import { ActiveMatchBlockedModal } from '@/components/ui/ActiveMatchBlockedModal';
+import { CreateActions } from '@/components/create/CreateActions';
+import { CreateDuel } from '@/components/create/CreateDuel';
 import { CreateOptions } from '@/components/create/CreateOptions';
-import { CreateShortcutsCard } from '@/components/create/CreateShortcutsCard';
-import { CreateSummary } from '@/components/create/CreateSummary';
 import { useActiveMatchGuard } from '@/hooks/useActiveMatchGuard';
 import { useCreateGame, type CreateGameOptions } from '@/hooks/useCreateGame';
 import { useCreateShortcuts } from '@/hooks/useCreateShortcuts';
@@ -44,14 +44,12 @@ export function ViewCreate({ navigate, playerName = DEFAULT_PLAYER_NAME, onCreat
   return (
     <div className="fade-in page">
       <ActiveMatchBlockedModal isOpen={isBlocked} onClose={closeBlockedModal} navigate={navigate} />
-      <div className="page-body">
+      <div className="page-body create-body">
         <PageHeader title={t('create.title')} subtitle={t('create.subtitle')} onBack={cancel} />
-        <div className="create-grid">
+        <CreateDuel form={form} playerName={playerName} />
+        <div className="create-card card">
           <CreateOptions form={form} />
-          <div className="create-side">
-            <CreateSummary form={form} playerName={playerName} identity={identity} disabled={disabled} canSearch={onQuickMatch !== undefined} />
-            <CreateShortcutsCard onCreate={create} onCancel={cancel} createDisabled={disabled} />
-          </div>
+          <CreateActions form={form} identity={identity} disabled={disabled} canSearch={onQuickMatch !== undefined} />
         </div>
       </div>
     </div>
