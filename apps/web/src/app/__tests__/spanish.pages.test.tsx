@@ -120,8 +120,9 @@ describe('friends, history, account, replay and profile in Spanish', () => {
       { id: 1, matchId: 'm1', moveNumber: 1, player: 'x', macroRow: 1, macroCol: 1, microRow: 0, microCol: 0, timestampMs: 0 },
     ]);
     render(<ReplayPage />);
-    expect(await screen.findByText('REPETICIÓN')).toBeInTheDocument();
+    // The loading state has the same title, so wait for something only the replay shows.
     expect(await screen.findByText('Estado inicial del tablero')).toBeInTheDocument();
+    expect(screen.getByText('REPETICIÓN')).toBeInTheDocument();
     for (const name of ['Ir al inicio', 'Movimiento anterior', 'Reproducir']) expect(screen.getByRole('button', { name })).toBeInTheDocument();
     expect(screen.getByText(/En línea · 1 may 2026 · /)).toBeInTheDocument();
   });
