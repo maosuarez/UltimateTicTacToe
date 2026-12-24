@@ -1,11 +1,12 @@
 // Web-local mirror of apps/desktop/src/types/network.types.ts.
 // Kept as a per-app type (not moved into packages/types) because it describes
 // the WebSocket/Web PubSub wire protocol, not core game domain state.
+import type { RoomRefusedMsg, SessionMsg } from '@ultimate-tricki/game-core';
 import type { Player, RatedWire, TimeControlWire } from '@ultimate-tricki/types';
 
 export type ConnectionStatus = 'idle' | 'connecting' | 'connected' | 'error' | 'disconnected';
-/** Why a room cannot be used: no credential, no broker, or no host who answers. */
-export type ConnectionFailure = 'config' | 'broker' | 'no_host';
+/** Why a room cannot be used: no broker access, no broker connection, nobody answered, it is mine, or somebody is in another match. */
+export type ConnectionFailure = 'config' | 'broker' | 'no_host' | 'self' | 'busy';
 export type GamePhase = 'lobby' | 'playing' | 'ended';
 
 export interface RoomPlayer {
@@ -31,6 +32,8 @@ export interface RoomPlayer {
 // useOnlineGame to activate at all — a guest opponent means the match stays
 // pure peer-relay, same as before this change.
 export type GameMsg =
+  | SessionMsg
+  | RoomRefusedMsg
   | { type: 'host_joined'; name: string; playerId: string; side: Player; userId?: string; guest?: boolean }
   // `appliesIncrement` is missing in versions that know no increment (see
   // agreedTimeControl in useOnlineGame).

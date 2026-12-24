@@ -16,6 +16,8 @@ import { FriendsScreen } from './src/screens/FriendsScreen';
 import { AchievementsScreen } from './src/screens/AchievementsScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
 import { IncomingChallenge } from './src/components/challenge/IncomingChallenge';
+import { LiveMatchNotice } from './src/components/match/LiveMatchNotice';
+import { AchievementToast } from './src/components/profile/AchievementToast';
 import { TabBar } from './src/components/ui/TabBar';
 import type { Screen } from './src/types/navigation.types';
 import { LoginScreen } from './src/screens/LoginScreen';
@@ -23,6 +25,9 @@ import { useEffect } from 'react';
 import { usePrefsStore } from './src/stores/prefsStore';
 import { useInitialLanguage } from './src/hooks/useInitialLanguage';
 import { useFriendsLive } from './src/hooks/useFriendsLive';
+import { useAchievementNews } from './src/hooks/useAchievementNews';
+import { useLiveMatchWatch } from './src/hooks/useLiveMatchWatch';
+import { useResumeActiveMatch } from './src/hooks/useResumeActiveMatch';
 import { useAuthSession } from './src/hooks/useAuthSession';
 import { useScreenHistory } from './src/hooks/useScreenHistory';
 import { useAndroidBack } from './src/hooks/useAndroidBack';
@@ -51,6 +56,9 @@ function AppContent() {
   const isAuthenticated = !!session || isGuest;
   useFriendsLive();
   const { screen, navigate: setScreen, back } = useScreenHistory(session?.userId ?? (isGuest ? 'guest' : null));
+  useAchievementNews();
+  useLiveMatchWatch();
+  useResumeActiveMatch(() => setScreen('online'));
   // Loading and login screens have nothing to go back to: the system closes the app.
   const goBack = (): boolean => runBackInterceptors() || back();
   useAndroidBack(authChecked && isAuthenticated, goBack);
@@ -86,6 +94,7 @@ function AppContent() {
       <StatusBar style="light" />
       {/* The window and the tab bar's background fill the screen; screens stay in a centred column. */}
       <View testID="content-column" style={styles.column}>
+        <LiveMatchNotice onContinued={() => setScreen('online')} />
         {screen === 'home' && <HomeScreen onNavigate={setScreen} />}
         {screen === 'local' && <LocalPlayScreen onNavigate={setScreen} />}
         {screen === 'ai' && <LocalPlayScreen key="ai" vsBot onNavigate={setScreen} />}
@@ -96,6 +105,7 @@ function AppContent() {
         {screen === 'friends' && <FriendsScreen onNavigate={setScreen} />}
         {screen === 'achievements' && <AchievementsScreen onBack={goBack} onNavigate={setScreen} />}
         {screen === 'profile' && <ProfileScreen onNavigate={setScreen} />}
+        <AchievementToast />
         <IncomingChallenge inMatch={screen === 'local' || screen === 'ai'} onAccepted={() => setScreen('online')} />
       </View>
       {showTabBar && <TabBar current={screen} onNavigate={setScreen} />}

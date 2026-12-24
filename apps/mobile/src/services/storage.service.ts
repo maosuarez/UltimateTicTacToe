@@ -18,6 +18,7 @@ const KEYS = {
   language: '@ultimate-tricki/language',
   matchHistory: '@ultimate-tricki/match-history',
   gamePrefs: '@ultimate-tricki/game-prefs',
+  liveMatch: '@ultimate-tricki/live-match',
 } as const;
 
 export type ThemePreference = 'dark' | 'light';
@@ -102,6 +103,16 @@ export const storageService = {
 
   async setGamePrefs(prefs: GamePrefs): Promise<void> {
     await AsyncStorage.setItem(KEYS.gamePrefs, JSON.stringify(prefs));
+  },
+
+  /** The online match this phone was playing, so that reopening the app goes back to it. */
+  async getLiveMatchId(): Promise<string | null> {
+    return AsyncStorage.getItem(KEYS.liveMatch);
+  },
+
+  async setLiveMatchId(matchId: string | null): Promise<void> {
+    if (matchId === null) await AsyncStorage.removeItem(KEYS.liveMatch);
+    else await AsyncStorage.setItem(KEYS.liveMatch, matchId);
   },
 
   async getMatchHistory(): Promise<LocalMatchRecord[]> {

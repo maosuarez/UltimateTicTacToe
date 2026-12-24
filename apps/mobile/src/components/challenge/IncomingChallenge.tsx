@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 import { colors, radii } from '@ultimate-tricki/ui';
 import { useChallengeStore } from '../../stores/challenge.store';
+import { useLiveMatchStore } from '../../stores/liveMatch.store';
 import { useNetworkStore } from '../../stores/network.store';
 import { useGameStore } from '../../stores/gameStore';
 import { useChallengeLabel } from '../../hooks/useChallengeLabel';
@@ -25,8 +26,9 @@ export const IncomingChallenge: FC<Props> = ({ inMatch, onAccepted }) => {
   // My own challenge also has a room, but it may be left for this one.
   const waiting = useChallengeStore((s) => s.outgoing !== null);
   const inRoom = useNetworkStore((s) => s.roomCode !== null);
+  const elsewhere = useLiveMatchStore((s) => s.elsewhere !== null);
   const ended = useGameStore((s) => s.gameWinner !== null);
-  if (incoming === null || inMatch || (inRoom && !waiting && !ended)) return null;
+  if (incoming === null || inMatch || elsewhere || (inRoom && !waiting && !ended)) return null;
 
   const { from, rating, baseSeconds } = incoming;
   const answer = async (): Promise<void> => { if (await accept()) onAccepted(); };

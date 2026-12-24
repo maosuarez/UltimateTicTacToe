@@ -7,6 +7,7 @@ import type { TimeControl } from '@ultimate-tricki/types';
 import { useChallengeStore } from '../stores/challenge.store';
 import { useGameStore } from '../stores/gameStore';
 import { useHomeStore } from '../stores/homeStore';
+import { useLiveMatchStore } from '../stores/liveMatch.store';
 import { useNetworkStore } from '../stores/network.store';
 import { useUserStore } from '../stores/userStore';
 import { isSupabaseConfigured } from '../services/supabase.service';
@@ -40,12 +41,13 @@ interface OnlineScreenProps {
 }
 
 export const OnlineScreen: FC<OnlineScreenProps> = ({ onNavigate, quick = false }) => {
-  const [started, setStarted] = useState(false);
+  // A match continued from another device is already being played.
+  const [started, setStarted] = useState(() => useNetworkStore.getState().phase === 'playing');
   const { guestName } = useUserStore();
   const { status, roomCode, mySide, players, phase, myPlayerId, isHost, chatItems, activeMatchId, failure, listingFailed, autoStart } = useNetworkStore();
   const challenging = useChallengeStore((s) => s.outgoing !== null || s.joining !== null);
   const { game, playerX, playerO, gameWinner, terminationReason, startedAt, timeX, timeO, timeControl, makeMove, tickTimer } = useGameStore();
-  const online = useOnlineGame(() => setStarted(true));
+  const online = useOnlineGame(() => setStarted(true), () => onNavigate('home'));
   const saveState = useOnlineResultSave();
   const rating = useOnlineRatingResult();
   const stats = useResultStats();
@@ -85,6 +87,15 @@ export const OnlineScreen: FC<OnlineScreenProps> = ({ onNavigate, quick = false 
     const time = isSupabaseConfigured() ? { ...useNetworkStore.getState().timeControl } : null;
     leaveRoom();
     setQuickTime(time);
+  };
+
+  const { blockNewMatch } = useLiveMatchStore.getState();
+  const create = async (isPublic: boolean, time: TimeControl, rated: boolean): Promise<void> => {
+    if (myName === null || await blockNewMatch()) return;
+    online.createRoom(myName, isPublic, (await readMyRating()) ?? 0, time, rated);
+  };
+  const join = async (code: string): Promise<void> => {
+    if (myName !== null && !(await blockNewMatch())) online.joinRoom(code, myName);
   };
 
   // A quick match has no menu behind it, so leaving its room goes home.
@@ -192,8 +203,8 @@ export const OnlineScreen: FC<OnlineScreenProps> = ({ onNavigate, quick = false 
 
   return (
     <OnlineMenu
-      onCreate={(isPublic, time, rated) => void readMyRating().then((elo) => online.createRoom(myName, isPublic, elo ?? 0, time, rated))}
-      onJoin={(code) => online.joinRoom(code, myName)}
+      onCreate={(isPublic, time, rated) => void create(isPublic, time, rated)}
+      onJoin={(code) => void join(code)}
       onBack={() => onNavigate('home')}
     />
   );

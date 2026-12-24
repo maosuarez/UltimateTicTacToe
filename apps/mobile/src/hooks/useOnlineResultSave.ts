@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { storageService } from '../services/storage.service';
 import { supabaseService, isSupabaseConfigured, newId } from '../services/supabase.service';
+import { useAchievementNewsStore } from '../stores/achievementNews.store';
 import { useGameStore } from '../stores/gameStore';
 import { useNetworkStore } from '../stores/network.store';
 import { useUserStore } from '../stores/userStore';
@@ -70,6 +71,7 @@ export function useOnlineResultSave(): ResultSaveState {
             endedAt: new Date().toISOString(),
             createdAt: new Date().toISOString(),
           });
+          void useAchievementNewsStore.getState().check();
         }
         setState('saved');
       } catch {

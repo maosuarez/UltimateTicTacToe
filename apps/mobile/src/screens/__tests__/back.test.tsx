@@ -18,9 +18,9 @@ jest.mock('../../hooks/useAuthSession', () => ({
 jest.mock('../../services/supabase.service', () => ({
   supabaseService: {
     auth: { getLinkedProviders: async () => [] },
-    matches: { getUserMatches: async () => [] },
+    matches: { getUserMatches: async () => [], getActiveMatch: async () => null },
     stats: { getRankingEntry: async () => null },
-    achievements: { getAll: async () => [{ id: 'on_fire', name: '', description: '', isHidden: false, unlocked: false, unlockedAt: null }] },
+    achievements: { getUserUnlocked: async () => [], setMyTimezone: async () => undefined, getAll: async () => [{ id: 'on_fire', name: '', description: '', isHidden: false, unlocked: false, unlockedAt: null }] },
   },
   isSupabaseConfigured: () => true,
 }));

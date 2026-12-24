@@ -13,7 +13,7 @@ import { ScreenHeader } from '../components/ui/ScreenHeader';
 import { EmptyState } from '../components/ui/EmptyState';
 import { LoadFailed } from '../components/ui/LoadFailed';
 import { GUTTER } from '../theme/layout';
-import { METALS, medalMetal } from '../theme/medals';
+import { METALS, medalMetal } from '@ultimate-tricki/ui/medals';
 import { achievementProgress, orderAchievements } from '../utils/achievementProgress';
 
 interface Props {

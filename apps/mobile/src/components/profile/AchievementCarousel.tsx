@@ -5,7 +5,7 @@ import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, radii } from '@ultimate-tricki/ui';
 import { useAchievementText } from '../../hooks/useAchievementText';
 import { GUTTER } from '../../theme/layout';
-import { METALS, medalMetal } from '../../theme/medals';
+import { METALS, medalMetal } from '@ultimate-tricki/ui/medals';
 import { touchBox } from '../../theme/touch';
 import type { AchievementWithStatus } from '../../types/achievement.types';
 import type { UserStats } from '../../types/user.types';

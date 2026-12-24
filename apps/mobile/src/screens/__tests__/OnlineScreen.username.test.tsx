@@ -19,7 +19,7 @@ jest.mock('../../components/online/OnlineResultView', () => ({ OnlineResultView:
 
 const mockGetProfile = jest.fn();
 jest.mock('../../services/supabase.service', () => ({
-  supabaseService: { profile: { getProfile: (id: string) => mockGetProfile(id) } },
+  supabaseService: { matches: { getActiveMatch: async () => null }, profile: { getProfile: (id: string) => mockGetProfile(id) } },
   isSupabaseConfigured: () => true,
 }));
 const mockCreateRoom = jest.fn(() => 'ABC-123');
@@ -48,7 +48,7 @@ describe('OnlineScreen name', () => {
     await act(async () => {});
     await act(async () => mockMenu?.onCreate(true, 1, false));
     expect(mockCreateRoom).toHaveBeenCalledWith('nova', true, 1300, 1, false);
-    mockMenu?.onJoin('ABC-123');
+    await act(async () => mockMenu?.onJoin('ABC-123'));
     expect(mockJoinRoom).toHaveBeenCalledWith('ABC-123', 'nova');
     expect(JSON.stringify(mockCreateRoom.mock.calls)).not.toContain('jane');
   });
@@ -69,14 +69,14 @@ describe('OnlineScreen name', () => {
 
     mockGetProfile.mockResolvedValueOnce({ username: 'nova', rating: 1000 });
     await act(async () => fireEvent.press(screen.getByText('Retry')));
-    mockMenu?.onJoin('ABC-123');
+    await act(async () => mockMenu?.onJoin('ABC-123'));
     expect(mockJoinRoom).toHaveBeenCalledWith('ABC-123', 'nova');
   });
 
   it('keeps the guest name for guests', async () => {
     useUserStore.setState({ session: null, isGuest: true, guestName: 'Guest_42' });
     await render(<OnlineScreen onNavigate={jest.fn()} />);
-    mockMenu?.onJoin('ABC-123');
+    await act(async () => mockMenu?.onJoin('ABC-123'));
     expect(mockJoinRoom).toHaveBeenCalledWith('ABC-123', 'Guest_42');
     expect(mockGetProfile).not.toHaveBeenCalled();
   });

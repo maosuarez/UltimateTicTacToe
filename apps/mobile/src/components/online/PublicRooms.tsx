@@ -1,6 +1,8 @@
 import { useEffect, useState, type FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View, Text } from 'react-native';
+import { joinableRooms } from '@ultimate-tricki/game-core';
+import { useUserStore } from '../../stores/userStore';
 import { supabaseService, isSupabaseConfigured, type RoomListing } from '../../services/supabase.service';
 import { Button } from '../ui/Button';
 import { LoadFailed } from '../ui/LoadFailed';
@@ -18,7 +20,9 @@ const TIME_CLASS_KEY: Record<string, string> = { none: 'online.classNone', blitz
 
 export const PublicRooms: FC<Props> = ({ onJoin, onCreatePublic }) => {
   const { t } = useTranslation();
-  const [rooms, setRooms] = useState<RoomListing[]>([]);
+  const [listed, setRooms] = useState<RoomListing[]>([]);
+  const myUserId = useUserStore((s) => s.session?.userId);
+  const rooms = joinableRooms(listed, myUserId);
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [failure, setFailure] = useState<ErrorKey>('errors.generic');
   const [attempt, setAttempt] = useState(0);

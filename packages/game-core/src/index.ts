@@ -13,3 +13,6 @@ export * from './botName';
 export * from './quickChat';
 export * from './rematch';
 export * from './challenge';
+export * from './ratingHistory';
+export * from './achievementProgress';
+export * from './liveMatch';

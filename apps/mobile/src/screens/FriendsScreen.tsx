@@ -6,6 +6,7 @@ import { supabaseService } from '../services/supabase.service';
 import type { Screen } from '../types/navigation.types';
 import type { FriendEntry } from '../types/friends.types';
 import { useChallengeStore } from '../stores/challenge.store';
+import { useLiveMatchStore } from '../stores/liveMatch.store';
 import { usePresenceStore } from '../stores/presence.store';
 import { useUserStore } from '../stores/userStore';
 import { useAsyncData } from '../hooks/useAsyncData';
@@ -87,7 +88,8 @@ export const FriendsScreen: FC<Props> = ({ onNavigate }) => {
     ...(myName ? [{ label: t('friends.shareUsername'), onPress: () => void shareUsername() }] : []),
   ];
 
-  const challenge = (friend: FriendEntry, minutes: number): void => {
+  const challenge = async (friend: FriendEntry, minutes: number): Promise<void> => {
+    if (await useLiveMatchStore.getState().blockNewMatch()) return;
     const { profile } = friend;
     useChallengeStore.getState().challenge({ id: profile.id, name: nameOf(friend), avatarUrl: profile.avatarUrl }, minutes * 60);
     onNavigate('online');
@@ -148,7 +150,7 @@ export const FriendsScreen: FC<Props> = ({ onNavigate }) => {
           friend={opened}
           status={presence[opened.profile.id] ?? null}
           userId={uid}
-          onChallenge={(minutes) => challenge(opened, minutes)}
+          onChallenge={(minutes) => void challenge(opened, minutes)}
           onRemove={() => { setRemoving({ id: opened.friendship.id, name: nameOf(opened) }); setOpened(null); }}
           onClose={() => setOpened(null)}
         />

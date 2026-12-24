@@ -14,6 +14,7 @@ jest.mock('react-native-safe-area-context', () => {
     },
   };
 });
+jest.mock('../src/services/transport/ws.service', () => ({ wsService: {} }));
 jest.mock('expo-status-bar', () => ({ StatusBar: () => null }));
 const mockAuth = { authChecked: true, session: { userId: 'u' } as { userId: string } | null, isGuest: false, signIn: jest.fn(), signUp: jest.fn(), enterAsGuest: jest.fn() };
 jest.mock('../src/hooks/useAuthSession', () => ({ useAuthSession: () => mockAuth }));

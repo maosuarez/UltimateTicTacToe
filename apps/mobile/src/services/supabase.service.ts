@@ -1018,14 +1018,10 @@ export const supabaseService = {
       }
     },
 
-    async unlock(userId: string, achievementId: string): Promise<void> {
+    /** The hour and the country some achievements need. Only the server reads it. */
+    async setMyTimezone(timezone: string): Promise<void> {
       try {
-        const { error } = await getClient()
-          .from('user_achievements')
-          .upsert(
-            { user_id: userId, achievement_id: achievementId },
-            { onConflict: 'user_id,achievement_id', ignoreDuplicates: true }
-          );
+        const { error } = await getClient().rpc('set_my_timezone', { p_timezone: timezone });
         if (error) throwAs(error);
       } catch (err) {
         throwAs(err);

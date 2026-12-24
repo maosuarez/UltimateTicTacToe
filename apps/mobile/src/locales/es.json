@@ -352,6 +352,9 @@
     "back": "Volver a Amigos"
   },
   "achievements": {
+    "news_one": "Logro conseguido",
+    "news_many": "{{count}} logros conseguidos",
+    "news_other": "{{count}} logros conseguidos",
     "title": "Logros",
     "unlockedCount": "{{unlocked}} / {{total}} desbloqueados",
     "signInTitle": "Inicia sesión para seguir tus logros",
@@ -370,11 +373,11 @@
       },
       "speedster": {
         "name": "Velocista",
-        "description": "Gana en menos de 30 movimientos"
+        "description": "Gana en el tablero en menos de 30 movimientos"
       },
       "good_loser": {
         "name": "Buen perdedor",
-        "description": "Pierde 5 partidas sin rendirte"
+        "description": "Pierde 5 partidas en el tablero, sin rendirte"
       },
       "on_fire": {
         "name": "En racha",
@@ -386,7 +389,7 @@
       },
       "early_bird": {
         "name": "Madrugador",
-        "description": "Juega antes de las 7:00 AM"
+        "description": "Juega entre las 4:00 y las 7:00 de la mañana"
       },
       "showtime": {
         "name": "Espectáculo",
@@ -410,11 +413,11 @@
       },
       "diamond": {
         "name": "Diamante",
-        "description": "Llega al Top 100 del ranking"
+        "description": "Llega al Top 100 con 10 partidas clasificadas"
       },
       "terminator": {
         "name": "Terminator",
-        "description": "Vence a la IA Experta"
+        "description": "Vence a Strategist, el bot más difícil"
       },
       "precision": {
         "name": "Precisión",
@@ -544,6 +547,13 @@
     "newRating": "Nueva clasificación {{rating}}",
     "saveError": "No se pudo guardar en el historial"
   },
+  "liveMatch": {
+    "title": "Tienes una partida en curso",
+    "body": "Contra {{name}}, en otro dispositivo.",
+    "blockedTitle": "Ya estás jugando una partida",
+    "blockedBody": "Juegas contra {{name}} en otro dispositivo. Continúa aquí o termínala antes de empezar otra.",
+    "continue": "Continuar aquí"
+  },
   "lobby": {
     "roomCode": "Código de sala",
     "copyCode": "Copiar código de sala {{code}}",
@@ -568,6 +578,10 @@
       "error": "Error de conexión: reconectando…"
     },
     "failed": {
+      "selfTitle": "Esta sala es tuya",
+      "self": "La abriste en otro dispositivo. Comparte el código para que entre otra persona.",
+      "busyTitle": "No se pudo empezar la partida",
+      "busy": "Uno de los dos ya está jugando otra partida.",
       "title": "No se pudo conectar a la sala",
       "noHostTitle": "La sala no existe o el anfitrión no está",
       "config": "No se pudo contactar con el servidor de juego para iniciar la conexión. Revisa tu red e inténtalo de nuevo.",

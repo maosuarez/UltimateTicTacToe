@@ -343,6 +343,8 @@
     "back": "Back to Friends"
   },
   "achievements": {
+    "news_one": "Achievement earned",
+    "news_other": "{{count}} achievements earned",
     "title": "Achievements",
     "unlockedCount": "{{unlocked}} / {{total}} unlocked",
     "signInTitle": "Sign in to track achievements",
@@ -361,11 +363,11 @@
       },
       "speedster": {
         "name": "Speedster",
-        "description": "Win in fewer than 30 moves"
+        "description": "Win on the board in fewer than 30 moves"
       },
       "good_loser": {
         "name": "Good Sport",
-        "description": "Lose 5 matches without resigning"
+        "description": "Lose 5 matches on the board, without resigning"
       },
       "on_fire": {
         "name": "On Fire",
@@ -377,7 +379,7 @@
       },
       "early_bird": {
         "name": "Early Bird",
-        "description": "Play before 7:00 AM"
+        "description": "Play between 4:00 and 7:00 in the morning"
       },
       "showtime": {
         "name": "Showtime",
@@ -401,11 +403,11 @@
       },
       "diamond": {
         "name": "Diamond",
-        "description": "Reach the Top 100 on the leaderboard"
+        "description": "Reach the Top 100 with 10 rated matches"
       },
       "terminator": {
         "name": "Terminator",
-        "description": "Defeat the Expert AI"
+        "description": "Beat Strategist, the hardest bot"
       },
       "precision": {
         "name": "Flawless",
@@ -533,6 +535,13 @@
     "newRating": "New rating {{rating}}",
     "saveError": "Could not save to history"
   },
+  "liveMatch": {
+    "title": "You have a match in progress",
+    "body": "Against {{name}}, on another device.",
+    "blockedTitle": "You are already playing a match",
+    "blockedBody": "You are playing {{name}} on another device. Continue here, or finish it before starting another one.",
+    "continue": "Continue here"
+  },
   "lobby": {
     "roomCode": "Room code",
     "copyCode": "Copy room code {{code}}",
@@ -557,6 +566,10 @@
       "error": "Connection error — reconnecting…"
     },
     "failed": {
+      "selfTitle": "This room is yours",
+      "self": "You opened it on another device. Share the code so somebody else can join.",
+      "busyTitle": "The match could not start",
+      "busy": "One of you is already playing another match.",
       "title": "Could not connect to the room",
       "noHostTitle": "Room not found or host is away",
       "config": "The game server could not be reached to start the connection. Check your network and try again.",

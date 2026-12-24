@@ -1,6 +1,6 @@
 import type { FC } from 'react';
 import { SvgXml } from 'react-native-svg';
-import { medalSvg } from '../../theme/medals';
+import { medalSvg } from '@ultimate-tricki/ui/medals';
 
 interface Props {
   id: string;

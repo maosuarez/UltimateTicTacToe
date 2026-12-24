@@ -9,6 +9,7 @@ import { TIME_PRESETS, formatTimeControl, timed } from '@ultimate-tricki/game-co
 import type { Screen } from '../types/navigation.types';
 import { useGameStore } from '../stores/gameStore';
 import { useHomeStore } from '../stores/homeStore';
+import { useLiveMatchStore } from '../stores/liveMatch.store';
 import { useUserStore } from '../stores/userStore';
 import { BOTS } from '../services/ai/bots';
 import { BotPicker } from '../components/home/BotPicker';
@@ -69,12 +70,17 @@ export const HomeScreen: FC<HomeScreenProps> = ({ onNavigate }) => {
       run: () => { startLocalGame(x || DEFAULT_NAME_X, o || DEFAULT_NAME_O, timed(300)); onNavigate('local'); },
     },
   }[mode];
+  /** Nothing starts while the account is playing on another device. */
+  const play = async (): Promise<void> => {
+    const live = useLiveMatchStore.getState();
+    if (mode === 'online' ? !(await live.blockNewMatch()) : !live.isBlocked()) start.run();
+  };
 
   return (
     <FormScreen
       header={<BrandHeader onAccount={() => onNavigate('profile')} accountHint={hint ? t(hint) : undefined} avatarUrl={avatar} userId={session?.userId} />}
       contentStyle={styles.content}
-      footer={<Button label={start.label} onPress={start.run} accessibilityLabel={start.spoken} />}
+      footer={<Button label={start.label} onPress={() => void play()} accessibilityLabel={start.spoken} />}
     >
       {/* With the keyboard open the names need the room more than the board does. */}
       <DemoArea still max={rows ? 240 : 210} minHeight={mode === 'local' ? 0 : 110} />

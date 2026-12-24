@@ -64,6 +64,8 @@ interface NetworkStore {
   myIsGuest: boolean;
   opponentIsGuest: boolean;
   activeMatchId: string | null;
+  /** When this device started or took the active match; the latest one keeps it. */
+  playingSince: number;
   clockSync: ClockSync | null;
   /** True once this match became an authoritative one. Unlike activeMatchId, it stays true when the match ends. */
   wasAuthoritative: boolean;
@@ -100,7 +102,7 @@ interface NetworkStore {
   setActiveMatch: (matchId: string, timeControl: TimeControl) => void;
   /** Like setActiveMatch, but without resetting the clock to full time — pair with applyClockSync for a resumed match. */
   attachActiveMatch: (matchId: string) => void;
-  applyClockSync: (sync: { moveCount: number; nextTurn: Player; timeRemainingX: number; timeRemainingO: number }) => void;
+  applyClockSync: (sync: { moveCount: number; nextTurn: Player; timeRemainingX: number; timeRemainingO: number; turnElapsedSeconds?: number }) => void;
   clearActiveMatch: () => void;
   /** Forgets the previous match of this room; a rematch also changes my side. */
   beginMatch: (rematch: boolean) => void;
@@ -139,6 +141,7 @@ const INITIAL = {
   myIsGuest: false,
   opponentIsGuest: false,
   activeMatchId: null as string | null,
+  playingSince: 0,
   clockSync: null as ClockSync | null,
   wasAuthoritative: false,
   rematchAskedAt: null as number | null,
@@ -183,7 +186,7 @@ export const useNetworkStore = create<NetworkStore>()(
       setOpponentIsGuest: (opponentIsGuest) => set({ opponentIsGuest }),
 
       setActiveMatch: (matchId, timeControl) => set({
-        activeMatchId: matchId,
+        activeMatchId: matchId, playingSince: Date.now(),
         wasAuthoritative: true,
         clockSync: {
           syncedAtClientMs: Date.now(),
@@ -194,11 +197,11 @@ export const useNetworkStore = create<NetworkStore>()(
         },
       }),
 
-      attachActiveMatch: (matchId) => set({ activeMatchId: matchId, wasAuthoritative: true }),
+      attachActiveMatch: (matchId) => set({ activeMatchId: matchId, playingSince: Date.now(), wasAuthoritative: true }),
 
-      applyClockSync: ({ moveCount, nextTurn, timeRemainingX, timeRemainingO }) => set({
+      applyClockSync: ({ moveCount, nextTurn, timeRemainingX, timeRemainingO, turnElapsedSeconds = 0 }) => set({
         clockSync: {
-          syncedAtClientMs: Date.now(),
+          syncedAtClientMs: Date.now() - turnElapsedSeconds * 1000,
           timeRemainingX,
           timeRemainingO,
           turn: nextTurn,

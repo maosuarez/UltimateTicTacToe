@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { isRatedMatch, ratingResultFor, waitForStoredMatch, type RatingResult } from '@ultimate-tricki/game-core';
 import { supabaseService } from '../services/supabase.service';
+import { useAchievementNewsStore } from '../stores/achievementNews.store';
 import { useGameStore } from '../stores/gameStore';
 import { useNetworkStore } from '../stores/network.store';
 import { readMyRating } from './readMyRating';
@@ -37,6 +38,7 @@ export function useOnlineRatingResult(): RatingResult | null {
     setResult({ status: 'waiting' });
     void (async () => {
       const match = await waitForStoredMatch(() => supabaseService.matches.findMatch(matchId));
+      void useAchievementNewsStore.getState().check();
       const rating = match !== null && isRatedMatch(match) ? await readMyRating() : null;
       if (shownRef.current !== matchId) return;
       setResult(match === null || mySide === null ? { status: 'unavailable' } : ratingResultFor(match, mySide, rating));

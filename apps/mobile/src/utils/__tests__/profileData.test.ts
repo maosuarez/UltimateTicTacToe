@@ -2,7 +2,7 @@ import { achievementProgress, orderAchievements } from '../achievementProgress';
 import { DEFAULT_GAME_PREFS, parseGamePrefs } from '../gamePrefs';
 import { ratingHistory } from '../ratingHistory';
 import { MARK_COLORS } from '../../theme/markColors';
-import { medalSvg, MEDAL_IDS } from '../../theme/medals';
+import { medalSvg, MEDAL_IDS } from '@ultimate-tricki/ui/medals';
 import en from '../../locales/en.json';
 import type { AchievementWithStatus } from '../../types/achievement.types';
 import type { RemoteMatch } from '../../types/match.types';

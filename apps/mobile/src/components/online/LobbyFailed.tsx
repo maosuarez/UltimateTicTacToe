@@ -18,20 +18,22 @@ interface Props {
 /** The room cannot be used: says why, keeps the code, and offers Retry and a way back. */
 export const LobbyFailed: FC<Props> = ({ reason, roomCode, onRetry, onLeave }) => {
   const { t } = useTranslation();
-  const noHost = reason === 'no_host';
+  // Trying again cannot change these.
+  const final = reason === 'self' || reason === 'busy';
+  const title = reason === 'no_host' ? 'noHostTitle' : reason === 'self' ? 'selfTitle' : reason === 'busy' ? 'busyTitle' : 'title';
   return (
     <FormScreen
       contentStyle={[s.content, { justifyContent: 'center' }]}
       header={<ScreenHeader title={t('online.title')} onBack={onLeave} backLabel={t('lobby.leave')} />}
       footer={
         <>
-          <Button label={t('common.retry')} onPress={onRetry} />
-          <Button kind="secondary" label={noHost ? t('lobby.failed.backToJoin') : t('lobby.leave')} onPress={onLeave} />
+          {final ? null : <Button label={t('common.retry')} onPress={onRetry} />}
+          <Button kind={final ? 'primary' : 'secondary'} label={final || reason === 'no_host' ? t('lobby.failed.backToJoin') : t('lobby.leave')} onPress={onLeave} />
         </>
       }
     >
       <View style={s.card}>
-        <Text style={s.h2} accessibilityRole="header">{noHost ? t('lobby.failed.noHostTitle') : t('lobby.failed.title')}</Text>
+        <Text style={s.h2} accessibilityRole="header">{t(`lobby.failed.${title}`)}</Text>
         <Text style={styles.reason} accessibilityRole="alert">{t(`lobby.failed.${reason}`)}</Text>
         <Text style={s.label}>{t('lobby.roomCode')}</Text>
         <Text style={styles.code} accessibilityLabel={`${t('lobby.roomCode')} ${roomCode}`}>{roomCode}</Text>

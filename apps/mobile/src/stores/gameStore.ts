@@ -74,7 +74,8 @@ interface GameStore {
   startLocalGame: (nameX: string, nameO: string, timeControl: TimeControl) => void;
   /** A game against a built-in bot: the player is X, the bot is O. */
   startAiGame: (nameX: string, level: BotLevel) => void;
-  startOnlineGame: (nameX: string, nameO: string, timeControl: TimeControl) => void;
+  /** `startedAtMs` is for a match that began before, on this phone or another device. */
+  startOnlineGame: (nameX: string, nameO: string, timeControl: TimeControl, startedAtMs?: number) => void;
   /** Overwrites the board directly — used to splice in a server-reconstructed state (see useResumeActiveMatch). */
   setGame: (game: GameState) => void;
   makeMove: (sb: number, cell: number) => void;
@@ -133,7 +134,7 @@ export const useGameStore = create<GameStore>()(
           timeControl: UNLIMITED,
         }),
 
-      startOnlineGame: (nameX, nameO, timeControl) =>
+      startOnlineGame: (nameX, nameO, timeControl, startedAtMs = Date.now()) =>
         set({
           game: initGame(),
           playerX: nameX,
@@ -143,7 +144,7 @@ export const useGameStore = create<GameStore>()(
           isActive: true,
           mode: 'online',
           botLevel: null,
-          startedAt: new Date().toISOString(),
+          startedAt: new Date(startedAtMs).toISOString(),
           timeX: startSeconds(timeControl),
           timeO: startSeconds(timeControl),
           timeControl,

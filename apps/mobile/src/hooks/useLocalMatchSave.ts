@@ -4,6 +4,7 @@
 // the whole game, so a retry after a lost answer never stores it twice.
 import { useEffect, useRef, useState } from 'react';
 import type { MoveHistory } from '@ultimate-tricki/types';
+import { useAchievementNewsStore } from '../stores/achievementNews.store';
 import { useGameStore } from '../stores/gameStore';
 import { useUserStore } from '../stores/userStore';
 import { supabaseService, isSupabaseConfigured } from '../services/supabase.service';
@@ -75,6 +76,7 @@ export function useLocalMatchSave(matchId: string | null, endedAtMs: number | nu
           startedAt: startedAt ?? endedAt, endedAt, createdAt: endedAt,
         }));
         await storeOnce(() => supabaseService.matches.saveMatchMoves(matchId, moveRows(game.history, durationSeconds)));
+        void useAchievementNewsStore.getState().check();
       } else {
         await storageService.appendMatchHistory({
           id: matchId, playerXName: playerX, playerOName: playerO, result: gameWinner === 'draw' ? 'draw' : gameWinner === 'X' ? 'x' : 'o',
