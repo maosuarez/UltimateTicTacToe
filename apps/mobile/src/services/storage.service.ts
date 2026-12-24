@@ -46,7 +46,7 @@ const MAX_LOCAL_HISTORY = 50;
 const isResult = (v: unknown): v is LocalMatchRecord['result'] => v === 'x' || v === 'o' || v === 'draw';
 
 /** Reads one stored entry; null when the required fields are missing, optional ones are dropped when malformed. */
-export function parseLocalMatch(raw: unknown): LocalMatchRecord | null {
+function parseLocalMatch(raw: unknown): LocalMatchRecord | null {
   if (raw === null || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
   if (typeof r.id !== 'string' || typeof r.playerXName !== 'string' || typeof r.playerOName !== 'string') return null;

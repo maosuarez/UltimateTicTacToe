@@ -62,9 +62,13 @@ describe('useOnlineGame', () => {
   it('applies server terminations broadcast by the peer', async () => {
     await renderHook(() => useOnlineGame(() => undefined));
     await act(async () => {
+      useNetworkStore.setState({ mySide: 'X' });
       useGameStore.getState().startOnlineGame('A', 'B', timed(300));
-      handler?.({ type: 'player_resigned', winner: 'X' });
+      handler?.({ type: 'player_resigned', winner: 'O' });
     });
+    // Nobody resigns for the other player.
+    expect(useGameStore.getState().gameWinner).toBeNull();
+    await act(async () => handler?.({ type: 'player_resigned', winner: 'X' }));
     expect(useGameStore.getState()).toMatchObject({ gameWinner: 'X', terminationReason: 'resignation' });
   });
 

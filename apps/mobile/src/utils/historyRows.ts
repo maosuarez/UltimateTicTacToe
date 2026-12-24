@@ -36,7 +36,7 @@ function sameOldMatch(local: LocalMatchRecord, remote: RemoteMatch): number | nu
 }
 
 /** Local records that are the same match as a cloud one. When in doubt a record is kept. */
-export function hiddenLocalIds(local: LocalMatchRecord[], remote: RemoteMatch[]): Set<string> {
+function hiddenLocalIds(local: LocalMatchRecord[], remote: RemoteMatch[]): Set<string> {
   const hidden = new Set<string>();
   const remoteIds = new Set(remote.map((m) => m.id));
   const taken = new Set<string>();

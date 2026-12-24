@@ -7,7 +7,7 @@ import { Icon } from '../ui';
 import { ReplaySummary } from './ReplaySummary';
 import { useFormat } from '@/hooks/useFormat';
 import { usePlayerName } from '@/hooks/usePlayerName';
-import { moveLabel } from '@/utils/replayMoves';
+import { moveLabel } from '@ultimate-tricki/game-core';
 
 interface ReplayInfoPanelProps {
   match: RemoteMatch;

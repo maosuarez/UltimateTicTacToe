@@ -12,7 +12,7 @@ import { useRatingResultStore } from '@/stores/ratingResult.store';
 import { useUserStore } from '@/stores/userStore';
 
 /** Waits for the server to archive an authoritative match; null when it never shows up. */
-export function awaitStoredMatch(matchId: string): Promise<RemoteMatch | null> {
+function awaitStoredMatch(matchId: string): Promise<RemoteMatch | null> {
   return waitForStoredMatch(() => supabaseService.matches.findMatch(matchId));
 }
 
@@ -49,8 +49,10 @@ export function useStoredMatchRefresh(): void {
     if (gameWinner === null) return ratings.clear();
     const matchId = matchIdRef.current;
     const { wasAuthoritative, mySide } = useNetworkStore.getState();
+    // The server keeps no match in which one of the players never moved.
+    const played = useGameStore.getState().game.history.length >= 2;
     // Hot-seat, AI and guest matches never reach the server's rating rules.
-    if (mode !== 'online' || (matchId === null && !wasAuthoritative)) return ratings.begin(null, { status: 'unrated' });
+    if (mode !== 'online' || !played || (matchId === null && !wasAuthoritative)) return ratings.begin(null, { status: 'unrated' });
     if (matchId === null) return ratings.begin(null, { status: 'unavailable' });
     matchIdRef.current = null;
     ratings.begin(matchId, { status: 'waiting' });

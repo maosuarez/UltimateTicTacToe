@@ -17,7 +17,7 @@ vi.mock('@/services/transport/ws.service', () => ({
 vi.mock('@/services/supabase.service', () => ({
   supabaseService: {
     rooms: { create: async () => {}, deleteAllWaitingForHost: async () => {}, updateStatus: async () => {}, delete: async () => {} },
-    matches: { startOnlineMatch, getActiveMatch: async () => null, watchPresence: () => () => {} },
+    matches: { startOnlineMatch, getActiveMatch: async () => null, watchPresence: () => () => {}, touchOnlineMatch: async () => undefined },
   },
   isSupabaseConfigured: () => true,
 }));

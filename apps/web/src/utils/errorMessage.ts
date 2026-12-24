@@ -3,7 +3,7 @@
 // in the console and store the key (not the translated text) so a message
 // already on screen follows a language change.
 
-export const ERROR_KEYS = [
+const ERROR_KEYS = [
   'errors.timeout',
   'errors.offline',
   'errors.generic',

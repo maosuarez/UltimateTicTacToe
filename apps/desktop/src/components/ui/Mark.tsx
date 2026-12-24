@@ -24,7 +24,7 @@ interface MarkProps {
   red?: string;
 }
 
-export function XMark({ size = 48, animate = false, dim = false, color }: XMarkProps): React.ReactElement {
+function XMark({ size = 48, animate = false, dim = false, color }: XMarkProps): React.ReactElement {
   const len = 33.94;
   const strokeColor = color ?? 'var(--blue)';
   const opacity = dim ? 0.35 : 1;
@@ -53,7 +53,7 @@ export function XMark({ size = 48, animate = false, dim = false, color }: XMarkP
   );
 }
 
-export function OMark({ size = 48, animate = false, dim = false, color }: OMarkProps): React.ReactElement {
+function OMark({ size = 48, animate = false, dim = false, color }: OMarkProps): React.ReactElement {
   const circumference = 2 * Math.PI * 17;
   const strokeColor = color ?? 'var(--red)';
   const opacity = dim ? 0.35 : 1;

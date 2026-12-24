@@ -15,9 +15,8 @@ import * as Crypto from 'expo-crypto';
 import * as WebBrowser from 'expo-web-browser';
 import { makeRedirectUri } from 'expo-auth-session';
 import type { OAuthProvider, OAuthOutcome } from '../types/user.types';
-import { parseOAuthCallback } from '../utils/oauthCallback';
 import { USERNAME_TAKEN } from '../utils/authValidation';
-import { headToHead, type HeadToHead, listedTimeLabel, ratedFromWire, startSeconds, TIME_PRESETS, timeControlFromWire, timeControlKey, timeControlToWire } from '@ultimate-tricki/game-core';
+import { headToHead, type HeadToHead, listedTimeLabel, ratedFromWire, startSeconds, TIME_PRESETS, timeControlFromWire, timeControlKey, timeControlToWire, parseOAuthCallback } from '@ultimate-tricki/game-core';
 import type { Player, ActiveMatchSnapshot, OnlineMoveResult, MatchTerminationResult, TimeControl } from '@ultimate-tricki/types';
 import type { RemoteMatch, NewRemoteMatch, RemoteMatchMove, MatchFilter } from '../types/match.types';
 import type { UserProfile, UserStats } from '../types/user.types';
@@ -798,6 +797,16 @@ export const supabaseService = {
         const { data, error } = await getClient().rpc('claim_online_abandonment', { p_match_id: matchId });
         if (error) throwAs(error);
         return jsonToMatchTerminationResult(data as Record<string, unknown>);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    /** Tells the server that this player is at the match. See `guardMatchPresence`. */
+    async touchOnlineMatch(matchId: string): Promise<void> {
+      try {
+        const { error } = await getClient().rpc('touch_online_match', { p_match_id: matchId });
+        if (error) throwAs(error);
       } catch (err) {
         throwAs(err);
       }

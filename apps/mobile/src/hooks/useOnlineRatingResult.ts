@@ -31,7 +31,9 @@ export function useOnlineRatingResult(): RatingResult | null {
     }
     const matchId = matchIdRef.current;
     const { wasAuthoritative, mySide } = useNetworkStore.getState();
-    if (mode !== 'online' || (matchId === null && !wasAuthoritative)) return setResult({ status: 'unrated' });
+    // The server keeps no match in which one of the players never moved.
+    const played = useGameStore.getState().game.history.length >= 2;
+    if (mode !== 'online' || !played || (matchId === null && !wasAuthoritative)) return setResult({ status: 'unrated' });
     if (matchId === null) return setResult({ status: 'unavailable' });
     matchIdRef.current = null;
     shownRef.current = matchId;

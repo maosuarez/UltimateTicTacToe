@@ -30,6 +30,8 @@ function startMatch(matchId: string, side: 'X' | 'O'): void {
   useNetworkStore.setState({ mySide: side });
   useNetworkStore.getState().attachActiveMatch(matchId);
   useGameStore.getState().startOnlineGame('Ana', 'Bob', timed(300));
+  useGameStore.getState().makeMove(4, 4);
+  useGameStore.getState().makeMove(4, 0);
 }
 
 beforeEach(() => {
@@ -70,6 +72,17 @@ describe('useOnlineRatingResult', () => {
     await act(async () => answer(stored(24, -24)));
     await settle();
     expect(result.current).toEqual({ status: 'rated', change: 24, newRating: 1024 });
+  });
+
+  it('does not wait for a match the server does not keep, because one player never moved', async () => {
+    const { result } = await renderHook(() => useOnlineRatingResult());
+    await act(async () => {
+      startMatch('m1', 'X');
+      useGameStore.getState().startOnlineGame('Ana', 'Bob', timed(300));
+    });
+    await act(async () => useGameStore.getState().applyServerTermination('X', 'abandonment'));
+    expect(result.current).toEqual({ status: 'unrated' });
+    expect(mockFindMatch).not.toHaveBeenCalled();
   });
 
   it('is unrated for a stored match without a second account and while nothing is online', async () => {

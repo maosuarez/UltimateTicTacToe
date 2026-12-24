@@ -8,13 +8,6 @@ export interface RankingEntry {
   rank: number;
 }
 
-export interface PaginatedResponse<T> {
-  data: T[];
-  total: number;
-  limit: number;
-  offset: number;
-}
-
 export interface SupabaseError {
   code: string;
   message: string;

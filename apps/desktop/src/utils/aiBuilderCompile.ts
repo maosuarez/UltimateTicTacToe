@@ -29,7 +29,7 @@ function inRange(value: number | undefined, min: number, max: number, integer: b
 }
 
 /** Builds the IR node for a canvas node, or null when a parameter is missing or out of range. */
-export function buildIrNode(node: BuilderNode): IrNode | null {
+function buildIrNode(node: BuilderNode): IrNode | null {
   const { id, kind, params } = node;
   const { playouts, weight, cell, sensorValue, points, consider } = IR_LIMITS;
   switch (kind) {
@@ -145,10 +145,6 @@ interface Issue {
   params?: IssueParams;
 }
 
-/** Message for a node kind outside the catalog; removed black-box kinds get their own wording. */
-export function unknownKindMessage(type: string): string {
-  return unknownKindText(type).message;
-}
 
 function unknownKindText(type: string): Issue {
   return REMOVED_IR_NODE_KINDS.some((k) => k === type)

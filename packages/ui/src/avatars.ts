@@ -213,7 +213,7 @@ export function presetAvatarUrl(id: AvatarPresetId): string {
 export function parsePresetAvatarId(avatarUrl?: string | null): AvatarPresetId | null {
   if (!avatarUrl || !avatarUrl.startsWith(PRESET_URL_PREFIX)) return null;
   const id = avatarUrl.slice(PRESET_URL_PREFIX.length);
-  return id in AVATAR_PRESETS ? (id as AvatarPresetId) : null;
+  return Object.prototype.hasOwnProperty.call(AVATAR_PRESETS, id) ? (id as AvatarPresetId) : null;
 }
 
 // Photos come only from the sign-in providers. Any other address could show

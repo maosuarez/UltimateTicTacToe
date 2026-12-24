@@ -12,7 +12,7 @@ interface MarkProps {
   red?: string;
 }
 
-export function XMark({ size = 48, animate = false, dim = false, color }: { size?: number | string; animate?: boolean; dim?: boolean; color?: string }): ReactElement {
+function XMark({ size = 48, animate = false, dim = false, color }: { size?: number | string; animate?: boolean; dim?: boolean; color?: string }): ReactElement {
   const len = 33.94;
   const strokeColor = color ?? 'var(--blue)';
   const style: CSSProperties = { width: size, height: size, opacity: dim ? 0.35 : 1 };
@@ -41,7 +41,7 @@ export function XMark({ size = 48, animate = false, dim = false, color }: { size
   );
 }
 
-export function OMark({ size = 48, animate = false, dim = false, color }: { size?: number | string; animate?: boolean; dim?: boolean; color?: string }): ReactElement {
+function OMark({ size = 48, animate = false, dim = false, color }: { size?: number | string; animate?: boolean; dim?: boolean; color?: string }): ReactElement {
   const circumference = 2 * Math.PI * 17;
   const strokeColor = color ?? 'var(--red)';
   const style: CSSProperties = { width: size, height: size, opacity: dim ? 0.35 : 1 };

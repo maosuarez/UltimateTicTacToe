@@ -26,14 +26,6 @@ export interface UserStats {
   updatedAt: string;
 }
 
-// Stored locally via tauri-plugin-store, never sent to Supabase
-export interface UserPreferences {
-  theme: 'light' | 'dark' | 'system';
-  soundEnabled: boolean;
-  animationsEnabled: boolean;
-  language: string;
-}
-
 export interface AuthSession {
   userId: string;
   email: string;

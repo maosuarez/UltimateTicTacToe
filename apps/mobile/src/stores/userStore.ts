@@ -7,7 +7,7 @@ import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 import type { OAuthProvider, OAuthErrorCode } from '../types/user.types';
 import { supabaseService, isSupabaseConfigured, type AuthSession, type SupabaseError } from '../services/supabase.service';
-import { toOAuthErrorCode } from '../utils/oauthCallback';
+import { toOAuthErrorCode } from '@ultimate-tricki/game-core';
 import { errorKeyOf, type ErrorKey } from '../utils/errorMessage';
 import { USERNAME_TAKEN, validateUsername } from '../utils/authValidation';
 

@@ -9,8 +9,7 @@ import type { RankingEntry, SupabaseError } from '@/types/api.types';
 import type { RemoteMatch } from '@/types/match.types';
 import { supabaseService } from '@/services/supabase.service';
 import { useAvatarStore } from '@/stores/avatar.store';
-import { isUniqueViolation, validateUsername } from '@/utils/username';
-import { toOAuthErrorCode } from '@/utils/oauthCallback';
+import { isUniqueViolation, validateUsername, toOAuthErrorCode } from '@ultimate-tricki/game-core';
 import { cancelOAuthCallbackWait } from '@/services/native/deepLink.service';
 import { appError, errorKeyOf, type ErrorKey } from '@/utils/errorMessage';
 

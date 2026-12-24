@@ -1,9 +1,9 @@
-import { useState, useEffect, useCallback, type FC } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { getVersion } from '@tauri-apps/api/app';
-import { version as packageVersion } from '../package.json';
 import { useSettingsStore } from './stores/settingsStore';
-import { Icon, Kbd, ErrorBoundary } from './components/ui';
+import { ErrorBoundary } from './components/ui';
+import { AppSidebar } from './components/navigation/AppSidebar';
+import { AppStatusBar } from './components/navigation/AppStatusBar';
 import { useGameStore } from './stores/gameStore';
 import { useNetworkStore } from './stores/network.store';
 import { useRematchOffer } from './hooks/useRematchOffer';
@@ -24,8 +24,6 @@ import { useLiveMatchWatch } from './hooks/useLiveMatchWatch';
 import { useAchievementNews } from './hooks/useAchievementNews';
 import { LiveMatchNotice } from './components/match/LiveMatchNotice';
 import { AchievementToast } from './components/profile/AchievementToast';
-import { useFriends } from './hooks/useFriends';
-import { useAchievements } from './hooks/useAchievements';
 import { useMatchHistory } from './hooks/useMatchHistory';
 import { useReplayEntry } from './hooks/useReplayEntry';
 import { useGlobalShortcuts } from './hooks/useGlobalShortcuts';
@@ -43,72 +41,25 @@ import { ViewHistory } from './pages/HistoryPage';
 import { ViewReplay } from './pages/ReplayPage';
 import { ViewSettings } from './pages/SettingsPage';
 import { ViewLogin } from './pages/LoginPage';
-import { NavFriends } from './components/navigation/NavFriends';
-import { StatusBarConnection } from './components/navigation/StatusBarConnection';
-import { NavFooter } from './components/navigation/NavFooter';
 import { SignOutDialog } from './components/auth/SignOutDialog';
 import { useAuthScreenReset } from './hooks/useAuthScreenReset';
 import { ViewAchievements } from './pages/AchievementsPage';
 import { ViewRanking } from './pages/RankingPage';
 import { ViewFriends } from './pages/FriendsPage';
 import { ViewDeveloperAgents } from './pages/DeveloperAgentsPage';
-import { AiBuilderScreen, TournamentPage } from './pages';
+import { AiBuilderScreen } from './pages/AiBuilderScreen';
+import { TournamentPage } from './pages/TournamentPage';
 import { LeaveTournamentDialog } from './components/tournament/LeaveTournamentDialog';
 import { IncomingChallenge } from './components/challenge/IncomingChallenge';
-import { MetaBoard } from './components/game/MetaBoard';
 import { ResultModal } from './components/game/ResultModal';
 import { FlagModal } from './components/game/FlagModal';
 import { useResign } from './hooks/useResign';
-import { buildSampleGame } from '@ultimate-tricki/game-core';
-import { buildAccentVars, buildRedVars } from '@ultimate-tricki/ui';
-import { useThemeSync } from './hooks/useThemeSync';
+import { useAppearanceSync } from './hooks/useAppearanceSync';
 import { useDeveloperMode } from './config/features';
 import { agentTierFromId } from './config/aiAgents';
 import { matchSeconds } from './utils/matchDuration';
 import { DEFAULT_PLAYER_NAME } from './utils/playerName';
-import { shouldConfirmLeavingTournament, shouldTeardownFinishedMatch, visibleGameNavKeys } from './utils/gameNav';
-
-const NAV = [
-  { k: 'home', icon: 'home', labelKey: 'nav.home', screen: 'home' },
-  { k: 'play', icon: 'play', labelKey: 'nav.play', screen: 'game' },
-  { k: 'create', icon: 'plus', labelKey: 'nav.createGame', screen: 'create' },
-  { k: 'join', icon: 'users', labelKey: 'nav.joinGame', screen: 'join' },
-  { k: 'lobby', icon: 'chat', labelKey: 'nav.lobby', screen: 'lobby' },
-] as const;
-
-const NAV_SUB_BASE: Array<{ k: string; icon: string; labelKey: string; screen: ScreenName }> = [
-  { k: 'profile', icon: 'user', labelKey: 'nav.profile', screen: 'profile' },
-  { k: 'history', icon: 'history', labelKey: 'nav.history', screen: 'history' },
-  { k: 'achievements', icon: 'trophy', labelKey: 'nav.achievements', screen: 'achievements' },
-  { k: 'ranking', icon: 'medal', labelKey: 'nav.ranking', screen: 'ranking' },
-  { k: 'friends', icon: 'users', labelKey: 'nav.friends', screen: 'friends' },
-  { k: 'ai-builder', icon: 'cpu', labelKey: 'nav.aiBuilder', screen: 'ai-builder' },
-  { k: 'tournament', icon: 'trophy', labelKey: 'nav.tournament', screen: 'tournament' },
-];
-
-export const UnderConstruction: FC<{ label: string; icon: string; navigate: (s: ScreenName) => void }> = ({ label, icon, navigate }) => {
-  const { t } = useTranslation();
-  return (
-  <div className="fade-in" style={{ padding: 28, overflow: 'auto', height: '100%' }}>
-    <div style={{ marginBottom: 24 }}>
-      <button className="btn ghost sm" onClick={() => navigate('home')}><Icon name="arrow-l" size={14}/> {t('nav.home')}</button>
-    </div>
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: 'calc(100% - 80px)', gap: 20, textAlign: 'center' }}>
-      <div style={{ width: 72, height: 72, borderRadius: 16, background: 'var(--surface-2)', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name={icon} size={32} style={{ color: 'var(--text-3)' }} />
-      </div>
-      <div>
-        <div className="t-h1" style={{ marginBottom: 8 }}>{label}</div>
-        <div className="muted" style={{ fontSize: 14 }}>{t('underConstruction.title')}</div>
-        <div className="muted" style={{ fontSize: 13, marginTop: 4 }}>{t('underConstruction.body')}</div>
-      </div>
-      <span className="chip amber">{t('profile.comingSoon')}</span>
-    </div>
-  </div>
-  );
-};
-
-const SAMPLE_GAME = buildSampleGame();
+import { shouldConfirmLeavingTournament, shouldTeardownFinishedMatch } from './utils/gameNav';
 
 function App() {
   const [screen, setScreen] = useState<ScreenName>('home');
@@ -121,7 +72,6 @@ function App() {
   const { replay, openStoredReplay, openFinishedReplay, closeReplay, guardTarget } = useReplayEntry(screen, (s) => navigate(s));
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [showShortcuts, setShowShortcuts] = useState(false);
-  const [appVersion, setAppVersion] = useState<string>(packageVersion);
   const { game, playerX, playerO, timeControl, mode, gameWinner, terminationReason, agentFailure, startedAtMs, endedAtMs } = useGameStore();
   const isGameActive = useGameStore((s) => s.isActive);
   const startLocalGame = useGameStore((s) => s.startLocalGame);
@@ -134,9 +84,6 @@ function App() {
   const ratingResult = useRatingResultStore((s) => s.result);
   const { rating: matchKind } = useMatchRating();
   const playerIds = usePlayerIds();
-  const roomCode = useNetworkStore((s) => s.roomCode);
-  const networkPhase = useNetworkStore((s) => s.phase);
-  const visibleNavKeys = visibleGameNavKeys(isGameActive, gameWinner, roomCode, networkPhase, screen);
 
   // Custom Python agents have no fixed difficulty id, so they always map to the
   // 'custom' (Neural Master) avatar; built-in agents resolve their tier from `aiAgentId`.
@@ -146,26 +93,11 @@ function App() {
   const oCaptures = game.sb.filter((s) => s.winner === 'O').length;
   const movesCount = game.history.length;
 
-  const liveDots: Partial<Record<string, boolean>> = {
-    play: isGameActive,
-    lobby: false,
-  };
-
-  const { colorX: accentColor, colorO: oColor, theme, reduceMotion, density } = useSettingsStore();
+  const { colorX: accentColor, colorO: oColor } = useSettingsStore();
   const isDeveloperMode = useDeveloperMode();
   const { t } = useTranslation();
 
-
-
   const { authChecked, session, isGuest, guestName } = useCurrentUser();
-
-  const NAV_SUB: Array<{ k: string; icon: string; labelKey: string; screen: ScreenName }> = [
-    // A guest has no profile to show.
-    ...NAV_SUB_BASE.filter((n) => n.k !== 'profile' || !isGuest),
-    ...(isDeveloperMode
-      ? [{ k: 'developer-agents', icon: 'cpu', labelKey: 'nav.developerAgents', screen: 'developer-agents' as ScreenName }]
-      : []),
-  ];
 
   const { profile, signIn, signUp, enterAsGuest, resetPasswordForEmail } = useUserStore();
   const loginOpen = useUserStore((s) => s.loginOpen);
@@ -174,37 +106,14 @@ function App() {
 
   useAudioSync();
 
-  const { friends, loading: friendsLoading, error: friendsError, refresh: refreshFriends } = useFriends();
-  const { unlocked: achievementsUnlocked, total: achievementsTotal, loading: achievementsLoading } = useAchievements();
   const { matches, loading: matchesLoading } = useMatchHistory();
-
-  useEffect(() => {
-    document.documentElement.setAttribute('data-density', density);
-  }, [density]);
-
-  useEffect(() => {
-    // Outside Tauri (browser dev/tests) the IPC call rejects; keep the package.json version.
-    void getVersion()
-      .then((ver) => { if (ver) setAppVersion(ver); })
-      .catch(() => {});
-  }, []);
 
   // Non-blocking startup update check; failures are logged silently (see updaterStore).
   useEffect(() => {
     void useUpdaterStore.getState().checkForUpdate({ silent: true });
   }, []);
 
-  useEffect(() => {
-    const rootStyle = document.documentElement.style;
-    for (const [name, value] of Object.entries(buildAccentVars(accentColor))) rootStyle.setProperty(name, value);
-    for (const [name, value] of Object.entries(buildRedVars(oColor))) rootStyle.setProperty(name, value);
-  }, [accentColor, oColor]);
-
-  useThemeSync(theme);
-
-  useEffect(() => {
-    document.documentElement.setAttribute('data-reduce-motion', String(reduceMotion));
-  }, [reduceMotion]);
+  useAppearanceSync();
 
   const goTo = (requested: ScreenName) => {
     const s = guardTarget(requested);
@@ -361,116 +270,17 @@ function App() {
 
   return (
     <div className={`app${sidebarOpen ? '' : ' is-collapsed'}`}>
-      {/* Nav panel */}
-      <nav className="nav-panel" aria-label={t('a11y.sidebar')}>
-        {/* Header */}
-        <div className="nav-head">
-          <button
-            className="nav-toggle"
-            onClick={() => setSidebarOpen(!sidebarOpen)}
-            aria-label={sidebarOpen ? t('a11y.collapseSidebar') : t('a11y.expandSidebar')}
-            aria-expanded={sidebarOpen}
-          >
-            <span className="nav-toggle-board">
-              <MetaBoard game={SAMPLE_GAME} size={34} blueColor={accentColor} redColor={oColor} />
-            </span>
-            <span className="nav-toggle-icon">
-              <Icon name={sidebarOpen ? 'panels-left' : 'panels-right'} size={18} />
-            </span>
-          </button>
-          {sidebarOpen && (
-            <div className="nav-brand">
-              <span className="nav-brand-title">Ultimate</span>
-              <span className="nav-brand-sub">Tic Tac Toe</span>
-            </div>
-          )}
-        </div>
-
-        <div className="nav-sep" />
-
-        {/* Primary nav */}
-        <div className="nav-section">
-          {sidebarOpen && <div className="nav-label">{t('nav.gameSection')}</div>}
-          {NAV.filter((n) => n.k === 'home' || visibleNavKeys.has(n.k)).map((n) => (
-            <button
-              key={n.k}
-              onClick={() => navigate(n.screen as ScreenName)}
-              className={`nav-item ${screen === n.screen ? 'active' : ''}`}
-              aria-current={screen === n.screen ? 'page' : undefined}
-              title={t(n.labelKey)}
-            >
-              <Icon name={n.icon} size={16} className="nav-icon" />
-              <span className="nav-text">{t(n.labelKey)}</span>
-              {liveDots[n.k] && screen !== n.screen && <span className="live-dot" />}
-            </button>
-          ))}
-        </div>
-
-        <div className="nav-sep" />
-
-        {/* Secondary nav */}
-        <div className="nav-section">
-          {sidebarOpen && <div className="nav-label">{t('nav.accountSection')}</div>}
-          {NAV_SUB.map((n) => {
-            // Somebody else's profile is not "My Profile".
-            const current = screen === n.screen && (n.k !== 'profile' || viewingUserId === null);
-            let badge: string | number | undefined;
-            if (n.k === 'friends') {
-              if (friendsLoading) {
-                badge = '...';
-              } else {
-                const onlineCount = friends.filter((f) => f.onlineStatus === 'online').length;
-                badge = onlineCount > 0 ? t('nav.onlineBadge', { count: onlineCount }) : undefined;
-              }
-            } else if (n.k === 'achievements') {
-              if (achievementsLoading) {
-                badge = '...';
-              } else {
-                badge = achievementsTotal > 0 ? `${achievementsUnlocked} / ${achievementsTotal}` : undefined;
-              }
-            } else if (n.k === 'history') {
-              if (matchesLoading) {
-                badge = '...';
-              } else {
-                badge = matches.length > 0 ? matches.length : undefined;
-              }
-            }
-            return (
-              <button key={n.k} className={`nav-item ${current ? 'active' : ''}`} aria-current={current ? 'page' : undefined} onClick={() => navigate(n.screen as ScreenName)} title={t(n.labelKey)}>
-                <Icon name={n.icon} size={16} className="nav-icon" />
-                <span className="nav-text">{t(n.labelKey)}</span>
-                {badge !== undefined && <span className="nav-count">{badge}</span>}
-              </button>
-            );
-          })}
-        </div>
-
-        {sidebarOpen && <NavFriends friends={friends} loading={friendsLoading} error={friendsError} onRetry={refreshFriends} navigate={navigate} onViewProfile={navigateToProfile} />}
-
-        <div className="nav-spacer" />
-
-        {/* Bottom items — only in collapsed state */}
-        {!sidebarOpen && (
-          <button
-            className={`nav-item ${screen === 'settings' ? 'active' : ''}`}
-            aria-current={screen === 'settings' ? 'page' : undefined}
-            onClick={() => navigate('settings')}
-            title={t('nav.settings')}
-          >
-            <Icon name="settings" size={16} className="nav-icon" />
-            <span className="nav-text">{t('nav.settings')}</span>
-          </button>
-        )}
-
-        {/* Footer */}
-        <NavFooter
-          name={displayName}
-          subtitle={eloLine}
-          expanded={sidebarOpen}
-          onSettings={() => navigate('settings')}
-        />
-      </nav>
-
+      <AppSidebar
+        screen={screen}
+        expanded={sidebarOpen}
+        onToggle={() => setSidebarOpen(!sidebarOpen)}
+        ownProfile={viewingUserId === null}
+        historyCount={matchesLoading ? null : matches.length}
+        name={displayName}
+        subtitle={eloLine}
+        navigate={navigate}
+        onViewProfile={navigateToProfile}
+      />
 
       {/* Main */}
       <main className="main">
@@ -621,31 +431,11 @@ function App() {
         />
       )}
 
-      {/* Statusbar */}
-      <footer className="statusbar">
-        <StatusBarConnection signedIn={!!session && !isGuest} guest={isGuest} />
-        <div className="spacer" />
-        <div className="pill">
-          <span>{matchesLoading ? '...' : t('history.count', { count: matches.length })}</span>
-        </div>
-        <div className="pill">
-          <span>ELO {profile?.rating ?? '—'}</span>
-        </div>
-        <button
-          type="button"
-          className="pill"
-          onClick={() => setShowShortcuts((open) => !open)}
-          aria-expanded={showShortcuts}
-          style={{ background: 'none', border: 'none', padding: 0, font: 'inherit', color: 'inherit', cursor: 'pointer' }}
-        >
-          <Icon name="kbd" size={11} />
-          <Kbd>?</Kbd>
-          <span style={{ marginLeft: 4 }}>{t('shortcuts.pill')}</span>
-        </button>
-        <div className="pill">
-          <span>{t('common.version', { version: appVersion })}</span>
-        </div>
-      </footer>
+      <AppStatusBar
+        historyCount={matchesLoading ? null : matches.length}
+        shortcutsOpen={showShortcuts}
+        onToggleShortcuts={() => setShowShortcuts((open) => !open)}
+      />
       {showShortcuts && <ShortcutsGuideOverlay onClose={closeShortcuts} />}
     </div>
   );

@@ -19,8 +19,8 @@ import type { RemoteMatch } from '@/types/match.types';
 const SAMPLE_GAME = buildSampleGame();
 
 function resolveResult(match: RemoteMatch, myId: string | undefined): 'win' | 'loss' | 'draw' {
-  if (match.result === 'draw') return 'draw';
-  if (match.result === 'abandoned') return 'loss';
+  // An abandoned match has no winner, so it is nobody's defeat.
+  if (match.result === 'draw' || match.result === 'abandoned') return 'draw';
   const iAmX = match.playerXId === myId;
   if (match.result === 'x_wins') return iAmX ? 'win' : 'loss';
   return iAmX ? 'loss' : 'win';

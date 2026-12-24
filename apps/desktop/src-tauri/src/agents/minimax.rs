@@ -135,7 +135,7 @@ impl Agent for MinimaxAgent {
             best_move = depth_best_move;
             // Best-first ordering for the next, deeper iteration — makes
             // alpha-beta pruning far more effective as depth grows.
-            scored.sort_by(|a, b| b.1.cmp(&a.1));
+            scored.sort_by_key(|&(_, score)| std::cmp::Reverse(score));
             ordered = scored.into_iter().map(|(mv, _)| mv).collect();
         }
 

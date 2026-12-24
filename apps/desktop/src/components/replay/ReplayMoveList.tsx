@@ -3,7 +3,7 @@ import type { FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { MoveHistory } from '@ultimate-tricki/types';
 import { ReplayMoveButton } from './ReplayMoveButton';
-import { buildMovePairs, moveLabel } from '@/utils/replayMoves';
+import { buildMovePairs, moveLabel } from '@ultimate-tricki/game-core';
 
 interface ReplayMoveListProps {
   moves: MoveHistory[];

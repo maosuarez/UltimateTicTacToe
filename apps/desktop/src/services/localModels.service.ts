@@ -7,7 +7,7 @@
 
 import type { LocalModel } from '@/types/localModel.types';
 
-export const LOCAL_MODELS_KEY = 'tricki-local-models';
+const LOCAL_MODELS_KEY = 'tricki-local-models';
 
 function isLocalModel(value: unknown): value is LocalModel {
   if (value === null || typeof value !== 'object') return false;

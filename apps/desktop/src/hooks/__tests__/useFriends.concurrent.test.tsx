@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Regression: the nav badge (App.tsx) and FriendsPage both mount useFriends().
+// Regression: the nav badge (AppSidebar) and FriendsPage both mount useFriends().
 // supabase-js returns the already-joined channel for a repeated topic and throws
 // when listeners are added to it, which blanked the whole window.
 import '@testing-library/jest-dom/vitest';

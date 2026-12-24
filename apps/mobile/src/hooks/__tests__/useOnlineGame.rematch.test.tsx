@@ -16,7 +16,7 @@ jest.mock('../../services/transport/ws.service', () => ({
 jest.mock('../../services/supabase.service', () => ({
   supabaseService: {
     rooms: { create: async () => undefined, deleteAllWaitingForHost: async () => undefined, updateStatus: async () => undefined, delete: async () => undefined },
-    matches: { startOnlineMatch: (p: unknown) => mockStart(p), getActiveMatch: async () => null, watchPresence: () => () => undefined },
+    matches: { startOnlineMatch: (p: unknown) => mockStart(p), getActiveMatch: async () => null, watchPresence: () => () => undefined, touchOnlineMatch: async () => undefined },
   },
   isSupabaseConfigured: () => true,
   newId: () => `id-${Math.random()}`,

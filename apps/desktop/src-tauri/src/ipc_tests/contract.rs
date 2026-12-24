@@ -152,7 +152,7 @@ fn start_python_agent_session_takes_the_fixture_args_and_rejects_paths() {
     args["agentName"] = serde_json::json!("../../tmp/evil");
 
     let app = build_app();
-    let err = invoke(&new_webview(&app), "start_python_agent_session", args).err().expect("a path must be rejected");
+    let err = invoke(&new_webview(&app), "start_python_agent_session", args).expect_err("a path must be rejected");
     assert_eq!(err["kind"], "spawnFailed", "{err}");
     assert!(err["message"].as_str().unwrap().contains("path not allowed"), "{err}");
 }

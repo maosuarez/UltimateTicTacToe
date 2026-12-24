@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { parseOAuthCallback } from '@/utils/oauthCallback';
+import { parseOAuthCallback } from '@ultimate-tricki/game-core';
 
 /**
  * Whether the auth email link that opened this page came back with an error.

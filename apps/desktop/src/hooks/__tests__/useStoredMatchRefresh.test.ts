@@ -24,6 +24,8 @@ beforeEach(() => {
   useGameStore.getState().resetGame();
   useNetworkStore.getState().attachActiveMatch('m1');
   useGameStore.getState().startOnlineGame('Ana', 'Bob', TIME_PRESETS.blitz);
+  useGameStore.getState().makeMove(4, 4);
+  useGameStore.getState().makeMove(4, 0);
 });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
@@ -48,6 +50,15 @@ describe('useStoredMatchRefresh', () => {
     act(() => useGameStore.getState().applyServerTermination('O', reason));
     await settle(0);
     expect(refreshAfterMatch).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not look for a match the server does not keep, because one player never moved', async () => {
+    useGameStore.getState().startOnlineGame('Ana', 'Bob', TIME_PRESETS.blitz);
+    renderHook(() => useStoredMatchRefresh());
+    await settle(0);
+    act(() => useGameStore.getState().applyServerTermination('X', 'abandonment'));
+    await settle(5000);
+    expect(findMatch).not.toHaveBeenCalled();
   });
 
   it('gives up after a limited number of reads but still refreshes once', async () => {

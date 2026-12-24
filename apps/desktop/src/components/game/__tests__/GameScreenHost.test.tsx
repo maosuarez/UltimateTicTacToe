@@ -24,7 +24,8 @@ vi.mock('@/services/supabase.service', () => ({
   } },
 }));
 const playMove = vi.fn();
-vi.mock('@/services/audio.service', () => ({ playMove: () => playMove(), playSubBoardCapture: () => playMove() }));
+const playWin = vi.fn();
+vi.mock('@/services/audio.service', () => ({ playMove: () => playMove(), playSubBoardCapture: () => playMove(), playWin: () => playWin() }));
 vi.mock('@/hooks/useAIAgent', () => ({ useAIAgent: () => ({ requestMove: vi.fn(), startError: null }) }));
 vi.mock('@/hooks/useAgentTurn', () => ({ useAgentTurn: () => ({ isThinking: false }) }));
 vi.mock('@/hooks/useAgentGame', () => ({ useAgentGame: () => ({ isThinking: false }) }));
@@ -69,6 +70,7 @@ beforeEach(() => {
   saveMatchMoves.mockReset().mockResolvedValue(undefined);
   findMatch.mockReset();
   playMove.mockReset();
+  playWin.mockReset();
   useUserStore.setState({
     session: { userId: 'acc' } as never, isGuest: false, profile: { id: 'acc', rating: 1024 } as never,
     refreshAfterMatch: vi.fn().mockResolvedValue(undefined) as never, error: null,
@@ -123,11 +125,13 @@ describe('GameScreenHost', () => {
     render(<Shell />);
     finish('local');
     const sounds = playMove.mock.calls.length;
+    expect(playWin).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('modal')).toHaveTextContent('victory');
     fireEvent.click(screen.getByText('to-replay'));
     expect(screen.getByTestId('modal')).toHaveTextContent('none');
     fireEvent.click(screen.getByText('back'));
     expect(playMove).toHaveBeenCalledTimes(sounds);
+    expect(playWin).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('modal')).toHaveTextContent('victory');
   });
 

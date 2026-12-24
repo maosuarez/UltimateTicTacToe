@@ -62,10 +62,3 @@ export interface AgentFailure {
 
 /** Outcome of `gameStore.makeMove`. */
 export type MakeMoveResult = { ok: true } | { ok: false; reason: 'game_over' | 'invalid_move' };
-
-/** Client-side record of an active Python agent session. */
-export interface PythonAgentSession {
-  sessionId: string;
-  agentName: string;
-  startedAt: string;
-}

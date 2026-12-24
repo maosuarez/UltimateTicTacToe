@@ -5,7 +5,7 @@
 // client instead of desktop's eager one.
 
 import { createClient, type SupabaseClient, type AuthChangeEvent, type Session } from '@supabase/supabase-js';
-import { headToHead, listedTimeLabel, type HeadToHead, ratedFromWire, timeControlFromWire, timeControlKey, timeControlToWire, startSeconds, TIME_PRESETS } from '@ultimate-tricki/game-core';
+import { headToHead, listedTimeLabel, type HeadToHead, ratedFromWire, timeControlFromWire, timeControlKey, timeControlToWire, startSeconds, TIME_PRESETS, parseOAuthCallback } from '@ultimate-tricki/game-core';
 import type { Player, ActiveMatchSnapshot, OnlineMoveResult, MatchTerminationResult, DownloadPlatform, TimeControl } from '@ultimate-tricki/types';
 import type { RemoteMatch, NewRemoteMatch, RemoteMatchMove, MatchFilter } from '@/types/match.types';
 import type { UserProfile, UserStats, OAuthProvider, OAuthOutcome } from '@/types/user.types';
@@ -14,7 +14,6 @@ import type { Achievement, AchievementWithStatus, UserAchievement } from '@/type
 import type { Friendship, FriendEntry, FriendOnlineStatus, FriendRequest } from '@/types/friends.types';
 import { challengeApi } from './challenge.service';
 import { publishPresence, watchPresence, type PresencePublisher } from './friend-presence';
-import { parseOAuthCallback } from '@/utils/oauthCallback';
 
 export interface AuthSession {
   userId: string;
@@ -845,6 +844,16 @@ export const supabaseService = {
         const { data, error } = await getClient().rpc('claim_online_abandonment', { p_match_id: matchId });
         if (error) throwAs(error);
         return jsonToMatchTerminationResult(data as Record<string, unknown>);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    /** Tells the server that this player is at the match. See `guardMatchPresence`. */
+    async touchOnlineMatch(matchId: string): Promise<void> {
+      try {
+        const { error } = await getClient().rpc('touch_online_match', { p_match_id: matchId });
+        if (error) throwAs(error);
       } catch (err) {
         throwAs(err);
       }

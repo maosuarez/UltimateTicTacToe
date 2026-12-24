@@ -10,7 +10,7 @@ import { useRouter } from 'next/navigation';
 import { playMatchFound } from '@/services/audio.service';
 import { wsService, WsConnectError } from '@/services/transport/ws.service';
 import { supabaseService, isSupabaseConfigured } from '@/services/supabase.service';
-import { MoveInbox, SeenIds, guestFromWire, ratedFromWire, TIME_PRESETS, timeControlFromWire, timeControlToWire, withoutIncrement, canAskRematch, rematchPhase, startWhenFree, answerSession, isAlreadyPlaying, isSameAccount, type ChatCode, type SessionMsg } from '@ultimate-tricki/game-core';
+import { MoveInbox, SeenIds, guestFromWire, ratedFromWire, TIME_PRESETS, timeControlFromWire, timeControlToWire, withoutIncrement, canAskRematch, rematchPhase, startWhenFree, guardMatchPresence, answerSession, isAlreadyPlaying, isSameAccount, type ChatCode, type SessionMsg } from '@ultimate-tricki/game-core';
 import { learnHostAccount, noteRatedClaim, playersWithAccounts, verifyStoredRated } from '@/hooks/ratedCheck';
 import type { TimeControl } from '@ultimate-tricki/types';
 import { useNetworkStore } from '@/stores/network.store';
@@ -79,11 +79,6 @@ export function useOnlineGame(onGameStart: () => void): {
   const mode = useGameStore((s) => s.mode);
   const activeMatchId = useNetworkStore((s) => s.activeMatchId);
 
-  // Holds the pending 30s grace-period timer started when presence reports
-  // the opponent gone, and the presence channel's own unsubscribe function —
-  // mirrors timeoutClaimedRef's "guard the RPC, clean up on the way out" shape.
-  const abandonmentTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const presenceCleanupRef = useRef<(() => void) | null>(null);
   // A message can arrive twice while the transport swaps connections.
   const moveInboxRef = useRef(new MoveInbox());
   const seenRef = useRef(new SeenIds());
@@ -283,6 +278,8 @@ export function useOnlineGame(onGameStart: () => void): {
           break;
 
         case 'player_resigned':
+          // Only the player who sends it can lose by it.
+          if (msg.winner !== useNetworkStore.getState().mySide) break;
           useGameStore.getState().applyServerTermination(msg.winner, 'resignation');
           break;
 
@@ -374,43 +371,17 @@ export function useOnlineGame(onGameStart: () => void): {
     const { myUserId } = useNetworkStore.getState();
     if (!myUserId) return;
 
-    const clearPendingAbandonmentTimer = (): void => {
-      if (abandonmentTimerRef.current !== null) {
-        clearTimeout(abandonmentTimerRef.current);
-        abandonmentTimerRef.current = null;
-      }
-    };
-
-    const onOpponentLeave = (): void => {
-      useNetworkStore.getState().setOpponentAway(true);
-      clearPendingAbandonmentTimer();
-      abandonmentTimerRef.current = setTimeout(() => {
-        abandonmentTimerRef.current = null;
-        supabaseService.matches
-          .claimOnlineAbandonment(activeMatchId)
-          .then((result) => {
-            useGameStore.getState().applyServerTermination(result.winner, 'abandonment');
-            wsService.send({ type: 'abandonment_forfeit', winner: result.winner });
-          })
-          .catch((err: unknown) => {
-            console.warn('[useOnlineGame] claimOnlineAbandonment:', err);
-          });
-      }, 30_000);
-    };
-
-    const onOpponentReturn = (): void => {
-      useNetworkStore.getState().setOpponentAway(false);
-      clearPendingAbandonmentTimer();
-    };
-
-    presenceCleanupRef.current = supabaseService.matches.watchPresence(activeMatchId, myUserId, onOpponentLeave, onOpponentReturn);
-
-    return () => {
-      clearPendingAbandonmentTimer();
-      useNetworkStore.getState().setOpponentAway(false);
-      presenceCleanupRef.current?.();
-      presenceCleanupRef.current = null;
-    };
+    return guardMatchPresence({
+      watch: (onLeave, onReturn) => supabaseService.matches.watchPresence(activeMatchId, myUserId, onLeave, onReturn),
+      touch: () => supabaseService.matches.touchOnlineMatch(activeMatchId),
+      claim: () => supabaseService.matches.claimOnlineAbandonment(activeMatchId),
+      isOver: () => useGameStore.getState().gameWinner !== null,
+      onAway: useNetworkStore.getState().setOpponentAway,
+      onClaimed: (result) => {
+        useGameStore.getState().applyServerTermination(result.winner, 'abandonment');
+        wsService.send({ type: 'abandonment_forfeit', winner: result.winner });
+      },
+    });
   }, [activeMatchId]);
 
   const publishRoom = async (): Promise<void> => {

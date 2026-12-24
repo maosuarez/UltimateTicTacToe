@@ -20,7 +20,7 @@ jest.mock('../../services/transport/ws.service', () => ({
 jest.mock('../../services/supabase.service', () => ({
   supabaseService: {
     rooms: { create: jest.fn(), updateStatus: jest.fn().mockResolvedValue(undefined), delete: jest.fn(), deleteAllWaitingForHost: jest.fn() },
-    matches: { startOnlineMatch: (p: unknown) => mockStart(p), getActiveMatch: () => mockGetActive(), watchPresence: () => () => undefined },
+    matches: { startOnlineMatch: (p: unknown) => mockStart(p), getActiveMatch: () => mockGetActive(), watchPresence: () => () => undefined, touchOnlineMatch: async () => undefined },
   },
   isSupabaseConfigured: () => true,
   newId: () => `id-${Math.random().toString(16).slice(2)}`,

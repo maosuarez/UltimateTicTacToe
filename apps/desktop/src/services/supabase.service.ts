@@ -4,7 +4,7 @@
 
 import { createClient, type SupabaseClient, type AuthChangeEvent, type Session } from '@supabase/supabase-js';
 import type { AdminCount, AdminListUsersQuery, AdminUsageMetrics, AdminUserPage, AdminUserRow, DownloadMetrics } from '@ultimate-tricki/types';
-import { headToHead, type HeadToHead, listedTimeLabel, ratedFromWire, timeControlFromWire, timeControlKey, timeControlToWire, startSeconds, TIME_PRESETS } from '@ultimate-tricki/game-core';
+import { headToHead, type HeadToHead, listedTimeLabel, ratedFromWire, timeControlFromWire, timeControlKey, timeControlToWire, startSeconds, TIME_PRESETS, parseOAuthCallback } from '@ultimate-tricki/game-core';
 import { ADMIN_USERS_PAGE_SIZE } from '@ultimate-tricki/types';
 import type { Player, ActiveMatchSnapshot, OnlineMoveResult, MatchTerminationResult, TimeControl, RegisterModelResult, TournamentResultsUpload, SubmitTournamentResultsResult, VerifiedTournamentStanding } from '@ultimate-tricki/types';
 import { TOURNAMENT_BUS_EVENTS } from '@ultimate-tricki/types';
@@ -37,7 +37,6 @@ import {
   parseReportResult,
 } from '@/services/onlineTournamentMappers';
 import { openAndAwaitOAuthCallback, OAUTH_REDIRECT_URL } from '@/services/native/deepLink.service';
-import { parseOAuthCallback } from '@/utils/oauthCallback';
 import { challengeApi } from './challenge.service';
 import { publishPresence, watchPresence, type PresencePublisher } from './friend-presence';
 
@@ -1035,6 +1034,16 @@ export const supabaseService = {
         const { data, error } = await client.rpc('claim_online_abandonment', { p_match_id: matchId });
         if (error) throwAs(error);
         return jsonToMatchTerminationResult(data as Record<string, unknown>);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    /** Tells the server that this player is at the match. See `guardMatchPresence`. */
+    async touchOnlineMatch(matchId: string): Promise<void> {
+      try {
+        const { error } = await client.rpc('touch_online_match', { p_match_id: matchId });
+        if (error) throwAs(error);
       } catch (err) {
         throwAs(err);
       }

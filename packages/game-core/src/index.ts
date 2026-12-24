@@ -16,3 +16,7 @@ export * from './challenge';
 export * from './ratingHistory';
 export * from './achievementProgress';
 export * from './liveMatch';
+export * from './matchPresence';
+export * from './replayMoves';
+export * from './username';
+export * from './oauthCallback';

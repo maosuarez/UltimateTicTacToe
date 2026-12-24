@@ -624,7 +624,6 @@
     "winrate": "Winrate",
     "streak": "Streak",
     "ratingProgression": "Rating Progression",
-    "comingSoon": "Coming Soon",
     "editProfile": "Edit Profile",
     "changeAvatar": "Change avatar",
     "avatarPicker": {
@@ -1405,10 +1404,6 @@
     "developer-agents": "Python Agents",
     "ai-builder": "AI Builder",
     "tournament": "Tournament"
-  },
-  "underConstruction": {
-    "title": "This section is under construction.",
-    "body": "We are working on it — check back soon."
   },
   "connection": {
     "online": "Online",

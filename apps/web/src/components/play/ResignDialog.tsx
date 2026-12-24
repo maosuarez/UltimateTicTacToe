@@ -13,7 +13,7 @@ interface ResignDialogProps {
 }
 
 /** What resigning costs, for the kind of match in progress. */
-export function resignText(t: TFunction, online: boolean, rated: boolean): string {
+function resignText(t: TFunction, online: boolean, rated: boolean): string {
   if (!online) return t('game.resignLocalBody');
   return t(rated ? 'game.resignRated' : 'game.resignCasual');
 }

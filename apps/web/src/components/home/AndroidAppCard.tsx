@@ -3,7 +3,7 @@ import { Icon } from '@/components/ui';
 import { useDismissed } from '@/hooks/useDismissed';
 import { AndroidBetaButton } from './AndroidBetaButton';
 
-export const ANDROID_CARD_DISMISSED_KEY = 'tricki_android_card_dismissed';
+const ANDROID_CARD_DISMISSED_KEY = 'tricki_android_card_dismissed';
 
 /** One line that invites Android visitors to test the app. */
 export function AndroidAppCard(): React.ReactElement | null {

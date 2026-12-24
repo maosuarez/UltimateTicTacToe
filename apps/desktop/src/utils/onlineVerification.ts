@@ -21,7 +21,7 @@ export function deriveGameSeed(tournamentId: string, g: OnlineTournamentPairing)
 }
 
 /** Epoch ms from which an unverified game counts as reported. */
-export function countsFrom(match: Counted, tournament: Clock): number {
+function countsFrom(match: Counted, tournament: Clock): number {
   return Date.parse(match.createdAt) + tournament.absenceTimeoutMinutes * 60_000;
 }
 

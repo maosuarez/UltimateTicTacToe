@@ -18,7 +18,7 @@ export function resultLabel(winner: Player | 'draw'): string {
 }
 
 /** i18n key of the same sentence as `resultLabel`. */
-export function resultKey(winner: Player | 'draw'): string {
+function resultKey(winner: Player | 'draw'): string {
   if (winner === 'draw') return 'builder.lab.draw';
   return winner === 'X' ? 'builder.lab.brainWins' : 'builder.lab.opponentWins';
 }

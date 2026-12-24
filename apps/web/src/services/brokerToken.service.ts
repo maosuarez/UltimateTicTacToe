@@ -3,8 +3,8 @@
 import { createHmac } from 'node:crypto';
 
 /** Same prefix as the clients' transport; the ACL below must match what they use. */
-export const TOPIC_PREFIX = 'ultimate-tricki/rooms/';
-export const TOKEN_TTL_SECONDS = 15 * 60;
+const TOPIC_PREFIX = 'ultimate-tricki/rooms/';
+const TOKEN_TTL_SECONDS = 15 * 60;
 /** The broker's clock may lag ours; its `nbf` check should not reject a fresh token. */
 const NOT_BEFORE_SKEW_SECONDS = 30;
 const MIN_SECRET_LENGTH = 32;

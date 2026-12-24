@@ -629,7 +629,6 @@
     "winrate": "% Victorias",
     "streak": "Racha",
     "ratingProgression": "Progresión de ELO",
-    "comingSoon": "Próximamente",
     "editProfile": "Editar Perfil",
     "changeAvatar": "Cambiar avatar",
     "avatarPicker": {
@@ -1421,10 +1420,6 @@
     "developer-agents": "Agentes de Python",
     "ai-builder": "Creador de IA",
     "tournament": "Torneo"
-  },
-  "underConstruction": {
-    "title": "Esta sección está en construcción.",
-    "body": "Estamos trabajando en ella; vuelve pronto."
   },
   "connection": {
     "online": "En línea",

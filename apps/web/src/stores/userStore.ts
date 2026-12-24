@@ -11,9 +11,8 @@ import type { UserProfile, OAuthProvider, OAuthErrorCode } from '@/types/user.ty
 import { supabaseService, isSupabaseConfigured, type AuthSession, type SupabaseError } from '@/services/supabase.service';
 import { useAvatarStore } from '@/stores/avatar.store';
 import { useGameStore } from '@/stores/gameStore';
-import { isUniqueViolation, validateUsername } from '@/utils/username';
+import { isUniqueViolation, validateUsername, toOAuthErrorCode } from '@ultimate-tricki/game-core';
 import { appError, errorKeyOf, type ErrorKey } from '@/utils/errorMessage';
-import { toOAuthErrorCode } from '@/utils/oauthCallback';
 
 interface UserStoreState {
   session: AuthSession | null;

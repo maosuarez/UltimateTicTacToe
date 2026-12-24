@@ -20,6 +20,8 @@ const settle = (ms: number): Promise<void> => act(async () => { await vi.advance
 function startMatch(): void {
   useNetworkStore.getState().attachActiveMatch('m1');
   useGameStore.getState().startOnlineGame('Ana', 'Bob', TIME_PRESETS.blitz);
+  useGameStore.getState().makeMove(4, 4);
+  useGameStore.getState().makeMove(4, 0);
 }
 
 beforeEach(() => {
@@ -32,6 +34,15 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe('useStoredMatchRefresh', () => {
+  it('does not look for a match the server does not keep, because one player never moved', async () => {
+    useGameStore.getState().startOnlineGame('Ana', 'Bob', TIME_PRESETS.blitz);
+    renderHook(() => useStoredMatchRefresh());
+    await settle(0);
+    act(() => useGameStore.getState().applyServerTermination('X', 'abandonment'));
+    await settle(5000);
+    expect(findMatch).not.toHaveBeenCalled();
+  });
+
   it('does nothing while the match is running', async () => {
     renderHook(() => useStoredMatchRefresh());
     await settle(5000);

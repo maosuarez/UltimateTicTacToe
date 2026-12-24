@@ -10,7 +10,7 @@ import { openUrl } from '@tauri-apps/plugin-opener';
 export const OAUTH_REDIRECT_URL = 'tricki://auth/callback';
 
 /** How long to wait for the browser to come back before treating it as cancelled. */
-export const OAUTH_CALLBACK_TIMEOUT_MS = 5 * 60_000;
+const OAUTH_CALLBACK_TIMEOUT_MS = 5 * 60_000;
 
 let cancelPending: (() => void) | null = null;
 

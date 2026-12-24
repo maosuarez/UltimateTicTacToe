@@ -46,7 +46,7 @@ function replay(moves: unknown): GameState | null {
 }
 
 /** Reads a stored match. Null for anything that this version can't continue. */
-export function parseLocalMatch(raw: string): LocalMatch | null {
+function parseLocalMatch(raw: string): LocalMatch | null {
   let data: unknown;
   try {
     data = JSON.parse(raw);

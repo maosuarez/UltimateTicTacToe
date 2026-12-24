@@ -4,25 +4,30 @@ import type { ModalName } from '@ultimate-tricki/types';
 import { useGameStore } from '@/stores/gameStore';
 import { useMatchStore } from '@/stores/matchStore';
 import { useNetworkStore } from '@/stores/network.store';
-import { playMove, playSubBoardCapture } from '@/services/audio.service';
+import { playMove, playSubBoardCapture, playWin } from '@/services/audio.service';
 import { pythonAgentService } from '@/services/native/python-agent.service';
 import { useSaveCompletedMatch } from './useSaveCompletedMatch';
 import { useSaveRelayedOnlineMatch } from './useSaveRelayedOnlineMatch';
 import { useStoredMatchRefresh } from './useStoredMatchRefresh';
 
-/** A sound per move, another one when it takes a sub-board. */
+/** A sound per move, another one when it takes a sub-board, and one for the result. */
 function useMoveSounds(): void {
   const game = useGameStore((s) => s.game);
+  const over = useGameStore((s) => s.gameWinner !== null);
   const moves = game.history.length;
   const seenMoves = useRef(0);
+  const seenOver = useRef(over);
   const seenWinners = useRef(game.sb.map((s) => s.winner));
   useEffect(() => {
-    if (moves <= seenMoves.current) return;
-    if (game.sb.some((s, i) => s.winner && !seenWinners.current[i])) playSubBoardCapture();
+    const ended = over && !seenOver.current;
+    seenOver.current = over;
+    if (moves <= seenMoves.current && !ended) return;
+    if (ended) playWin();
+    else if (game.sb.some((s, i) => s.winner && !seenWinners.current[i])) playSubBoardCapture();
     else playMove();
     seenMoves.current = moves;
     seenWinners.current = game.sb.map((s) => s.winner);
-  }, [moves, game.sb]);
+  }, [moves, game.sb, over]);
 }
 
 export function useMatchLifecycle(openModal: ((modal: ModalName) => void) | undefined, visible: boolean): void {

@@ -19,7 +19,7 @@ vi.mock('@/services/transport/ws.service', () => ({
 }));
 const rooms = vi.hoisted(() => ({ create: vi.fn(async () => {}), deleteAllWaitingForHost: vi.fn(async () => {}) }));
 vi.mock('@/services/supabase.service', () => ({
-  supabaseService: { rooms: { ...rooms, updateStatus: async () => {} }, matches: { watchPresence: () => () => {} } },
+  supabaseService: { rooms: { ...rooms, updateStatus: async () => {} }, matches: { watchPresence: () => () => {}, touchOnlineMatch: async () => undefined } },
   isSupabaseConfigured: () => false,
 }));
 vi.mock('@/services/audio.service', () => ({ playMatchFound: vi.fn() }));

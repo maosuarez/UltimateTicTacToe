@@ -75,7 +75,7 @@ export function participantActivity(tournament: TournamentClock, reported: reado
 }
 
 /** Epoch ms at which the user becomes absent; null before the start. */
-export function absentSince(tournament: TournamentClock, reported: readonly ReportedGame[], userId: string): number | null {
+function absentSince(tournament: TournamentClock, reported: readonly ReportedGame[], userId: string): number | null {
   const last = participantActivity(tournament, reported, userId);
   return last === null ? null : last + tournament.absenceTimeoutMinutes * 60_000;
 }

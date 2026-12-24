@@ -1,6 +1,6 @@
 // settingsStore.ts — Zustand store for persistent user settings.
 // Persisted to localStorage under 'tricki-settings'.
-// All side effects (CSS vars, theme class) are applied in App.tsx via useEffect.
+// All side effects (CSS vars, theme class) are applied by useAppearanceSync.
 
 import { create } from 'zustand';
 import { devtools, persist } from 'zustand/middleware';

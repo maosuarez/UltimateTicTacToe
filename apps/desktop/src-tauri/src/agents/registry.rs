@@ -144,7 +144,7 @@ mod tests {
         fn next_move(&mut self, state: &GameState, _deadline: Duration) -> Result<Move, AgentError> {
             self.started.send(()).unwrap();
             self.resume.recv().unwrap();
-            Ok(legal_moves(state)[0].clone())
+            Ok(legal_moves(state)[0])
         }
     }
 

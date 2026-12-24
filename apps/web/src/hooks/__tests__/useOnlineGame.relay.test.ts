@@ -13,7 +13,7 @@ vi.mock('@/services/transport/ws.service', () => ({
   },
 }));
 vi.mock('@/services/supabase.service', () => ({
-  supabaseService: { rooms: {}, matches: { watchPresence: () => () => {} } },
+  supabaseService: { rooms: {}, matches: { watchPresence: () => () => {}, touchOnlineMatch: async () => undefined } },
   isSupabaseConfigured: () => false,
 }));
 vi.mock('@/services/audio.service', () => ({ playMatchFound: vi.fn() }));

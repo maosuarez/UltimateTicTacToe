@@ -29,6 +29,8 @@ function startMatch(matchId: string, side: 'X' | 'O'): void {
   useNetworkStore.setState({ mySide: side });
   useNetworkStore.getState().attachActiveMatch(matchId);
   useGameStore.getState().startOnlineGame('Ana', 'Bob', TIME_PRESETS.blitz);
+  useGameStore.getState().makeMove(4, 4);
+  useGameStore.getState().makeMove(4, 0);
 }
 const endMatch = (winner: 'X' | 'O'): void => act(() => useGameStore.getState().applyServerTermination(winner, 'resignation'));
 

@@ -1,5 +1,5 @@
 export { default as Icon } from './Icon';
-export { XMark, OMark, Mark } from './Mark';
+export { Mark } from './Mark';
 export { default as Avatar } from './Avatar';
 export { AccountAvatar } from './AccountAvatar';
 export { AvatarPickerModal } from './AvatarPickerModal';
