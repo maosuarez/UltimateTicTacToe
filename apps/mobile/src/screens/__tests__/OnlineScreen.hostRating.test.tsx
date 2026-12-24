@@ -13,7 +13,7 @@ jest.mock('react-native', () => {
 });
 
 // The screen only wires the menu to useOnlineGame; the menu itself is a stand-in.
-type MenuProps = { onCreate: (isPublic: boolean, tc: { timeControl: unknown }, rated: boolean) => void };
+type MenuProps = { onCreate: (isPublic: boolean, time: unknown, rated: boolean) => void };
 let mockMenu: MenuProps | null = null;
 jest.mock('../../components/online/OnlineMenu', () => ({ OnlineMenu: (p: MenuProps) => { mockMenu = p; return null; } }));
 jest.mock('../../components/online/RoomLobby', () => ({ RoomLobby: () => null }));
@@ -40,7 +40,7 @@ beforeEach(() => {
 
 const create = async (isPublic: boolean, rated = false) => {
   await render(<OnlineScreen onNavigate={jest.fn()} />);
-  await act(async () => mockMenu?.onCreate(isPublic, { timeControl: timed(300) }, rated));
+  await act(async () => mockMenu?.onCreate(isPublic, timed(300), rated));
 };
 
 describe('OnlineScreen room creation', () => {

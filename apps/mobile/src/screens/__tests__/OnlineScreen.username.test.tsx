@@ -10,7 +10,7 @@ jest.mock('react-native', () => {
   });
 });
 
-type MenuProps = { onCreate: (p: boolean, tc: { timeControl: unknown }, r: boolean) => void; onJoin: (c: string) => void };
+type MenuProps = { onCreate: (p: boolean, time: unknown, r: boolean) => void; onJoin: (c: string) => void };
 let mockMenu: MenuProps | null = null;
 jest.mock('../../components/online/OnlineMenu', () => ({ OnlineMenu: (p: MenuProps) => { mockMenu = p; return null; } }));
 jest.mock('../../components/online/RoomLobby', () => ({ RoomLobby: () => null }));
@@ -46,7 +46,7 @@ describe('OnlineScreen name', () => {
     mockGetProfile.mockResolvedValue({ username: 'nova', rating: 1300 });
     await render(<OnlineScreen onNavigate={jest.fn()} />);
     await act(async () => {});
-    await act(async () => mockMenu?.onCreate(true, { timeControl: 1 }, false));
+    await act(async () => mockMenu?.onCreate(true, 1, false));
     expect(mockCreateRoom).toHaveBeenCalledWith('nova', true, 1300, 1, false);
     mockMenu?.onJoin('ABC-123');
     expect(mockJoinRoom).toHaveBeenCalledWith('ABC-123', 'nova');

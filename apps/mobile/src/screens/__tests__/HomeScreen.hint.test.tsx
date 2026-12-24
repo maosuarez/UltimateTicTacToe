@@ -1,11 +1,21 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 jest.mock('react-native', () => {
   const actual = jest.requireActual('react-native');
   const { createElement } = jest.requireActual('react');
   return new Proxy(actual, { get: (t, k) => (k === 'Text' || k === 'TextInput' || k === 'ScrollView' || k === 'KeyboardAvoidingView' ? (p: Record<string, unknown>) => createElement(k === 'Text' || k === 'TextInput' ? k : 'View', p) : t[k as keyof typeof t]) });
 });
-jest.mock('../../services/supabase.service', () => ({ supabaseService: {}, isSupabaseConfigured: () => false }));
+let mockConfigured = false;
+jest.mock('../../services/supabase.service', () => ({
+  supabaseService: { profile: { getProfile: async () => ({ username: 'nova', avatarUrl: null, rating: 1000 }) } },
+  isSupabaseConfigured: () => mockConfigured,
+}));
+let mockHeight = 640;
+jest.mock('react-native-safe-area-context', () => ({
+  ...jest.requireActual('react-native-safe-area-context/jest/mock').default,
+  useSafeAreaFrame: () => ({ x: 0, y: 0, width: 360, height: mockHeight }),
+  useSafeAreaInsets: () => ({ top: 34, bottom: 48, left: 0, right: 0 }),
+}));
 
 import { HomeScreen } from '../HomeScreen';
 import { useGameStore } from '../../stores/gameStore';
@@ -61,16 +71,15 @@ describe('HomeScreen ways to play', () => {
     expect(useGameStore.getState()).toMatchObject({ isActive: true, mode: 'ai', botLevel: 'hard', playerX: 'Ana' });
   });
 
-  it('looks for an online match with the chosen time, or opens the settings', async () => {
+  it('looks for an online match with the chosen time, or opens the settings in one tap', async () => {
     await fireEvent.press(screen.getByText('Online'));
     expect(screen.queryByText('Strategist')).toBeNull();
-    await fireEvent.press(screen.getByText('Play Blitz · 5 min'));
+    await fireEvent.press(screen.getByText('Play Blitz · 5+3'));
     expect(onNavigate).toHaveBeenLastCalledWith('quick');
     await fireEvent.press(screen.getByText('Rapid'));
-    await fireEvent.press(screen.getByText('Play Rapid · 10 min'));
+    await fireEvent.press(screen.getByText('Play Rapid · 10+5'));
     expect(onNavigate).toHaveBeenLastCalledWith('quick');
     await fireEvent.press(screen.getByText('Custom'));
-    await fireEvent.press(screen.getByText('Set up a match'));
     expect(onNavigate).toHaveBeenLastCalledWith('online');
   });
 
@@ -94,5 +103,28 @@ describe('HomeScreen ways to play', () => {
   it('opens the account', async () => {
     await fireEvent.press(screen.getByLabelText('Account'));
     expect(onNavigate).toHaveBeenCalledWith('profile');
+  });
+});
+
+describe('HomeScreen on common phones', () => {
+  afterEach(() => { mockHeight = 640; mockConfigured = false; });
+
+  it.each([[779, true], [640, false]])('at 360x%i dp, full rows and who starts: %s', async (height, rows) => {
+    mockHeight = height;
+    useHomeStore.setState({ ...useHomeStore.getInitialState(), mode: 'local' });
+    await show({ isGuest: true, guestName: 'Ana' });
+    expect(screen.queryByText('Pass the phone after each turn.') !== null).toBe(rows);
+  });
+
+  it('shows the picture of the account in the header', async () => {
+    mockConfigured = true;
+    await show({ session: account });
+    await act(async () => {});
+    expect(screen.queryByTestId('icon-user', { includeHiddenElements: true })).toBeNull();
+  });
+
+  it('shows a generic person to a guest', async () => {
+    await show({ isGuest: true, guestName: 'Ana' });
+    expect(screen.getByTestId('icon-user', { includeHiddenElements: true })).toBeTruthy();
   });
 });

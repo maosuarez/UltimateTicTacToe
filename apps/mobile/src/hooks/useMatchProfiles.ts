@@ -38,7 +38,16 @@ export function useMatchProfiles(): { mine: MatchProfile | null; rival: MatchPro
   return { mine: myIsGuest ? guest(myUserId) : mine, rival: opponentIsGuest ? guest(opponentUserId) : rival };
 }
 
-/** My picture, for a game against the AI. */
+// Kept between screens, so my picture is there at once while it is read again.
+let lastAvatar: { userId: string; avatarUrl: string | null } | null = null;
+
+/** My picture; null for a guest, or while it has never been read. */
 export function useMyAvatar(): string | null {
-  return useProfile(useUserStore((s) => (s.isGuest ? null : s.session?.userId ?? null)))?.avatarUrl ?? null;
+  const userId = useUserStore((s) => (s.isGuest ? null : s.session?.userId ?? null));
+  const profile = useProfile(userId);
+  useEffect(() => {
+    if (userId !== null && profile) lastAvatar = { userId, avatarUrl: profile.avatarUrl };
+  }, [userId, profile]);
+  if (profile) return profile.avatarUrl;
+  return userId !== null && lastAvatar?.userId === userId ? lastAvatar.avatarUrl : null;
 }

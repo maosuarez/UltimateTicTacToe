@@ -1,6 +1,7 @@
 import type { FC } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
+import { TIME_PRESETS, formatTimeControl } from '@ultimate-tricki/game-core';
 import { colors } from '@ultimate-tricki/ui';
 import type { OnlineChoice } from '../../stores/homeStore';
 import { Icon } from '../ui/Icon';
@@ -9,21 +10,15 @@ import { OptionCards } from './OptionCards';
 interface Props {
   value: OnlineChoice;
   onChange: (choice: OnlineChoice) => void;
+  /** Opens the screen where the match is set up by hand. */
+  onCustom: () => void;
   rows: boolean;
 }
 
-/** Minutes each player has in the matches that start at once. */
-export const QUICK_MINUTES = { blitz: 5, rapid: 10 } as const;
-
-/** The two most common times, or a match set up by hand. */
-export const OnlinePicker: FC<Props> = ({ value, onChange, rows }) => {
+/** The two most common times, and the way to a match set up by hand. */
+export const OnlinePicker: FC<Props> = ({ value, onChange, onCustom, rows }) => {
   const { t } = useTranslation();
-  const minutes = (n: number) => (
-    <View style={styles.time}>
-      <Text style={styles.number} maxFontSizeMultiplier={1.3}>{n}</Text>
-      <Text style={styles.unit} maxFontSizeMultiplier={1.3}>{t('home.online.minutes')}</Text>
-    </View>
-  );
+  const time = (choice: OnlineChoice) => <Text style={styles.time} maxFontSizeMultiplier={1.2} numberOfLines={1}>{formatTimeControl(TIME_PRESETS[choice])}</Text>;
   return (
     <OptionCards
       label={t('home.online.choose')}
@@ -31,16 +26,14 @@ export const OnlinePicker: FC<Props> = ({ value, onChange, rows }) => {
       onChange={onChange}
       rows={rows}
       options={[
-        { value: 'blitz', lead: minutes(QUICK_MINUTES.blitz), title: t('home.online.blitz'), body: t('home.online.blitzBody') },
-        { value: 'rapid', lead: minutes(QUICK_MINUTES.rapid), title: t('home.online.rapid'), body: t('home.online.rapidBody') },
-        { value: 'custom', lead: <Icon name="sliders" size={rows ? 30 : 26} color={colors.text2} />, title: t('home.online.custom'), body: t('home.online.customBody') },
+        { value: 'blitz', lead: time('blitz'), title: t('home.online.blitz'), body: t('online.time.blitzHint') },
+        { value: 'rapid', lead: time('rapid'), title: t('home.online.rapid'), body: t('online.time.rapidHint') },
       ]}
+      link={{ lead: <Icon name="sliders" size={rows ? 30 : 26} color={colors.text2} />, title: t('home.online.custom'), body: t('home.online.customBody'), onPress: onCustom }}
     />
   );
 };
 
 const styles = StyleSheet.create({
-  time: { alignItems: 'center' },
-  number: { color: colors.text, fontSize: 26, lineHeight: 29, fontWeight: '700' },
-  unit: { color: colors.text2, fontSize: 12, lineHeight: 14 },
+  time: { color: colors.text, fontSize: 19, lineHeight: 26, fontWeight: '700', textAlign: 'center' },
 });

@@ -4,8 +4,8 @@ import type { Player } from '@ultimate-tricki/types';
 import type { BotLevel } from '../services/ai/bots';
 
 export type PlayMode = 'ai' | 'online' | 'local';
-/** The two times that start a match at once, or the screen where everything is chosen. */
-export type OnlineChoice = 'blitz' | 'rapid' | 'custom';
+/** The two times that start a match at once. */
+export type OnlineChoice = 'blitz' | 'rapid';
 
 interface HomeStore {
   mode: PlayMode;

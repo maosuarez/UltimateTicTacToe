@@ -50,7 +50,7 @@ import { AccountSettings } from '../../profile/AccountSettings';
 import { EditProfileSheet } from '../../profile/EditProfileSheet';
 import { MarkColorsSheet } from '../../profile/MarkColorsSheet';
 import { PasswordForm } from '../../profile/PasswordForm';
-import { TimeControlPicker, TIME_CONTROLS } from '../../online/TimeControlPicker';
+import { TimeControlPicker, DEFAULT_TIME } from '../../online/TimeControlPicker';
 import { ChatPanel } from '../../chat/ChatPanel';
 import { QuickChatSheet } from '../../chat/QuickChatSheet';
 import { MatchDock } from '../../match/MatchDock';
@@ -108,7 +108,7 @@ const checks: Array<[string, () => React.ReactElement]> = [
   ['MarkColorsSheet', () => <MarkColorsSheet visible onClose={noop} />],
   ['PasswordForm', () => <PasswordForm onCancel={noop} onSaved={noop} />],
   ['FriendsScreen', () => <FriendsScreen onNavigate={jest.fn()} />],
-  ['TimeControlPicker', () => <TimeControlPicker value="blitz" onChange={noop} />],
+  ['TimeControlPicker', () => <TimeControlPicker value={{ ...DEFAULT_TIME, key: 'custom' }} onChange={noop} />],
   ['ChatPanel', () => <ChatPanel items={[]} onSend={noop} />],
   ['QuickChatSheet', () => <QuickChatSheet visible onClose={noop} onSend={noop} />],
   ['MatchDock', () => <MatchDock height={56} items={[{ icon: 'chat', label: 'Chat', onPress: noop }]} />],
@@ -133,7 +133,7 @@ describe('touch targets', () => {
   });
 
   it('finds the controls it is meant to check', async () => {
-    await render(<TimeControlPicker value={TIME_CONTROLS[0].key} onChange={noop} />);
-    expect(controls().length).toBe(TIME_CONTROLS.length);
+    await render(<TimeControlPicker value={DEFAULT_TIME} onChange={noop} />);
+    expect(controls().length).toBe(4);
   });
 });

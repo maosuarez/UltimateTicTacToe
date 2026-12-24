@@ -1,80 +1,65 @@
-// One way into an online match at a time (create, join with a code, public rooms),
-// each with its own main button, so nothing has to be looked for by scrolling.
+// Two ways into an online match: a room of one's own, or somebody else's, with its
+// code or from the list of public ones. Each has its main button always in sight.
 import { useState, type FC } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View, Text } from 'react-native';
+import { Text, View } from 'react-native';
+import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { TimeControl } from '@ultimate-tricki/types';
+import { GUTTER } from '../../theme/layout';
 import { Button } from '../ui/Button';
-import { Field } from '../ui/Field';
 import { FormScreen } from '../ui/FormScreen';
 import { ScreenHeader } from '../ui/ScreenHeader';
 import { Segmented } from '../ui/Segmented';
-import { SwitchRow } from '../ui/SwitchRow';
-import { TimeControlPicker, TIME_CONTROLS, type TimeControlOption } from './TimeControlPicker';
+import { CreateRoom, type RoomSettings } from './CreateRoom';
+import { JoinWithCode } from './JoinWithCode';
 import { PublicRooms } from './PublicRooms';
-import { GUTTER } from '../../theme/layout';
 import { onlineStyles as s } from './styles';
+import { DEFAULT_TIME, timeControlOf } from './TimeControlPicker';
 
 interface Props {
-  onCreate: (isPublic: boolean, tc: TimeControlOption, rated: boolean) => void;
+  onCreate: (isPublic: boolean, timeControl: TimeControl, rated: boolean) => void;
   onJoin: (code: string) => void;
   onBack: () => void;
-  onPlayLocal?: () => void;
 }
 
-type Way = 'create' | 'join' | 'rooms';
-const WAYS: Way[] = ['create', 'join', 'rooms'];
+type Way = 'create' | 'join';
+const WAYS: Way[] = ['create', 'join'];
 
-export const OnlineMenu: FC<Props> = ({ onCreate, onJoin, onBack, onPlayLocal }) => {
+/** Height of the title and the tabs. */
+const HEADER = 136;
+/** Part of the rest that the code takes; the public rooms get what is left. */
+const CODE_SHARE = 0.4;
+/** Height from which the picture of an empty list fits with its button. */
+const PICTURE = 670;
+
+export const OnlineMenu: FC<Props> = ({ onCreate, onJoin, onBack }) => {
   const { t } = useTranslation();
+  const { height } = useSafeAreaFrame();
+  const { top, bottom } = useSafeAreaInsets();
   const [way, setWay] = useState<Way>('create');
-  const [code, setCode] = useState('');
-  const [isPublic, setIsPublic] = useState(false);
-  // Private rooms only; public ones are always rated.
-  const [rated, setRated] = useState(false);
-  const [tc, setTc] = useState<TimeControlOption>(TIME_CONTROLS[0]);
-  const join = (): void => { if (code.trim()) onJoin(code.trim()); };
-
-  const footer = way === 'create'
-    ? <Button label={t('online.create')} onPress={() => onCreate(isPublic, tc, rated)} />
-    : way === 'join' ? <Button label={t('online.join')} disabled={!code.trim()} onPress={join} /> : null;
+  const [chars, setChars] = useState('');
+  const [room, setRoom] = useState<RoomSettings>({ time: DEFAULT_TIME, isPublic: false, rated: false });
+  const time = timeControlOf(room.time);
 
   return (
     <FormScreen
       contentStyle={s.content}
-      footer={footer}
+      footer={way === 'create' ? <Button label={t('online.create')} onPress={() => onCreate(room.isPublic, time, room.rated)} /> : null}
       header={
         <>
           <ScreenHeader title={t('online.title')} onBack={onBack} backLabel={t('local.backHome')} />
           <View style={{ paddingHorizontal: GUTTER, paddingBottom: 14 }}>
             <Segmented role="tab" label={t('online.ways.label')} value={way} onChange={setWay} options={WAYS.map((value) => ({ value, label: t(`online.ways.${value}`) }))} />
           </View>
+          {way === 'join' ? <JoinWithCode chars={chars} onChange={setChars} onJoin={onJoin} minHeight={(height - top - bottom - HEADER) * CODE_SHARE} /> : null}
         </>
       }
     >
-      {way === 'rooms' ? (
-        <PublicRooms onJoin={onJoin} onCreatePublic={() => onCreate(true, tc, false)} onPlayLocal={onPlayLocal} />
-      ) : (
-        <View style={{ gap: 14 }}>
-          {way === 'join' ? (
-            <Field label={t('online.roomCode')} placeholder={t('online.codePlaceholder')} value={code} onChangeText={(typed) => setCode(typed.toUpperCase())} onSubmitEditing={join} autoCapitalize="characters" autoCorrect={false} />
-          ) : (
-            <>
-              <TimeControlPicker value={tc.key} onChange={setTc} />
-              <View style={[s.card, { paddingVertical: 6, gap: 4 }]}>
-                <SwitchRow value={isPublic} onChange={setIsPublic} label={t('online.publicRoom')}>
-                  <Text style={s.body}>{t('online.publicRoom')}</Text>
-                  {isPublic ? <Text style={s.caption}>{t('online.publicAlwaysRated')}</Text> : null}
-                </SwitchRow>
-                {isPublic ? null : (
-                  <SwitchRow value={rated} onChange={setRated} label={t('online.ratedMatch')}>
-                    <Text style={s.body}>{t('online.ratedMatch')}</Text>
-                    <Text style={s.caption}>{rated ? t('online.ratedOn') : t('online.ratedOff')}</Text>
-                  </SwitchRow>
-                )}
-              </View>
-            </>
-          )}
-        </View>
+      {way === 'create' ? <CreateRoom value={room} onChange={setRoom} /> : (
+        <>
+          <Text style={[s.h2, { paddingTop: 14 }]} accessibilityRole="header">{t('online.publicGames')}</Text>
+          <PublicRooms onJoin={onJoin} onCreatePublic={() => onCreate(true, time, false)} picture={height - top - bottom >= PICTURE} />
+        </>
       )}
     </FormScreen>
   );

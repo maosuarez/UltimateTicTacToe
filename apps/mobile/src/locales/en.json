@@ -33,7 +33,7 @@
     "rival": "Choose your rival.",
     "ai": { "title": "AI" },
     "local": { "title": "Local", "body": "Two players, one device — pass it to take turns.", "play": "Play {{x}} vs. {{o}}", "playUnnamed": "Play on this phone", "starts": "{{name}} starts", "pass": "Pass the phone after each turn." },
-    "online": { "title": "Online", "choose": "Choose the time of the match.", "minutes": "min", "blitz": "Blitz", "blitzBody": "Short, quick games.", "rapid": "Rapid", "rapidBody": "More time to think.", "custom": "Custom", "customBody": "Private room, code or no clock.", "play": "Play {{name}} · {{minutes}} min", "setUp": "Set up a match" },
+    "online": { "title": "Online", "choose": "Choose the time of the match.", "blitz": "Blitz", "rapid": "Rapid", "custom": "Custom", "customBody": "Private room, code or no clock.", "play": "Play {{name}} · {{time}}" },
     "account": { "title": "Account", "signedIn": "View your account and saved matches.", "signIn": "Sign in to save match history to the cloud." }
   },
   "login": {
@@ -489,22 +489,21 @@
     "ways": {
       "label": "How to play online",
       "create": "Create",
-      "join": "Join",
-      "rooms": "Rooms"
+      "join": "Join"
     },
     "title": "Online Multiplayer",
     "searching": "Looking for an opponent…",
     "timeControl": "Time control",
-    "blitz": "Blitz 5 min",
-    "rapid": "Rapid 10 min",
+    "time": { "blitz": "Blitz", "rapid": "Rapid", "none": "No clock", "custom": "Custom", "noneBody": "No limit", "blitzHint": "5 minutes each, plus 3 seconds per move.", "rapidHint": "10 minutes each, plus 5 seconds per move.", "noneHint": "Take all the time you need.", "minutes": "Minutes each", "increment": "Seconds per move", "lessMinutes": "Fewer minutes", "moreMinutes": "More minutes", "lessIncrement": "Fewer seconds per move", "moreIncrement": "More seconds per move" },
+    "access": { "label": "Who can join", "private": "Private", "public": "Public", "privateBody": "Only somebody with the code you share.", "publicBody": "Anyone, from the list of public games. It is always rated." },
+    "codeTitle": "Join with a code",
+    "codeHint": "Type or paste the 6 characters of the room.",
+    "publicGames": "Public games",
     "none": "No clock",
-    "publicRoom": "Public room",
-    "publicAlwaysRated": "Public rooms are always rated.",
     "ratedMatch": "Rated match",
     "ratedOn": "Changes both ratings.",
     "ratedOff": "Casual: ratings stay the same.",
     "create": "Create room",
-    "codePlaceholder": "ABC-123",
     "roomCode": "Room code",
     "join": "Join",
     "notConfigured": "Cloud not configured — join with a room code.",

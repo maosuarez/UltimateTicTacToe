@@ -71,11 +71,11 @@ describe('quick match', () => {
     expect(mockMenuShown).toBe(false);
   });
 
-  it.each([['blitz', 300], ['rapid', 600]] as const)('opens a public %s room when none waits', async (onlineChoice, seconds) => {
+  it.each([['blitz', 300, 3], ['rapid', 600, 5]] as const)('opens a public %s room of %i+%i seconds when none waits', async (onlineChoice, seconds, increment) => {
     useHomeStore.setState({ onlineChoice });
     mockList.mockResolvedValue([]);
     await open();
-    expect(mockCreate.mock.calls).toEqual([['nova', true, 1300, timed(seconds), true]]);
+    expect(mockCreate.mock.calls).toEqual([['nova', true, 1300, timed(seconds, increment), true]]);
   });
 
   it('opens a room when the list cannot be read', async () => {

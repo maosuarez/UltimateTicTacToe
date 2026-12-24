@@ -3,9 +3,9 @@
 // the height the board leaves; on short ones they sit side by side.
 import type { FC } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { timed } from '@ultimate-tricki/game-core';
+import { StyleSheet, View } from 'react-native';
+import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { TIME_PRESETS, formatTimeControl, timed } from '@ultimate-tricki/game-core';
 import type { Screen } from '../types/navigation.types';
 import { useGameStore } from '../stores/gameStore';
 import { useHomeStore } from '../stores/homeStore';
@@ -16,9 +16,10 @@ import { BrandHeader } from '../components/home/BrandHeader';
 import { DemoArea } from '../components/home/DemoArea';
 import { LocalNames } from '../components/home/LocalNames';
 import { ModePicker } from '../components/home/ModePicker';
-import { OnlinePicker, QUICK_MINUTES } from '../components/home/OnlinePicker';
+import { OnlinePicker } from '../components/home/OnlinePicker';
 import { Button } from '../components/ui/Button';
 import { FormScreen } from '../components/ui/FormScreen';
+import { useMyAvatar } from '../hooks/useMatchProfiles';
 import { usePlayerName } from '../hooks/usePlayerName';
 import { DEFAULT_NAME_O, DEFAULT_NAME_X } from '../utils/playerName';
 import { GUTTER, MAX_FORM } from '../theme/layout';
@@ -27,8 +28,8 @@ interface HomeScreenProps {
   onNavigate: (screen: Screen) => void;
 }
 
-/** Height, without the system bars, from which the choices fit one per row. */
-const TALL = 710;
+/** Height, without the system bars, from which the choices fit one per row under the smallest board. */
+const TALL = 660;
 
 /** Key of what the Account button says: a sign-in hint only for someone with no account session (named guests and anonymous sessions included). */
 function accountHint(checked: boolean, session: { isAnonymous: boolean } | null): string | null {
@@ -43,7 +44,8 @@ export const HomeScreen: FC<HomeScreenProps> = ({ onNavigate }) => {
   const { startAiGame, startLocalGame } = useGameStore.getState();
   const { mode, botLevel, onlineChoice, localNames, setMode, setBotLevel, setOnlineChoice, setLocalName } = useHomeStore();
   const playerName = usePlayerName();
-  const { height } = useWindowDimensions();
+  const avatar = useMyAvatar();
+  const { height } = useSafeAreaFrame();
   const { top, bottom } = useSafeAreaInsets();
   const rows = height - top - bottom >= TALL;
   const hint = accountHint(authChecked, session);
@@ -57,9 +59,9 @@ export const HomeScreen: FC<HomeScreenProps> = ({ onNavigate }) => {
       run: () => { startAiGame(playerName, botLevel); onNavigate('ai'); },
     },
     online: {
-      label: onlineChoice === 'custom' ? t('home.online.setUp') : t('home.online.play', { name: t(`home.online.${onlineChoice}`), minutes: QUICK_MINUTES[onlineChoice] }),
+      label: t('home.online.play', { name: t(`home.online.${onlineChoice}`), time: formatTimeControl(TIME_PRESETS[onlineChoice]) }),
       spoken: undefined,
-      run: () => onNavigate(onlineChoice === 'custom' ? 'online' : 'quick'),
+      run: () => onNavigate('quick'),
     },
     local: {
       label: x || o ? t('home.local.play', { x: x || t('players.defaultX'), o: o || t('players.defaultO') }) : t('home.local.playUnnamed'),
@@ -70,7 +72,7 @@ export const HomeScreen: FC<HomeScreenProps> = ({ onNavigate }) => {
 
   return (
     <FormScreen
-      header={<BrandHeader onAccount={() => onNavigate('profile')} accountHint={hint ? t(hint) : undefined} />}
+      header={<BrandHeader onAccount={() => onNavigate('profile')} accountHint={hint ? t(hint) : undefined} avatarUrl={avatar} userId={session?.userId} />}
       contentStyle={styles.content}
       footer={<Button label={start.label} onPress={start.run} accessibilityLabel={start.spoken} />}
     >
@@ -80,7 +82,7 @@ export const HomeScreen: FC<HomeScreenProps> = ({ onNavigate }) => {
         <ModePicker value={mode} onChange={setMode} />
         <View style={[styles.panel, { minHeight: rows ? 236 : 98 }]}>
           {mode === 'ai' && <BotPicker value={botLevel} onChange={setBotLevel} rows={rows} />}
-          {mode === 'online' && <OnlinePicker value={onlineChoice} onChange={setOnlineChoice} rows={rows} />}
+          {mode === 'online' && <OnlinePicker value={onlineChoice} onChange={setOnlineChoice} onCustom={() => onNavigate('online')} rows={rows} />}
           {mode === 'local' && <LocalNames names={localNames} onChange={setLocalName} rows={rows} />}
         </View>
       </View>

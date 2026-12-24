@@ -91,8 +91,8 @@ describe('OnlineMenu rated choice', () => {
 
   it('offers no choice for a public room', async () => {
     await create(jest.fn());
-    await fireEvent.press(screen.getByLabelText('Public room'));
-    expect(screen.getByText('Public rooms are always rated.')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Public'));
+    expect(screen.getByText(/always rated/)).toBeTruthy();
     expect(screen.queryByLabelText('Rated match')).toBeNull();
   });
 });

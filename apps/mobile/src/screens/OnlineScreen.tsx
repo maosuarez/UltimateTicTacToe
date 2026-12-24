@@ -2,7 +2,7 @@
 // Same room lifecycle and server-authoritative protocol as apps/web, driven by
 // useOnlineGame (menu -> room lobby -> game -> result).
 import { useEffect, useState, type FC } from 'react';
-import { timed } from '@ultimate-tricki/game-core';
+import { TIME_PRESETS } from '@ultimate-tricki/game-core';
 import type { TimeControl } from '@ultimate-tricki/types';
 import { useChallengeStore } from '../stores/challenge.store';
 import { useGameStore } from '../stores/gameStore';
@@ -22,7 +22,6 @@ import { useMyUsername } from '../hooks/useMyUsername';
 import { ProfileGate } from '../components/online/ProfileGate';
 import { OnlineMenu } from '../components/online/OnlineMenu';
 import { QuickSearch } from '../components/online/QuickSearch';
-import { QUICK_MINUTES } from '../components/home/OnlinePicker';
 import { RoomLobby } from '../components/online/RoomLobby';
 import { ChallengeWaiting } from '../components/challenge/ChallengeWaiting';
 import { LobbyFailed } from '../components/online/LobbyFailed';
@@ -39,8 +38,6 @@ interface OnlineScreenProps {
   /** Look for a match with the time chosen on Home instead of showing the menu. */
   quick?: boolean;
 }
-
-const QUICK_TIME = { blitz: timed(QUICK_MINUTES.blitz * 60), rapid: timed(QUICK_MINUTES.rapid * 60), custom: null } as const;
 
 export const OnlineScreen: FC<OnlineScreenProps> = ({ onNavigate, quick = false }) => {
   const [started, setStarted] = useState(false);
@@ -61,7 +58,7 @@ export const OnlineScreen: FC<OnlineScreenProps> = ({ onNavigate, quick = false 
   const me = useMyUsername();
   const myName = me.status === 'ready' ? guestName ?? (me.username || 'Player') : null;
   // Without the cloud there is no list of rooms, so the menu is all there is.
-  const [quickTime, setQuickTime] = useState<TimeControl | null>(() => (quick && isSupabaseConfigured() ? QUICK_TIME[useHomeStore.getState().onlineChoice] : null));
+  const [quickTime, setQuickTime] = useState<TimeControl | null>(() => (quick && isSupabaseConfigured() ? TIME_PRESETS[useHomeStore.getState().onlineChoice] : null));
   const searching = useQuickMatch(quickTime, myName, online);
 
   const leaveRoom = (): void => {
@@ -195,10 +192,9 @@ export const OnlineScreen: FC<OnlineScreenProps> = ({ onNavigate, quick = false 
 
   return (
     <OnlineMenu
-      onCreate={(isPublic, tc, rated) => void readMyRating().then((elo) => online.createRoom(myName, isPublic, elo ?? 0, tc.timeControl, rated))}
+      onCreate={(isPublic, time, rated) => void readMyRating().then((elo) => online.createRoom(myName, isPublic, elo ?? 0, time, rated))}
       onJoin={(code) => online.joinRoom(code, myName)}
       onBack={() => onNavigate('home')}
-      onPlayLocal={() => onNavigate('local')}
     />
   );
 };
