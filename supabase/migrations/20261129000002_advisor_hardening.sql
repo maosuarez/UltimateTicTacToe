@@ -6,13 +6,19 @@
 ALTER FUNCTION public.set_updated_at() SET search_path = public;
 ALTER FUNCTION public.set_friendships_updated_at() SET search_path = public;
 ALTER FUNCTION public.set_rooms_updated_at() SET search_path = public;
-ALTER FUNCTION public.cleanup_expired_relay_packages() SET search_path = public;
 ALTER FUNCTION public.online_tournament_topic_id(text) SET search_path = public;
 ALTER FUNCTION public._online_participant_json(public.tournament_participants) SET search_path = public;
 
 -- 0028/0029: cleanup_expired_relay_packages is a maintenance job (DELETE as
 -- definer) with no client caller; only service_role keeps EXECUTE.
-REVOKE EXECUTE ON FUNCTION public.cleanup_expired_relay_packages() FROM PUBLIC, anon, authenticated;
+-- Guarded: relay_packages was created by hand in the hosted project and is not in
+-- this repository, so a database rebuilt from it has no such function.
+DO $$ BEGIN
+  IF to_regprocedure('public.cleanup_expired_relay_packages()') IS NOT NULL THEN
+    ALTER FUNCTION public.cleanup_expired_relay_packages() SET search_path = public;
+    REVOKE EXECUTE ON FUNCTION public.cleanup_expired_relay_packages() FROM PUBLIC, anon, authenticated;
+  END IF;
+END $$;
 
 -- 0028: claim_online_abandonment requires auth.uid(); guests are anonymous
 -- *signed-in* users (role authenticated), so `anon` has no legitimate call.
