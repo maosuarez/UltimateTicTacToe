@@ -1,15 +1,17 @@
 {
   "name": "@ultimate-tricki/ui",
   "private": true,
-  "version": "0.9.0",
+  "version": "0.10.0",
   "type": "module",
   "main": "./src/tokens.ts",
   "types": "./src/tokens.ts",
   "exports": {
     ".": "./src/tokens.ts",
     "./tokens.css": "./src/tokens.css",
+    "./screens.css": "./src/screens.css",
     "./avatars": "./src/avatars.ts",
     "./stickers": "./src/stickers.ts",
+    "./medals": "./src/medals.ts",
     "./cssVarAudit": "./src/cssVarAudit.ts"
   }
 }
