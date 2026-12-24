@@ -111,17 +111,14 @@ describe('History and Ranking', () => {
 describe('Public rooms', () => {
   const room = { id: '1', code: 'ABC-123', hostName: 'Zed', hostElo: 0, timeControl: 'blitz', exactTime: null, status: 'waiting' };
 
-  it('empty: actions create a room and play locally; a new room replaces the empty state; cleanup runs', async () => {
+  it('empty: its action creates a room; a new room replaces the empty state; cleanup runs', async () => {
     mockApi.listWaiting.mockResolvedValue([]);
     const onCreatePublic = jest.fn();
-    const onPlayLocal = jest.fn();
-    const view = await render(<PublicRooms onJoin={jest.fn()} onCreatePublic={onCreatePublic} onPlayLocal={onPlayLocal} />);
+    const view = await render(<PublicRooms onJoin={jest.fn()} onCreatePublic={onCreatePublic} />);
     await flush();
     expect(screen.getByText('There is a seat waiting')).toBeTruthy();
     await press('Create a public game');
-    await press('Play locally');
     expect(onCreatePublic).toHaveBeenCalled();
-    expect(onPlayLocal).toHaveBeenCalled();
     await act(async () => { mockLive.insert?.(room); });
     expect(screen.queryByText('There is a seat waiting')).toBeNull();
     expect(screen.getByText('Zed')).toBeTruthy();

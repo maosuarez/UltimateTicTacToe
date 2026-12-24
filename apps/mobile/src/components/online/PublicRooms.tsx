@@ -12,14 +12,11 @@ interface Props {
   onJoin: (code: string) => void;
   /** Opens a public room with the time control already chosen for a new one. */
   onCreatePublic?: () => void;
-  onPlayLocal?: () => void;
-  /** Draws the picture of the empty list; off where there is no height for it. */
-  picture?: boolean;
 }
 
 const TIME_CLASS_KEY: Record<string, string> = { none: 'online.classNone', blitz: 'online.classBlitz', rapid: 'online.classRapid', custom: 'online.classCustom' };
 
-export const PublicRooms: FC<Props> = ({ onJoin, onCreatePublic, onPlayLocal, picture = true }) => {
+export const PublicRooms: FC<Props> = ({ onJoin, onCreatePublic }) => {
   const { t } = useTranslation();
   const [rooms, setRooms] = useState<RoomListing[]>([]);
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
@@ -54,11 +51,8 @@ export const PublicRooms: FC<Props> = ({ onJoin, onCreatePublic, onPlayLocal, pi
       {status === 'loading' && configured && <EmptyState title={t('online.loadingRooms')} loading />}
       {status === 'failed' && <LoadFailed message={t(failure)} onRetry={() => setAttempt((n) => n + 1)} />}
       {configured && status === 'ready' && rooms.length === 0 && (
-        <EmptyState compact kind={picture ? 'rooms' : undefined} title={t('online.emptyTitle')} body={t('online.emptyBody')}
-          actions={[
-            ...(onCreatePublic ? [{ label: t('online.createPublic'), onPress: onCreatePublic, primary: true }] : []),
-            ...(onPlayLocal ? [{ label: t('online.playLocally'), onPress: onPlayLocal }] : []),
-          ]} />
+        <EmptyState row kind="rooms" title={t('online.emptyTitle')} body={t('online.emptyBody')}
+          actions={onCreatePublic ? [{ label: t('online.createPublic'), onPress: onCreatePublic, primary: true }] : []} />
       )}
       {rooms.map((r) => (
         <View key={r.id} style={[s.card, s.row]}>

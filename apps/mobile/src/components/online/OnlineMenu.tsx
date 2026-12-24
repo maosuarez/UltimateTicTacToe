@@ -29,8 +29,6 @@ const WAYS: Way[] = ['create', 'join'];
 const HEADER = 136;
 /** Part of the rest that the code takes; the public rooms get what is left. */
 const CODE_SHARE = 0.4;
-/** Height from which the picture of an empty list fits with its button. */
-const PICTURE = 670;
 
 export const OnlineMenu: FC<Props> = ({ onCreate, onJoin, onBack }) => {
   const { t } = useTranslation();
@@ -58,7 +56,7 @@ export const OnlineMenu: FC<Props> = ({ onCreate, onJoin, onBack }) => {
       {way === 'create' ? <CreateRoom value={room} onChange={setRoom} /> : (
         <>
           <Text style={[s.h2, { paddingTop: 14 }]} accessibilityRole="header">{t('online.publicGames')}</Text>
-          <PublicRooms onJoin={onJoin} onCreatePublic={() => onCreate(true, time, false)} picture={height - top - bottom >= PICTURE} />
+          <PublicRooms onJoin={onJoin} onCreatePublic={() => onCreate(true, time, false)} />
         </>
       )}
     </FormScreen>
