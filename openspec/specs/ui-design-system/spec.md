@@ -28,11 +28,11 @@ The match view SHALL maintain a split layout (60% Board area / 40% Control & Sco
 - **THEN** the board scales proportionally without vertical clipping or horizontal scrollbars.
 
 ### Requirement: Procedural Web Audio Synthesis
-Sound effects (piece placement, sub-board captures, victory fanfare, match alerts) SHALL be generated procedurally via the Web Audio API without requiring external audio asset files.
+Sound effects (piece placement, sub-board captures, victory fanfare, match alerts) SHALL be generated procedurally via the Web Audio API without requiring external audio asset files. No background music SHALL be synthesized.
 
 #### Scenario: Audio Volume Control
 - **GIVEN** user changes volume in settings
-- **WHEN** sliders for master, SFX, or ambient music are adjusted
+- **WHEN** sliders for master or SFX are adjusted
 - **THEN** audio gain nodes update instantly via `audioService`.
 
 ### Requirement: Block Canvas Interface

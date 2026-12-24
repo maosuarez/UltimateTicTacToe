@@ -8,3 +8,6 @@ The mobile Account screen was centred text with no header, laid out unlike every
 
 ## Out of scope
 - Account deletion stays in Settings.
+
+## Superseded
+The Account screen became part of Profile in `2026-12-23-mobile-single-profile`, so its requirement was not added to the main specs.

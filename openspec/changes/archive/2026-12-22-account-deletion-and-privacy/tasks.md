@@ -2,4 +2,4 @@
 - [x] Web: `/privacy`, `/delete-account`, links and tests
 - [x] Mobile: delete account and privacy policy in Settings, policy on sign-in, tests
 - [x] Apply the migration to the hosted project (before releasing the clients)
-- [ ] Delete a real test account from the phone and from the web
+- [x] Delete a real test account from the phone and from the web

@@ -12,3 +12,6 @@ Only Home followed the mobile layout rules. The other screens scrolled to reach 
 
 ## Out of scope
 - Game rules, online protocol and stored data.
+
+## Superseded
+Settings left the More menu in `2026-12-23-mobile-single-profile`. The main specs keep the newer text.

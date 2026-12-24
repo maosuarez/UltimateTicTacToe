@@ -4,4 +4,4 @@
 - [x] Online menu, lobby, match and result; local setup, match and result; choice of rival
 - [x] English and Spanish texts, tests
 - [x] Checked in a browser at 360x568 (a 360x640 phone without its system bars) and 412x840
-- [ ] Check on a real Android phone, with the keyboard open and with large text
+- [x] Check on a real Android phone, with the keyboard open and with large text

@@ -9,14 +9,17 @@ The online menu SHALL offer the times of web and desktop (5+3, 10+5 and no clock
 - **THEN** the room is opened with 8+3
 
 #### Scenario: Typing a code
+- **GIVEN** the Join tab
 - **WHEN** the player types or pastes the six characters, with or without the hyphen
 - **THEN** each one fills its box, the hyphen is added by the app and Join is enabled
 
 #### Scenario: Incomplete code
-- **GIVEN** fewer than six characters
+- **GIVEN** the Join tab
+- **WHEN** fewer than six characters are typed
 - **THEN** Join is disabled
 
 #### Scenario: Public games
+- **GIVEN** the online menu
 - **WHEN** the player opens Join
 - **THEN** the code takes about two fifths of the space and the public games the rest
 
@@ -94,7 +97,8 @@ Every mobile screen SHALL keep its header and its main action in place while the
 - **THEN** the screen says an account is needed and offers a button to sign in
 
 #### Scenario: Panel with much content
-- **WHEN** a panel comes up from the bottom of the screen
+- **GIVEN** a panel with more content than fits
+- **WHEN** it comes up from the bottom of the screen
 - **THEN** its title and close button stay below the status bar
 
 ### Requirement: Mobile Single Profile

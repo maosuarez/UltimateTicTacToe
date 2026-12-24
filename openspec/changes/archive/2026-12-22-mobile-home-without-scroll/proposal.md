@@ -9,3 +9,6 @@ On common phones the mobile home did not fit: the last entry was cut by the tab 
 
 ## Out of scope
 - The rival screen stays for "New game" during a game.
+
+## Superseded
+Its text for Home and the AI opponents was replaced by `2026-12-23-mobile-home-quick-start`, `2026-12-23-match-result-and-rematch` and `2026-12-23-mobile-ui-feedback`. The main specs keep the newer one.

@@ -1,4 +1,4 @@
 - [x] Shared player card, match row and match list
 - [x] Account screen with header, recent matches and sign-out, in English and Spanish
 - [x] Entrance and loading animations that respect reduced motion
-- [ ] Check the screen on a real Android phone
+- [x] Check the screen on a real Android phone

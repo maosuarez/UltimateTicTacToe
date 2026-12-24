@@ -353,7 +353,7 @@ The web replay page SHALL load the moves as soon as the match data is available,
 - **THEN** the page says that no moves were recorded and offers a way back
 
 ### Requirement: Web Audio Feedback
-The web application SHALL play sounds for moves, sub-board captures, match results and match start, plus optional ambient music, according to the volume and mute settings. Audio SHALL start only after a user interaction, and the game SHALL work normally when audio is unavailable.
+The web application SHALL play sounds for moves, sub-board captures, match results and match start, according to the volume and mute settings, and SHALL NOT play background music. Audio SHALL start only after a user interaction, and the game SHALL work normally when audio is unavailable.
 
 #### Scenario: Move sound
 - **GIVEN** audio is not muted and the user has interacted with the page
@@ -361,7 +361,7 @@ The web application SHALL play sounds for moves, sub-board captures, match resul
 - **THEN** one move sound plays at the configured level
 
 #### Scenario: Mute all
-- **GIVEN** music is playing
+- **GIVEN** audio is not muted
 - **WHEN** the user enables Mute all
 - **THEN** all sound stops immediately and the saved levels are kept
 

@@ -17,5 +17,6 @@ A signed-in player SHALL be able to delete their account from the mobile app and
 The web application SHALL publish the privacy policy and the account deletion instructions at `/privacy` and `/delete-account`, readable without signing in, in English and Spanish.
 
 #### Scenario: Visitor without an account
-- **WHEN** someone opens `/privacy` or `/delete-account` without a session
+- **GIVEN** a visitor without a session
+- **WHEN** they open `/privacy` or `/delete-account`
 - **THEN** the page is shown instead of the sign-in form
