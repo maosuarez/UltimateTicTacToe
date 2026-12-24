@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { usedSeconds } from '@ultimate-tricki/game-core';
 import { ResultModal, type ResultKind } from '@/components/game/ResultModal';
-import { useMatchPlayers } from '@/hooks/useMatchPlayers';
 import { useMatchRating } from '@/hooks/useMatchRating';
+import { usePlayerIds } from '@/hooks/usePlayerIds';
 import { useRematchOffer } from '@/hooks/useRematchOffer';
 import { useSaveMatch } from '@/hooks/useSaveMatch';
 import { isSupabaseConfigured } from '@/services/supabase.service';
@@ -27,7 +27,7 @@ export function MatchResult({ onClose, onNavigateHome, onRequestRematch }: Match
   const { t } = useTranslation();
   const { rating: matchKind } = useMatchRating();
   const offer = useRematchOffer();
-  const [x, o] = useMatchPlayers();
+  const ids = usePlayerIds();
   // An online match can be resumed on another device, so its clocks are the
   // only full record; without them, what was played here is the best one.
   const durationSeconds = mode === 'online' && !timeControl.unlimited
@@ -49,8 +49,8 @@ export function MatchResult({ onClose, onNavigateHome, onRequestRematch }: Match
       terminationReason={terminationReason}
       playerX={playerX}
       playerO={playerO}
-      playerXId={x.userId}
-      playerOId={o.userId}
+      playerXId={ids.X}
+      playerOId={ids.O}
       xCaptures={game.sb.filter((s) => s.winner === 'X').length}
       oCaptures={game.sb.filter((s) => s.winner === 'O').length}
       movesCount={game.history.length}

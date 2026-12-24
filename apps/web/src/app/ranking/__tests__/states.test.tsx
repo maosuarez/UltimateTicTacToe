@@ -5,6 +5,7 @@ import '@/services/i18n';
 
 const playNow = vi.hoisted(() => vi.fn());
 const refresh = vi.hoisted(() => vi.fn());
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@/hooks/usePlayNow', () => ({ usePlayNow: () => playNow }));
 vi.mock('@/hooks/usePersonStatus', () => ({ usePersonStatus: () => () => undefined }));
 let state: { entries: never[]; loading: boolean; error: 'errors.offline' | null } = { entries: [], loading: false, error: null };

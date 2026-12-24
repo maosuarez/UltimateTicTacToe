@@ -43,6 +43,6 @@ it('loading: neither empty nor failed', () => {
 it('keeps the old list on a failed refresh', () => {
   state = { matches: [match], loading: false, error: 'errors.generic' };
   render(<HistoryPage />);
-  expect(screen.getByText('vs rival')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /rival/ })).toBeInTheDocument();
   expect(screen.getByRole('alert')).toBeInTheDocument();
 });

@@ -13,11 +13,9 @@ vi.mock('next/link', () => ({ default: ({ href, children }: { href: string; chil
 import { ResultModal } from '@/components/game/ResultModal';
 import { ActiveMatchBlockedModal } from '@/components/ui/ActiveMatchBlockedModal';
 import { ErrorFallback } from '@/components/ui/ErrorFallback';
-import { BoardPanel } from '../BoardPanel';
-import { HistoryPanel } from '../HistoryPanel';
+import { GameSidePanel } from '../GameSidePanel';
 import { IdleCard } from '../IdleCard';
-import { MatchChat } from '../MatchChat';
-import { MoveList } from '../MoveList';
+import { MatchStatusCard } from '../MatchStatusCard';
 import { PlayerCard } from '../PlayerCard';
 import { ResignDialog } from '../ResignDialog';
 
@@ -49,7 +47,7 @@ describe('match screen in Spanish', () => {
   });
 
   it('resign and blocked-match dialogs', () => {
-    render(<><ResignDialog online onCancel={vi.fn()} onConfirm={vi.fn()} /><ActiveMatchBlockedModal isOpen onClose={vi.fn()} /></>);
+    render(<><ResignDialog onCancel={vi.fn()} onConfirm={vi.fn()} /><ActiveMatchBlockedModal isOpen onClose={vi.fn()} /></>);
     expect(screen.getByRole('dialog', { name: '¿Rendirte?' })).toBeInTheDocument();
     const blocked = screen.getByRole('dialog', { name: 'Partida en curso' });
     expect(within(blocked).getByText('Debes terminar o abandonar la partida activa antes de empezar otra.')).toBeInTheDocument();
@@ -57,33 +55,16 @@ describe('match screen in Spanish', () => {
     expect(within(blocked).getByRole('button', { name: 'Cancelar' })).toBeInTheDocument();
   });
 
-  it('turn text, sub-board hint and resign button', () => {
-    useGameStore.getState().startLocalGame('Ana', 'Jugador 2', { unlimited: true });
-    render(<BoardPanel onMove={vi.fn()} onResign={vi.fn()} />);
-    expect(screen.getByText('Turno de Ana')).toBeInTheDocument();
-    expect(screen.getByText('La partida puede continuar en cualquier subtablero abierto')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Rendirse/ })).toBeInTheDocument();
-  });
-
-  it('history tabs, empty chat, idle card and plural boards', () => {
+  it('match card, panels, idle card and player card', () => {
     useGameStore.getState().startLocalGame('Ana', 'Leo', { unlimited: true });
-    const { unmount } = render(<HistoryPanel onSendChat={vi.fn()} />);
-    expect(screen.getByRole('tablist', { name: 'Historial de la partida' })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Eventos' })).toBeInTheDocument();
-    expect(screen.getByText('Movimientos · 0')).toBeInTheDocument();
-    unmount();
-    render(<><IdleCard /><MatchChat onSend={vi.fn()} /><PlayerCard userId={null} name="Ana" color="red" textColor="red" side="X" timeLabel="05:00" active captures={1} isYou /></>);
+    render(<><IdleCard /><MatchStatusCard mode="online" /><GameSidePanel history={[]} mode="online" onSendChat={vi.fn()} />
+      <PlayerCard name="Ana" subtitle="Este dispositivo" color="#f00" side="X" timeLabel="05:00" active captures={1} isYou /></>);
     expect(screen.getByText('Ninguna partida activa')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Crear Partida' })).toBeInTheDocument();
+    expect(screen.getByText('Partida en línea')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Movimientos · 0' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Buena jugada' })).toBeInTheDocument();
-    expect(screen.getByText('Lado X')).toBeInTheDocument();
-    expect(screen.getByText('1 tablero')).toBeInTheDocument();
     expect(screen.getByText('TÚ')).toBeInTheDocument();
-  });
-
-  it('move list title', () => {
-    render(<MoveList history={[]} />);
-    expect(screen.getByText('Movimientos · 0')).toBeInTheDocument();
   });
 
   it('error boundary card', () => {
@@ -95,7 +76,7 @@ describe('match screen in Spanish', () => {
 
   it('system lines and a open dialog follow a language switch', async () => {
     useNetworkStore.getState().addChatNotice({ key: 'lobby.sys.joined', name: 'Leo' });
-    render(<><MatchChat onSend={vi.fn()} /><ResignDialog online={false} onCancel={vi.fn()} onConfirm={vi.fn()} /></>);
+    render(<><GameSidePanel history={[]} mode="online" onSendChat={vi.fn()} /><ResignDialog onCancel={vi.fn()} onConfirm={vi.fn()} /></>);
     expect(screen.getByText('Leo se unió')).toBeInTheDocument();
     expect(screen.getByRole('dialog', { name: '¿Rendirte?' })).toBeInTheDocument();
     await act(async () => { await setAppLanguage('en'); });

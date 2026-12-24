@@ -16,6 +16,8 @@ export function useFormat() {
     percent: (fraction: number) => fmt.formatPercent(fraction, lang),
     relative: (v: Parameters<typeof fmt.formatRelative>[0], style?: 'narrow' | 'long') => fmt.formatRelative(v, lang, Date.now(), style),
     megabytes: (bytes: number) => fmt.formatMegabytes(bytes, lang),
+    decimal: (v: number, digits?: number) => fmt.formatDecimal(v, lang, digits),
+    millis: (ms: number) => fmt.formatMillis(ms, lang),
     duration: (seconds: number) => fmt.formatDuration(seconds, lang),
   }), [lang]);
 }

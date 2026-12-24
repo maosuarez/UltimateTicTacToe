@@ -15,6 +15,7 @@ interface UseAchievementsResult {
   progress: number;
   loading: boolean;
   error: ErrorKey | null;
+  retry: () => void;
 }
 
 export function useAchievements(): UseAchievementsResult {
@@ -33,5 +34,7 @@ export function useAchievements(): UseAchievementsResult {
   const total = achievements.length;
   const progress = total > 0 ? Math.round((unlocked / total) * 100) : 0;
 
-  return { achievements, unlocked, total, progress, loading, error };
+  const retry = (): void => { if (session?.userId) void fetchAchievements(session.userId); };
+
+  return { achievements, unlocked, total, progress, loading, error, retry };
 }

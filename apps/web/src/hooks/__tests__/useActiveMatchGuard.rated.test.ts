@@ -4,7 +4,7 @@ import type { ActiveMatchSnapshot } from '@ultimate-tricki/types';
 
 const getActiveMatch = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
-vi.mock('@/services/transport/ws.service', () => ({ wsService: { connect: async () => {} } }));
+vi.mock('@/services/transport/ws.service', () => ({ wsService: { connect: async () => {}, send: vi.fn() } }));
 vi.mock('@/services/supabase.service', () => ({
   supabaseService: { matches: { getActiveMatch } },
   isSupabaseConfigured: () => true,
@@ -12,7 +12,7 @@ vi.mock('@/services/supabase.service', () => ({
 
 import { useNetworkStore } from '@/stores/network.store';
 import { useUserStore } from '@/stores/userStore';
-import { resumeIfActiveMatchExists } from '../useActiveMatchGuard';
+import { continueActiveMatch } from '../useActiveMatchGuard';
 
 const snapshot = (isRated: boolean): ActiveMatchSnapshot => ({
   id: 'm1', playerXId: 'u1', playerOId: 'u2', playerXName: 'A', playerOName: 'B', currentTurn: 'X',
@@ -28,7 +28,7 @@ beforeEach(() => {
 describe('resuming a match', () => {
   it.each([[false], [true]])('restores the stored rated value (%s)', async (isRated) => {
     getActiveMatch.mockResolvedValue(snapshot(isRated));
-    expect(await resumeIfActiveMatchExists()).toBe(true);
+    expect(await continueActiveMatch()).toBe(true);
     expect(useNetworkStore.getState()).toMatchObject({ rated: isRated, opponentUserId: 'u1', phase: 'playing' });
   });
 });

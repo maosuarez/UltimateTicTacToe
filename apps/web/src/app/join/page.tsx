@@ -12,7 +12,8 @@ import { PublicRooms } from '@/components/join/PublicRooms';
 import { useOnlineGame } from '@/hooks/useOnlineGame';
 import { usePlayerIdentity } from '@/hooks/usePlayerName';
 import { ProfileNameNotice } from '@/components/create/ProfileNameNotice';
-import { useActiveMatchGuard, resumeIfActiveMatchExists } from '@/hooks/useActiveMatchGuard';
+import { useLiveMatchStore } from '@/stores/liveMatch.store';
+import { useActiveMatchGuard } from '@/hooks/useActiveMatchGuard';
 import { ActiveMatchBlockedModal } from '@/components/ui/ActiveMatchBlockedModal';
 
 const VALID_CHAR_RE = /^[A-HJ-NP-Z2-9]$/;
@@ -144,20 +145,14 @@ export default function JoinPage(): React.ReactElement {
 
   const handleJoinCode = async (): Promise<void> => {
     if (!nameReady) return;
-    if (await resumeIfActiveMatchExists()) {
-      router.push('/play');
-      return;
-    }
+    if (await useLiveMatchStore.getState().blockNewMatch()) return;
     joinRoom(joinCode, playerName);
     router.push('/lobby');
   };
 
   const handleJoinRoom = async (code: string): Promise<void> => {
     if (!nameReady) return;
-    if (await resumeIfActiveMatchExists()) {
-      router.push('/play');
-      return;
-    }
+    if (await useLiveMatchStore.getState().blockNewMatch()) return;
     joinRoom(code, playerName);
     router.push('/lobby');
   };

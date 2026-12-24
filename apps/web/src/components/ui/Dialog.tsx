@@ -4,8 +4,13 @@ import type { CSSProperties, ReactNode } from 'react';
 import { useDialogFocus } from '@/hooks/useDialogFocus';
 
 interface DialogProps {
-  label: string;
+  /** Accessible name; `labelledBy` (id of a visible title) is used instead when given. */
+  label?: string;
+  labelledBy?: string;
+  describedBy?: string;
   onClose: () => void;
+  alert?: boolean;
+  zIndex?: number;
   /** `match` covers the match only, where there is room for it; `window` covers everything. */
   over?: 'window' | 'match';
   /** Focus the dialog itself instead of its first control, so that a repeated key press does not trigger it. */
@@ -18,20 +23,22 @@ interface DialogProps {
 }
 
 /** Modal dialog: keeps the focus inside, and closes on Escape and on a click outside. */
-export function Dialog({ label, onClose, over = 'window', focusSelf = false, backdropTestId, blur = 4, width, style, children, ...data }: DialogProps & Record<`data-${string}`, string>): React.ReactElement {
+export function Dialog({ label, labelledBy, describedBy, onClose, alert = false, zIndex, over = 'window', focusSelf = false, backdropTestId, blur = 4, width, style, children, ...data }: DialogProps & Record<`data-${string}`, string>): React.ReactElement {
   const ref = useDialogFocus<HTMLDivElement>(onClose, focusSelf);
   return (
     <div
       data-testid={backdropTestId}
       className="match-dialog"
-      style={{ position: over === 'window' ? 'fixed' : undefined, backdropFilter: `blur(${blur}px)` }}
+      style={{ position: over === 'window' ? 'fixed' : undefined, zIndex, backdropFilter: `blur(${blur}px)` }}
       onClick={onClose}
     >
       <div
         ref={ref}
-        role="dialog"
+        role={alert ? 'alertdialog' : 'dialog'}
         aria-modal="true"
-        aria-label={label}
+        aria-label={labelledBy ? undefined : label}
+        aria-labelledby={labelledBy}
+        aria-describedby={describedBy}
         tabIndex={-1}
         {...data}
         style={{

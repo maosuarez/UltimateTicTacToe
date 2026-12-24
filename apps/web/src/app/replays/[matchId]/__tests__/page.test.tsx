@@ -20,7 +20,7 @@ const MOVES = [
 ];
 const expectBack = (): void => {
   fireEvent.click(screen.getByRole('button', { name: 'Back' }));
-  expect(push).toHaveBeenCalledWith('/replays');
+  expect(push).toHaveBeenCalledWith('/history');
 };
 
 beforeEach(() => {
@@ -40,8 +40,8 @@ describe('replay page', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Loading replay…');
     expect(getMatchMoves).not.toHaveBeenCalled();
     arrive(match('m1'));
-    expect(await screen.findByText('Ana vs Leo')).toBeInTheDocument();
-    fireEvent.click(screen.getByTitle('End'));
+    expect(await screen.findByRole('heading', { name: 'Ana vs Leo' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Go to end' }));
     rerender(<ReplayPage />);
     expect(screen.getByRole('slider')).toHaveValue('2');
     expect(getMatchMoves).toHaveBeenCalledTimes(1);
@@ -49,11 +49,11 @@ describe('replay page', () => {
 
   it('loads the new moves when the match changes', async () => {
     const { rerender } = render(<ReplayPage />);
-    await screen.findByText('Ana vs Leo');
+    await screen.findByRole('heading', { name: 'Ana vs Leo' });
     matchId = 'm2';
     rerender(<ReplayPage />);
     await waitFor(() => expect(getMatchMoves).toHaveBeenLastCalledWith('m2'));
-    expect(await screen.findByText('Ana vs Leo')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Ana vs Leo' })).toBeInTheDocument();
   });
 
   it('offers a way back while loading', () => {
@@ -65,7 +65,7 @@ describe('replay page', () => {
   it('says that no moves were recorded', async () => {
     getMatchMoves.mockResolvedValue([]);
     render(<ReplayPage />);
-    expect(await screen.findByText('No moves were recorded for this match.')).toBeInTheDocument();
+    expect(await screen.findByText('This match has no recorded moves, so there is nothing to replay.')).toBeInTheDocument();
     expectBack();
   });
 

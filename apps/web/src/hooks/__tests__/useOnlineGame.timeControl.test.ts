@@ -6,6 +6,7 @@ import type { GameMsg } from '@/types/network.types';
 
 const ws = vi.hoisted(() => ({ msg: null as ((m: unknown) => void) | null, send: vi.fn() }));
 const startOnlineMatch = vi.hoisted(() => vi.fn());
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@/services/transport/ws.service', () => ({
   WsConnectError: class extends Error {},
   wsService: {

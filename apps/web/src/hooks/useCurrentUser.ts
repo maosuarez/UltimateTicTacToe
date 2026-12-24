@@ -24,6 +24,9 @@ interface CurrentUserResult {
   weeklyPlaySeconds: number;
   loading: boolean;
   error: ErrorKey | null;
+  /** Only the stats failed: the rest is shown, the stats as failed. */
+  statsError: ErrorKey | null;
+  retry: () => void;
   /** Global ranking load state, independent from the rest of the data. */
   rankingStatus: 'loading' | 'ready' | 'error';
 }
@@ -32,6 +35,7 @@ export function useCurrentUser(): CurrentUserResult {
   const { session } = useAuthSession();
   // Re-fetch everything when a match is saved or the profile is edited.
   const profileVersion = useUserStore((s) => s.profileVersion);
+  const retry = useUserStore((s) => s.invalidateProfile);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [stats, setStats] = useState<UserStats | null>(null);
   const [globalRanking, setGlobalRanking] = useState<RankingEntry[]>([]);
@@ -39,6 +43,7 @@ export function useCurrentUser(): CurrentUserResult {
   const [weeklyPlaySeconds, setWeeklyPlaySeconds] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<ErrorKey | null>(null);
+  const [statsError, setStatsError] = useState<ErrorKey | null>(null);
   const [rankingStatus, setRankingStatus] = useState<'loading' | 'ready' | 'error'>('loading');
 
   useEffect(() => {
@@ -53,13 +58,20 @@ export function useCurrentUser(): CurrentUserResult {
     let cancelled = false;
     setLoading(true);
     setError(null);
+    setStatsError(null);
 
     void (async () => {
       try {
         const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+        // Settled apart: failing stats must not hide a profile that did load.
+        const statsLoad = supabaseService.stats.getUserStats(session.userId).catch((err: unknown) => {
+          console.error('[useCurrentUser] stats failed:', err);
+          if (!cancelled) setStatsError(errorKeyOf(err));
+          return null;
+        });
         const [fetchedProfile, fetchedStats, matches, weeklyMatches] = await Promise.all([
           supabaseService.profile.getProfile(session.userId),
-          supabaseService.stats.getUserStats(session.userId),
+          statsLoad,
           supabaseService.matches.getUserMatches(session.userId, { limit: 5 }),
           supabaseService.matches.getUserMatches(session.userId, { fromDate: sevenDaysAgo }),
         ]);
@@ -101,5 +113,5 @@ export function useCurrentUser(): CurrentUserResult {
     };
   }, [profileVersion]);
 
-  return { profile, stats, globalRanking, recentMatches, weeklyPlaySeconds, loading, error, rankingStatus };
+  return { profile, stats, globalRanking, recentMatches, weeklyPlaySeconds, loading, error, statsError, retry, rankingStatus };
 }

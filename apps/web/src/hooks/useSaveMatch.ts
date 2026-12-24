@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import type { MoveHistory, Player } from '@ultimate-tricki/types';
 import { supabaseService } from '@/services/supabase.service';
+import { useAchievementNewsStore } from '@/stores/achievementNews.store';
 import { useGameStore } from '@/stores/gameStore';
 import { useNetworkStore } from '@/stores/network.store';
 import { useUserStore } from '@/stores/userStore';
@@ -55,6 +56,7 @@ export function useSaveMatch(durationSeconds: number): { saveState: SaveState; s
       // The match insert trigger has updated stats/rating — re-fetch profile,
       // recent matches, and ranking everywhere useCurrentUser is mounted.
       useUserStore.getState().invalidateProfile();
+      void useAchievementNewsStore.getState().check();
     } catch (err) {
       console.error('[matches] saveMatch failed:', err);
       setSaveState('error');

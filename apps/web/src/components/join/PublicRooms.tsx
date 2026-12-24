@@ -103,10 +103,10 @@ export function PublicRooms({ nameReady, onJoin }: { nameReady: boolean; onJoin:
             <div key={r.id} className="room-row" style={{ padding: '12px 16px', borderBottom: '1px solid var(--border)', fontSize: 13 }}>
               <div className="t-mono" style={{ fontWeight: 600 }}>{r.code}</div>
               <div className="row" style={{ gap: 10, minWidth: 0 }}>
-                <AccountAvatar name={r.hostName} userId={r.hostId} size={26} status="online" />
+                <AccountAvatar name={r.hostName} userId={r.hostId} size={26} />
                 <div style={{ minWidth: 0 }}>
                   <div className="ellipsis" style={{ fontWeight: 600 }}>{r.hostName}</div>
-                  <div className="t-cap t-mono">{r.hostElo > 0 ? `ELO ${r.hostElo}` : '—'}</div>
+                  <div className="t-cap t-mono">{r.hostElo > 0 ? `ELO ${format.number(r.hostElo)}` : '—'}</div>
                 </div>
               </div>
               <div className="t-mono" style={{ fontSize: 12 }}>{r.exactTime ?? timeControlLabel(t, r.timeControl)}</div>

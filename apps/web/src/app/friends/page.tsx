@@ -1,12 +1,13 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
-import Link from 'next/link';
-import { Icon, LoadFailed, NoResults } from '@/components/ui';
+import { BackButton, Icon, LoadFailed, NoResults } from '@/components/ui';
 import { useFriends } from '@/hooks/useFriends';
 import { useAuthSession } from '@/hooks/useAuthSession';
 import { usePlayerName } from '@/hooks/usePlayerName';
+import { SignInPrompt } from '@/components/layout/SignInPrompt';
 import { FriendRow } from '@/components/friends/FriendRow';
 import { FriendsEmpty } from '@/components/friends/FriendsEmpty';
 import { ReceivedRequests, SentRequests } from '@/components/friends/RequestCards';
@@ -29,6 +30,7 @@ function Section({ title, count, children }: { title: string; count: number; chi
 
 export default function FriendsPage(): React.ReactElement {
   const { t } = useTranslation();
+  const router = useRouter();
   const { session, configured, isGuest } = useAuthSession();
   const username = usePlayerName();
   const addRef = useRef<HTMLInputElement>(null);
@@ -53,7 +55,6 @@ export default function FriendsPage(): React.ReactElement {
     acceptRequest,
     rejectRequest,
     cancelRequest,
-    removeFriend,
   } = useFriends();
 
   useEffect(() => { if (showAdd) addRef.current?.focus(); }, [showAdd]);
@@ -65,13 +66,7 @@ export default function FriendsPage(): React.ReactElement {
   useEffect(() => () => setVisibleFriends([]), [setVisibleFriends]);
 
   if (configured && !session) {
-    return (
-      <main className="page">
-        <h1 className="t-h1">{t('nav.friends')}</h1>
-        <p className="t-body" style={{ color: 'var(--text-2)' }}>{t('friends.signInToSee')}</p>
-        <Link href="/account" className="btn primary">{t('auth.signIn')}</Link>
-      </main>
-    );
+    return <SignInPrompt title={t('nav.friends')} body={t('friends.signInToSee')} />;
   }
 
   const sections = [
@@ -110,10 +105,8 @@ export default function FriendsPage(): React.ReactElement {
       <div className="friends-main" style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
         <div className="row friends-head" style={{ marginBottom: 16, alignItems: 'flex-start' }}>
           <div>
-            <Link href="/" className="btn ghost sm wide-only" style={{ marginBottom: 10 }}>
-              <Icon name="arrow-l" size={14} /> {t('nav.home')}
-            </Link>
-            <h1 className="t-h1">{t('friends.title')}</h1>
+            <BackButton onBack={() => router.push('/')} label={t('nav.home')} />
+            <h1 className="t-h1" style={{ marginTop: 8 }}>{t('friends.title')}</h1>
           </div>
           <div className="spacer" />
           <button
@@ -171,7 +164,7 @@ export default function FriendsPage(): React.ReactElement {
           <>
             {sections.filter((s) => s.entries.length > 0).map((s) => (
               <Section key={s.title} title={s.title} count={s.entries.length}>
-                {s.entries.map((f) => <FriendRow key={f.friendship.id} friend={f} onRemove={() => void removeFriend(f.friendship.id)} />)}
+                {s.entries.map((f) => <FriendRow key={f.friendship.id} friend={f} />)}
               </Section>
             ))}
             {filtered.length === 0 && <NoResults onClear={() => setSearch('')} />}

@@ -1,118 +1,50 @@
 'use client';
 
-import Link from 'next/link';
+// Same screen as apps/desktop/src/pages/AchievementsPage.tsx.
+import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
-import type { TFunction } from 'i18next';
-import type { AchievementWithStatus } from '@/types/achievement.types';
-import { Icon, ProgressBar } from '@/components/ui';
+import { achievementProgress, orderAchievements } from '@ultimate-tricki/game-core';
+import { supabaseService } from '@/services/supabase.service';
+import { SignInPrompt } from '@/components/layout/SignInPrompt';
+import { AchievementCard } from '@/components/profile/AchievementCard';
+import { LoadFailed, PageHeader, ProgressBar } from '@/components/ui';
 import { useAchievements } from '@/hooks/useAchievements';
 import { useAuthSession } from '@/hooks/useAuthSession';
 import { useFormat } from '@/hooks/useFormat';
+import { useLoad } from '@/hooks/useLoad';
 
-/**
- * Resolves an achievement's name/description through the shared locale
- * dictionary (`achievements.items.<id>.*`), falling back to the raw
- * `public.achievements` database value (Spanish seed data) for any id not
- * yet localized.
- */
-function localizeAchievement(a: AchievementWithStatus, t: TFunction): { name: string; description: string } {
-  return {
-    name: t(`achievements.items.${a.id}.name`, { defaultValue: a.name }),
-    description: t(`achievements.items.${a.id}.description`, { defaultValue: a.description }),
-  };
-}
-
-type Format = ReturnType<typeof useFormat>;
-
-function formatUnlockedAt(iso: string, format: Format): string {
-  const diffDays = Math.floor((Date.now() - new Date(iso).getTime()) / (1000 * 60 * 60 * 24));
-  return diffDays < 30 ? format.relative(iso, 'long') : format.date(iso);
-}
-
-function AchievementCard({ achievement: a }: { achievement: AchievementWithStatus }): React.ReactElement {
-  const { t } = useTranslation();
-  const format = useFormat();
-  const { name, description } = localizeAchievement(a, t);
-  return (
-    <div className="card" style={{
-      padding: 'calc(var(--density-pad) + 6px)',
-      border: a.unlocked ? '1px solid var(--border-hi)' : '1px solid var(--border)',
-      background: a.unlocked
-        ? 'linear-gradient(135deg, rgba(34,197,94,.06), var(--surface))'
-        : 'var(--surface)',
-    }}>
-      <div className="row" style={{ alignItems: 'flex-start', gap: 14 }}>
-        <div style={{ fontSize: 40, lineHeight: 1, opacity: a.unlocked ? 1 : 0.5, filter: a.unlocked ? undefined : 'grayscale(1)' }}>{a.emoji}</div>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 3, color: a.unlocked ? 'var(--text)' : 'var(--text-2)' }}>{name}</div>
-          <div className="t-cap" style={{ marginBottom: 8, color: 'var(--text-3)' }}>{description}</div>
-          {a.unlocked
-            ? <span className="chip green" style={{ fontSize: 11 }}><Icon name="check" size={10} /> {t('achievements.unlockedChip')}</span>
-            : <span className="chip" style={{ fontSize: 11 }}><Icon name="lock" size={10} /> {t('achievements.lockedChip')}</span>}
-          {a.unlocked && a.unlockedAt && (
-            <div className="t-cap" style={{ marginTop: 5, color: 'var(--text-3)', fontSize: 10 }}>
-              {formatUnlockedAt(a.unlockedAt, format)}
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
+/** The medals of the account, the earned ones first. */
 export default function AchievementsPage(): React.ReactElement {
   const { t } = useTranslation();
+  const router = useRouter();
   const format = useFormat();
-  const { session, configured } = useAuthSession();
-  const { achievements, unlocked, total, progress, loading, error } = useAchievements();
+  const { session, configured, isGuest } = useAuthSession();
+  const { achievements, unlocked, total, progress, loading, error, retry } = useAchievements();
+  const userId = isGuest ? null : session?.userId ?? null;
+  // Only for the bars of what is still locked: without them they are not drawn.
+  const { data: stats } = useLoad(userId && `stats-${userId}`, () => supabaseService.stats.getUserStats(userId ?? ''));
+  const { data: profile } = useLoad(userId && `profile-${userId}`, () => supabaseService.profile.getProfile(userId ?? ''));
 
-  if (configured && !session) {
-    return (
-      <main className="page">
-        <h1 className="t-h1">{t('achievements.title')}</h1>
-        <p className="t-body" style={{ color: 'var(--text-2)' }}>{t('achievements.signInToTrack')}</p>
-        <Link href="/account" className="btn primary">{t('auth.signIn')}</Link>
-      </main>
-    );
-  }
+  if (configured && !session) return <SignInPrompt title={t('achievements.title')} body={t('achievements.signInToTrack')} />;
 
   return (
-    <div className="fade-in page-pad" style={{ maxWidth: 960, margin: '0 auto' }}>
-      <div className="row" style={{ marginBottom: 20, alignItems: 'flex-start' }}>
-        <div>
-          <Link href="/" className="btn ghost sm wide-only" style={{ marginBottom: 10 }}>
-            <Icon name="arrow-l" size={14} /> {t('achievements.backToHome')}
-          </Link>
-          <h1 className="t-h1" style={{ marginBottom: 6 }}>{t('achievements.title')}</h1>
-          <div className="row" style={{ gap: 8 }}>
-            <span className="chip green"><Icon name="trophy" size={11} /> {t('achievements.unlockedCount', { unlocked, total })}</span>
-          </div>
-        </div>
+    <div className="fade-in page">
+      <div className="page-body">
+        <PageHeader title={t('achievements.title')} subtitle={t('achievements.unlockedCount', { unlocked, total })} onBack={() => router.push('/')} />
+        {loading && <div className="t-cap page-loading" role="status">{t('achievements.loading')}</div>}
+        {error && !loading && <LoadFailed error={error} onRetry={retry} />}
+        {!loading && !error && (
+          <>
+            <div className="card medal-total">
+              <div className="row"><span className="muted">{t('achievements.totalProgress')}</span><div className="spacer" /><span className="t-mono">{format.percent(progress / 100)}</span></div>
+              <ProgressBar value={progress} color="var(--green)" label={t('achievements.totalProgress')} />
+            </div>
+            <ul className="medal-grid" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+              {orderAchievements(achievements, () => 0).map((a) => <AchievementCard key={a.id} item={a} progress={achievementProgress(a.id, stats, profile?.rating ?? null)} />)}
+            </ul>
+          </>
+        )}
       </div>
-
-      <div className="card" style={{ padding: 'calc(var(--density-pad) + 4px)', marginBottom: 20 }}>
-        <div className="row" style={{ marginBottom: 8 }}>
-          <span style={{ fontSize: 13, color: 'var(--text-2)' }}>{t('achievements.totalProgress')}</span>
-          <div className="spacer" />
-          <span className="t-mono" style={{ fontSize: 12, color: 'var(--text-3)' }}>{format.percent(progress / 100)}</span>
-        </div>
-        <ProgressBar value={progress} color="var(--green)" />
-      </div>
-
-      {loading && <div className="t-cap" style={{ textAlign: 'center', padding: 32 }}>{t('achievements.loading')}</div>}
-      {error && !loading && (
-        <div className="t-cap" style={{ textAlign: 'center', padding: 32, color: 'var(--danger-text)' }}>
-          {t('achievements.errorLoading', { reason: t(error) })}
-        </div>
-      )}
-
-      {!loading && !error && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 12 }}>
-          {achievements.map((a) => (
-            <AchievementCard key={a.id} achievement={a} />
-          ))}
-        </div>
-      )}
     </div>
   );
 }

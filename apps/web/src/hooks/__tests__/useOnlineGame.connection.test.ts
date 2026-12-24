@@ -9,6 +9,7 @@ const ws = vi.hoisted(() => ({
 }));
 const rooms = vi.hoisted(() => ({ create: vi.fn(), deleteAllWaitingForHost: vi.fn(), updateStatus: vi.fn(async () => {}), delete: vi.fn() }));
 
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@/services/transport/ws.service', () => {
   class WsConnectError extends Error {
     constructor(readonly reason: string) { super(reason); }

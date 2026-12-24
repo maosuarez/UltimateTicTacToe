@@ -1,48 +1,54 @@
+'use client';
+
+import type { CSSProperties, ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { ChatCode } from '@ultimate-tricki/game-core';
+import type { Player } from '@ultimate-tricki/types';
 import { AccountAvatar } from '@/components/ui';
+import { Mark } from '@/components/ui/Mark';
+import { ChatBubble } from './ChatBubble';
 
 interface PlayerCardProps {
+  side: Player;
   name: string;
-  userId: string | null;
+  /** Account of the player; omitted when there is none. */
+  userId?: string | null;
   color: string;
-  textColor: string;
-  side: 'X' | 'O';
+  /** Under the name: whose turn it is and where to play, or who they are. */
+  subtitle: string;
   timeLabel: string;
+  /** Little time left: the clock turns red. */
+  lowTime?: boolean;
   active: boolean;
   captures: number;
   isYou?: boolean;
+  /** Real connection of this player; omitted whenever it is not known. */
+  status?: 'online' | 'away' | 'offline';
+  /** What the player has just sent. */
+  message?: ChatCode | null;
 }
 
-export function PlayerCard({ name, userId, color, textColor, side, timeLabel, active, captures, isYou }: PlayerCardProps): React.ReactElement {
+/** One side of the match, next to the board: who plays, their sub-boards and their clock. */
+export function PlayerCard({ side, name, userId, color, subtitle, timeLabel, lowTime = false, active, captures, isYou, status, message = null }: PlayerCardProps): ReactElement {
   const { t } = useTranslation();
   return (
-    <div className="card" style={{
-      padding: 12,
-      border: active ? `1px solid ${color}` : '1px solid var(--border)',
-      position: 'relative',
-    }}>
-      <div className="row" style={{ gap: 10 }}>
-        <AccountAvatar name={name} userId={userId} size={40}
-          gradient={side === 'X'
-            ? 'linear-gradient(140deg,var(--blue),color-mix(in srgb, var(--blue) 75%, black))'
-            : 'linear-gradient(140deg,var(--red),color-mix(in srgb, var(--red) 75%, black))'} />
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <span className="ellipsis" style={{ fontWeight: 700, fontSize: 13 }}>{name}</span>
-            {isYou && <span className="chip" style={{ padding: '1px 6px', fontSize: 9 }}>{t('lobby.you')}</span>}
-          </div>
-          <div className="t-cap t-mono">{t('play.side', { side })}</div>
+    <div className={`player-card${active ? ' active' : ''}`} style={{ '--side': color } as CSSProperties} data-testid={`player-${side}`}>
+      <AccountAvatar name={name} userId={userId} size={44} status={status}
+        gradient={`linear-gradient(140deg, ${color}, color-mix(in srgb, ${color} 70%, black))`} />
+      <div className="player-who">
+        <div className="player-line">
+          <span title={name} className="player-name">{name}</span>
+          {isYou && <span className="chip">{t('game.you')}</span>}
         </div>
-        <div style={{ textAlign: 'right' }}>
-          <div className="t-mono" style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-.01em', color: active ? textColor : 'var(--text-2)' }}>
-            {timeLabel}
-          </div>
-          <div className="t-cap" style={{ textAlign: 'right' }}>{t('play.boards', { count: captures })}</div>
-        </div>
+        <div className="player-sub" title={subtitle}>{subtitle}</div>
       </div>
-      {active && (
-        <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 3, background: color, borderRadius: '3px 0 0 3px' }} />
-      )}
+      {message !== null && <ChatBubble key={message} code={message} />}
+      <div className="player-score" title={t('play.boards', { count: captures })}>
+        <span aria-hidden="true">{captures}</span>
+        <Mark player={side} size={20} blue={color} red={color} />
+        <span className="sr-only">{t('play.boards', { count: captures })}</span>
+      </div>
+      <div className={`player-clock t-mono${lowTime ? ' low' : ''}`}>{timeLabel}</div>
     </div>
   );
 }

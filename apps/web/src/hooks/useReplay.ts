@@ -3,7 +3,7 @@
 // session dependency).
 
 import { errorKeyOf, type ErrorKey } from '@/utils/errorMessage';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useReplayStore } from '@/stores/replayStore';
 import { supabaseService } from '@/services/supabase.service';
 import type { RemoteMatch } from '@/types/match.types';
@@ -35,6 +35,8 @@ interface UseReplayResult {
   isPlaying: boolean;
   isLoading: boolean;
   error: ErrorKey | null;
+  /** Fetches the moves again after a failed load. */
+  retry: () => void;
   currentBoardState: ReturnType<typeof useReplayStore.getState>['currentBoardState'];
   playbackSpeed: number;
   goToMove: (index: number) => void;
@@ -60,6 +62,8 @@ export function useReplay(matchId: string | null, matchMeta: RemoteMatch | null)
     playbackSpeed,
   } = store;
 
+  const [attempt, setAttempt] = useState(0);
+
   // Load replay data once its match is known, and again when the match changes
   useEffect(() => {
     // The store outlives the page: nothing of the previous replay may show.
@@ -84,7 +88,7 @@ export function useReplay(matchId: string | null, matchMeta: RemoteMatch | null)
   // matchId and matchMeta.id are the stable identifiers — exhaustive-deps would
   // cause re-fetches on every render since matchMeta is a new object each time.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [matchId, matchMeta?.id]);
+  }, [matchId, matchMeta?.id, attempt]);
 
   // Auto-play: advance one move every `playbackSpeed` ms while isPlaying is true
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -125,6 +129,7 @@ export function useReplay(matchId: string | null, matchMeta: RemoteMatch | null)
     isPlaying: store.isPlaying,
     isLoading: store.isLoading,
     error: store.error,
+    retry: () => setAttempt((n) => n + 1),
     currentBoardState: store.currentBoardState,
     playbackSpeed: store.playbackSpeed,
     goToMove: store.goToMove,

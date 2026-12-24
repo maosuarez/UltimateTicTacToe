@@ -10,7 +10,6 @@ vi.mock('@/hooks/useAuthSession', () => ({ useAuthSession: () => ({ session: nul
 vi.mock('@/hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ profile: null }) }));
 vi.mock('@/hooks/useFriends', () => ({ useFriends: () => ({ friends: [], loading: false }) }));
 vi.mock('@/hooks/useAchievements', () => ({ useAchievements: () => ({ unlocked: 0, total: 0, loading: false }) }));
-vi.mock('@/hooks/useReplays', () => ({ useReplays: () => ({ replays: [], loading: false }) }));
 
 import { useGameStore } from '@/stores/gameStore';
 import { Sidebar } from '../Sidebar';
@@ -30,8 +29,8 @@ const accountHrefs = (root: HTMLElement): (string | null)[] =>
 describe('sidebar', () => {
   it('lists My Profile and History first in the Account section', () => {
     render(<Sidebar />);
-    expect(accountHrefs(screen.getByRole('navigation', { name: 'Menu' })).slice(0, 6))
-      .toEqual(['/profile', '/history', '/achievements', '/ranking', '/friends', '/replays']);
+    expect(accountHrefs(screen.getByRole('navigation', { name: 'Menu' })).slice(0, 5))
+      .toEqual(['/profile', '/history', '/achievements', '/ranking', '/friends']);
   });
 
   it('keeps Settings and Sign out when collapsed', () => {

@@ -9,7 +9,6 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 let isBlocked = false;
 vi.mock('@/hooks/useActiveMatchGuard', () => ({
   useActiveMatchGuard: () => ({ isBlocked, closeBlockedModal: vi.fn() }),
-  resumeIfActiveMatchExists: vi.fn(async () => false),
 }));
 vi.mock('@/components/ui/ActiveMatchBlockedModal', () => ({ ActiveMatchBlockedModal: () => null }));
 
@@ -18,8 +17,9 @@ let authSession: { session: { email: string; userId: string } | null; isGuest: b
   session: { email: EMAIL, userId: 'u1' }, isGuest: false,
 };
 vi.mock('@/hooks/useAuthSession', () => ({ useAuthSession: () => authSession }));
-const createRoom = vi.hoisted(() => vi.fn());
-vi.mock('@/hooks/useOnlineGame', () => ({ useOnlineGame: () => ({ createRoom }) }));
+const { createRoom, joinRoom, listWaiting } = vi.hoisted(() => ({ createRoom: vi.fn(), joinRoom: vi.fn(), listWaiting: vi.fn() }));
+vi.mock('@/services/supabase.service', () => ({ supabaseService: { rooms: { listWaiting } }, isSupabaseConfigured: () => true }));
+vi.mock('@/hooks/useOnlineGame', () => ({ useOnlineGame: () => ({ createRoom, joinRoom, reset: vi.fn() }) }));
 
 const startLocalGame = vi.fn();
 vi.mock('@/stores/gameStore', () => ({
@@ -150,6 +150,16 @@ describe('CreatePage (web)', () => {
     });
   });
 
+  it('online, joins the room that waits with the same time', async () => {
+    listWaiting.mockResolvedValueOnce([{ code: 'GOOD', isPublic: true, baseSeconds: 300, hostId: 'other' }]);
+    render(<CreatePage />);
+    fireEvent.click(screen.getByRole('radio', { name: /^Online/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Find a rival' }));
+    await waitFor(() => expect(joinRoom).toHaveBeenCalledWith('GOOD', 'nova'));
+    expect(createRoom).not.toHaveBeenCalled();
+    expect(push).toHaveBeenCalledWith('/lobby');
+  });
+
   it('never promises a number of rating points', () => {
     render(<CreatePage />);
     fireEvent.click(screen.getByRole('radio', { name: /^Online/ }));
@@ -175,7 +185,7 @@ describe('CreatePage (web)', () => {
     fireEvent.change(minutes, { target: { value: '12' } });
     fireEvent.change(increment, { target: { value: '90' } });
 
-    expect(screen.getByText('12+60')).toBeInTheDocument();
+    expect(screen.getByText('12+60', { selector: 'dd' })).toBeInTheDocument();
     fireEvent.keyDown(document, { key: 'Enter', ctrlKey: true });
     expect(startLocalGame).toHaveBeenCalledWith('nova', 'Player 2', timed(720, 60));
   });

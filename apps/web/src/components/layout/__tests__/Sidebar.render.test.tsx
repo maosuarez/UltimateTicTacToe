@@ -14,7 +14,6 @@ vi.mock('@/hooks/useAuthSession', () => ({
 vi.mock('@/hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ profile: null }) }));
 vi.mock('@/hooks/useFriends', () => ({ useFriends: () => ({ friends: [], loading: false }) }));
 vi.mock('@/hooks/useAchievements', () => ({ useAchievements: () => ({ unlocked: 0, total: 0, loading: false }) }));
-vi.mock('@/hooks/useReplays', () => ({ useReplays: () => ({ replays: [], loading: false }) }));
 vi.mock('@/stores/gameStore', () => ({
   useGameStore: (selector: (s: { isActive: boolean; gameWinner: null }) => unknown) =>
     selector({ isActive: false, gameWinner: null }),
@@ -41,7 +40,6 @@ describe('Sidebar — navigation label localization', () => {
     expect(screen.getByRole('link', { name: /^Achievements$/ })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /^Global Ranking$/ })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /^Friends$/ })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /^Saved Replays$/ })).toBeInTheDocument();
   });
 
   it('renders Spanish labels once the language switches', async () => {
@@ -54,7 +52,6 @@ describe('Sidebar — navigation label localization', () => {
     expect(screen.getByRole('link', { name: /^Logros$/ })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /^Ranking Global$/ })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /^Amigos$/ })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /^Repeticiones Guardadas$/ })).toBeInTheDocument();
 
     expect(i18n.language).toBe('es');
   });

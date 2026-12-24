@@ -1,4 +1,3 @@
-// Ported from apps/desktop/src/components/game/UltimateBoard.tsx.
 'use client';
 
 import { useCallback, useRef, type CSSProperties, type FC } from 'react';
@@ -13,43 +12,60 @@ interface BoardProps {
   onMove: (sb: number, cell: number) => void;
   showCoordinates?: boolean;
   highlightLastMove?: boolean;
+  /** The game is over: no sub-board is the one to play in any more. */
+  finished?: boolean;
+  /** Cell chosen and not played yet, when each move is confirmed. */
+  pending?: { sb: number; cell: number } | null;
 }
 
+// minmax(0, 1fr) tracks + border-box keep the 3x3 grid exactly square: plain `1fr`
+// has an `auto` minimum that lets aspect-ratio children push tracks past the frame.
 const CONTAINER_STYLE: CSSProperties = {
   display: 'grid',
   gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+  gridTemplateRows: 'repeat(3, minmax(0, 1fr))',
   gap: 'var(--board-gap, 8px)',
   padding: 'var(--board-pad, 10px)',
+  boxSizing: 'border-box',
+  width: '100%',
+  height: '100%',
   background: 'var(--surface)',
   border: '1px solid var(--border)',
   borderRadius: 'var(--r-lg)',
-  aspectRatio: '1 / 1',
+  aspectRatio: '1/1',
   boxShadow: 'var(--shadow-md)',
-  width: '100%',
-  maxWidth: 560,
 };
 
-export const Board: FC<BoardProps> = ({ game, canInteract, onMove, showCoordinates, highlightLastMove }) => {
+export const Board: FC<BoardProps> = ({
+  game, canInteract, onMove, showCoordinates = false, highlightLastMove = true, finished = false, pending = null,
+}) => {
   const { t } = useTranslation();
   const { tabStop, boardProps } = useBoardKeyboard(game);
 
   // Stable for the memoized sub-boards, whatever the parent passes on each render.
-  const onMoveRef = useRef(onMove);
-  onMoveRef.current = onMove;
-  const playCell = useCallback((sb: number, cell: number): void => onMoveRef.current(sb, cell), []);
+  const moveRef = useRef({ canInteract, onMove });
+  moveRef.current = { canInteract, onMove };
+  const playCell = useCallback((sb: number, cell: number): void => {
+    if (moveRef.current.canInteract) moveRef.current.onMove(sb, cell);
+  }, []);
 
   return (
     <div style={CONTAINER_STYLE} role="group" aria-label={t('board.label')} {...boardProps}>
       {game.sb.map((sb, i) => {
-        const isActive = game.activeSb === null ? !sb.winner : game.activeSb === i;
+        const isActive = !finished && canInteract && (game.activeSb === null ? !sb.winner : game.activeSb === i);
+        // The highlighted sub-board stays highlighted while it is the opponent's turn.
+        const isTarget = !finished && (game.activeSb === null ? !sb.winner : game.activeSb === i);
         return (
           <SubBoard
             key={i}
             sbIdx={i}
             sb={sb}
-            isActive={isActive && canInteract}
-            isLocked={!isActive && !sb.winner}
+            isActive={isTarget}
+            isLocked={!finished && !isTarget && !sb.winner}
+            playable={isActive}
+            turn={isActive ? game.turn : null}
             lastCell={game.lastMove?.sb === i ? game.lastMove.cell : null}
+            pendingCell={pending?.sb === i ? pending.cell : null}
             tabStop={tabStop.sb === i ? tabStop.cell : null}
             onCellClick={playCell}
             showCoordinates={showCoordinates}

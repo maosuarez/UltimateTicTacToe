@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { afterEach, expect, it, vi } from 'vitest';
 import '@/services/i18n';
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { RankingEntry } from '@/types/api.types';
 
 const entry = (rank: number, id: string, name: string): RankingEntry => ({
@@ -11,24 +11,20 @@ const entry = (rank: number, id: string, name: string): RankingEntry => ({
 });
 const entries = [entry(1, 'me', 'Me'), entry(2, 'f1', 'Friend'), entry(3, 'x', 'Stranger'), entry(4, 'f2', 'Idle')];
 
+const push = vi.hoisted(() => vi.fn());
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 vi.mock('@/hooks/usePlayNow', () => ({ usePlayNow: () => vi.fn() }));
 vi.mock('@/hooks/useRanking', () => ({ useRanking: () => ({ entries, myEntry: entries[0], loading: false, error: null, refresh: vi.fn() }) }));
 
-import { useFriendsStore } from '@/stores/friends.store';
-import { useUserStore } from '@/stores/userStore';
 import RankingPage from '../page';
 
-afterEach(() => {
-  cleanup();
-  useFriendsStore.setState({ presence: {} });
-  useUserStore.setState({ session: null });
-});
+afterEach(cleanup);
 
-it('shows a dot only for the user and friends with a known status', () => {
-  useUserStore.setState({ session: { userId: 'me' } as never });
-  useFriendsStore.setState({ presence: { f1: 'away' } });
-  const { container } = render(<RankingPage />);
-  // Avatar renders the dot as an absolutely positioned span with a status colour.
-  const dots = [...container.querySelectorAll<HTMLElement>('span[style*="position: absolute"][style*="border-radius: 50%"]')];
-  expect(dots.map((d) => d.style.background)).toEqual(['var(--green)', 'var(--amber)']);
+it('shows the podium, the rest below it and marks the reader', () => {
+  render(<RankingPage />);
+  expect(screen.getByRole('button', { name: '2. Friend, ELO 1002' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /^4.*Idle/ })).toBeInTheDocument();
+  expect(screen.getAllByText('YOU')).toHaveLength(1);
+  fireEvent.click(screen.getByRole('button', { name: /^1\. Me/ }));
+  expect(push).toHaveBeenCalledWith('/profile/me');
 });

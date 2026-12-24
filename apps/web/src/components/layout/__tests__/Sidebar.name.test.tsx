@@ -9,7 +9,6 @@ vi.mock('@/hooks/useAuthSession', () => ({ useAuthSession: () => ({ session, isG
 vi.mock('@/hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ profile: null }) }));
 vi.mock('@/hooks/useFriends', () => ({ useFriends: () => ({ friends: [], loading: false }) }));
 vi.mock('@/hooks/useAchievements', () => ({ useAchievements: () => ({ unlocked: 0, total: 0, loading: false }) }));
-vi.mock('@/hooks/useReplays', () => ({ useReplays: () => ({ replays: [], loading: false }) }));
 vi.mock('@/stores/gameStore', () => ({
   useGameStore: (selector: (s: { isActive: boolean; gameWinner: null }) => unknown) => selector({ isActive: false, gameWinner: null }),
 }));

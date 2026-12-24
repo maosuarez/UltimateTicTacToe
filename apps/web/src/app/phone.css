@@ -50,7 +50,11 @@
   .board-coordinate { display: none; }
 
   .page-pad { padding: 16px; }
-  .page { padding: 20px 16px; gap: 16px; }
+  .page { height: auto; min-height: 100%; overflow: visible; padding: 16px; }
+  .page-center { padding: 20px 16px; gap: 16px; }
+  /* The tab bar already takes there. */
+  .page-back { display: none; }
+  .page-head-line { margin-top: 0; }
 
   /* Home: greeting, board and the ways to play, in one screen. The rest has its own section. */
   .home-view { min-height: 100%; display: flex; flex-direction: column; gap: 12px; }
@@ -66,15 +70,23 @@
   .home-actions .btn.ghost { background: var(--card); border-color: var(--border); color: var(--text); }
   .app-card, .desktop-banner { margin-bottom: 0; }
 
-  /* Create: compact options and the main action always on screen. */
-  .create-view { display: flex; flex-direction: column; }
-  .create-section { padding: 14px !important; }
-  .create-section .grid-4 { gap: 8px !important; }
-  .option-card { padding: 10px 12px !important; min-height: 44px; }
-  .option-card > svg { display: none; }
-  .create-summary { top: auto !important; bottom: -16px; margin: 0 -16px -16px; padding: 10px 16px; background: var(--bg); border-top: 1px solid var(--border); z-index: 5; }
-  .create-summary > .card { padding: 0 !important; border: 0; background: none; }
-  .create-summary .btn.primary { min-height: 52px; }
+  /* Create: the modes in one strip and the main action always on screen. */
+  .create-grid { gap: 14px; }
+  .create-options, .create-options > .option-section { display: block; border-right: 0; }
+  .create-options > .option-section { padding: 14px; border-bottom: 1px solid var(--border); }
+  .create-options > .option-section .option-head { padding: 0; }
+  .option-group.rails { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .option.rail { flex-direction: column; gap: 6px; padding: 8px 4px; text-align: center; }
+  .option.rail .option-title { font-size: 13px; }
+  .option.segment { padding-inline: 3px; }
+  .option.segment .option-title { font-size: 12px; }
+  .create-detail { padding: 14px; gap: 18px; }
+  .option-head { flex-wrap: wrap; gap: 2px 12px; }
+  .create-side { position: sticky; top: auto; bottom: 0; z-index: 5; margin: 0 -16px; }
+  .create-summary { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; gap: 8px; padding: 10px 16px; border-width: 1px 0 0; border-radius: 0; background: var(--bg); }
+  .create-summary > .create-duel, .create-summary > .create-facts, .create-summary > p { display: none; }
+  .create-summary > [role="status"] { grid-row: 2; grid-column: 1 / -1; margin: 0 !important; }
+  .create-summary .btn { min-height: 52px; padding-inline: 8px; }
 
   /* Rooms: who, how long, and Join. The code is only for private rooms. */
   .room-row { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
@@ -89,22 +101,43 @@
   .lobby-top .btn { min-width: 44px !important; }
   .lobby-action { width: 100%; min-height: 52px; }
 
-  /* Match: names and clocks are in the player bar, so the turn takes one line. */
-  .match-view > div { min-width: 0; }
-  .play-turn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-  .player-bar { margin-bottom: 8px; }
+  /* Match: two cards, the board and the actions in one screen; the rest follows. */
+  .player-card { height: 58px; gap: 10px; }
+  .player-line .chip, .player-sub { font-size: 12px; }
+  .player-clock { min-width: 74px; font-size: 20px; }
+  .player-sub { white-space: normal; line-height: 1.2; }
+  .match-dock button { min-height: 52px; }
   .board-box { --board-chrome: 200px; }
   .board-cell { border-radius: 3px; }
   kbd { display: none !important; }
 
-  /* Ranking: the podium in one row. */
-  .podium { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-  .podium-card { padding: 14px 8px !important; gap: 6px !important; }
-  .podium-card > svg { top: 8px !important; right: 8px !important; }
-  .podium-card .chip.green { display: none; }
+  /* History */
+  .folder-tab { min-height: 44px; padding-inline: 4px; }
+  .history-totals { padding: 14px 10px; }
+  .history-numbers { text-align: center; }
+  .duel { gap: 8px; }
+  .duel-side { gap: 7px; }
+  .duel-mark { width: 26px; height: 26px; border-radius: 8px; }
+  .duel-mark svg { width: 17px; height: 17px; }
+  .history-numbers b { font-size: 24px; }
+  .match-foot { flex-wrap: wrap; gap: 6px 12px; }
+  .match-facts { flex-basis: 100%; white-space: normal; }
+  .match-result { flex: 1; }
 
+  /* Ranking: the podium in one row. */
+  .podium { gap: 8px; }
+  .ranking-grid { gap: 18px; }
+  .ranking-row { gap: 10px; padding-right: 12px; }
+  .ranking-rank { width: 28px; }
+
+  .profile-stats { grid-template-columns: repeat(2, 1fr); }
+  .profile-actions .btn { flex: 1; }
+  .rating-now { flex-wrap: wrap; }
+  .rating-scale, .rating-tip, .nav-friend-who .t-cap { font-size: 12px; }
+  .nav-friend-challenge { width: 44px; height: 44px; }
+  .medal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .medal-card { padding: 14px 10px; }
   .profile-head { padding: 16px; margin-top: 0; align-items: center; }
-  .profile-stats > div { padding: 12px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--card); }
 
   /* Friends: what is waiting for an answer goes before the list. */
   .friends-view { display: flex; flex-direction: column; gap: 14px !important; }

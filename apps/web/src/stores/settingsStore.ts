@@ -35,6 +35,8 @@ interface SettingsState {
   showCoordinates: boolean;
   highlightLastMove: boolean;
   confirmResign: boolean;
+  /** The first click chooses the cell and the second one plays. */
+  confirmMoves: boolean;
   /** Time control of the last local game, reused by Play Now. */
   localTimeControl: TimeControl;
 
@@ -57,6 +59,7 @@ interface SettingsState {
   setShowCoordinates: (v: boolean) => void;
   setHighlightLastMove: (v: boolean) => void;
   setConfirmResign: (v: boolean) => void;
+  setConfirmMoves: (v: boolean) => void;
   setLocalTimeControl: (v: TimeControl) => void;
   setReduceMotion: (v: boolean) => void;
   setDeveloperMode: (v: boolean) => void;
@@ -80,6 +83,7 @@ export const useSettingsStore = create<SettingsState>()(
         showCoordinates: true,
         highlightLastMove: true,
         confirmResign: true,
+        confirmMoves: false,
         localTimeControl: TIME_PRESETS.blitz,
 
         reduceMotion: false,
@@ -104,6 +108,7 @@ export const useSettingsStore = create<SettingsState>()(
         setShowCoordinates: (showCoordinates) => set({ showCoordinates }),
         setHighlightLastMove: (highlightLastMove) => set({ highlightLastMove }),
         setConfirmResign: (confirmResign) => set({ confirmResign }),
+        setConfirmMoves: (confirmMoves) => set({ confirmMoves }),
         setLocalTimeControl: (localTimeControl) => set({ localTimeControl }),
         setReduceMotion: (reduceMotion) => set({ reduceMotion }),
         setDeveloperMode: (developerMode) => set({ developerMode }),

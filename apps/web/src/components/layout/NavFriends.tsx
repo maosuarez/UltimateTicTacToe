@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { Avatar, EmptyState, Icon, LoadFailed } from '@/components/ui';
+import { ChallengeButton } from '@/components/challenge/ChallengeButton';
 import { byStatus } from '@/utils/presence';
 import type { ErrorKey } from '@/utils/errorMessage';
 import type { FriendWithStatus } from '@/types/friends.types';
@@ -38,12 +39,15 @@ export function NavFriends({ friends, loading, error = null, onRetry, onNavigate
       ) : (
         <>
           {byStatus(friends).slice(0, 3).map((f) => (
-            <div key={f.friendship.id} className="nav-item" style={{ cursor: 'default' }}>
-              <Avatar name={f.profile.username} userId={f.profile.id} avatarUrl={f.profile.avatarUrl} size={22} status={f.onlineStatus ?? undefined} />
-              <div style={{ minWidth: 0, lineHeight: 1.2 }}>
-                <div className="ellipsis" style={{ fontSize: 12.5, fontWeight: 600 }}>{f.profile.username}</div>
-                <div className="t-cap" style={{ fontSize: 10.5 }}>{t(`friends.status.${f.onlineStatus ?? 'unknown'}`)}</div>
-              </div>
+            <div key={f.friendship.id} className="nav-friend">
+              <Link href={`/profile/${f.profile.id}`} className="nav-friend-who" style={{ textDecoration: 'none' }} title={t('friends.viewProfile')} aria-label={t('friends.viewProfileOf', { name: f.profile.username })} onClick={onNavigate}>
+                <Avatar name={f.profile.username} userId={f.profile.id} avatarUrl={f.profile.avatarUrl} size={26} status={f.onlineStatus ?? undefined} />
+                <span>
+                  <b>{f.profile.username}</b>
+                  <span className="t-cap">{t(`friends.status.${f.onlineStatus ?? 'unknown'}`)}</span>
+                </span>
+              </Link>
+              {f.onlineStatus === 'online' && <ChallengeButton friend={f.profile} status={f.onlineStatus} onChallenge={() => { onNavigate?.(); router.push('/lobby'); }} iconOnly className="btn icon primary nav-friend-challenge" />}
             </div>
           ))}
           {friends.length > 3 && (

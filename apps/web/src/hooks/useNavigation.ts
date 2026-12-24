@@ -8,7 +8,6 @@ import { useAuthSession } from '@/hooks/useAuthSession';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useFriends } from '@/hooks/useFriends';
 import { usePlayerName } from '@/hooks/usePlayerName';
-import { useReplays } from '@/hooks/useReplays';
 import { useGameStore } from '@/stores/gameStore';
 import { useNetworkStore } from '@/stores/network.store';
 import type { ErrorKey } from '@/utils/errorMessage';
@@ -30,7 +29,6 @@ const NAV_ACCOUNT = [
   { href: '/achievements', icon: 'trophy', key: 'nav.achievements' },
   { href: '/ranking', icon: 'medal', key: 'nav.ranking' },
   { href: '/friends', icon: 'users', key: 'nav.friends' },
-  { href: '/replays', icon: 'replay', key: 'nav.replays' },
 ] as const;
 
 export interface NavItem {
@@ -59,7 +57,6 @@ export function useNavigation(): Navigation {
   const { profile } = useCurrentUser();
   const { friends, loading: friendsLoading, error: friendsError, refresh: refreshFriends } = useFriends();
   const { unlocked, total, loading: achievementsLoading } = useAchievements();
-  const { replays, loading: replaysLoading } = useReplays();
   const isGameActive = useGameStore((s) => s.isActive);
   const gameWinner = useGameStore((s) => s.gameWinner);
   const roomCode = useNetworkStore((s) => s.roomCode);
@@ -75,10 +72,6 @@ export function useNavigation(): Navigation {
     if (href === '/achievements') {
       if (achievementsLoading) return '…';
       return total > 0 ? `${unlocked} / ${total}` : undefined;
-    }
-    if (href === '/replays') {
-      if (replaysLoading) return '…';
-      return replays.length > 0 ? replays.length : undefined;
     }
     return undefined;
   };

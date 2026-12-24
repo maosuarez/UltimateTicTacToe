@@ -6,11 +6,15 @@
 // session or an explicit guest choice before exposing Sidebar/children.
 
 import { useEffect, type ReactNode } from 'react';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { useAuthSession } from '@/hooks/useAuthSession';
 import { useGameStore } from '@/stores/gameStore';
 import { useResumeActiveMatch } from '@/hooks/useActiveMatchGuard';
+import { useLiveMatchWatch } from '@/hooks/useLiveMatchWatch';
+import { useAchievementNews } from '@/hooks/useAchievementNews';
+import { LiveMatchNotice } from '@/components/match/LiveMatchNotice';
+import { AchievementToast } from '@/components/achievements/AchievementToast';
 import { ChallengeHost } from '@/components/challenge/ChallengeHost';
 import { ViewLogin } from '@/components/auth/ViewLogin';
 import { PUBLIC_AUTH_ROUTES, pageTitleKey } from '@/utils/routes';
@@ -23,6 +27,9 @@ export function AuthGuard({ children }: { children: ReactNode }): React.ReactEle
   useEffect(() => useGameStore.getState().restoreLocalGame(), []);
   const { authChecked, session, isGuest, signIn, signUp, enterAsGuest, resetPasswordForEmail } = useAuthSession();
   const { resuming } = useResumeActiveMatch();
+  useLiveMatchWatch();
+  useAchievementNews();
+  const router = useRouter();
   const pathname = usePathname();
 
   // An address the app does not have shows the 404 page, signed in or not.
@@ -68,7 +75,11 @@ export function AuthGuard({ children }: { children: ReactNode }): React.ReactEle
   return (
     <div className="app">
       <Sidebar />
-      <div className="main">{children}</div>
+      <div className="main">
+        <LiveMatchNotice onContinued={() => router.push('/play')} />
+        {children}
+      </div>
+      <AchievementToast onOpen={() => router.push('/achievements')} />
       <ChallengeHost />
     </div>
   );

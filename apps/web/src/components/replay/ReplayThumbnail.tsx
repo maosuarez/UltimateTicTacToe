@@ -45,7 +45,7 @@ export const ReplayThumbnail = React.memo(function ReplayThumbnail({
     >
       {board === 'unavailable'
         ? <Icon name="history" size={Math.round(size / 3)} style={{ color: 'var(--text-3)' }} />
-        : <MetaBoard game={ready ? board : EMPTY_BOARD} size={size - 6} blueColor={blueColor} redColor={redColor} />}
+        : <MetaBoard game={ready ? board : EMPTY_BOARD} finished={ready} size={size - 6} blueColor={blueColor} redColor={redColor} />}
     </div>
   );
 });

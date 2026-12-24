@@ -25,9 +25,9 @@ export function CreateShortcutsCard({ onCreate, onCancel, createDisabled }: Crea
 
   return (
     <div className="card wide-only" style={{ padding: 14, marginTop: 12 }}>
-      <div className="t-tag" style={{ marginBottom: 6 }}>{t('create.shortcuts.title')}</div>
+      <div className="t-tag" style={{ marginBottom: 6 }}>{t('create.shortcutsTitle')}</div>
       <button type="button" className="btn ghost" style={{ ...ROW_STYLE, marginBottom: 4 }} onClick={onCreate} disabled={createDisabled}>
-        <span className="muted">{t('create.shortcuts.create')}</span><div className="spacer" />
+        <span className="muted">{t('create.shortcutCreate')}</span><div className="spacer" />
         <Kbd>{isMac ? '⌘' : 'Ctrl'}</Kbd><Kbd>Enter</Kbd>
       </button>
       <button type="button" className="btn ghost" style={ROW_STYLE} onClick={onCancel}>

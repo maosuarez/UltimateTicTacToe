@@ -19,7 +19,7 @@ const others = NAMES.map((name, i) => profile(i === 0 ? FRIEND_ID : id('f0', i),
 const matches = Array.from({ length: 6 }, (_, i) => ({
   id: i === 0 ? MATCH_ID : id('c0', i + 1), mode: i % 2 ? 'local' : 'online', player_x_id: UID, player_o_id: others[i].id,
   player_x_name: me.username, player_o_name: others[i].username, result: ['x_wins', 'o_wins', 'draw'][i % 3],
-  total_moves: 42, duration_seconds: 754, started_at: AT, ended_at: AT, created_at: AT,
+  total_moves: 42, duration_seconds: 754, rating_change_x: 8, rating_change_o: -8, is_rated: i % 2 === 0, started_at: AT, ended_at: AT, created_at: AT,
 }));
 // X and O alternate along a legal line: each move sends the next player to the board of its cell.
 const LINE = [[4, 4], [4, 0], [0, 4], [4, 8], [8, 4], [4, 2], [2, 4], [4, 6], [6, 4]];

@@ -2,7 +2,7 @@
 
 import { useTranslation } from 'react-i18next';
 import { Icon, AccountAvatar } from '@/components/ui';
-import { Mark } from '@/components/game/Mark';
+import { Mark } from '@/components/ui/Mark';
 import { useNetworkStore } from '@/stores/network.store';
 import type { Player } from '@ultimate-tricki/types';
 

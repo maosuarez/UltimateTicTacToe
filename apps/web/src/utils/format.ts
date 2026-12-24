@@ -62,3 +62,13 @@ export function formatDuration(totalSeconds: number, lang: string): string {
   if (m > 0) return `${unit(m, 'minute')} ${unit(s, 'second', true)}`;
   return unit(s, 'second');
 }
+
+/** A decimal number with a fixed count of fraction digits, in the language's separators: 1.5 → "1,5" in Spanish. */
+export function formatDecimal(value: number, lang: string, digits = 1): string {
+  return new Intl.NumberFormat(lang, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
+}
+
+/** "812.4 ms", or "1.2 s" from one second up. The unit symbols are the same in every language. */
+export function formatMillis(ms: number, lang: string): string {
+  return ms >= 1000 ? `${formatDecimal(ms / 1000, lang)} s` : `${formatDecimal(ms, lang)} ms`;
+}

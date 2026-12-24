@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { afterEach, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { setAppLanguage } from '@/services/i18n';
 import type { FriendOnlineStatus, FriendWithStatus } from '@/types/friends.types';
 import { NavFriends } from '@/components/layout/NavFriends';
@@ -19,20 +19,16 @@ it.each([
 ] as const)('translates the status in %s', async (language, texts) => {
   await setAppLanguage(language);
   (['online', 'away', 'offline', null] as const).forEach((status, i) => {
-    render(<FriendRow friend={friend('ana', status)} onRemove={vi.fn()} />);
+    render(<FriendRow friend={friend('ana', status)} />);
     expect(screen.getByText(texts[i])).toBeInTheDocument();
     cleanup();
   });
 });
 
-it('asks before removing a friend', () => {
-  const onRemove = vi.fn();
-  render(<FriendRow friend={friend('ana', 'online')} onRemove={onRemove} />);
-  expect(screen.queryByText('Invite')).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'Remove ana from friends' }));
-  expect(onRemove).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole('button', { name: 'Remove friend' }));
-  expect(onRemove).toHaveBeenCalledTimes(1);
+it('opens the profile, where the friendship is managed', () => {
+  render(<FriendRow friend={friend('ana', 'online')} />);
+  expect(screen.getByRole('link', { name: /ana/ })).toHaveAttribute('href', '/profile/ana');
+  expect(screen.queryByRole('button', { name: /Remove/ })).not.toBeInTheDocument();
 });
 
 it('shows connected friends first in the sidebar', () => {

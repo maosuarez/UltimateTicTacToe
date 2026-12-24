@@ -1,9 +1,9 @@
+'use client';
+
 // useRanking.ts — Fetches the global ranking and the current user's own entry.
-// Adapted from apps/desktop/src/hooks/useRanking.ts: uses useAuthSession()
-// instead of userStore for session identity (web has no userStore).
 
 import { useEffect, useCallback, useState } from 'react';
-import { useAuthSession } from '@/hooks/useAuthSession';
+import { useUserStore } from '@/stores/userStore';
 import { supabaseService } from '@/services/supabase.service';
 import { errorKeyOf, type ErrorKey } from '@/utils/errorMessage';
 import type { RankingEntry } from '@/types/api.types';
@@ -17,11 +17,12 @@ interface UseRankingResult {
 }
 
 export function useRanking(): UseRankingResult {
-  const { session } = useAuthSession();
+  const session = useUserStore((s) => s.session);
+  const isGuest = useUserStore((s) => s.isGuest);
   const [entries, setEntries] = useState<RankingEntry[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<ErrorKey | null>(null);
-  const [tick, setTick] = useState(0);
+  const [error, setError]     = useState<ErrorKey | null>(null);
+  const [tick, setTick]       = useState(0);
 
   const refresh = useCallback(() => setTick((t) => t + 1), []);
 
@@ -48,10 +49,23 @@ export function useRanking(): UseRankingResult {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tick]);
 
-  // Derive the current user's entry from the already-loaded ranking list
-  const myEntry: RankingEntry | null = session?.userId
-    ? (entries.find((e) => e.profile.id === session.userId) ?? null)
-    : null;
+  const userId = session?.userId ?? null;
+  const listed = userId === null ? null : entries.find((e) => e.profile.id === userId) ?? null;
+  const missing = userId !== null && !isGuest && entries.length > 0 && listed === null;
+  const [ownEntry, setOwnEntry] = useState<RankingEntry | null>(null);
+
+  // Below the listed players the position has to be asked for.
+  useEffect(() => {
+    setOwnEntry(null);
+    if (!missing || userId === null) return;
+    let cancelled = false;
+    supabaseService.stats.getRankingEntry(userId)
+      .then((entry) => { if (!cancelled) setOwnEntry(entry); })
+      .catch((err: unknown) => console.error('[useRanking] own position failed:', err));
+    return () => { cancelled = true; };
+  }, [missing, userId]);
+
+  const myEntry = listed ?? ownEntry;
 
   return { entries, myEntry, loading, error, refresh };
 }

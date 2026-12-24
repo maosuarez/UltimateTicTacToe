@@ -13,7 +13,7 @@ let identity: { name: string; status: 'ready' | 'loading' | 'failed'; retry: () 
 vi.mock('@/hooks/useOnlineGame', () => ({ useOnlineGame: () => ({ joinRoom }) }));
 vi.mock('@/hooks/usePlayerName', () => ({ usePlayerIdentity: () => identity }));
 vi.mock('@/hooks/useActiveMatchGuard', () => ({
-  useActiveMatchGuard: () => ({ isBlocked: false, closeBlockedModal: vi.fn() }), resumeIfActiveMatchExists: vi.fn(async () => false),
+  useActiveMatchGuard: () => ({ isBlocked: false, closeBlockedModal: vi.fn() }),
 }));
 vi.mock('@/services/supabase.service', () => ({
   supabaseService: {

@@ -12,12 +12,14 @@ import { useChallengeStore } from '@/stores/challenge.store';
 import { useChallengeRoom } from '@/hooks/useChallengeRoom';
 import { useOnlineGame } from '@/hooks/useOnlineGame';
 import { usePlayerIdentity } from '@/hooks/usePlayerName';
+import { useQuickMatch } from '@/hooks/useQuickMatch';
 import { ChallengeWaiting } from '@/components/challenge/ChallengeWaiting';
 import { LobbyChat } from '@/components/lobby/LobbyChat';
 import { LobbyFailed } from '@/components/lobby/LobbyFailed';
 import { LobbyHeader } from '@/components/lobby/LobbyHeader';
 import { LobbyIdle } from '@/components/lobby/LobbyIdle';
 import { LobbyPlayers } from '@/components/lobby/LobbyPlayers';
+import { LobbySettings } from '@/components/lobby/LobbySettings';
 
 export default function LobbyPage(): React.ReactElement | null {
   const router = useRouter();
@@ -25,6 +27,8 @@ export default function LobbyPage(): React.ReactElement | null {
   const challenging = useChallengeStore((s) => s.outgoing !== null || s.joining !== null);
   const identity = usePlayerIdentity();
   const { createRoom, joinRoom, sendReady, sendStartGame, sendChat, retryConnection, cleanupRoom, reset } = useOnlineGame(() => router.push('/play'));
+  // Goes on looking for a rival when the host of a listed room is gone.
+  useQuickMatch({ createRoom, joinRoom, reset });
   const online = status === 'connected';
 
   useEffect(() => {
@@ -75,8 +79,9 @@ export default function LobbyPage(): React.ReactElement | null {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16, overflow: 'auto', minHeight: 0, minWidth: 0 }}>
         <LobbyHeader online={online} onReady={sendReady} onStart={sendStartGame} onLeave={() => leaveTo('/')} />
         <LobbyPlayers />
+        <LobbySettings />
       </div>
-      <LobbyChat online={online} onSend={sendChat} />
+      <LobbyChat status={status} onSend={sendChat} />
     </div>
   );
 }

@@ -15,12 +15,12 @@ const BASE = process.env.BASE_URL ?? 'http://localhost:3000';
 // Texts the script clicks or waits for, per interface language (--lang en|es).
 const TEXT = {
   en: {
-    more: 'More', guest: 'Guest', continueGuest: /continue as guest/i, createAccount: 'Create Account', privateRoom: 'Private Room', casual: /^Casual,/,
+    more: 'More', guest: 'Guest', continueGuest: /continue as guest/i, createAccount: 'Create Account', privateRoom: 'Private Room', casual: /^Casual/,
     pending: /verifying session|loading|checking|connecting/i,
     tabs: ['Appearance', 'Audio', 'Gameplay', 'Accessibility', 'Account', 'Application', 'Developer'],
   },
   es: {
-    more: 'Más', guest: 'Invitado', continueGuest: /continuar como invitado/i, createAccount: 'Crear Cuenta', privateRoom: 'Sala Privada', casual: /^Casual,/,
+    more: 'Más', guest: 'Invitado', continueGuest: /continuar como invitado/i, createAccount: 'Crear Cuenta', privateRoom: 'Sala privada', casual: /^Casual/,
     pending: /verificando|cargando|comprobando|conectando/i,
     tabs: ['Apariencia', 'Audio', 'Juego', 'Accesibilidad', 'Cuenta', 'Aplicación', 'Desarrollador'],
   },
@@ -41,8 +41,8 @@ const PHONE = { userAgent: USER_AGENTS[arg('--device') ?? 'android'], hasTouch: 
 const LOGIN_ROUTES = ['/login', '/login?signup', '/login?guest', '/reset-password', '/confirmed', '/auth/callback', '/page-that-does-not-exist'];
 const SETTINGS_TABS = L.tabs;
 const APP_ROUTES = [
-  '/', '/create', '/create#private', '/join', '/lobby', '/friends', '/history', '/ranking', '/replays', `/replays/${MATCH_ID}`,
-  '/profile', `/profile/${FRIEND_ID}`, '/achievements', '/account',
+  '/', '/create', '/create#private', '/join', '/lobby', '/friends', '/history', '/ranking', `/replays/${MATCH_ID}`,
+  '/profile', `/profile/${FRIEND_ID}`, '/achievements',
   ...SETTINGS_TABS.map((tab) => `/settings#${tab}`),
   '/#menu', '/play', '/lobby#room', '/play#match',
 ];
@@ -71,7 +71,7 @@ async function visit(page, route) {
     await page.goto(`${BASE}/create`);
     await page.locator('button.btn.primary.lg').click();
     await page.waitForURL('**/play');
-    for (let i = 0; i < 4; i++) await page.evaluate(() => [...document.querySelectorAll('[data-testid^="cell-"]')].find((c) => c.style.cursor === 'pointer')?.click());
+    for (let i = 0; i < 4; i++) await page.evaluate(() => [...document.querySelectorAll('[data-testid^="cell-"]')].find((c) => getComputedStyle(c).cursor === 'pointer')?.click());
   } else if (state === 'private') {
     await page.goto(`${BASE}/create`);
     await page.locator('.main').getByText(L.privateRoom, { exact: true }).first().click();

@@ -6,7 +6,6 @@ import Link from 'next/link';
 import { Trans, useTranslation } from 'react-i18next';
 import { buildSampleGame } from '@ultimate-tricki/game-core';
 import { Icon, Avatar, AccountAvatar, Stat, EmptyState, LoadFailed } from '@/components/ui';
-import { useUserStore } from '@/stores/userStore';
 import { errorKeyOf } from '@/utils/errorMessage';
 import { MetaBoard } from '@/components/game/MetaBoard';
 import { AppPromo } from '@/components/home/AppPromo';
@@ -21,6 +20,7 @@ const SAMPLE_GAME = buildSampleGame();
 
 function resolveResult(match: RemoteMatch, myId: string | undefined): 'win' | 'loss' | 'draw' {
   if (match.result === 'draw') return 'draw';
+  if (match.result === 'abandoned') return 'loss';
   const iAmX = match.playerXId === myId;
   if (match.result === 'x_wins') return iAmX ? 'win' : 'loss';
   return iAmX ? 'loss' : 'win';
@@ -37,8 +37,7 @@ export default function HomePage(): React.ReactElement {
   const playerName = useBotName();
   const { session, configured } = useAuthSession();
   const playNow = usePlayNow();
-  const { profile, stats, globalRanking, recentMatches, weeklyPlaySeconds, loading, error, rankingStatus } = useCurrentUser();
-  const retryLoad = useUserStore((s) => s.invalidateProfile);
+  const { profile, stats, globalRanking, recentMatches, weeklyPlaySeconds, loading, error, statsError, retry: retryLoad, rankingStatus } = useCurrentUser();
 
   const signedIn = configured && !!session;
   const displayName = profile?.username ?? t('auth.player');
@@ -54,6 +53,13 @@ export default function HomePage(): React.ReactElement {
     : signedIn
       ? t('home.noMatchesYet')
       : t('home.signInToTrack');
+
+  const last = recentMatches[0];
+  const lastChange = last && (last.playerXId === profile?.id ? last.ratingChangeX : last.ratingChangeO);
+  // A match saved without a rating change must not read "undefined last match".
+  const eloSub = typeof lastChange === 'number'
+    ? t('home.stats.lastMatchRating', { change: `${lastChange >= 0 ? '+' : ''}${format.number(lastChange)}` })
+    : t('home.stats.currentRating');
 
   const showLoading = signedIn && loading;
 
@@ -106,9 +112,14 @@ export default function HomePage(): React.ReactElement {
             <Stat label={t('home.stats.streak')} value="…" sub={t('home.stats.loading')} accent="var(--blue-text)" />
             <Stat label={t('home.stats.totalTime')} value="…" sub={t('home.stats.thisWeek')} />
           </>
+        ) : signedIn && stats === null && statsError ? (
+          <>
+            <Stat label={t('home.stats.elo')} value={eloDisplay} sub={eloSub} accent="var(--text)" />
+            <div className="home-stats-failed"><LoadFailed error={statsError} onRetry={retryLoad} compact /></div>
+          </>
         ) : (
           <>
-            <Stat label={t('home.stats.elo')} value={eloDisplay} sub={t('home.stats.currentRating')} accent="var(--text)" />
+            <Stat label={t('home.stats.elo')} value={eloDisplay} sub={eloSub} accent="var(--text)" />
             <Stat label={t('home.stats.wins')} value={winsDisplay} sub={winrateSub} accent="var(--green-text)" />
             <Stat label={t('home.stats.streak')} value={streakDisplay} sub={streakSub} accent="var(--blue-text)" />
             <Stat label={t('home.stats.totalTime')} value={totalTimeDisplay} sub={t('home.stats.thisWeek')} />
@@ -163,7 +174,7 @@ export default function HomePage(): React.ReactElement {
                       }}
                     />
                     <div className="row" style={{ gap: 10, minWidth: 0 }}>
-                      <AccountAvatar name={opponent} userId={match.playerXId === profile?.id ? match.playerOId : match.playerXId} size={28} />
+                      <AccountAvatar name={opponent} userId={match.mode === 'ai' ? null : match.playerXId === profile?.id ? match.playerOId : match.playerXId} size={28} gradient={match.mode === 'ai' ? 'linear-gradient(140deg, #52525B, #27272A)' : undefined} />
                       <div style={{ minWidth: 0 }}>
                         <div className="ellipsis" style={{ fontWeight: 600, fontSize: 13 }}>{t('replays.vs', { name: opponent })}</div>
                         <div className="t-cap">{format.relative(match.createdAt)}</div>

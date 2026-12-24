@@ -28,6 +28,8 @@ interface NetworkStore {
   status: ConnectionStatus;
   /** Set while the room is unusable; cleared by a retry or a late host reply. */
   failure: ConnectionFailure | null;
+  /** True while the opponent of a server-tracked match is known to be disconnected. */
+  opponentAway: boolean;
   /** True when the public listing could not be published; the code still works. */
   listingFailed: boolean;
   roomCode: string | null;
@@ -64,6 +66,8 @@ interface NetworkStore {
   myIsGuest: boolean;
   opponentIsGuest: boolean;
   activeMatchId: string | null;
+  /** When this device started or took the active match; the latest one keeps it. */
+  playingSince: number;
   clockSync: ClockSync | null;
   /** True once this match became an authoritative one. Unlike activeMatchId, it stays true when the match ends. */
   wasAuthoritative: boolean;
@@ -77,6 +81,7 @@ interface NetworkStore {
   setStatus: (status: ConnectionStatus) => void;
   setFailure: (failure: ConnectionFailure | null) => void;
   setListingFailed: (failed: boolean) => void;
+  setOpponentAway: (away: boolean) => void;
   /** Clears the failure and goes back to connecting, keeping the room and its players. */
   beginRetry: () => void;
   setPlayers: (players: RoomPlayer[]) => void;
@@ -119,6 +124,7 @@ const INITIAL = {
   status: 'idle' as ConnectionStatus,
   failure: null as ConnectionFailure | null,
   listingFailed: false,
+  opponentAway: false,
   roomCode: null as string | null,
   mySide: null as Player | null,
   myName: '',
@@ -140,6 +146,7 @@ const INITIAL = {
   myIsGuest: false,
   opponentIsGuest: false,
   activeMatchId: null as string | null,
+  playingSince: 0,
   clockSync: null as ClockSync | null,
   wasAuthoritative: false,
   rematchAskedAt: null as number | null,
@@ -156,6 +163,7 @@ export const useNetworkStore = create<NetworkStore>()(
       setFailure: (failure) =>
         set((s) => ({ failure, status: failure === 'config' || failure === 'broker' ? 'error' : s.status })),
       setListingFailed: (listingFailed) => set({ listingFailed }),
+      setOpponentAway: (opponentAway) => set({ opponentAway }),
       beginRetry: () => set({ failure: null, status: 'connecting' }),
       setPlayers: (players) => set({ players }),
       addPlayer: (player) =>
@@ -184,7 +192,7 @@ export const useNetworkStore = create<NetworkStore>()(
       setOpponentIsGuest: (opponentIsGuest) => set({ opponentIsGuest }),
 
       setActiveMatch: (matchId, timeControl) => set({
-        activeMatchId: matchId,
+        activeMatchId: matchId, playingSince: Date.now(),
         wasAuthoritative: true,
         clockSync: {
           syncedAtClientMs: Date.now(),
@@ -195,7 +203,7 @@ export const useNetworkStore = create<NetworkStore>()(
         },
       }),
 
-      attachActiveMatch: (matchId) => set({ activeMatchId: matchId, wasAuthoritative: true }),
+      attachActiveMatch: (matchId) => set({ activeMatchId: matchId, playingSince: Date.now(), wasAuthoritative: true }),
 
       applyClockSync: ({ moveCount, nextTurn, timeRemainingX, timeRemainingO, turnElapsedSeconds = 0 }) => set({
         clockSync: {
@@ -207,7 +215,7 @@ export const useNetworkStore = create<NetworkStore>()(
         },
       }),
 
-      clearActiveMatch: () => set({ activeMatchId: null, clockSync: null }),
+      clearActiveMatch: () => set({ activeMatchId: null, clockSync: null, opponentAway: false }),
 
       beginMatch: (rematch) =>
         set((s) => ({

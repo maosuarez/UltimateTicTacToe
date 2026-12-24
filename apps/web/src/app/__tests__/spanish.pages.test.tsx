@@ -12,7 +12,7 @@ vi.mock('next/navigation', () => ({ useParams: () => ({ matchId: 'm1' }), useRou
 vi.mock('next/link', () => ({ default: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a> }));
 vi.mock('@/services/supabase.service', () => ({
   isSupabaseConfigured: () => true,
-  supabaseService: { matches: { getMatch, getMatchMoves }, downloads: { record: vi.fn() }, profile: { checkUsernameAvailable: vi.fn() } },
+  supabaseService: { matches: { getMatch, getMatchMoves, getUserMatches: vi.fn(async () => []) }, stats: { getRankingEntry: vi.fn(async () => null) }, downloads: { record: vi.fn() }, profile: { checkUsernameAvailable: vi.fn() } },
 }));
 vi.mock('@/hooks/usePlayNow', () => ({ usePlayNow: () => vi.fn() }));
 vi.mock('@/hooks/useAuthSession', () => ({
@@ -32,7 +32,6 @@ vi.mock('@/hooks/useLatestRelease', async (importOriginal) => ({
   useLatestRelease: () => ({ release, loading: false, error: null }),
 }));
 
-import AccountPage from '../account/page';
 import FriendsPage from '../friends/page';
 import HistoryPage from '../history/page';
 import ReplayPage from '../replays/[matchId]/page';
@@ -104,23 +103,15 @@ describe('friends, history, account, replay and profile in Spanish', () => {
     expect(screen.getByText('No player has that username.')).toBeInTheDocument();
   });
 
-  it('history: result, mode, plural count, date and accessible name', () => {
+  it('history: totals, mode, date and accessible name', () => {
+    getMatchMoves.mockResolvedValue([]);
     matches.splice(0, matches.length, done, { ...done, id: 'm2' });
     render(<HistoryPage />);
-    expect(screen.getByText('2 partidas')).toBeInTheDocument();
-    expect(screen.getAllByText('Victoria')).toHaveLength(2);
-    expect(screen.getAllByText('En línea')[0]).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Historial' })).toBeInTheDocument();
+    expect(screen.getAllByText(/^En línea/)[0]).toBeInTheDocument();
     expect(screen.getAllByText('1 de mayo de 2026')[0]).toBeInTheDocument();
-    expect(screen.getAllByText('1 may 2026')[0]).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: 'Ver repetición contra Leo' })).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: 'Ana contra Leo, Victoria. Ver la repetición' })).toHaveLength(2);
     matches.length = 0;
-  });
-
-  it('account: signed-in view lists matches with translated result and mode', async () => {
-    (await import('@/services/supabase.service')).supabaseService.matches.getUserMatches = vi.fn().mockResolvedValue([done]);
-    render(<AccountPage />);
-    expect(screen.getByText('Sesión iniciada como a@b.co')).toBeInTheDocument();
-    expect(await screen.findByText('Ana vs Leo — Gana X (En línea, 1 movimiento)')).toBeInTheDocument();
   });
 
   it('replay detail: panels, controls, date and move counter', async () => {
@@ -130,11 +121,9 @@ describe('friends, history, account, replay and profile in Spanish', () => {
     ]);
     render(<ReplayPage />);
     expect(await screen.findByText('REPETICIÓN')).toBeInTheDocument();
-    expect(screen.getByText('Movimiento actual')).toBeInTheDocument();
-    expect(screen.getByText('Estado inicial del tablero')).toBeInTheDocument();
-    for (const title of ['Inicio', 'Movimiento anterior', 'Reproducir', 'Movimiento siguiente', 'Final']) expect(screen.getByTitle(title)).toBeInTheDocument();
-    expect(screen.getByText(/EN LÍNEA · 1 may 2026 · 05:07/)).toBeInTheDocument();
-    expect(screen.getByText('Movimiento', { exact: false, selector: 'span' })).toBeInTheDocument();
+    expect(await screen.findByText('Estado inicial del tablero')).toBeInTheDocument();
+    for (const name of ['Ir al inicio', 'Movimiento anterior', 'Reproducir']) expect(screen.getByRole('button', { name })).toBeInTheDocument();
+    expect(screen.getByText(/En línea · 1 may 2026 · /)).toBeInTheDocument();
   });
 
   it('replay detail: a failed request is explained in Spanish', async () => {
@@ -150,12 +139,11 @@ describe('friends, history, account, replay and profile in Spanish', () => {
   it('profile: stats, record and member since', () => {
     const profile = { id: 'u', username: 'ana', displayName: 'ana', avatarUrl: null, countryCode: null, bio: null, rating: 1200, createdAt: '2025-01-02T00:00:00Z', updatedAt: '' };
     const stats = { userId: 'u', totalMatches: 4, wins: 2, losses: 1, draws: 1, winStreak: 2, bestWinStreak: 2, totalMoves: 0, averageMoveTimeMs: 0, lastMatchAt: null, updatedAt: '' };
-    render(<ProfileBody profile={profile} stats={stats} isSelf friendRequestButton={null} />);
+    render(<ProfileBody profile={profile} stats={stats} statsError={null} onRetryStats={vi.fn()} onBack={vi.fn()} backLabel="Volver" actions={null} />);
     expect(screen.getByText('Miembro desde 2025')).toBeInTheDocument();
-    expect(screen.getByText('2 V · 1 D · 1 E')).toBeInTheDocument();
+    expect(screen.getByText(/2 V · 1 D · 1 E/)).toBeInTheDocument();
     expect(screen.getByText(/^50\s%$/)).toBeInTheDocument();
-    expect(screen.getAllByText('Próximamente')).toHaveLength(2);
-    expect(screen.getByRole('button', { name: /Editar Perfil/ })).toBeDisabled();
+    expect(screen.queryByText('Próximamente')).toBeNull();
   });
 
   it('desktop banner: copy, features and download buttons', async () => {

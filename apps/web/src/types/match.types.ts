@@ -2,9 +2,12 @@
 // A trimmed mirror of apps/desktop/src/types/match.types.ts's RemoteMatch —
 // only the fields apps/web currently writes/reads (local PvP + online match history).
 
+export type MatchMode = 'online' | 'ai' | 'local';
+
 export interface RemoteMatch {
   id: string;
-  mode: 'local' | 'online';
+  /** `ai` comes from the other apps: this one has no bots. */
+  mode: MatchMode;
   playerXId: string | null;
   playerOId: string | null;
   playerXName: string;

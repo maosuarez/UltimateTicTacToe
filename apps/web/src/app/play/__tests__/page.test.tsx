@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { TIME_PRESETS } from '@ultimate-tricki/game-core';
 
 const sendResign = vi.hoisted(() => vi.fn());
@@ -21,7 +21,7 @@ import { useUserStore } from '@/stores/userStore';
 import PlayPage from '../page';
 
 const grid = (): HTMLElement => {
-  const el = document.querySelector<HTMLElement>('.game-grid');
+  const el = document.querySelector<HTMLElement>('.match-screen');
   if (!el) throw new Error('no grid');
   return el;
 };
@@ -59,9 +59,8 @@ describe('PlayPage dialogs', () => {
 describe('PlayPage resign', () => {
   const resign = (): void => { fireEvent.click(screen.getByRole('button', { name: 'Resign' })); };
 
-  it.each(['local', 'online'] as const)('asks first only when the setting is on (%s)', (mode) => {
-    const ended = (): boolean => (mode === 'online' ? sendResign.mock.calls.length > 0 : useGameStore.getState().gameWinner !== null);
-    if (mode === 'online') useGameStore.getState().startOnlineGame('Ana', 'Luis', TIME_PRESETS.blitz);
+  it('asks first only when the setting is on', () => {
+    const ended = (): boolean => useGameStore.getState().gameWinner !== null;
     render(<PlayPage />);
     resign();
     expect(screen.getByText('Resign Match?')).toBeInTheDocument();
@@ -72,6 +71,16 @@ describe('PlayPage resign', () => {
     resign();
     expect(screen.queryByText('Resign Match?')).not.toBeInTheDocument();
     expect(ended()).toBe(true);
+  });
+
+  it('always asks online, where it is a loss for real', () => {
+    useSettingsStore.setState({ confirmResign: false });
+    useGameStore.getState().startOnlineGame('Ana', 'Luis', TIME_PRESETS.blitz);
+    render(<PlayPage />);
+    resign();
+    expect(sendResign).not.toHaveBeenCalled();
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Resign' }));
+    expect(sendResign).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -125,7 +134,6 @@ it('lists every move of a long match', () => {
   expect(useGameStore.getState().game.history).toHaveLength(30);
   render(<PlayPage />);
   const list = screen.getByTestId('move-list');
-  expect(list.children).toHaveLength(15);
+  expect(within(list).getAllByText(/^\d+\.$/)).toHaveLength(15);
   expect(list).toHaveTextContent(/^1\.A9/);
-  expect(list).toHaveTextContent('15.');
 });

@@ -11,6 +11,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import { ColorChoice, Icon, Switch, TabList, TabPanel } from '@/components/ui';
+import { AccountAccess } from '@/components/settings/AccountAccess';
+import { SettingsGroup, SettingsRow } from '@/components/settings/SettingsGroup';
 import { AndroidBetaButton } from '@/components/home/AndroidBetaButton';
 import { OAuthButtons } from '@/components/auth/OAuthButtons';
 import { useSettingsStore } from '@/stores/settingsStore';
@@ -41,37 +43,6 @@ const SECTIONS: SectionDef[] = [
   { k: 'application', icon: 'download' },
   { k: 'developer', icon: 'cpu' },
 ];
-
-function SettingsGroup({ title, children }: { title: string; children: React.ReactNode }): React.ReactElement {
-  return (
-    <div style={{ marginBottom: 28 }}>
-      <div className="t-h3" style={{ marginBottom: 12 }}>{title}</div>
-      <div className="card" style={{ overflow: 'hidden' }}>{children}</div>
-    </div>
-  );
-}
-
-interface SettingsRowProps {
-  label: string;
-  desc?: string;
-  control: React.ReactNode;
-  last?: boolean;
-}
-
-function SettingsRow({ label, desc, control, last }: SettingsRowProps): React.ReactElement {
-  return (
-    <div
-      className="row wrap"
-      style={{ padding: 'calc(var(--density-pad) + 2px) 18px', borderBottom: last ? 'none' : '1px solid var(--border)', gap: 'var(--density-gap)' }}
-    >
-      <div style={{ flex: '1 1 200px', minWidth: 0, overflowWrap: 'anywhere' }}>
-        <div style={{ fontSize: 13.5, fontWeight: 600 }}>{label}</div>
-        {desc && <div className="t-cap" style={{ marginTop: 2 }}>{desc}</div>}
-      </div>
-      {control}
-    </div>
-  );
-}
 
 const COLORS_X = { '#3B82F6': 'blue', '#06B6D4': 'cyan', '#8B5CF6': 'violet', '#22C55E': 'green' };
 const COLORS_O = { '#EF4444': 'red', '#F59E0B': 'amber', '#EC4899': 'pink', '#71717A': 'gray' };
@@ -234,8 +205,10 @@ function SettingsAudio(): React.ReactElement {
 
 function SettingsGameplay(): React.ReactElement {
   const { t } = useTranslation();
-  const { showCoordinates, highlightLastMove, confirmResign, setShowCoordinates, setHighlightLastMove, setConfirmResign } =
-    useSettingsStore();
+  const {
+    showCoordinates, highlightLastMove, confirmResign, confirmMoves,
+    setShowCoordinates, setHighlightLastMove, setConfirmResign, setConfirmMoves,
+  } = useSettingsStore();
 
   return (
     <div>
@@ -250,6 +223,11 @@ function SettingsGameplay(): React.ReactElement {
           label={t('settings.gameplay.highlightLastMove')}
           desc={t('settings.gameplay.highlightLastMoveDesc')}
           control={<Switch label={t('settings.gameplay.highlightLastMove')} on={highlightLastMove} onChange={setHighlightLastMove} />}
+        />
+        <SettingsRow
+          label={t('settings.gameplay.confirmMoves')}
+          desc={t('settings.gameplay.confirmMovesDesc')}
+          control={<Switch label={t('settings.gameplay.confirmMoves')} on={confirmMoves} onChange={setConfirmMoves} />}
         />
         <SettingsRow
           label={t('settings.gameplay.confirmResign')}
@@ -366,6 +344,7 @@ function SettingsAccount(): React.ReactElement {
         )}
         <SettingsRow label={t('settings.account.eloRating')} last control={<span className="t-mono">{rating}</span>} />
       </SettingsGroup>
+      <AccountAccess userId={session.userId} />
       <SettingsGroup title={t('settings.account.session')}>
         <SettingsRow
           label={t('settings.account.signOut')}
