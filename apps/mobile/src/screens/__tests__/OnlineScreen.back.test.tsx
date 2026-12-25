@@ -27,7 +27,7 @@ jest.mock('../../components/online/OnlineResultView', () => {
 });
 
 jest.mock('../../services/supabase.service', () => ({
-  supabaseService: { profile: { getProfile: async () => ({ username: 'nova', rating: 1000 }) } },
+  supabaseService: { auth: { signInAnonymously: async () => ({ userId: 'g', isAnonymous: true }) }, profile: { getProfile: async () => ({ username: 'nova', rating: 1000 }) } },
   isSupabaseConfigured: () => true,
 }));
 const mockCleanup = jest.fn();

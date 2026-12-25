@@ -208,7 +208,8 @@ export const useNetworkStore = create<NetworkStore>()(
 
       attachActiveMatch: (matchId) => set({ activeMatchId: matchId, playingSince: Date.now(), wasAuthoritative: true }),
 
-      applyClockSync: ({ moveCount, nextTurn, timeRemainingX, timeRemainingO, turnElapsedSeconds = 0 }) => set({
+      // The answer to my move can arrive after the rival's next one: an older clock never replaces a newer one.
+      applyClockSync: ({ moveCount, nextTurn, timeRemainingX, timeRemainingO, turnElapsedSeconds = 0 }) => set((s) => (s.clockSync !== null && moveCount < s.clockSync.moveCount ? s : {
         clockSync: {
           syncedAtClientMs: Date.now() - turnElapsedSeconds * 1000,
           timeRemainingX,
@@ -216,7 +217,7 @@ export const useNetworkStore = create<NetworkStore>()(
           turn: nextTurn,
           moveCount,
         },
-      }),
+      })),
 
       clearActiveMatch: () => set({ activeMatchId: null, clockSync: null, opponentAway: false }),
 

@@ -1,7 +1,5 @@
 // Issues a short-lived EMQX credential scoped to one room or match.
-// Requires a Supabase session (guests have one). Error codes the clients rely on:
-//   503 signing_key_not_configured -> transition only: clients use /api/mqtt-config
-//   anything else                  -> a real error, clients must not fall back
+// Requires a Supabase session (guests have one).
 import { NextResponse } from 'next/server';
 import { supabaseService } from '@/services/supabase.service';
 import { corsHeaders } from '@/services/apiCors';

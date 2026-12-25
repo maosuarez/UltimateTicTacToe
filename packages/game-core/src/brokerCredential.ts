@@ -14,8 +14,8 @@ export interface BrokerCredential {
   url: string;
   username: string;
   password: string;
-  /** Epoch milliseconds; null for the legacy shared login, which does not expire. */
-  expiresAt: number | null;
+  /** Epoch milliseconds. */
+  expiresAt: number;
 }
 
 export interface CredentialSource {
@@ -26,8 +26,6 @@ export interface CredentialSource {
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-/** The only answer that makes a client use the legacy endpoint. */
-const SIGNING_KEY_MISSING = 'signing_key_not_configured';
 
 function endpoint(base: string, path: string): string {
   return `${base.replace(/\/+$/, '')}${path}`;
@@ -37,18 +35,16 @@ function str(value: unknown): string | null {
   return typeof value === 'string' && value !== '' ? value : null;
 }
 
-function toCredential(body: unknown, passwordKey: 'token' | 'password'): BrokerCredential | null {
+function toCredential(body: unknown): BrokerCredential | null {
   if (typeof body !== 'object' || body === null) return null;
   const b = body as Record<string, unknown>;
   const host = str(b.host);
   const wsPort = typeof b.wsPort === 'number' ? String(b.wsPort) : str(b.wsPort);
   const wsPath = str(b.wsPath);
   const username = str(b.username);
-  const password = str(b[passwordKey]);
-  if (!host || !wsPort || !wsPath || !username || !password) return null;
-  const expiresAt = passwordKey === 'token' && typeof b.expiresAt === 'number' ? b.expiresAt : null;
-  if (passwordKey === 'token' && expiresAt === null) return null;
-  return { url: `wss://${host}:${wsPort}${wsPath}`, username, password, expiresAt };
+  const password = str(b.token);
+  if (!host || !wsPort || !wsPath || !username || !password || typeof b.expiresAt !== 'number') return null;
+  return { url: `wss://${host}:${wsPort}${wsPath}`, username, password, expiresAt: b.expiresAt };
 }
 
 async function readJson(res: Response): Promise<unknown> {
@@ -61,8 +57,6 @@ async function readJson(res: Response): Promise<unknown> {
 
 /**
  * Asks for a credential limited to `group` (a room code or a match id).
- * Falls back to the legacy shared login only when the server says its signing
- * key is not configured yet; every other failure is an error.
  */
 export async function requestBrokerCredential(source: CredentialSource, group: string): Promise<BrokerCredential> {
   const doFetch = source.fetchFn ?? fetch;
@@ -77,18 +71,12 @@ export async function requestBrokerCredential(source: CredentialSource, group: s
     });
     const body = await readJson(res);
     if (res.ok) {
-      const credential = toCredential(body, 'token');
+      const credential = toCredential(body);
       if (credential) return credential;
       throw fail('malformed response');
     }
     const code = typeof body === 'object' && body !== null ? (body as { error?: unknown }).error : undefined;
-    if (res.status !== 503 || code !== SIGNING_KEY_MISSING) throw fail(`${res.status} ${String(code ?? '')}`.trim());
-
-    // Transition: the server has no signing key yet, so use the shared login.
-    const legacy = await doFetch(endpoint(source.baseUrl, '/api/mqtt-config'));
-    const credential = legacy.ok ? toCredential(await readJson(legacy), 'password') : null;
-    if (credential) return credential;
-    throw fail('legacy config unavailable');
+    throw fail(`${res.status} ${String(code ?? '')}`.trim());
   } catch (err) {
     throw err instanceof BrokerConnectError ? err : fail('network error');
   }

@@ -27,6 +27,8 @@ interface UserStoreState {
   /** Deletes the account for good. Rejects on failure, keeping the session. */
   deleteAccount: () => Promise<void>;
   enterAsGuest: (name: string) => void;
+  /** Gives a guest the anonymous session that online play needs; entering as a guest works without a connection. Rejects when the server cannot be reached. */
+  ensureGuestSession: () => Promise<void>;
   /** Renames the signed-in account. Rejects with the reason; the name stays as it was. */
   updateUsername: (username: string) => Promise<void>;
   /** Saves the avatar in the account, for every app. Rejects on failure. */
@@ -49,6 +51,7 @@ function extractErrorKey(err: unknown): ErrorKey {
 }
 
 let initStarted = false;
+let guestSignIn: Promise<void> | null = null;
 
 export const useUserStore = create<UserStoreState>()(
   devtools(
@@ -173,6 +176,16 @@ export const useUserStore = create<UserStoreState>()(
 
       enterAsGuest: (name) => {
         set({ isGuest: true, guestName: name, session: null, authChecked: true });
+      },
+
+      ensureGuestSession: () => {
+        const { session, isGuest } = get();
+        if (session !== null || !isGuest || !isSupabaseConfigured()) return Promise.resolve();
+        // One request at a time: each would create another account.
+        guestSignIn ??= supabaseService.auth.signInAnonymously()
+          .then((created) => { if (get().isGuest) set({ session: created }); })
+          .finally(() => { guestSignIn = null; });
+        return guestSignIn;
       },
     }),
     { name: 'UserStore' }

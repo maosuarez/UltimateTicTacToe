@@ -16,4 +16,8 @@
 - [x] 3.3 Split the desktop App and both Settings pages
 
 ## 4. Shared broker login
-- [ ] 4.1 Remove `/api/mqtt-config` and rotate the shared broker password
+- [x] 4.1 Remove `/api/mqtt-config` and the shared broker login
+
+## 5. Found by playing on the production broker
+- [x] 5.1 Store every move in order when the answer outruns the server, in the three apps
+- [x] 5.2 Give mobile guests a session when they go online

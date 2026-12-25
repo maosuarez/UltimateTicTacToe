@@ -531,6 +531,7 @@
     "emptyTitle": "Hay un puesto esperando",
     "emptyBody": "Nadie tiene una partida abierta ahora mismo. Crea una y aparecerá aquí para todos.",
     "createPublic": "Crear partida pública",
+    "guestFailed": "No se pudo conectar para jugar en línea como invitado. Revisa tu conexión e inténtalo de nuevo.",
     "profileFailed": "No se pudo cargar tu nombre de usuario. Las partidas en línea lo necesitan.",
     "profileLoading": "Cargando tu nombre de usuario…",
     "resign": "Rendirse",

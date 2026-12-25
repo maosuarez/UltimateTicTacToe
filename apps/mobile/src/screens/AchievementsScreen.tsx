@@ -23,7 +23,7 @@ interface Props {
 
 export const AchievementsScreen: FC<Props> = ({ onBack, onNavigate }) => {
   const { t } = useTranslation();
-  const session = useUserStore((s) => s.session);
+  const session = useUserStore((s) => (s.session?.isAnonymous ? null : s.session));
   const { data, loading, error, retry } = useAsyncData(() => supabaseService.achievements.getAll(session!.userId), !!session, [session?.userId]);
   // Only for the bars of what is still locked: without it they are not drawn.
   const me = useAsyncData(() => supabaseService.stats.getRankingEntry(session!.userId), !!session, [session?.userId]);

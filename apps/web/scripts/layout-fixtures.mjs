@@ -82,9 +82,7 @@ export async function handleSupabase(route) {
 
 /** A broker that accepts everything, so that a room stays open waiting for an opponent. */
 export async function fakeBroker(context) {
-  // No signing key: the client falls back to the shared login below.
-  await context.route('**/api/mqtt-token', (r) => r.fulfill({ status: 503, json: { error: 'signing_key_not_configured' } }));
-  await context.route('**/api/mqtt-config', (r) => r.fulfill({ json: { host: 'broker.test', wsPort: '443', wsPath: '/mqtt', username: 'u', password: 'p' } }));
+  await context.route('**/api/mqtt-token', (r) => r.fulfill({ json: { host: 'broker.test', wsPort: '443', wsPath: '/mqtt', username: 'u', token: 't', expiresAt: Date.now() + 15 * 60_000 } }));
   await context.routeWebSocket('wss://broker.test/**', (ws) => ws.onMessage((message) => {
     const packet = Buffer.from(message);
     const type = packet[0] >> 4;

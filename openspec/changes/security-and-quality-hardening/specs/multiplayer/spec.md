@@ -30,6 +30,12 @@ Every online move payload SHALL include an authoritative match ID, monotonically
 - **WHEN** a client submits a move in another sub-board
 - **THEN** the server rejects it with `INVALID_TURN`
 
+#### Scenario: Answer ahead of the server
+- **GIVEN** a move that reached the rival before the server stored it
+- **WHEN** the rival answers at once
+- **THEN** the client numbers its move by the board, waits for the news that the server has the previous one, and sends it again if it was not accepted, for up to a minute
+- **AND** the server ends up with every move, in order
+
 ## ADDED Requirements
 
 ### Requirement: Verified Abandonment

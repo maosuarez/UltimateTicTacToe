@@ -31,7 +31,7 @@ interface Props { onNavigate: (screen: Screen) => void }
 
 export const FriendsScreen: FC<Props> = ({ onNavigate }) => {
   const { t } = useTranslation();
-  const session = useUserStore((s) => s.session);
+  const session = useUserStore((s) => (s.session?.isAnonymous ? null : s.session));
   const uid = session?.userId ?? '';
   const [username, setUsername] = useState('');
   const [notice, setNotice] = useState<{ key: string; name?: string; failed: boolean } | null>(null);

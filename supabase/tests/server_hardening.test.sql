@@ -69,6 +69,7 @@ CREATE PUBLICATION supabase_realtime;
 \i /s/migrations/20261224051211_server_achievements.sql
 \i /s/migrations/20261224051234_one_live_match.sql
 \i /s/migrations/20261224220233_server_hardening.sql
+\i /s/migrations/20261225034147_drop_relay_packages.sql
 
 -- ─── Helpers ─────────────────────────────────────────────────────────────────
 CREATE FUNCTION pg_temp.id(n text) RETURNS uuid LANGUAGE sql AS $$ SELECT ('00000000-0000-0000-0000-00000000000' || n)::uuid $$;

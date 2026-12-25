@@ -21,8 +21,10 @@ interface MatchHistory {
 /** The one match list of the app: History and Account read it, so they always agree. `limit` is for a view that shows only the latest. */
 export function useMatchHistory(limit?: number): MatchHistory {
   const userId = useUserStore((s) => s.session?.userId ?? null);
+  // A guest's matches are only on the phone.
+  const hasAccount = useUserStore((s) => s.session !== null && !s.session.isAnonymous);
   const [local, setLocal] = useState<LocalMatchRecord[] | null>(null);
-  const remote = useAsyncData(() => supabaseService.matches.getUserMatches(userId!, limit === undefined ? undefined : { limit }), userId !== null, [userId, limit]);
+  const remote = useAsyncData(() => supabaseService.matches.getUserMatches(userId!, limit === undefined ? undefined : { limit }), hasAccount, [userId, hasAccount, limit]);
 
   useEffect(() => {
     let active = true;

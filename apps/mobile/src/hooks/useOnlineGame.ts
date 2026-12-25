@@ -1,6 +1,6 @@
 // Ported from apps/web/src/hooks/useOnlineGame.ts: same MQTT protocol (GameMsg), server-authoritative RPCs, clock claims and presence.
 import { useEffect, useRef } from 'react';
-import { MoveInbox, SeenIds, guestFromWire, ratedFromWire, TIME_PRESETS, timeControlFromWire, timeControlToWire, withoutIncrement, canAskRematch, rematchPhase, startWhenFree, guardMatchPresence, answerSession, isAlreadyPlaying, isSameAccount, type ChatCode, type SessionMsg } from '@ultimate-tricki/game-core';
+import { MoveInbox, SeenIds, guestFromWire, ratedFromWire, TIME_PRESETS, timeControlFromWire, timeControlToWire, withoutIncrement, canAskRematch, rematchPhase, startWhenFree, guardMatchPresence, answerSession, isAlreadyPlaying, isSameAccount, submitMoveInOrder, type ChatCode, type SessionMsg } from '@ultimate-tricki/game-core';
 import { learnHostAccount, noteRatedClaim, playersWithAccounts, verifyStoredRated } from './ratedCheck';
 import type { TimeControl } from '@ultimate-tricki/types';
 import { wsService, WsConnectError } from '../services/transport/ws.service';
@@ -454,16 +454,25 @@ export function useOnlineGame(onGameStart: () => void, onMovedAway?: () => void)
   };
 
   const sendMove = (sb: number, cell: number): void => {
-    wsService.send({ type: 'move', sb, cell, n: useGameStore.getState().game.history.length });
+    // The board already has the move, so its length is the move's number.
+    const moveNumber = useGameStore.getState().game.history.length;
+    wsService.send({ type: 'move', sb, cell, n: moveNumber });
 
-    const { activeMatchId, clockSync } = useNetworkStore.getState();
+    const { activeMatchId } = useNetworkStore.getState();
     if (!activeMatchId) return;
 
-    const moveNumber = (clockSync?.moveCount ?? 0) + 1;
-    supabaseService.matches
-      .submitOnlineMove(activeMatchId, moveNumber, sb, cell)
+    submitMoveInOrder({
+      moveNumber,
+      storedMoves: () => {
+        const net = useNetworkStore.getState();
+        // Out of the match there is no more news to wait for.
+        return net.activeMatchId === activeMatchId ? net.clockSync?.moveCount ?? 0 : Infinity;
+      },
+      submit: () => supabaseService.matches.submitOnlineMove(activeMatchId, moveNumber, sb, cell),
+    })
       .then((result) => {
-        if (!result.ok) return; // ignored/stale — the ledger already has this move
+        // Stored late: this device may be in another match, or in none, by now.
+        if (result === null || useNetworkStore.getState().activeMatchId !== activeMatchId) return;
         useNetworkStore.getState().applyClockSync({
           moveCount: result.moveCount,
           nextTurn: result.nextTurn,

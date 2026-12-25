@@ -519,6 +519,7 @@
     "emptyTitle": "There is a seat waiting",
     "emptyBody": "Nobody has an open game right now. Create one and it will show up here for everyone.",
     "createPublic": "Create a public game",
+    "guestFailed": "Could not connect to play online as a guest. Check your connection and try again.",
     "profileFailed": "Could not load your username. Online games need it.",
     "profileLoading": "Loading your username…",
     "resign": "Resign",

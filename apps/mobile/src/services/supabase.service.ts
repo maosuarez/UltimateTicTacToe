@@ -350,10 +350,10 @@ function jsonToActiveMatchSnapshot(json: Record<string, unknown>): ActiveMatchSn
 }
 
 function jsonToOnlineMoveResult(json: Record<string, unknown>): OnlineMoveResult {
+  if (json.ok !== true) return { ok: false, moveCount: json.move_count as number };
   const winner = json.winner as string | null;
   return {
-    ok: json.ok as boolean,
-    ignored: (json.ignored as boolean | undefined) ?? false,
+    ok: true,
     moveCount: json.move_count as number,
     nextTurn: rpcPlayer(json.next_turn as string),
     timeRemainingX: json.time_remaining_x as number,
@@ -448,6 +448,17 @@ export const supabaseService = {
         const { data, error } = await getClient().auth.signInWithPassword({ email, password });
         if (error) throwAs(error);
         if (!data.session) throwAs({ code: 'NO_SESSION', message: 'No session returned after sign-in' });
+        return sessionToAuthSession(data.session);
+      } catch (err) {
+        throwAs(err);
+      }
+    },
+
+    async signInAnonymously(): Promise<AuthSession> {
+      try {
+        const { data, error } = await getClient().auth.signInAnonymously();
+        if (error) throwAs(error);
+        if (!data.session) throwAs({ code: 'NO_SESSION', message: 'No session returned after anonymous sign-in' });
         return sessionToAuthSession(data.session);
       } catch (err) {
         throwAs(err);

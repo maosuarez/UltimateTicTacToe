@@ -20,6 +20,7 @@ import { useRematchOffer } from '../hooks/useRematchOffer';
 import { useResultStats } from '../hooks/useResultStats';
 import { readMyRating } from '../hooks/readMyRating';
 import { useMyUsername } from '../hooks/useMyUsername';
+import { useGuestSession } from '../hooks/useGuestSession';
 import { ProfileGate } from '../components/online/ProfileGate';
 import { OnlineMenu } from '../components/online/OnlineMenu';
 import { QuickSearch } from '../components/online/QuickSearch';
@@ -58,7 +59,8 @@ export const OnlineScreen: FC<OnlineScreenProps> = ({ onNavigate, quick = false 
   // The rival's request is answered in the result.
   useEffect(() => { if (offer.phase === 'invited') setBoard((b) => ({ ...b, open: false })); }, [offer.phase]);
   const me = useMyUsername();
-  const myName = me.status === 'ready' ? guestName ?? (me.username || 'Player') : null;
+  const guest = useGuestSession();
+  const myName = guest.status === 'ready' && me.status === 'ready' ? guestName ?? (me.username || 'Player') : null;
   // Without the cloud there is no list of rooms, so the menu is all there is.
   const [quickTime, setQuickTime] = useState<TimeControl | null>(() => (quick && isSupabaseConfigured() ? TIME_PRESETS[useHomeStore.getState().onlineChoice] : null));
   const searching = useQuickMatch(quickTime, myName, online);
@@ -172,7 +174,8 @@ export const OnlineScreen: FC<OnlineScreenProps> = ({ onNavigate, quick = false 
   }
 
   if (myName === null) {
-    return <ProfileGate failed={me.status === 'failed'} onRetry={me.retry} onBack={() => onNavigate('home')} />;
+    const waiting = guest.status === 'ready' ? me : guest;
+    return <ProfileGate guest={waiting === guest} failed={waiting.status === 'failed'} onRetry={waiting.retry} onBack={() => onNavigate('home')} />;
   }
 
   if (searching) return <QuickSearch onCancel={leave} />;

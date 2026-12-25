@@ -55,7 +55,7 @@ function AppContent() {
   const authChecked = authKnown && languageReady;
   const isAuthenticated = !!session || isGuest;
   useFriendsLive();
-  const { screen, navigate: setScreen, back } = useScreenHistory(session?.userId ?? (isGuest ? 'guest' : null));
+  const { screen, navigate: setScreen, back } = useScreenHistory(isGuest ? 'guest' : session?.userId ?? null);
   useAchievementNews();
   useLiveMatchWatch();
   useResumeActiveMatch(() => setScreen('online'));

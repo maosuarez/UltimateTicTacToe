@@ -49,11 +49,15 @@ export interface RatedWire {
   rated?: boolean;
 }
 
-/** Result of a successful or safely-ignored submit_online_move call. */
-export interface OnlineMoveResult {
-  ok: boolean;
-  /** true when this was a stale/duplicate move_number the server dropped without effect. */
-  ignored?: boolean;
+/** The server dropped the move without effect: its number is not the next one. */
+export interface IgnoredOnlineMove {
+  ok: false;
+  /** Moves the server has stored. */
+  moveCount: number;
+}
+
+export interface StoredOnlineMove {
+  ok: true;
   moveCount: number;
   nextTurn: Player;
   timeRemainingX: number;
@@ -62,6 +66,9 @@ export interface OnlineMoveResult {
   gameOver: boolean;
   winner: Player | 'draw' | null;
 }
+
+/** Result of a submit_online_move call. */
+export type OnlineMoveResult = StoredOnlineMove | IgnoredOnlineMove;
 
 /** Result of resign_online_match, claim_online_timeout or claim_online_abandonment. */
 export interface MatchTerminationResult {

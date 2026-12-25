@@ -18,8 +18,9 @@ jest.mock('../../components/online/OnlineGameView', () => ({ OnlineGameView: () 
 jest.mock('../../components/online/OnlineResultView', () => ({ OnlineResultView: () => null }));
 
 const mockGetProfile = jest.fn();
+const mockGuestSignIn = jest.fn();
 jest.mock('../../services/supabase.service', () => ({
-  supabaseService: { matches: { getActiveMatch: async () => null }, profile: { getProfile: (id: string) => mockGetProfile(id) } },
+  supabaseService: { auth: { signInAnonymously: () => mockGuestSignIn() }, matches: { getActiveMatch: async () => null }, profile: { getProfile: (id: string) => mockGetProfile(id) } },
   isSupabaseConfigured: () => true,
 }));
 const mockCreateRoom = jest.fn(() => 'ABC-123');
@@ -73,11 +74,26 @@ describe('OnlineScreen name', () => {
     expect(mockJoinRoom).toHaveBeenCalledWith('ABC-123', 'nova');
   });
 
-  it('keeps the guest name for guests', async () => {
+  it('signs a guest in to play online, and keeps the guest name', async () => {
+    mockGuestSignIn.mockResolvedValue({ ...account, userId: 'g1', isAnonymous: true });
     useUserStore.setState({ session: null, isGuest: true, guestName: 'Guest_42' });
     await render(<OnlineScreen onNavigate={jest.fn()} />);
+    await act(async () => {});
     await act(async () => mockMenu?.onJoin('ABC-123'));
     expect(mockJoinRoom).toHaveBeenCalledWith('ABC-123', 'Guest_42');
+    expect(useUserStore.getState().session?.userId).toBe('g1');
     expect(mockGetProfile).not.toHaveBeenCalled();
+  });
+
+  it('tells a guest that the sign-in failed, and tries again', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    mockGuestSignIn.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({ ...account, userId: 'g1', isAnonymous: true });
+    useUserStore.setState({ session: null, isGuest: true, guestName: 'Guest_42' });
+    await render(<OnlineScreen onNavigate={jest.fn()} />);
+    await act(async () => {});
+    expect(screen.getByText('Could not connect to play online as a guest. Check your connection and try again.')).toBeTruthy();
+    expect(mockMenu).toBeNull();
+    await act(async () => fireEvent.press(screen.getByText('Retry')));
+    expect(mockMenu).not.toBeNull();
   });
 });
