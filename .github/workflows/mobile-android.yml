@@ -1,7 +1,7 @@
 name: Mobile Android
 
 # Builds the signed Android app. A version tag makes the .aab and uploads it to
-# Google Play's internal testing as a draft. A manual run makes the .aab
+# Google Play, published to internal and closed testing. A manual run makes the .aab
 # ("production", uploading it is optional) or an .apk for a phone ("preview").
 # Setup: docs/google-play-release.md
 on:
@@ -16,7 +16,7 @@ on:
         options: [preview, production]
         default: preview
       submit:
-        description: 'Upload the AAB to the internal testing track as a draft (production only)'
+        description: 'Publish the AAB to internal and closed testing (production only)'
         type: boolean
         default: false
 
@@ -112,7 +112,7 @@ jobs:
           path: ${{ env.APP_FILE }}
           if-no-files-found: error
 
-      - name: Submit to Google Play (internal track, draft)
+      - name: Publish to internal testing
         if: ${{ github.event_name == 'push' || (inputs.submit && inputs.profile == 'production') }}
         working-directory: apps/mobile
         env:
@@ -129,3 +129,14 @@ jobs:
           trap 'rm -f google-service-account.json' EXIT
           printf '%s' "$GOOGLE_SERVICE_ACCOUNT_KEY" > google-service-account.json
           pnpm dlx "$EAS_CLI" submit --platform android --profile production --path "$APP_FILE" --non-interactive
+
+      - name: Publish to closed testing
+        if: ${{ github.event_name == 'push' || (inputs.submit && inputs.profile == 'production') }}
+        env:
+          GOOGLE_SERVICE_ACCOUNT_KEY: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_KEY }}
+        run: |
+          if [ -z "$GOOGLE_SERVICE_ACCOUNT_KEY" ]; then
+            echo '::warning::Not published: GOOGLE_SERVICE_ACCOUNT_KEY is empty. See docs/google-play-release.md'
+            exit 0
+          fi
+          node apps/mobile/scripts/publish-closed-testing.mjs

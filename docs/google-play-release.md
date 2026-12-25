@@ -6,8 +6,8 @@ El workflow **Mobile Android** (`.github/workflows/mobile-android.yml`) compila 
 |---|---|
 | Manual, `preview` | `.apk` para instalar en un teléfono |
 | Manual, `production` | `.aab` para Google Play |
-| Manual, `production` + `submit` | `.aab` subido como borrador a prueba interna |
-| Tag `vX.Y.Z` | `.aab` subido como borrador a prueba interna |
+| Manual, `production` + `submit` | `.aab` publicado en prueba interna y prueba cerrada |
+| Tag `vX.Y.Z` | `.aab` publicado en prueba interna y prueba cerrada |
 
 El archivo queda en *Artifacts* de la ejecución. EAS guarda la clave de firma y aumenta el `versionCode`; la compilación ocurre en GitHub.
 
@@ -37,7 +37,9 @@ Sin el secret `GOOGLE_SERVICE_ACCOUNT_KEY`, un tag genera el `.aab` pero no lo s
    gh secret set GOOGLE_SERVICE_ACCOUNT_KEY < clave.json
    ```
 
-Cada subida queda como borrador: publícala a los testers desde Play Console. Cuando la app ya no esté en borrador, `"releaseStatus": "completed"` en `apps/mobile/eas.json` la publica sola en prueba interna.
+Cada subida se publica sola, sin pasar por Play Console: primero en prueba interna y luego, con el mismo `versionCode`, en las pistas de prueba cerrada que ya tengan alguna versión (`apps/mobile/scripts/publish-closed-testing.mjs`). Google puede revisar la de prueba cerrada antes de entregarla. Producción nunca se toca.
+
+Si Google Play rechaza la publicación, el paso falla y su registro muestra el motivo. Mientras la app siga en borrador en Play Console, solo acepta versiones en borrador: hay que completar allí la configuración de la app.
 
 ## Antes de producción
 

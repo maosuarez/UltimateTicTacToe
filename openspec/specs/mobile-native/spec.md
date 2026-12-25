@@ -551,12 +551,12 @@ While a signed-in user has the mobile app open it SHALL share them as online wit
 - **THEN** they move to the online section with a Challenge button
 
 ### Requirement: Android Release Builds
-The project SHALL build a signed Android App Bundle in CI for each version tag, with a version code higher than the previous production build. The build SHALL fail when the backend settings are missing from the app. A version tag, or a manual request, SHALL upload the bundle to Google Play as a draft in the internal testing track, never to production.
+The project SHALL build a signed Android App Bundle in CI for each version tag, with a version code higher than the previous production build. The build SHALL fail when the backend settings are missing from the app. A version tag, or a manual request, SHALL publish the bundle on Google Play to internal testing and then to the closed testing tracks in use, never to production. A failure in closed testing SHALL NOT undo internal testing.
 
 #### Scenario: Version tag
 - **GIVEN** a project with its signing key and backend settings
 - **WHEN** a `vX.Y.Z` tag is pushed
-- **THEN** CI produces a signed `.aab` as an artifact and uploads it as an internal testing draft
+- **THEN** CI produces a signed `.aab` as an artifact and publishes the same version code to internal and closed testing
 
 #### Scenario: Google Play not configured
 - **GIVEN** no Google service account key
