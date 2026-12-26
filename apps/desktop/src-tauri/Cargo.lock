@@ -4185,7 +4185,7 @@ dependencies = [
 
 [[package]]
 name = "tauri-tricki-app"
-version = "0.10.4"
+version = "0.10.5"
 dependencies = [
  "dirs-next",
  "rand",
