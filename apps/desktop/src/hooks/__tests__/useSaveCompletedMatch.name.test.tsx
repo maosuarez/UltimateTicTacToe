@@ -35,7 +35,7 @@ describe('how a built-in AI opponent is stored', () => {
 
   it.each(['en', 'es'] as const)('a game finished while the interface is in %s stores the same, language-neutral name', async (lang) => {
     await setAppLanguage(lang);
-    useGameStore.getState().startAiGame('nova', 'builtin.minimax.hard', UNLIMITED);
+    useGameStore.getState().startAiGame('nova', 'builtin.minimax.hard', UNLIMITED, 'X');
     const { rerender } = renderHook(() => useSaveCompletedMatch(useGameStore.getState().gameWinner));
     act(() => useGameStore.getState().applyServerTermination('X', 'resignation'));
     rerender();
@@ -43,5 +43,17 @@ describe('how a built-in AI opponent is stored', () => {
     const [row] = saveMatch.mock.calls[0] as unknown as [{ playerOName: string; mode: string }];
     expect(row).toMatchObject({ playerOName: 'Strategist (Hard)', mode: 'ai' });
     expect(JSON.stringify(row)).not.toMatch(/Difícil|Fácil|Medio|Experto/);
+  });
+
+  it('stores the account as O when the bot opened', async () => {
+    useUserStore.setState({ profile: { id: 'u1' } } as never);
+    useGameStore.getState().startAiGame('nova', 'builtin.minimax.hard', UNLIMITED, 'O');
+    const { rerender } = renderHook(() => useSaveCompletedMatch(useGameStore.getState().gameWinner));
+    act(() => useGameStore.getState().applyServerTermination('O', 'resignation'));
+    rerender();
+    await act(async () => {});
+    expect((saveMatch.mock.calls as unknown[][])[0][0]).toMatchObject({
+      playerXId: null, playerXName: 'Strategist (Hard)', playerOId: 'u1', playerOName: 'nova', result: 'o_wins',
+    });
   });
 });

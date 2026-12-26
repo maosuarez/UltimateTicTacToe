@@ -27,6 +27,7 @@ jest.mock('../../services/ai/bots', () => ({ ...jest.requireActual('../../servic
 
 import { LocalPlayScreen } from '../LocalPlayScreen';
 import { useGameStore } from '../../stores/gameStore';
+import { useOpeningStore } from '../../stores/opening.store';
 import { useUserStore } from '../../stores/userStore';
 import { storageService } from '../../services/storage.service';
 import { buildHistoryRows } from '../../utils/historyRows';
@@ -35,6 +36,8 @@ const store = () => useGameStore.getState();
 const press = (el: Parameters<typeof fireEvent.press>[0]): Promise<void> => act(async () => { fireEvent.press(el); });
 
 beforeEach(async () => {
+  // With this balance the draw always gives X.
+  useOpeningStore.setState({ ai: -10 });
   store().resetGame();
   mockChoose.mockReset().mockResolvedValue({ sb: 4, cell: 0 });
   mockSaveMatch.mockReset().mockResolvedValue({});
@@ -108,6 +111,37 @@ describe('playing against a bot', () => {
     expect(screen.getByText('Rematch')).toBeTruthy();
     await press(screen.getByText('Another level'));
     expect(store().isActive).toBe(false);
+  });
+
+  it('lets the bot open when the player drew O, and saves the player as O', async () => {
+    mockConfigured = true;
+    useUserStore.setState({ session: { userId: 'u1', email: 'a@x.com', accessToken: 'a', refreshToken: 'r', expiresAt: 1, isAnonymous: false }, isGuest: false, guestName: null });
+    useOpeningStore.setState({ ai: 10 });
+    store().startAiGame('nova', 'easy');
+    expect(store()).toMatchObject({ playerX: 'Flattie (Easy)', playerO: 'nova', botSide: 'X' });
+    await render(<LocalPlayScreen vsBot onNavigate={jest.fn()} />);
+    expect(screen.getByText('Thinking…')).toBeTruthy();
+    await waitFor(() => expect(store().game.history).toMatchObject([{ by: 'X', sb: 4, cell: 0 }]));
+    expect(screen.getByText('Your turn')).toBeTruthy();
+    await press(screen.getByTestId('cell-0-4'));
+    expect(store().game.history[1]).toMatchObject({ by: 'O', sb: 0, cell: 4 });
+    await act(async () => { store().applyServerTermination('O', 'resignation'); });
+    expect(screen.getByText('You won!')).toBeTruthy();
+    expect(mockSaveMatch).toHaveBeenCalledWith(expect.objectContaining({ playerXId: null, playerOId: 'u1', playerXName: 'Flattie (Easy)', playerOName: 'nova', result: 'o_wins' }));
+    // The bot's name is not taken for the player's.
+    useOpeningStore.setState({ ai: -10 });
+    await press(screen.getByText('Level up'));
+    expect(store()).toMatchObject({ playerX: 'nova', playerO: 'Tactician (Medium)' });
+  });
+
+  it('remembers on the phone who opened', async () => {
+    useOpeningStore.setState({ ai: 0, online: 2 });
+    store().startAiGame('Ana', 'easy');
+    const { ai } = useOpeningStore.getState();
+    expect(Math.abs(ai)).toBe(1);
+    useOpeningStore.setState({ ai: 0, online: 0 });
+    await useOpeningStore.getState().load();
+    expect(useOpeningStore.getState()).toMatchObject({ ai, online: 2 });
   });
 
   it('leaves no bot behind in the two-player form', async () => {

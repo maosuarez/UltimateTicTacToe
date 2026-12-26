@@ -59,8 +59,10 @@ export function useLocalMatchSave(matchId: string | null, endedAtMs: number | nu
   const current = outcome.key === matchId ? outcome : IDLE;
 
   const run = async (cloud: boolean): Promise<void> => {
-    const { gameWinner, playerX, playerO, game, startedAt, mode: gameMode } = useGameStore.getState();
+    const { gameWinner, playerX, playerO, game, startedAt, botSide, mode: gameMode } = useGameStore.getState();
     const mode = gameMode === 'ai' ? 'ai' : 'local';
+    // On a shared phone the account is X; against a bot, the side the bot does not play.
+    const mySide = botSide === 'X' ? 'O' : 'X';
     if (matchId === null || busy.current === matchId || endedAtMs === null || gameWinner === null) return;
     busy.current = matchId;
     const settle = (o: Outcome): void => setOutcome((now) => (now.key === matchId ? o : now));
@@ -70,7 +72,7 @@ export function useLocalMatchSave(matchId: string | null, endedAtMs: number | nu
       if (cloud && session) {
         const durationSeconds = matchSeconds(startedAt, endedAtMs);
         await storeOnce(() => supabaseService.matches.saveMatch({
-          id: matchId, mode, playerXId: session.userId, playerOId: null, playerXName: playerX, playerOName: playerO,
+          id: matchId, mode, playerXId: mySide === 'X' ? session.userId : null, playerOId: mySide === 'O' ? session.userId : null, playerXName: playerX, playerOName: playerO,
           result: gameWinner === 'draw' ? 'draw' : gameWinner === 'X' ? 'x_wins' : 'o_wins',
           totalMoves: game.history.length, durationSeconds,
           startedAt: startedAt ?? endedAt, endedAt, createdAt: endedAt,
@@ -81,8 +83,8 @@ export function useLocalMatchSave(matchId: string | null, endedAtMs: number | nu
         await storageService.appendMatchHistory({
           id: matchId, playerXName: playerX, playerOName: playerO, result: gameWinner === 'draw' ? 'draw' : gameWinner === 'X' ? 'x' : 'o',
           totalMoves: game.history.length, playedAt: endedAt, mode, ownerId: session?.userId ?? null,
-          // Against a bot the player is always X; two players on one phone have no "my side".
-          ...(mode === 'ai' ? { mySide: 'X' as const } : {}),
+          // Two players on one phone have no "my side".
+          ...(mode === 'ai' ? { mySide } : {}),
           // The cloud may have stored it before the answer was lost; History then lists it once.
           ...(toCloud ? { cloudId: matchId } : {}),
         });

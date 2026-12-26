@@ -23,6 +23,7 @@ import type { Screen } from './src/types/navigation.types';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { useEffect } from 'react';
 import { usePrefsStore } from './src/stores/prefsStore';
+import { useOpeningStore } from './src/stores/opening.store';
 import { useInitialLanguage } from './src/hooks/useInitialLanguage';
 import { useFriendsLive } from './src/hooks/useFriendsLive';
 import { useAchievementNews } from './src/hooks/useAchievementNews';
@@ -50,7 +51,10 @@ export default function App() {
 function AppContent() {
   // No text is drawn before the language is known, so nothing shows in the wrong one.
   const languageReady = useInitialLanguage();
-  useEffect(() => { void usePrefsStore.getState().load(); }, []);
+  useEffect(() => {
+    void usePrefsStore.getState().load();
+    void useOpeningStore.getState().load();
+  }, []);
   const { authChecked: authKnown, session, isGuest, signIn, signUp, enterAsGuest } = useAuthSession();
   const authChecked = authKnown && languageReady;
   const isAuthenticated = !!session || isGuest;

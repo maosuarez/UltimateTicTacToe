@@ -26,8 +26,9 @@ interface LocalPlayScreenProps {
 
 export const LocalPlayScreen: FC<LocalPlayScreenProps> = ({ onNavigate, vsBot = false }) => {
   const { t } = useTranslation();
-  const { game, playerX, playerO, gameWinner, terminationReason, isActive, startedAt, timeControl, botLevel, startLocalGame, startAiGame, makeMove, resetGame } = useGameStore();
+  const { game, playerX, playerO, gameWinner, terminationReason, isActive, startedAt, timeControl, botLevel, botSide, startLocalGame, startAiGame, makeMove, resetGame } = useGameStore();
   const botThinking = useBotTurn();
+  const myName = botSide === 'X' ? playerO : playerX;
   // The game whose final board was opened from the result, which then does not play its entrance again.
   const [board, setBoard] = useState<{ of: string | null; open: boolean }>({ of: null, open: false });
   const seenBoard = board.of !== null && board.of === startedAt;
@@ -41,12 +42,12 @@ export const LocalPlayScreen: FC<LocalPlayScreenProps> = ({ onNavigate, vsBot = 
   const inProgress = isActive && gameWinner === null && game.history.length > 0;
   /** The same players, or the same rival, on an empty board. */
   const restart = (): void => {
-    if (botLevel !== null) startAiGame(playerX, botLevel);
+    if (botLevel !== null) startAiGame(myName, botLevel);
     else startLocalGame(playerX, playerO, timeControl);
   };
   const playLevel = (level: BotLevel): void => {
     useHomeStore.getState().setBotLevel(level);
-    startAiGame(playerX, level);
+    startAiGame(myName, level);
   };
   const newGame = useLeaveConfirm(inProgress, restart);
   const home = (): void => {
@@ -63,7 +64,7 @@ export const LocalPlayScreen: FC<LocalPlayScreenProps> = ({ onNavigate, vsBot = 
     return true;
   });
 
-  if (!isActive && vsBot) return <BotSetup onStart={startAiGame} onHome={() => onNavigate('home')} />;
+  if (!isActive && vsBot) return <BotSetup onStart={(name, level) => startAiGame(name, level)} onHome={() => onNavigate('home')} />;
   if (!isActive) {
     return <LocalSetupForm onStart={(x, o) => startLocalGame(x, o, timed(300))} onHome={() => onNavigate('home')} />;
   }
@@ -77,6 +78,7 @@ export const LocalPlayScreen: FC<LocalPlayScreenProps> = ({ onNavigate, vsBot = 
         playerX={playerX}
         playerO={playerO}
         botLevel={botLevel}
+        botSide={botSide}
         stats={stats}
         save={save}
         onRematch={restart}
@@ -98,6 +100,7 @@ export const LocalPlayScreen: FC<LocalPlayScreenProps> = ({ onNavigate, vsBot = 
         playerX={playerX}
         playerO={playerO}
         botLevel={botLevel}
+        botSide={botSide}
         botThinking={botThinking}
         onMove={makeMove}
         primaryLabel={over ? t('local.backToResult') : t('local.newGame')}

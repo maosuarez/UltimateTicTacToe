@@ -9,6 +9,7 @@ import { displayLocalName } from '../../utils/playerName';
 import { endingText, joinLine, outcomeTitle, shortDuration, winnerTitle, type Outcome } from '../../utils/resultText';
 import type { ResultAction } from '../result/ResultFooter';
 import { ResultView } from '../result/ResultView';
+import type { ResultPlayer } from '../result/ResultScore';
 import { SaveFailed } from './SaveFailed';
 
 interface Props {
@@ -19,6 +20,7 @@ interface Props {
   playerO: string;
   /** The rival, in a game against the AI. */
   botLevel: BotLevel | null;
+  botSide?: Player | null;
   stats: MatchStatsData;
   save: LocalSave;
   onRematch: () => void;
@@ -32,14 +34,21 @@ interface Props {
 }
 
 /** End of a game on this phone. A win against a bot leads to the next one. */
-export const LocalResultView: FC<Props> = ({ game, winner, reason, playerX, playerO, botLevel, stats, save, onRematch, onPlayLevel, onChoose, onHome, onViewBoard, animate }) => {
+export const LocalResultView: FC<Props> = ({ game, winner, reason, playerX, playerO, botLevel, botSide = null, stats, save, onRematch, onPlayLevel, onChoose, onHome, onViewBoard, animate }) => {
   const { t } = useTranslation();
   const myAvatar = useMyAvatar();
   const vsBot = botLevel !== null;
   const botText = (level: BotLevel): string => `${BOTS.find((b) => b.level === level)!.name} · ${t(`bot.${level}`)}`;
-  const nameX = displayLocalName(playerX, t);
-  const nameO = vsBot ? BOTS.find((b) => b.level === botLevel)!.name : displayLocalName(playerO, t);
-  const outcome: Outcome = winner === 'draw' ? 'draw' : vsBot && winner === 'O' ? 'loss' : 'win';
+  const nameOf = (side: Player): string => (vsBot && side === botSide ? BOTS.find((b) => b.level === botLevel)!.name : displayLocalName(side === 'X' ? playerX : playerO, t));
+  const [nameX, nameO] = [nameOf('X'), nameOf('O')];
+  const player = (side: Player): ResultPlayer => ({
+    side,
+    name: nameOf(side),
+    boards: side === 'X' ? stats.boardsX : stats.boardsO,
+    avatarUrl: vsBot && side !== botSide ? myAvatar : null,
+    bot: side === botSide ? botLevel : null,
+  });
+  const outcome: Outcome = winner === 'draw' ? 'draw' : vsBot && winner === botSide ? 'loss' : 'win';
   const beaten = vsBot && outcome === 'win' && reason !== 'timeout';
   const loser = outcome === 'loss' ? null : winner === 'X' ? nameO : nameX;
   const harder = vsBot && outcome === 'win' ? nextLevel(botLevel) : null;
@@ -62,8 +71,8 @@ export const LocalResultView: FC<Props> = ({ game, winner, reason, playerX, play
       outcome={outcome}
       title={vsBot || winner === 'draw' ? outcomeTitle(outcome, t) : winnerTitle(winner, nameX, nameO, t)}
       line={joinLine(beaten ? t('result.beatLevel', { level: t(`bot.${botLevel}`) }) : endingText(outcome, reason, loser, t), shortDuration(stats.durationSeconds))}
-      left={{ side: 'X', name: nameX, boards: stats.boardsX, avatarUrl: vsBot ? myAvatar : null }}
-      right={{ side: 'O', name: nameO, boards: stats.boardsO, bot: botLevel }}
+      left={player(vsBot && botSide === 'X' ? 'O' : 'X')}
+      right={player(vsBot && botSide === 'X' ? 'X' : 'O')}
       notice={<SaveFailed save={save} />}
       primary={primary}
       secondary={secondary}

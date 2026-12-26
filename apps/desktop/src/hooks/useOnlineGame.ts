@@ -4,12 +4,13 @@ import { supabaseService } from '@/services/supabase.service';
 import i18n from '@/services/i18n';
 import { formatTime } from '@/utils/format';
 import { useNetworkStore } from '@/stores/network.store';
+import { useOpeningStore } from '@/stores/opening.store';
 import { useGameStore } from '@/stores/gameStore';
 import { useMatchStore } from '@/stores/matchStore';
 import { useUserStore } from '@/stores/userStore';
 import { useLiveMatchStore } from '@/stores/liveMatch.store';
 import { playMatchFound } from '@/services/audio.service';
-import { BrokerConnectError, MoveInbox, SeenIds, guestFromWire, ratedFromWire, TIME_PRESETS, formatTimeControl, timeControlFromWire, timeControlToWire, withoutIncrement, canAskRematch, rematchPhase, startWhenFree, guardMatchPresence, answerSession, isAlreadyPlaying, isSameAccount, submitMoveInOrder, type ChatCode, type SessionMsg } from '@ultimate-tricki/game-core';
+import { BrokerConnectError, MoveInbox, SeenIds, guestFromWire, ratedFromWire, TIME_PRESETS, formatTimeControl, timeControlFromWire, timeControlToWire, withoutIncrement, canAskRematch, rematchPhase, startWhenFree, guardMatchPresence, answerSession, isAlreadyPlaying, isSameAccount, submitMoveInOrder, drawHostSide, otherSide, type ChatCode, type SessionMsg } from '@ultimate-tricki/game-core';
 import { learnHostAccount, noteRatedClaim, playersWithAccounts, verifyStoredRated } from '@/hooks/ratedCheck';
 import type { ScreenName, TimeControl } from '@ultimate-tricki/types';
 
@@ -121,6 +122,7 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
     const nameX = mySide === 'X' ? myName : opponentName;
     const nameO = mySide === 'O' ? myName : opponentName;
     playMatchFound();
+    if (mySide) useOpeningStore.getState().count('online', mySide);
     setPhase('playing');
     moveInboxRef.current.reset();
     startOnlineGame(nameX, nameO, timeControl);
@@ -159,6 +161,7 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
           // useActiveMatchGuard's resume flow).
           wsService.send({ type: 'match_started', matchId, ...timeControlToWire(timeControl), rated: useNetworkStore.getState().rated });
           wsService.joinGroup(matchId);
+          storeEarlyMoves();
         })
         .catch((err: unknown) => {
           // Non-fatal — the match simply stays peer-relay-only, same as a
@@ -186,7 +189,7 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
       switch (msg.type) {
         case 'host_joined':
           if (isSameAccount(msg.userId, useNetworkStore.getState().myUserId)) { refuseRoom('self'); break; }
-          addPlayer({ playerId: msg.playerId, name: msg.name, side: msg.side, isHost: true, ready: false, elo: 0, ping: 0 });
+          addPlayer({ playerId: msg.playerId, name: msg.name, side: null, isHost: true, ready: false, elo: 0, ping: 0 });
           addChatNotice({ key: 'lobby.sys.created', name: msg.name });
           if (msg.userId) useNetworkStore.getState().setOpponentUserId(msg.userId);
           useNetworkStore.getState().setOpponentIsGuest(guestFromWire(msg.guest));
@@ -198,13 +201,19 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
             break;
           }
           // Received by host — add joiner and broadcast full room state
-          const joiner = { playerId: msg.playerId, name: msg.name, side: 'O' as const, isHost: false, ready: false, elo: 0, ping: 0 };
+          const { mySide: hostSide, players: present, phase } = useNetworkStore.getState();
+          const isNew = !present.some((p) => p.playerId === msg.playerId);
+          const joiner = { playerId: msg.playerId, name: msg.name, side: hostSide && otherSide(hostSide), isHost: false, ready: false, elo: 0, ping: 0 };
           addPlayer(joiner);
           addChatNotice({ key: 'lobby.sys.joined', name: msg.name });
           if (msg.userId) useNetworkStore.getState().setOpponentUserId(msg.userId);
           useNetworkStore.getState().setOpponentIsGuest(guestFromWire(msg.guest));
           if (isHost) {
             useNetworkStore.getState().setOpponentAppliesIncrement(msg.appliesIncrement === true);
+            // Drawn once per rival, before room_state tells them their side.
+            if (isNew && phase === 'lobby') {
+              useNetworkStore.getState().assignSides(drawHostSide(useOpeningStore.getState().online, msg.openingBalance));
+            }
             const updatedPlayers = playersWithAccounts();
             wsService.send({ type: 'room_state', players: updatedPlayers, rated: useNetworkStore.getState().rated });
             // Public rooms and challenges start on their own
@@ -241,6 +250,11 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
           if (!isHost && isSameAccount(msg.players.find((p) => p.isHost)?.userId, useNetworkStore.getState().myUserId)) { refuseRoom('self'); break; }
           useNetworkStore.getState().setFailure(null);
           setPlayers(msg.players);
+          // The host draws the sides. An older one always sends O for the joiner.
+          if (!isHost && useNetworkStore.getState().phase === 'lobby') {
+            const mine = msg.players.find((p) => p.playerId === useNetworkStore.getState().myPlayerId);
+            useNetworkStore.getState().assignSides(mine?.side === 'X' ? 'X' : 'O');
+          }
           if (!isHost) {
             useNetworkStore.getState().setRated(ratedFromWire(msg.rated));
             learnHostAccount(msg.players);
@@ -273,6 +287,7 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
           noteRatedClaim(typeof msg.rated === 'boolean' ? msg.rated : undefined);
           useNetworkStore.getState().setActiveMatch(msg.matchId, timeControlFromWire(msg));
           wsService.joinGroup(msg.matchId);
+          storeEarlyMoves();
           void verifyStoredRated(msg.matchId);
           break;
 
@@ -440,7 +455,10 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
       // The 'connected' event can fire before this hook listens to it.
       setStatus('connected');
       const me = { name: myName, playerId: myPlayerId, userId: myUserId ?? undefined, guest };
-      wsService.send(isHost ? { type: 'host_joined', side: 'X', ...me } : { type: 'player_joined', ...me, appliesIncrement: true });
+      // `side` is what older versions expect; the real one is drawn when the rival joins.
+      wsService.send(isHost
+        ? { type: 'host_joined', side: 'X', ...me }
+        : { type: 'player_joined', ...me, appliesIncrement: true, openingBalance: useOpeningStore.getState().online });
       if (isHost) await publishRoom();
     })();
   };
@@ -491,11 +509,8 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
     applyGameStarted(timeControl);
   };
 
-  const sendMove = (sb: number, cell: number): void => {
-    // The board already has the move, so its length is the move's number.
-    const moveNumber = useGameStore.getState().game.history.length;
-    wsService.send({ type: 'move', sb, cell, n: moveNumber });
-
+  /** Stores my move on the server, when the match is kept there. */
+  const storeMove = (moveNumber: number, sb: number, cell: number): void => {
     const { activeMatchId } = useNetworkStore.getState();
     if (!activeMatchId) return;
 
@@ -543,6 +558,19 @@ export function useOnlineGame(navigate: (s: ScreenName) => void): {
         // getActiveMatch) — logged here so it's visible during QA.
         console.error('[useOnlineGame] submitOnlineMove rejected:', err);
       });
+  };
+
+  /** Moves I made while the match was still being created on the server: without them it could not follow the rest. */
+  const storeEarlyMoves = (): void => {
+    const { mySide } = useNetworkStore.getState();
+    useGameStore.getState().game.history.forEach((m, i) => { if (m.by === mySide) storeMove(i + 1, m.sb, m.cell); });
+  };
+
+  const sendMove = (sb: number, cell: number): void => {
+    // The board already has the move, so its length is the move's number.
+    const moveNumber = useGameStore.getState().game.history.length;
+    wsService.send({ type: 'move', sb, cell, n: moveNumber });
+    storeMove(moveNumber, sb, cell);
   };
 
   const sendResign = (): void => {

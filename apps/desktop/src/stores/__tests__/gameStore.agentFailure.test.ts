@@ -10,7 +10,7 @@ beforeEach(() => store().resetGame());
 
 describe('gameStore.makeMove result', () => {
   it('reports applied, illegal and post-game moves', () => {
-    store().startAgentGame('Ana', 'py', timed(300));
+    store().startAgentGame('Ana', 'py', timed(300), 'X');
     expect(store().makeMove(4, 4)).toEqual({ ok: true });
     expect(store().makeMove(4, 4)).toEqual({ ok: false, reason: 'invalid_move' });
     store().forfeitByAgent(failure);
@@ -20,7 +20,7 @@ describe('gameStore.makeMove result', () => {
 
 describe('gameStore.forfeitByAgent', () => {
   it('gives the game to the human side and keeps the failure', () => {
-    store().startAgentGame('Ana', 'py', timed(300));
+    store().startAgentGame('Ana', 'py', timed(300), 'X');
     store().forfeitByAgent(failure);
     expect(store()).toMatchObject({ gameWinner: 'X', terminationReason: 'agent_failure', agentFailure: failure });
   });
@@ -30,16 +30,16 @@ describe('gameStore.forfeitByAgent', () => {
     store().forfeitByAgent(failure);
     expect(store().gameWinner).toBeNull();
 
-    store().startAgentGame('Ana', 'py', timed(300));
+    store().startAgentGame('Ana', 'py', timed(300), 'X');
     store().applyServerTermination('O', 'timeout');
     store().forfeitByAgent(failure);
     expect(store()).toMatchObject({ gameWinner: 'O', terminationReason: 'timeout', agentFailure: null });
   });
 
   it('is cleared by the next game', () => {
-    store().startAgentGame('Ana', 'py', timed(300));
+    store().startAgentGame('Ana', 'py', timed(300), 'X');
     store().forfeitByAgent(failure);
-    store().startAgentGame('Ana', 'py', timed(300));
+    store().startAgentGame('Ana', 'py', timed(300), 'X');
     expect(store()).toMatchObject({ gameWinner: null, terminationReason: null, agentFailure: null });
   });
 });

@@ -37,7 +37,8 @@ export type GameMsg =
   | { type: 'host_joined'; name: string; playerId: string; side: Player; userId?: string; guest?: boolean }
   // `appliesIncrement` is missing in versions that know no increment (see
   // agreedTimeControl in useOnlineGame).
-  | { type: 'player_joined'; name: string; playerId: string; userId?: string; guest?: boolean; appliesIncrement?: boolean }
+  // `openingBalance` (see game-core) is missing in versions where the joiner always plays O.
+  | { type: 'player_joined'; name: string; playerId: string; userId?: string; guest?: boolean; appliesIncrement?: boolean; openingBalance?: number }
   | ({ type: 'room_state'; players: RoomPlayer[] } & RatedWire)
   | { type: 'ready'; name: string; playerId: string; ready: boolean }
   // `rematch` starts another match in the same room, with the sides changed.

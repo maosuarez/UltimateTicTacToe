@@ -19,6 +19,7 @@ const KEYS = {
   matchHistory: '@ultimate-tricki/match-history',
   gamePrefs: '@ultimate-tricki/game-prefs',
   liveMatch: '@ultimate-tricki/live-match',
+  openings: '@ultimate-tricki/openings',
 } as const;
 
 export type ThemePreference = 'dark' | 'light';
@@ -103,6 +104,21 @@ export const storageService = {
 
   async setGamePrefs(prefs: GamePrefs): Promise<void> {
     await AsyncStorage.setItem(KEYS.gamePrefs, JSON.stringify(prefs));
+  },
+
+  /** How often the player has moved first, per kind of game; a value that cannot be read counts as even. */
+  async getOpenings(): Promise<{ online: number; ai: number }> {
+    const read = (v: unknown): number => (Number.isSafeInteger(v) ? (v as number) : 0);
+    try {
+      const raw = JSON.parse((await AsyncStorage.getItem(KEYS.openings)) ?? '{}') as Record<string, unknown> | null;
+      return { online: read(raw?.online), ai: read(raw?.ai) };
+    } catch {
+      return { online: 0, ai: 0 };
+    }
+  },
+
+  async setOpenings(openings: { online: number; ai: number }): Promise<void> {
+    await AsyncStorage.setItem(KEYS.openings, JSON.stringify(openings));
   },
 
   /** The online match this phone was playing, so that reopening the app goes back to it. */

@@ -1,8 +1,9 @@
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 import type { GameState, Player, TerminationReason, TimeControl } from '@ultimate-tricki/types';
-import { initGame, checkWin, checkMetaWin, reconcileClock, applyIncrement, startSeconds, TIME_PRESETS, UNLIMITED } from '@ultimate-tricki/game-core';
+import { initGame, checkWin, checkMetaWin, reconcileClock, applyIncrement, startSeconds, TIME_PRESETS, UNLIMITED, drawSide, otherSide } from '@ultimate-tricki/game-core';
 import { useNetworkStore } from './network.store';
+import { useOpeningStore } from './opening.store';
 import { DEFAULT_NAME_O, DEFAULT_NAME_X } from '../utils/playerName';
 import { storedBotName, type BotLevel } from '../services/ai/bots';
 
@@ -56,6 +57,14 @@ function applyMove(game: GameState, sb: number, cell: number): MoveApplicationRe
   return { nextState: next, gameWinner, isValid: true };
 }
 
+/** Draws the player's side for a game against a bot, and counts it for the next draw. */
+function drawMySide(): Player {
+  const { ai, count } = useOpeningStore.getState();
+  const side = drawSide(ai);
+  count('ai', side);
+  return side;
+}
+
 interface GameStore {
   game: GameState;
   playerX: string;
@@ -64,16 +73,17 @@ interface GameStore {
   terminationReason: TerminationReason | null;
   isActive: boolean;
   mode: GameMode;
-  /** The bot playing O in an 'ai' game; null in every other game. */
+  /** The bot of an 'ai' game and the side it plays; null in every other game. */
   botLevel: BotLevel | null;
+  botSide: Player | null;
   startedAt: string | null;
   timeX: number;
   timeO: number;
   timeControl: TimeControl;
 
   startLocalGame: (nameX: string, nameO: string, timeControl: TimeControl) => void;
-  /** A game against a built-in bot: the player is X, the bot is O. */
-  startAiGame: (nameX: string, level: BotLevel) => void;
+  /** A game against a built-in bot. The player's side is drawn, unless `mySide` says it. */
+  startAiGame: (myName: string, level: BotLevel, mySide?: Player) => void;
   /** `startedAtMs` is for a match that began before, on this phone or another device. */
   startOnlineGame: (nameX: string, nameO: string, timeControl: TimeControl, startedAtMs?: number) => void;
   /** Overwrites the board directly — used to splice in a server-reconstructed state (see useResumeActiveMatch). */
@@ -97,6 +107,7 @@ export const useGameStore = create<GameStore>()(
       isActive: false,
       mode: 'local',
       botLevel: null,
+      botSide: null,
       startedAt: null,
       timeX: 300,
       timeO: 300,
@@ -112,22 +123,24 @@ export const useGameStore = create<GameStore>()(
           isActive: true,
           mode: 'local',
           botLevel: null,
+          botSide: null,
           startedAt: new Date().toISOString(),
           timeX: startSeconds(timeControl),
           timeO: startSeconds(timeControl),
           timeControl,
         }),
 
-      startAiGame: (nameX, level) =>
+      startAiGame: (myName, level, mySide = drawMySide()) =>
         set({
           game: initGame(),
-          playerX: nameX,
-          playerO: storedBotName(level),
+          playerX: mySide === 'X' ? myName : storedBotName(level),
+          playerO: mySide === 'X' ? storedBotName(level) : myName,
           gameWinner: null,
           terminationReason: null,
           isActive: true,
           mode: 'ai',
           botLevel: level,
+          botSide: otherSide(mySide),
           startedAt: new Date().toISOString(),
           timeX: startSeconds(UNLIMITED),
           timeO: startSeconds(UNLIMITED),
@@ -144,6 +157,7 @@ export const useGameStore = create<GameStore>()(
           isActive: true,
           mode: 'online',
           botLevel: null,
+          botSide: null,
           startedAt: new Date(startedAtMs).toISOString(),
           timeX: startSeconds(timeControl),
           timeO: startSeconds(timeControl),
@@ -213,7 +227,7 @@ export const useGameStore = create<GameStore>()(
         set((s) => ({
           game: initGame(), gameWinner: null, terminationReason: null, isActive: false, startedAt: null, timeX: 300, timeO: 300, timeControl: TIME_PRESETS.blitz,
           // The two-player form starts from the last names, and a bot's must not be one of them.
-          ...(s.mode === 'ai' ? { mode: 'local' as const, botLevel: null, playerX: DEFAULT_NAME_X, playerO: DEFAULT_NAME_O } : {}),
+          ...(s.mode === 'ai' ? { mode: 'local' as const, botLevel: null, botSide: null, playerX: DEFAULT_NAME_X, playerO: DEFAULT_NAME_O } : {}),
         })),
     }),
     { name: 'MobileGameStore' }

@@ -5,11 +5,11 @@ import { useGameStore } from '../gameStore';
 describe('network.store (server-authoritative state)', () => {
   beforeEach(() => useNetworkStore.getState().reset());
 
-  it('createRoom makes the caller host/X with the chosen time control', () => {
+  it('createRoom makes the caller host, with no side yet, with the chosen time control', () => {
     const code = useNetworkStore.getState().createRoom('Ana', 'p1', true, 1200, timed(600, 5));
     const s = useNetworkStore.getState();
     expect(code).toMatch(/^[A-Z2-9]{3}-[A-Z2-9]{3}$/);
-    expect(s).toMatchObject({ isHost: true, mySide: 'X', isPublic: true, timeControl: timed(600, 5), roomCode: code });
+    expect(s).toMatchObject({ isHost: true, mySide: null, isPublic: true, timeControl: timed(600, 5), roomCode: code });
     expect(s.players).toHaveLength(1);
   });
 

@@ -152,10 +152,11 @@ function App() {
     // Online the rival has to agree: the result stays open until the match starts.
     if (mode === 'online') { requestRematch(); return; }
     setModal(null);
+    const [myName, botName] = botSide === 'X' ? [playerO, playerX] : [playerX, playerO];
     if (mode === 'ai' && customModelIr) {
-      startCustomModelGame(playerX, playerO, customModelIr, timeControl);
+      startCustomModelGame(myName, botName, customModelIr, timeControl);
     } else if (mode === 'ai' && aiAgentId) {
-      startAiGame(playerX, aiAgentId, timeControl);
+      startAiGame(myName, aiAgentId, timeControl);
     } else {
       startLocalGame(playerX, playerO, timeControl);
     }

@@ -21,6 +21,7 @@ jest.mock('../../services/supabase.service', () => ({ supabaseService: {}, isSup
 
 import { LocalPlayScreen } from '../LocalPlayScreen';
 import { useGameStore } from '../../stores/gameStore';
+import { useOpeningStore } from '../../stores/opening.store';
 import { runBackInterceptors } from '../../utils/backRegistry';
 import { timed } from '@ultimate-tricki/game-core';
 
@@ -57,6 +58,7 @@ describe('LocalPlayScreen New game', () => {
   });
 
   it('keeps the rival in a game against a bot', async () => {
+    useOpeningStore.setState({ ai: -10 });
     useGameStore.getState().startAiGame('A', 'hard');
     await render(<LocalPlayScreen vsBot onNavigate={jest.fn()} />);
     await press('New game');

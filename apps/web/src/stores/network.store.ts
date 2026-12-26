@@ -33,6 +33,7 @@ interface NetworkStore {
   /** True when the public listing could not be published; the code still works. */
   listingFailed: boolean;
   roomCode: string | null;
+  /** Null until the host draws the sides, when the rival joins. */
   mySide: Player | null;
   myName: string;
   myPlayerId: string;
@@ -96,6 +97,8 @@ interface NetworkStore {
   setTimeControl: (timeControl: TimeControl) => void;
   setOpponentAppliesIncrement: (applies: boolean) => void;
   setRated: (rated: boolean) => void;
+  /** Gives me this side and the other one to the rest of the room. */
+  assignSides: (mySide: Player) => void;
   setAutoStart: (autoStart: boolean) => void;
   setRatedMismatch: (mismatch: boolean) => void;
   setMyUserId: (userId: string | null) => void;
@@ -184,6 +187,8 @@ export const useNetworkStore = create<NetworkStore>()(
       setTimeControl: (timeControl) => set({ timeControl }),
       setOpponentAppliesIncrement: (opponentAppliesIncrement) => set({ opponentAppliesIncrement }),
       setRated: (rated) => set({ rated }),
+      assignSides: (mySide) =>
+        set((s) => ({ mySide, players: s.players.map((p) => ({ ...p, side: p.playerId === s.myPlayerId ? mySide : otherSide(mySide) })) })),
       setAutoStart: (autoStart) => set({ autoStart }),
       setRatedMismatch: (ratedMismatch) => set({ ratedMismatch }),
       setMyUserId: (userId) => set({ myUserId: userId }),
@@ -222,7 +227,8 @@ export const useNetworkStore = create<NetworkStore>()(
         set((s) => ({
           activeMatchId: null, clockSync: null, wasAuthoritative: false,
           rematchAskedAt: null, rematchSilent: false, rivalRematch: 'none',
-          ...(rematch && s.mySide ? { mySide: otherSide(s.mySide) } : {}),
+          // A match can only begin without sides if the message with them was lost.
+          mySide: s.mySide === null ? (s.isHost ? 'X' : 'O') : rematch ? otherSide(s.mySide) : s.mySide,
         })),
 
       askRematch: () => {
@@ -235,13 +241,13 @@ export const useNetworkStore = create<NetworkStore>()(
 
       createRoom: (playerName, playerId, isPublic = false, hostElo = 0, timeControl = TIME_PRESETS.blitz, rated = true) => {
         const code = generateCode();
-        const hostPlayer: RoomPlayer = { playerId, name: playerName, side: 'X', isHost: true, ready: false, elo: hostElo, ping: 0 };
-        set({ ...INITIAL, myName: playerName, myPlayerId: playerId, mySide: 'X', isHost: true, isPublic, timeControl, rated: isPublic || rated, status: 'connecting', roomCode: code, players: [hostPlayer] });
+        const hostPlayer: RoomPlayer = { playerId, name: playerName, side: null, isHost: true, ready: false, elo: hostElo, ping: 0 };
+        set({ ...INITIAL, myName: playerName, myPlayerId: playerId, mySide: null, isHost: true, isPublic, timeControl, rated: isPublic || rated, status: 'connecting', roomCode: code, players: [hostPlayer] });
         return code;
       },
 
       joinRoom: (code, playerName, playerId) => {
-        set({ ...INITIAL, myName: playerName, myPlayerId: playerId, mySide: 'O', isHost: false, status: 'connecting', roomCode: code });
+        set({ ...INITIAL, myName: playerName, myPlayerId: playerId, mySide: null, isHost: false, status: 'connecting', roomCode: code });
       },
 
       sendChat: (code) => {

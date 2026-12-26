@@ -5,10 +5,10 @@ import { useGameStore } from '../stores/gameStore';
 /** The least a bot takes to answer, so its move can be followed (ai-engine spec: 200 ms). */
 const MIN_THINK_MS = 200;
 
-/** Plays the bot's moves in a game against the AI; true while it thinks. The player is always X, as on desktop. */
+/** Plays the bot's moves in a game against the AI; true while it thinks. */
 export function useBotTurn(): boolean {
-  const { game, gameWinner, isActive, mode, botLevel, makeMove } = useGameStore();
-  const thinking = isActive && mode === 'ai' && botLevel !== null && gameWinner === null && game.turn === 'O';
+  const { game, gameWinner, isActive, mode, botLevel, botSide, makeMove } = useGameStore();
+  const thinking = isActive && mode === 'ai' && botLevel !== null && gameWinner === null && game.turn === botSide;
 
   useEffect(() => {
     if (!thinking || botLevel === null) return;

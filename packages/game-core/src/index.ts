@@ -21,3 +21,4 @@ export * from './moveSubmission';
 export * from './replayMoves';
 export * from './username';
 export * from './oauthCallback';
+export * from './openingBalance';

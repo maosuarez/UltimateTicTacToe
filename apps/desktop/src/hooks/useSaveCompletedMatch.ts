@@ -35,7 +35,7 @@ function resolveResult(winner: Player | 'draw'): MatchResult {
 }
 
 export function useSaveCompletedMatch(gameWinner: Player | 'draw' | null): void {
-  const { game, playerX, playerO, aiAgentId, customModelIr, mode } = useGameStore();
+  const { game, playerX, playerO, botSide, aiAgentId, customModelIr, mode } = useGameStore();
   const { session, profile, isGuest, refreshAfterMatch } = useUserStore();
   const agentName = useMatchStore((s) => s.agentName);
 
@@ -68,12 +68,12 @@ export function useSaveCompletedMatch(gameWinner: Player | 'draw' | null): void 
     const span = useGameStore.getState();
     const durationSeconds = matchSeconds(span, Date.now());
 
-    const playerOName =
+    const botName =
       mode === 'ai' && aiAgentId
         ? agentIdToStoredName(aiAgentId)
         : mode === 'custom_agent' && agentName
           ? agentName
-          : playerO;
+          : null;
 
     // custom_agent matches are stored with mode 'ai' so the existing Supabase
     // schema (which only knows 'ai' | 'local' | 'online') continues to work.
@@ -86,10 +86,11 @@ export function useSaveCompletedMatch(gameWinner: Player | 'draw' | null): void 
     const matchData = {
       id:              crypto.randomUUID(),
       mode:            persistedMode,
-      playerXId:       profile?.id ?? null,
-      playerOId:       mode === 'ai' ? null : null, // local O is never a registered user here
-      playerXName:     playerX,
-      playerOName,
+      // On a shared device the account is X; against a bot, the side the bot does not play.
+      playerXId:       botSide === 'X' ? null : profile?.id ?? null,
+      playerOId:       botSide === 'X' ? profile?.id ?? null : null,
+      playerXName:     botSide === 'X' ? botName ?? playerX : playerX,
+      playerOName:     botSide === 'O' ? botName ?? playerO : playerO,
       result:          resolveResult(gameWinner),
       totalMoves:      game.history.length,
       durationSeconds,

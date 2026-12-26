@@ -2,10 +2,24 @@ import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 import type { GameState, Player, TerminationReason, TimeControl } from '@ultimate-tricki/types';
 import type { AgentFailure, MakeMoveResult } from '@/types/agent.types';
-import { initGame, reconcileClock, applyIncrement, startSeconds, TIME_PRESETS } from '@ultimate-tricki/game-core';
+import { initGame, reconcileClock, applyIncrement, startSeconds, TIME_PRESETS, drawSide, otherSide } from '@ultimate-tricki/game-core';
 import { gameEngineService } from '@/services/game-engine.service';
 import { agentNameFromId } from '@/config/aiAgents';
 import { useNetworkStore } from '@/stores/network.store';
+import { useOpeningStore } from '@/stores/opening.store';
+
+/** Draws the person's side for a game against a bot, and counts it for the next draw. */
+function drawMySide(): Player {
+  const { ai, count } = useOpeningStore.getState();
+  const side = drawSide(ai);
+  count('ai', side);
+  return side;
+}
+
+/** Who sits on each side of a game against a bot. */
+function seats(myName: string, botName: string, mySide: Player): Pick<GameStore, 'playerX' | 'playerO' | 'botSide'> {
+  return { playerX: mySide === 'X' ? myName : botName, playerO: mySide === 'X' ? botName : myName, botSide: otherSide(mySide) };
+}
 
 interface ChatMessage {
   who: string;
@@ -42,12 +56,13 @@ interface GameStore {
   forfeitByAgent: (failure: AgentFailure) => void;
   addChatMessage: (msg: ChatMessage) => void;
   startLocalGame: (nameX: string, nameO: string, timeControl: TimeControl) => void;
-  startAiGame: (nameX: string, agentId: string, timeControl: TimeControl) => void;
+  /** Against a bot the person's side is drawn, unless `mySide` says it. */
+  startAiGame: (myName: string, agentId: string, timeControl: TimeControl, mySide?: Player) => void;
   /** Test-play against a model from the AI Builder. The session is opened by useAIAgent from `irJson`. */
-  startCustomModelGame: (nameX: string, modelName: string, irJson: string, timeControl: TimeControl) => void;
+  startCustomModelGame: (myName: string, modelName: string, irJson: string, timeControl: TimeControl, mySide?: Player) => void;
   /** `startedAtMs` is the original start of a match that is resumed; now when left out. */
   startOnlineGame: (nameX: string, nameO: string, timeControl: TimeControl, startedAtMs?: number) => void;
-  startAgentGame: (nameX: string, agentName: string, timeControl: TimeControl) => void;
+  startAgentGame: (myName: string, agentName: string, timeControl: TimeControl, mySide?: Player) => void;
   tickTimer: () => void;
   /** Applies a server-confirmed resignation, timeout or abandonment — never a locally-guessed outcome. */
   applyServerTermination: (winner: Player, reason: Extract<TerminationReason, 'resignation' | 'timeout' | 'abandonment'>) => void;
@@ -130,11 +145,10 @@ export const useGameStore = create<GameStore>()(
           mode: 'local',
         }),
 
-      startAiGame: (nameX, agentId, timeControl) =>
+      startAiGame: (myName, agentId, timeControl, mySide = drawMySide()) =>
         set({
           game: initGame(),
-          playerX: nameX,
-          playerO: agentNameFromId(agentId),
+          ...seats(myName, agentNameFromId(agentId), mySide),
           chatMessages: [],
           gameWinner: null,
           terminationReason: null,
@@ -147,15 +161,13 @@ export const useGameStore = create<GameStore>()(
           timeControl,
           aiAgentId: agentId,
           customModelIr: null,
-          botSide: 'O',
           mode: 'ai',
         }),
 
-      startCustomModelGame: (nameX, modelName, irJson, timeControl) =>
+      startCustomModelGame: (myName, modelName, irJson, timeControl, mySide = drawMySide()) =>
         set({
           game: initGame(),
-          playerX: nameX,
-          playerO: modelName,
+          ...seats(myName, modelName, mySide),
           chatMessages: [],
           gameWinner: null,
           terminationReason: null,
@@ -168,7 +180,6 @@ export const useGameStore = create<GameStore>()(
           timeControl,
           aiAgentId: null,
           customModelIr: irJson,
-          botSide: 'O',
           mode: 'ai',
         }),
 
@@ -193,11 +204,10 @@ export const useGameStore = create<GameStore>()(
           mode: 'online',
         }),
 
-      startAgentGame: (nameX, agentName, timeControl) =>
+      startAgentGame: (myName, agentName, timeControl, mySide = drawMySide()) =>
         set({
           game: initGame(),
-          playerX: nameX,
-          playerO: agentName,
+          ...seats(myName, agentName, mySide),
           chatMessages: [],
           gameWinner: null,
           terminationReason: null,
@@ -210,7 +220,6 @@ export const useGameStore = create<GameStore>()(
           timeControl,
           aiAgentId: null,
           customModelIr: null,
-          botSide: 'O',
           mode: 'custom_agent',
         }),
 

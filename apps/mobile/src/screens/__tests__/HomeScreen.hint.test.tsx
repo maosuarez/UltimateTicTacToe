@@ -19,6 +19,7 @@ jest.mock('react-native-safe-area-context', () => ({
 
 import { HomeScreen } from '../HomeScreen';
 import { useGameStore } from '../../stores/gameStore';
+import { useOpeningStore } from '../../stores/opening.store';
 import { useHomeStore } from '../../stores/homeStore';
 import { useUserStore } from '../../stores/userStore';
 
@@ -56,6 +57,8 @@ describe('HomeScreen ways to play', () => {
   const onNavigate = jest.fn();
   beforeEach(async () => {
     onNavigate.mockReset();
+    // With this balance the draw always gives X.
+    useOpeningStore.setState({ ai: -10 });
     useGameStore.getState().resetGame();
     useHomeStore.setState(useHomeStore.getInitialState());
     useUserStore.setState({ authChecked: true, session: null, isGuest: true, guestName: 'Ana' });

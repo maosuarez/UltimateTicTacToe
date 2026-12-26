@@ -76,6 +76,7 @@ describe('useOnlineGame', () => {
     const { result } = await renderHook(() => useOnlineGame(() => undefined));
     await act(async () => {
       useNetworkStore.getState().createRoom('Ana', 'p1');
+      useNetworkStore.getState().assignSides('X');
       useGameStore.getState().startOnlineGame('Ana', 'Bea', timed(300));
       result.current.sendResign();
     });

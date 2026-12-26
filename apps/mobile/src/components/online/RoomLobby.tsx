@@ -71,7 +71,7 @@ export const RoomLobby: FC<Props> = ({ roomCode, status, players, myPlayerId, is
         {players.map((p) => (
           <View key={p.playerId} style={[s.row, { justifyContent: 'space-between' }]}>
             <Text style={[s.body, { flexShrink: 1 }]} numberOfLines={1}>
-              {[`${p.name} (${p.side ?? '?'})`, p.playerId === myPlayerId ? t('lobby.you') : '', p.isHost ? t('lobby.host') : ''].filter(Boolean).join(' · ')}
+              {[p.side ? `${p.name} (${p.side})` : p.name, p.playerId === myPlayerId ? t('lobby.you') : '', p.isHost ? t('lobby.host') : ''].filter(Boolean).join(' · ')}
             </Text>
             <Text style={{ color: p.ready ? colors.green : colors.text2, fontSize: 14, fontWeight: '600' }}>{p.ready ? t('lobby.ready') : t('lobby.notReady')}</Text>
           </View>
