@@ -525,7 +525,9 @@ struct Shared {
     schedule: Vec<ScheduledGame>,
     seed: u64,
     next_match: AtomicUsize,
-    completed: AtomicUsize,
+    /// Matches finished so far. Held while a progress event is sent, so that the
+    /// events of different workers never arrive with the counter going back.
+    completed: Mutex<usize>,
     aborted: AtomicBool,
     cancelled: Arc<AtomicBool>,
     frames: LatestFrames,
@@ -534,6 +536,15 @@ struct Shared {
 impl Shared {
     fn is_cancelled(&self) -> bool {
         self.cancelled.load(Ordering::Relaxed)
+    }
+
+    /// Announces that a match started or, with `ended`, that it finished, and counts it.
+    fn emit_progress(&self, match_id: &str, game: ScheduledGame, ended: Option<&PlayedMatch>) {
+        let mut completed = self.completed.lock().unwrap_or_else(PoisonError::into_inner);
+        if ended.is_some() {
+            *completed += 1;
+        }
+        self.host.emit_progress(&self.progress(match_id, game, ended, *completed));
     }
 
     fn progress(
@@ -583,7 +594,7 @@ pub async fn run_tournament(
         schedule,
         seed: config.seed,
         next_match: AtomicUsize::new(0),
-        completed: AtomicUsize::new(0),
+        completed: Mutex::new(0),
         aborted: AtomicBool::new(false),
         cancelled: Arc::clone(&running.cancelled),
         frames: LatestFrames::default(),
@@ -657,10 +668,7 @@ fn play_and_record(
     let (x, o) = (&shared.models[game.x], &shared.models[game.o]);
     let match_id = Uuid::new_v4().to_string();
 
-    let so_far = shared.completed.load(Ordering::Relaxed);
-    shared
-        .host
-        .emit_progress(&shared.progress(&match_id, game, None, so_far));
+    shared.emit_progress(&match_id, game, None);
 
     let seed = derive_seed(shared.seed, index as u64);
     let played = play_match(shared, &match_id, game.game_index, seed, x, o)?;
@@ -680,10 +688,7 @@ fn play_and_record(
         timed_out: played.timed_out != TimedOutMoves::default(),
     })?;
 
-    let completed = shared.completed.fetch_add(1, Ordering::Relaxed) + 1;
-    shared
-        .host
-        .emit_progress(&shared.progress(&match_id, game, Some(&played), completed));
+    shared.emit_progress(&match_id, game, Some(&played));
 
     Ok(Some(MatchOutcome { index, match_id, result }))
 }
@@ -1235,9 +1240,9 @@ mod tests {
         assert_eq!((started.len(), ended.len()), (30, 30));
         assert!(started.iter().all(|p| p.result.is_none()));
         assert!(ended.iter().all(|p| p.result.is_some()));
-        let mut counters: Vec<usize> = ended.iter().map(|p| p.completed).collect();
-        counters.sort_unstable();
+        let counters: Vec<usize> = ended.iter().map(|p| p.completed).collect();
         assert_eq!(counters, (1..=30).collect::<Vec<_>>());
+        assert!(progress.windows(2).all(|w| w[0].completed <= w[1].completed));
         // Progress events carry the same game index as the summary.
         for m in &summary.matches {
             assert!(ended.iter().any(|p| p.match_id == m.match_id && p.game_index == m.game_index));
