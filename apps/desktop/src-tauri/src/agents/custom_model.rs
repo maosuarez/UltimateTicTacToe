@@ -1830,11 +1830,12 @@ mod tests {
     #[test]
     fn rollouts_chain_is_reproducible_for_a_fixed_seed() {
         let state = GameState::initial();
-        let m = chain(0, 0, vec![("mc", IrNodeKind::EvalRollouts { points: 100, playouts: 30 })]);
-        assert_eq!(
-            agent(m.clone(), 7).next_move(&state, BUDGET).unwrap(),
-            agent(m, 7).next_move(&state, BUDGET).unwrap(),
-        );
+        // Only the clock can break this, so the search is far too short to reach it on a busy machine.
+        let m = chain(0, 0, vec![("mc", IrNodeKind::EvalRollouts { points: 100, playouts: 5 })]);
+        let first = agent(m.clone(), 7).choose(&state, MOVE_TIMEOUT).unwrap();
+        let second = agent(m, 7).choose(&state, MOVE_TIMEOUT).unwrap();
+        assert!(!first.timed_out && !second.timed_out, "the search ran out of time");
+        assert_eq!(first.mv, second.mv);
     }
 
     #[test]
